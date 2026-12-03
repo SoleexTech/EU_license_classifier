@@ -24,7 +24,9 @@
 
 **license_classifier** reads a file (a `LICENSE`, a source file with a license
 header, a README) and tells you **which license texts it contains, where, and
-how confident the match is**. It is a Go library and a command-line tool.
+how confident the match is**, and which licenses its
+`SPDX-License-Identifier` tags declare. It is a Go library and a command-line
+tool.
 
 It is a maintained fork of the v2 engine of
 [google/licenseclassifier](https://github.com/google/licenseclassifier), which
@@ -53,6 +55,12 @@ Google has archived, extended with the license texts that matter in Europe.
 - **A traceable corpus.** Every text this fork added has its source URL and
   SHA-256 in [`assets/provenance.json`](assets/provenance.json), and a weekly
   job checks the sources for changes.
+- **SPDX tags read and checked.** `SPDX-License-Identifier` tags are parsed
+  as SPDX expressions (`AND`, `OR`, `WITH`, `+`), checked against the SPDX
+  License List and its exceptions, and given a type.
+- **Measured on real products.** [docs/reliability.md](docs/reliability.md)
+  runs the classifier on 700 npm packages and Go modules and explains every
+  case where it, the package metadata and a second detector disagree.
 - **Results you can point at**: SPDX identifier, license type, confidence
   and line range for every match.
 - **Self-contained.** Pure Go, with the corpus embedded in the binary:
@@ -74,7 +82,7 @@ decision:
 | Etalab 2.0, Datenlizenz Deutschland, OGL-UK, NLOD, LiLiQ | ❌ no match | ✅ detected · 1.00 |
 
 Each of these cases is a regression test in [`scenarios/`](scenarios), and
-`TestCorpusSelfMatch` checks that every one of the 488 license and header
+`TestCorpusSelfMatch` checks that every one of the 489 license and header
 texts in the corpus is recognised as itself.
 
 ## Where it fits
@@ -111,16 +119,21 @@ go install github.com/SoleexTech/license_classifier/tools/identify_license@lates
 identify_license -headers path/to/LICENSE path/to/src/
 ```
 
-For a project with a German EUPL-1.2 `LICENSE` file and a Java source file
-that carries the EUPL notice:
+For a project with a German EUPL-1.2 `LICENSE` file, a Java source file
+that carries the EUPL notice, and a C file with an SPDX tag:
 
 ```text
 /work/project/LICENSE EUPL-1.2 (type: weak-copyleft, network: true, variant: license.de.txt, confidence: 1, start: 1, end: 324)
 /work/project/src/Main.java Copyright:Copyright (variant: , confidence: 1, start: 2, end: 2)
 /work/project/src/Main.java EUPL-1.2 (type: weak-copyleft, network: true, variant: header.txt, confidence: 1, start: 4, end: 15)
+/work/project/src/util.c Tag:GPL-2.0+ (type: strong-copyleft, variant: SPDX-License-Identifier, problem: GPL-2.0+ is deprecated; use GPL-2.0-or-later, confidence: 1, start: 1, end: 1)
 ```
 
 Directories are scanned recursively, and paths are printed in absolute form.
+A tag is reported as `Tag:` and its expression, with the type of the
+expression as a whole and any problem with it: an identifier that is not on
+the SPDX list, or a deprecated one. Files that look binary (images, fonts,
+archives) are skipped.
 
 <details>
 <summary><b>Useful flags</b></summary>
@@ -132,6 +145,8 @@ Directories are scanned recursively, and paths are printed in absolute form.
 | `-headers` | Also report license *headers* (short notices in source files). Off by default. |
 | `-json out.json` | Also write the results as JSON. |
 | `-include_text` | Include the matched text in the JSON output. |
+| `-spdx_tags=false` | Do not report `SPDX-License-Identifier` tags. On by default. |
+| `-binary` | Also classify files that look binary (a NUL byte in the first 8,000 bytes, as Git decides). Off by default: decoded as text, their bytes give accidental copyright matches. |
 | `-ignore_paths_re 'vendor,node_modules,\.git'` | Comma-separated regular expressions of paths to skip. A directory is skipped when an expression matches its whole name; a file when one matches its whole absolute path (`.*\.min\.js`). |
 | `-tasks N` | Number of files classified concurrently (default 1000). |
 | `-timeout D` | Give up on a file after this duration (default 24h). |
@@ -193,12 +208,28 @@ l, _ := licensetype.Lookup(m.Name)
 fmt.Println(l.Type, l.Network) // for EUPL-1.2: weak-copyleft true
 ```
 
+To read the `SPDX-License-Identifier` tags of a file, and to parse, check
+and type an SPDX expression, use the `spdx` package:
+
+```go
+import "github.com/SoleexTech/license_classifier/spdx"
+
+tags, err := spdx.ScanTags(f) // one Tag per tag line, REUSE-IgnoreStart/End honoured
+for _, t := range tags {
+	fmt.Println(t.Line, t.Expression, t.Problems)
+}
+
+e, err := spdx.Parse("GPL-2.0-only WITH Classpath-exception-2.0 OR mit")
+e, problems := e.Check() // canonical case ("MIT"); unknown and deprecated identifiers
+t, network := e.Type()   // permissive false: OR lets the licensee choose MIT
+```
+
 ## Reading the results
 
 | Field | Meaning |
 | --- | --- |
 | `Name` | SPDX license identifier, e.g. `EUPL-1.2`, `CECILL-B`. Texts that are not on the SPDX list have a `LicenseRef-` name, e.g. `LicenseRef-Android-SDK`. `Copyright` for a copyright line. |
-| `MatchType` | `License` (full text), `Header` (a short notice that points to a license) or `Copyright`. |
+| `MatchType` | `License` (full text), `Header` (a short notice that points to a license), `Copyright`, `Supplement` (text that appears next to a license, such as a preface), or, in `identify_license`, `Tag` for an `SPDX-License-Identifier` tag. |
 | `Variant` | The corpus file that matched. For EUPL-1.2 this is the **language**: `license.fr.txt` is the French text, `license.txt` the English one. |
 | `Confidence` | 0.8 to 1.0. 1.0 is an exact match after normalisation (case, punctuation, whitespace and copyright lines are ignored). |
 | `StartLine`, `EndLine` | 1-based line range of the match in the input. |
@@ -208,7 +239,13 @@ both `EUPL-1.2` and `MIT`.
 
 The command-line tool also prints the license **type** (see below) and
 `network: true` when the license's obligations also apply to use over a
-network.
+network. Its `-json` output has the same fields as `Type` and `Network`, and,
+for a tag, `Licenses` (the identifiers in the expression) and `Problems`.
+
+A tag is what the author declares for the file; a text match is evidence of
+what the file contains. Where a file has both and they differ, the file needs
+a person to look at it. How the different kinds of evidence compare across a
+whole product is measured in [docs/reliability.md](docs/reliability.md).
 
 ## Common licenses and their types
 
@@ -250,7 +287,7 @@ Texts added by this fork, each traceable to its source through
 | **Public-sector data and content** | `etalab-2.0`, `DL-DE-BY-2.0`, `DL-DE-ZERO-2.0`, `OGL-UK-1.0`, `OGL-UK-2.0`, `OGL-UK-3.0`, `NLOD-1.0`, `NLOD-2.0`, `LAL-1.2`, `LAL-1.3`, `ODbL-1.0`, `ODC-By-1.0`, `PDDL-1.0` |
 | **Creative Commons EU ports** | `CC-BY-3.0-AT`, `CC-BY-3.0-DE`, `CC-BY-3.0-NL`, `CC-BY-NC-3.0-DE`, `CC-BY-NC-ND-3.0-DE`, `CC-BY-NC-SA-2.0-DE`, `CC-BY-NC-SA-2.0-FR`, `CC-BY-NC-SA-3.0-DE`, `CC-BY-ND-3.0-DE`, `CC-BY-SA-3.0-AT`, `CC-BY-SA-3.0-DE` |
 
-The full corpus holds 323 licenses (403 texts), 45 header families (85
+The full corpus holds 324 licenses (404 texts), 45 header families (85
 texts) and 24 supplements. What "Licensed under the EUPL" means, and the
 official compatibility appendix, are explained in
 [docs/eu-licensing-notes.md](docs/eu-licensing-notes.md).
@@ -261,16 +298,24 @@ The matcher is tuned for precision: it reports a license only when most of
 its text is present. These gaps are known and tracked in the
 [roadmap](docs/roadmap.md):
 
-- **SPDX tags are not read.** `SPDX-License-Identifier: EUPL-1.2` is the job
-  of stage 1 of the pipeline.
+- **REUSE metadata is not read.** `SPDX-License-Identifier` tags are, but
+  `REUSE.toml` and `.reuse/dep5`, which declare the license of files that
+  cannot carry a tag, are not yet.
+- **The classifier knows texts, not scope.** It does not know which files a
+  license file covers (`LICENSE.docs`), which files end up in a product, or
+  what a prebuilt binary bundles. [docs/reliability.md](docs/reliability.md)
+  shows how much this matters and how to supply the scope.
 - **Very short statements are not detected.** A bare "Licensed under the
-  EUPL" is a handful of words that text matching cannot tell apart from
-  prose. Per the EUPL guidelines it means *EUPL-1.2-or-later*.
-- **`-only` and `-or-later` are not distinguished.** GPL, LGPL and AGPL
-  matches use the deprecated IDs `GPL-2.0`, `GPL-3.0`, `LGPL-2.1`, …
-- **Exceptions are part of the name.** A GPL text with the Classpath
-  exception is reported as `GPL-2.0-with-classpath-exception`, not as the
-  SPDX expression `GPL-2.0-only WITH Classpath-exception-2.0`.
+  EUPL", "MIT © Example" or a link to a license is a handful of words that
+  text matching cannot tell apart from prose. Per the EUPL guidelines the
+  first means *EUPL-1.2-or-later*.
+- **`-only` and `-or-later` are not distinguished in text matches.** GPL,
+  LGPL and AGPL texts are reported with the deprecated IDs `GPL-2.0`,
+  `GPL-3.0`, `LGPL-2.1`, …; a tag says which applies.
+- **Exceptions are part of the name in text matches.** A GPL text with the
+  Classpath exception is reported as `GPL-2.0-with-classpath-exception`, not
+  as the SPDX expression `GPL-2.0-only WITH Classpath-exception-2.0` that a
+  tag would carry.
 - **EUPL notices are matched in English only.** Full EUPL texts are matched
   in all 23 languages.
 - **CeCILL French originals are missing** except for CeCILL 1.0 and 2.1:
@@ -291,6 +336,23 @@ go test ./...
 The suite runs in under 20 seconds. It includes `TestCorpusSelfMatch`, which
 classifies every text in the corpus and fails if any is reported as a
 different license.
+
+The tests log what they check: each scenario and corpus text is a subtest
+that logs the matches it found and the ones expected, and the
+`identify_license` tests log each command they run and its output. To read
+the log, and a summary with the number of scenarios and corpus texts that
+passed:
+
+```bash
+go test -v ./...
+```
+
+```bash
+go test -json ./... | python3 scripts/test_report.py - --log test.log --summary summary.md
+```
+
+CI writes the same summary to the job summary of each run and keeps the log
+as the `test-log-go-<version>` artifact for 30 days.
 
 To re-download the texts this fork added and compare them with the recorded
 checksums, and to rebuild the license-type data and compare it with the
@@ -324,11 +386,15 @@ in [docs/corpus.md](docs/corpus.md); the pull request rules are in
 │   ├── provenance.json                source URL and SHA-256 of every text this fork added
 │   └── embed.go                       embeds the corpus; assets.DefaultClassifier()
 ├── licensetype/                       license types (package licensetype, data in licenses.json)
+├── spdx/                              SPDX expressions and SPDX-License-Identifier tags (package spdx)
 ├── scenarios/                         end-to-end regression cases (input + expected licenses)
 ├── tools/identify_license/            command-line tool
 ├── scripts/fetch_corpus.py            re-downloads the texts this fork added from their sources
 ├── scripts/build_license_types.py     builds licensetype/licenses.json from its sources
-└── docs/                              architecture, corpus guide, license types, EU notes, roadmap, engine
+├── scripts/test_report.py             turns go test -json output into a log and a summary
+├── scripts/evaluate_aggregate.py      measures detection across a product (docs/reliability.md)
+├── scripts/lcref/                     second detector for that measurement (google/licensecheck; own module)
+└── docs/                              architecture, corpus guide, license types, reliability, EU notes, roadmap, engine
 ```
 
 </details>
@@ -340,6 +406,7 @@ in [docs/corpus.md](docs/corpus.md); the pull request rules are in
 | 🧭 | [Architecture](docs/architecture.md) | The five-stage pipeline, what this repository owns, integration rules |
 | 📚 | [Corpus guide](docs/corpus.md) | Corpus layout, naming, provenance, adding licenses and scenarios |
 | 🏷️ | [License types](docs/license-types.md) | Permissive, copyleft and other types; the most common licenses; where sources disagree |
+| 📊 | [Reliability](docs/reliability.md) | How reliable detection is across a whole product: 700 npm packages and Go modules, every disagreement explained |
 | 🇪🇺 | [EU licensing notes](docs/eu-licensing-notes.md) | EUPL versions, the official compatibility appendix, CeCILL variants |
 | 🗺️ | [Roadmap](docs/roadmap.md) | Known gaps and planned work |
 | ⚙️ | [Matching engine](docs/engine.md) | How a match is found: q-grams, search sets, scoring |

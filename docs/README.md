@@ -7,6 +7,7 @@
 | 🧭 | [Architecture](architecture.md) | understand the five-stage compliance pipeline, what this repository owns and how the stages are wired together |
 | 📚 | [Corpus guide](corpus.md) | add a license, a language version or a regression scenario |
 | 🏷️ | [License types](license-types.md) | know whether a license is permissive, weak, strong or network copyleft, which common licenses are detected, and where the sources disagree |
+| 📊 | [Reliability](reliability.md) | know how far the results can be trusted across a whole product: 700 npm packages and Go modules compared with their metadata and a second detector, every disagreement explained, and what to automate and what to review |
 | 🇪🇺 | [EU licensing notes](eu-licensing-notes.md) | know which EUPL text is authoritative, what "or later" means, and what the official compatibility appendix says |
 | 🗺️ | [Roadmap](roadmap.md) | see the known gaps and what is planned next |
 | ⚙️ | [Matching engine](engine.md) | understand why a text did or did not match |
@@ -20,6 +21,9 @@
   and a scenario that proves the fix.
 - **Is this license permissive or copyleft?**
   [license-types.md](license-types.md) and the `licensetype` package.
+- **Building a license inventory for a product** (dependencies, SBOM):
+  [reliability.md](reliability.md) for what each kind of evidence is worth
+  and which components need a person.
 - **Building the policy or reporting stage**:
   [architecture.md](architecture.md), then
   [license-types.md](license-types.md) for the type of each license and

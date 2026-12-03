@@ -122,6 +122,36 @@ chose "only" or "or later", so the deprecated SPDX identifiers that leave
 this open are kept. The entries for `GPL-2.0-only`, `GPL-2.0-or-later` and
 the other current identifiers exist as well and have the same types.
 
+## Exceptions and expressions
+
+SPDX license exceptions (`Classpath-exception-2.0`, `LLVM-exception`,
+`GCC-exception-3.1`, …) have a type too. All 86 on the SPDX exceptions list
+are in `licenses.json`, typed from the ScanCode category of the exception:
+71 are weak copyleft (most exceptions turn a strong copyleft license into a
+weaker one: Classpath, GCC, Autoconf), 9 permissive (`LLVM-exception`), 4
+strong copyleft, 2 unknown.
+
+```go
+x, _ := licensetype.LookupException("classpath-exception-2.0") // case-insensitive
+fmt.Println(x.ID, x.Type)                                      // Classpath-exception-2.0 weak-copyleft
+```
+
+An SPDX expression gets one type for sorting and triage, from
+`spdx.Expression.Type` (see the [`spdx` package](../spdx/expression.go)):
+
+| Expression | Type | Why |
+| --- | --- | --- |
+| `GPL-2.0-only WITH Classpath-exception-2.0` | weak copyleft | `X WITH E` has the less restrictive of the two: an exception only adds permissions |
+| `MIT OR GPL-3.0-or-later` | permissive | `A OR B` has the less restrictive choice, which the licensee may make |
+| `MIT AND MPL-2.0` | weak copyleft | `A AND B` has the more restrictive one, since both apply |
+| `AGPL-3.0-only AND MIT` | network copyleft, network clause | a network clause in any term of an AND applies |
+| `LicenseRef-Acme` | unknown | the author's own license; unknown sorts as the most restrictive |
+
+Restrictiveness is the order of `licensetype.Types`, from public domain to
+unknown (`Type.Order`). The summary is not a compliance decision: an OR
+still has to be chosen and the choice recorded, and an AND carries the
+obligations of every term.
+
 ## Where the type comes from
 
 1. **ScanCode LicenseDB.** Most types are a mapping of the

@@ -14,7 +14,7 @@ quoted so it can become a scenario.
 | --- | --- | --- |
 | [M0 · Fork and EU corpus](#m0-fork-and-eu-corpus) | this repository | ✅ Done |
 | [M1 · Detection gaps](#m1-detection-gaps-in-this-repository) | this repository | 🚧 Next |
-| [M2 · Statements and tags](#m2-statements-and-tags-pipeline-stage-1) | pipeline stage 1 | 📋 Planned |
+| [M2 · Statements and tags](#m2-statements-and-tags-pipeline-stage-1) | pipeline stage 1 | 🚧 Tags done |
 | [M3 · Curation](#m3-curation-pipeline-stage-3) | pipeline stage 3 | 📋 Planned |
 | [M4 · EU compatibility and policy](#m4-eu-compatibility-and-policy-pipeline-stage-4) | pipeline stage 4 | 📋 Planned |
 | [M5 · Reporting](#m5-reporting-pipeline-stage-5) | pipeline stage 5 | 📋 Planned |
@@ -62,6 +62,25 @@ quoted so it can become a scenario.
   copyright notices without a year, copyright notices in files that have no
   license, and the CLI's handling of bad arguments. The command now has
   end-to-end tests (`tools/identify_license/identify_license_test.go`).
+- [x] **Reliability on aggregated products.** Measured on 545 npm packages
+  and the 155 Go modules of a CLI binary against package metadata and
+  google/licensecheck ([reliability.md](reliability.md)). Fixed from it:
+  accidental copyright matches in binary files (now skipped), the CPython
+  license stack (`Python-2.0.1` added), and a long CC-BY-4.0 text reported
+  as CC-BY-NC-ND-4.0 (alignment drift in `fuseRanges`).
+- [ ] **Component view in `identify_license`.** Group results by package
+  root and separate license files from other files, as
+  `scripts/evaluate_aggregate.py` does. *Done when:* the CLI prints one line
+  per npm package or Go module with its license files' licenses and the
+  licenses found elsewhere in it.
+- [ ] **License scope from file names.** `LICENSE.docs` (documentation),
+  font licenses in `COPYING`: report what a license file covers when its
+  name or text says so. Found in `opencontainers/go-digest`.
+- [ ] **CC 4.0 prefaces under one name.** The six inherited
+  `Supplement/CC-*-4.0/preface.txt` files differ by one word, so the generic
+  preface is reported as CC-BY-NC-ND-4.0, CC-BY-NC-4.0, … next to a
+  CC-BY-4.0 license. *Done when:* scenario `common-cc-by-4.0-one-line` with
+  its preface reports no NC or ND supplement.
 - [ ] **EUPL notice headers in all EU languages.** Full texts are matched in
   23 languages, the short notice only in English. Needs an authoritative
   source for the translated notices. *Done when:* a German, French and Italian
@@ -72,9 +91,8 @@ quoted so it can become a scenario.
   incomplete TLS certificate chain (the "GEANT TLS RSA 1" intermediate is
   missing), so strict clients cannot download from it. Retry, or source from
   another official publisher.
-- [ ] **Expose `MatchType` and `Variant` in the CLI's JSON output.** The text
-  output shows the variant (and so the EUPL language) but the `-json` output
-  drops it.
+- [x] **Expose `MatchType` and `Variant` in the CLI's JSON output.** Done,
+  with `Licenses` and `Problems` for tags.
 - [ ] **Copyright holder extraction.** Copyright lines are located but the
   holder is not parsed out. *Done when:* `Copyright (c) 2026 Example GmbH`
   yields the holder `Example GmbH` and the year.
@@ -87,17 +105,25 @@ quoted so it can become a scenario.
 
 ## M2: Statements and tags (pipeline stage 1)
 
-- [ ] Read `SPDX-License-Identifier` and `SPDX-FileCopyrightText` tags and
-  REUSE metadata (`REUSE.toml`, legacy `.reuse/dep5`). The REUSE tool is
+- [x] Read `SPDX-License-Identifier` tags: package `spdx` and
+  `identify_license` (`Tag:` matches, `-spdx_tags`). `REUSE-IgnoreStart` and
+  `REUSE-IgnoreEnd` are honoured. `SPDX-FileCopyrightText` lines are reported
+  as copyright notices.
+- [ ] Read REUSE metadata (`REUSE.toml`, legacy `.reuse/dep5`), which gives
+  the license of files that cannot carry a tag. The REUSE tool is
   GPL-licensed: run it as a subprocess (`reuse lint --json`,
   `reuse spdx`), do not import it.
 - [ ] Detect short licence statements that text matching cannot, in
   particular "Licensed under the EUPL" (→ `EUPL-1.2+`, see
   [eu-licensing-notes.md](eu-licensing-notes.md)). Scenario
   `eu-eupl-bare-mention` currently documents that it is not detected.
-- [ ] Parse SPDX expressions with a real parser (for Go,
-  [github/go-spdx](https://github.com/github/go-spdx)); keep `AND`, `OR`,
-  `WITH`, `+`, `-only`, `-or-later`.
+- [x] Parse SPDX expressions with a real parser, keeping `AND`, `OR`,
+  `WITH`, `+`, `-only`, `-or-later`, `LicenseRef-`, `DocumentRef-` and
+  `AdditionRef-`; check identifiers and exceptions against the SPDX License
+  List; give every expression a type (`spdx.Expression.Type`). Package `spdx`,
+  fuzz-tested. github/go-spdx was not used: its expression tree is not
+  exported and it validates against its own copy of the license list (see
+  [architecture.md](architecture.md#stage-1-tags-and-reuse)).
 
 ## M3: Curation (pipeline stage 3)
 

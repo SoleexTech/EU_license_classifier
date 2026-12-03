@@ -23,7 +23,12 @@ First release of the SoleexTech fork of google/licenseclassifier v2.
   [docs/corpus.md](docs/corpus.md#names-inherited-from-upstream).
 - `identify_license` prints the license type and, where it applies,
   `network: true` for each match; its JSON output has `Type` and `Network`
-  fields.
+  fields, and `MatchType` and `Variant`.
+- `identify_license` skips files that look binary (a NUL byte in the first
+  8,000 bytes, as Git decides); `-binary` classifies them too. Decoded as
+  text, archives, images and fonts gave accidental copyright matches: 1,439
+  of them in the two dependency trees of
+  [docs/reliability.md](docs/reliability.md).
 
 ### Added
 
@@ -49,10 +54,10 @@ First release of the SoleexTech fork of google/licenseclassifier v2.
   Apache-2.0 notice of OpenSSL 3 source files, the one-line MIT notice of
   Meta's projects that points to the LICENSE file, and the BUSL-1.1 terms
   without the Parameters block, as HashiCorp and IBM publish them.
-- 67 `common-*` scenarios: the choosealicense.com template of each of its 47
+- 69 `common-*` scenarios: the choosealicense.com template of each of its 47
   licenses, 17 source-file notices in comment syntax, a BUSL-1.1 license with
-  its own Parameters, a file with only a copyright notice, and a file with
-  only SPDX tags.
+  its own Parameters, a file with only a copyright notice, a file with only
+  SPDX tags, CPython's LICENSE file and a one-line CC-BY-4.0 notice.
 - Package `licensetype`: the type of every SPDX identifier and corpus name
   (public domain, permissive, weak, strong or network copyleft,
   source-available, non-commercial, ...), whether the license has a network
@@ -60,6 +65,31 @@ First release of the SoleexTech fork of google/licenseclassifier v2.
   limitations. Built by `scripts/build_license_types.py` from the SPDX License
   List, ScanCode LicenseDB and choosealicense.com; reviewed values quote the
   license text. See [docs/license-types.md](docs/license-types.md).
+- Package `spdx`: reads `SPDX-License-Identifier` tags (`ScanTags`,
+  honouring `REUSE-IgnoreStart`/`End`), parses SPDX license expressions with
+  `AND`, `OR`, `WITH`, `+`, `LicenseRef-`, `DocumentRef-` and `AdditionRef-`
+  (`Parse`), checks identifiers and exceptions against the SPDX License List
+  and names the replacement of deprecated ones (`Check`), and gives an
+  expression a type (`Type`). Fuzz-tested.
+- `identify_license` reports tags as `Tag:` matches with the expression's
+  type and problems (`-spdx_tags=false` turns this off); in JSON, with
+  `Licenses` and `Problems`.
+- `licensetype` covers the 86 SPDX license exceptions (`LookupException`,
+  `Exceptions`), and `Type.Order` sorts types from least to most
+  restrictive.
+- `Python-2.0.1`, the license stack in CPython's LICENSE file, which many
+  Python ports ship. It was reported as four separate licenses, one of them
+  wrong.
+- [docs/reliability.md](docs/reliability.md): the classifier run on 545 npm
+  packages and the 155 Go modules of a CLI, compared with package metadata
+  and google/licensecheck, with every disagreement explained and guidance
+  for building a product's license inventory. `scripts/evaluate_aggregate.py`
+  and `scripts/lcref` reproduce it.
+- Test logs: each scenario and corpus text is a subtest that logs its
+  matches, and the `identify_license` tests log their commands and output.
+  `scripts/test_report.py` turns `go test -json` into a log and a summary;
+  CI writes the summary to the job summary and keeps the log as an
+  artifact.
 - `assets/provenance.json` and `scripts/fetch_corpus.py` to trace and
   re-download every added text.
 - `TestCorpusSelfMatch`, `TestProvenanceManifest`, `TestCorpusIdentifiers`,
@@ -93,6 +123,13 @@ First release of the SoleexTech fork of google/licenseclassifier v2.
   author>`, are still part of the text. The upstream scenario
   `159389429_17` now expects its copyright notice.
 - The README example for `-ignore_paths_re` did not skip anything.
+- A long license text whose layout differs from the corpus could lose its
+  match to a sibling license: the CC-BY-4.0 legal code on one line, in
+  TypeScript's third-party notices, was reported as CC-BY-NC-ND-4.0, a
+  non-commercial license. The candidate search compared each run of
+  matching words with the start of the region found so far, so a text that
+  drifts by a few dozen words lost its late runs; it now compares with the
+  line between the region's two ends. Scenario `common-cc-by-4.0-one-line`.
 
 ### Removed
 

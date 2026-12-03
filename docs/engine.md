@@ -27,7 +27,14 @@ flowchart LR
 3. **Search sets.** For the documents that survive, q-grams (runs of *q*
    tokens; *q* = threshold / (1 − threshold), so 4 at 0.8) of the input are looked up in
    the document's q-grams to find candidate regions, allowing for inserted
-   or missing tokens.
+   or missing tokens. Runs of matching q-grams are fused into a region,
+   longest first. A run joins a region when its alignment (target position
+   minus document position) is close to what the region expects there: on
+   the line between the region's two ends, so that a long text with a few
+   dozen extra or missing words spread over it still adds up to one region.
+   Comparing with the region's start alone dropped the short runs late in
+   such a text, and a sibling license could win
+   ([reliability.md](reliability.md#defects-found-and-fixed)).
 4. **Scoring.** Each candidate region is diffed against the document text and
    scored; only regions scoring at or above the threshold are kept.
 5. **Overlap resolution.** When matches overlap, the one with the higher
