@@ -31,8 +31,10 @@ First release of the SoleexTech fork of google/licenseclassifier v2.
   re-download every added text.
 - `TestCorpusSelfMatch`, `TestProvenanceManifest` and 12 EU regression
   scenarios.
-- Documentation (`docs/`), CI, a weekly corpus drift check, issue and pull
-  request templates.
+- Documentation (`docs/`, with an index page and Mermaid diagrams), a README
+  banner with light and dark variants, CI, a weekly corpus drift check, issue
+  and pull request templates, and an `.editorconfig` that leaves corpus texts
+  untouched.
 
 ### Removed
 

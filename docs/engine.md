@@ -1,3 +1,5 @@
+<sub>[license_classifier](../README.md) › [Documentation](README.md) › Matching engine</sub>
+
 # Matching engine
 
 The matching engine is the v2 classifier of
@@ -6,6 +8,15 @@ unchanged apart from its module path. This page is adapted from the upstream
 v2 README.
 
 ## How a match is found
+
+```mermaid
+flowchart LR
+    t["1 · Tokenise"] --> f{"2 · Frequency<br/>filter"}
+    f -- "may reach the threshold" --> q["3 · q-gram<br/>search sets"]
+    f -. "cannot match" .-> x(["skipped"])
+    q --> s["4 · Diff and<br/>score"]
+    s --> o["5 · Resolve<br/>overlaps"]
+```
 
 1. The input is tokenised into lower-case words; punctuation, list markers,
    whitespace and copyright lines are dropped, so formatting does not matter.

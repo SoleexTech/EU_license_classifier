@@ -12,17 +12,19 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// The identify_license program tries to identify the license type of an
-// unknown license. The file containing the license text is specified on the
-// command line. Multiple license files can be analyzed with a single command.
-// The type of the license is returned along with the confidence level of the
-// match. The confidence level is between 0.0 and 1.0, with 1.0 indicating an
-// exact match and 0.0 indicating a complete mismatch. The results are sorted
-// by confidence level.
+// The identify_license program reports the license texts found in files.
+// Files and directories are given on the command line; directories are
+// scanned recursively. Each match is printed with its SPDX identifier, the
+// corpus variant that matched, a confidence between the classifier threshold
+// (0.8) and 1.0, and the line range of the match:
 //
-//	$ identifylicense <LICENSE_OR_DIRECTORY>  <LICENSE_OR_DIRECTORY> ...
-//	LICENSE2: MIT (confidence: 0.987)
-//	LICENSE1: BSD-2-Clause (confidence: 0.833)
+//	$ identify_license -headers LICENSE src/
+//	/work/project/LICENSE EUPL-1.2 (variant: license.de.txt, confidence: 1, start: 1, end: 324)
+//	/work/project/src/Main.java Copyright:Copyright (variant: , confidence: 1, start: 2, end: 2)
+//	/work/project/src/Main.java EUPL-1.2 (variant: header.txt, confidence: 1, start: 4, end: 15)
+//
+// Paths are printed in absolute form. Use -json to also write the results to
+// a file.
 package main
 
 import (
@@ -30,10 +32,6 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"strings"
-
-	//"google3/file/base/go/contrib/walk/walk"
-	//"google3/file/base/go/file"
 	"io/fs"
 	"io/ioutil"
 	"log"
@@ -41,6 +39,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strings"
 	"time"
 
 	classifier "github.com/SoleexTech/license_classifier"

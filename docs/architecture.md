@@ -1,3 +1,5 @@
+<sub>[license_classifier](../README.md) › [Documentation](README.md) › Architecture</sub>
+
 # Architecture
 
 This document describes the license-compliance pipeline that
@@ -18,37 +20,24 @@ the rules for integrating it with other components.
 
 ## The five stages
 
-```text
-[Target repo / archive / lockfiles]
-               │
-               ▼
-┌──────────────────────────────────────┐
-│ 1. Tags & REUSE lint                 │  SPDX-License-Identifier, REUSE.toml
-└──────────────────────────────────────┘
-               │ untagged or partially tagged files
-               ▼
-┌──────────────────────────────────────┐
-│ 2. Text matching                     │  license_classifier (this repo): fast path
-│                                      │  deep scanner (e.g. ScanCode): second opinion
-└──────────────────────────────────────┘
-               │ matches + line ranges + confidence
-               ▼
-┌──────────────────────────────────────┐
-│ 3. Hash cache & curation             │  SHA-256 keyed results + human overrides
-└──────────────────────────────────────┘
-               │ verified SPDX expressions
-               ▼
-┌──────────────────────────────────────┐
-│ 4. EU compatibility & policy         │  directed rules, EUPL appendix,
-│                                      │  deployment context, OSADL data
-└──────────────────────────────────────┘
-               │
-               ▼
-┌──────────────────────────────────────┐
-│ 5. Reporting                         │  SPDX JSON, CycloneDX JSON,
-│                                      │  NOTICE bundle, audit trail
-└──────────────────────────────────────┘
+```mermaid
+flowchart TD
+    input[/"Repository, archive, lockfiles"/]
+    s1["<b>1. Tags & REUSE lint</b><br/>SPDX-License-Identifier, REUSE.toml"]
+    s2["<b>2. Text matching</b><br/>license_classifier (this repository): fast path<br/>deep scanner, e.g. ScanCode: second opinion"]
+    s3["<b>3. Hash cache & curation</b><br/>SHA-256 keyed results, human overrides"]
+    s4["<b>4. EU compatibility & policy</b><br/>directed rules, EUPL appendix,<br/>deployment context, OSADL data"]
+    s5["<b>5. Reporting</b><br/>SPDX JSON, CycloneDX JSON,<br/>NOTICE bundle, audit trail"]
+    input --> s1
+    s1 -- "untagged or partially tagged files" --> s2
+    s2 -- "matches, line ranges, confidence" --> s3
+    s3 -- "verified SPDX expressions" --> s4
+    s4 --> s5
+    classDef here fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#1e1b4b
+    class s2 here
 ```
+
+The highlighted stage is this repository.
 
 ### Stage 1: tags and REUSE
 

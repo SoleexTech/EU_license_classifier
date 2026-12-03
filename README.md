@@ -1,88 +1,93 @@
-# license_classifier — EU-aware license text classifier
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
+    <img alt="license_classifier: EU-aware license text classifier, a Go library and command-line tool" src=".github/assets/banner-light.svg" width="100%">
+  </picture>
+</p>
 
-[![CI](https://github.com/SoleexTech/license_classifier/actions/workflows/ci.yml/badge.svg)](https://github.com/SoleexTech/license_classifier/actions/workflows/ci.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/SoleexTech/license_classifier.svg)](https://pkg.go.dev/github.com/SoleexTech/license_classifier)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+<p align="center">
+  <a href="https://github.com/SoleexTech/license_classifier/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SoleexTech/license_classifier/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://pkg.go.dev/github.com/SoleexTech/license_classifier"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/SoleexTech/license_classifier.svg"></a>
+  <img alt="Go 1.22 or newer" src="https://img.shields.io/badge/go-1.22%2B-00ADD8?logo=go&logoColor=white">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
+  <a href="CHANGELOG.md"><img alt="Status: pre-release" src="https://img.shields.io/badge/status-pre--release-orange"></a>
+</p>
 
-`license_classifier` reads a file (a `LICENSE`, a source file with a license
+<p align="center">
+  <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="#eu-coverage"><b>EU coverage</b></a> ·
+  <a href="docs/README.md"><b>Documentation</b></a> ·
+  <a href="docs/roadmap.md"><b>Roadmap</b></a> ·
+  <a href="CONTRIBUTING.md"><b>Contributing</b></a>
+</p>
+
+**license_classifier** reads a file (a `LICENSE`, a source file with a license
 header, a README) and tells you **which license texts it contains, where, and
-how confident the match is**. It is a fast, dependency-free Go library and
-command-line tool.
+how confident the match is**. It is a Go library and a command-line tool.
 
 It is a maintained fork of the v2 engine of
 [google/licenseclassifier](https://github.com/google/licenseclassifier), which
-Google has archived. This fork adds the license texts that matter in Europe
-and that the upstream corpus was missing or got wrong: the **EUPL-1.2 in all
-23 official EU languages**, the **CeCILL family**, the licences named in the
-EUPL compatibility appendix, and the open-data licences used by European
-public administrations.
+Google has archived, extended with the license texts that matter in Europe.
 
-> **Not legal advice.** This tool reports which license *texts* appear in a
-> file. It does not decide whether you may use, combine or distribute the
-> software. Treat its output as a technical indicator for a human review.
+> [!IMPORTANT]
+> **Not legal advice.** license_classifier reports which license *texts*
+> appear in a file. It does not decide whether you may use, combine or
+> distribute the software. Treat its output as input for a human review.
 
----
+## Highlights
 
-## Contents
+- **EUPL-1.2 in all 23 official languages**, taken from the Official Journal
+  of the EU. Each match names the language it found.
+- **The CeCILL family told apart.** CeCILL-B (permissive), CeCILL-C (weak
+  copyleft) and CeCILL 2.x (strong copyleft) are no longer confused.
+- **European public-sector licences**: Etalab, Datenlizenz Deutschland,
+  OGL-UK, NLOD, LiLiQ and the EU ports of Creative Commons.
+- **A traceable corpus.** Every text this fork added has its source URL and
+  SHA-256 in [`assets/provenance.json`](assets/provenance.json), and a weekly
+  job checks the sources for changes.
+- **Results you can point at**: SPDX identifier, confidence and line range for
+  every match.
+- **Self-contained.** Pure Go, with the corpus embedded in the binary:
+  classifying needs no network access and no external tools.
 
-- [Why this fork exists](#why-this-fork-exists)
-- [Where it fits](#where-it-fits)
-- [Quick start](#quick-start)
-- [Reading the results](#reading-the-results)
-- [EU coverage](#eu-coverage)
-- [Known limitations](#known-limitations)
-- [Repository layout](#repository-layout)
-- [Development](#development)
-- [Documentation](#documentation)
-- [License and attribution](#license-and-attribution)
-
-## Why this fork exists
+## Why this fork
 
 The upstream engine is accurate and fast, but its corpus was built for
-Google's needs. For EU work it produced answers that are wrong in ways that
-change a compliance decision:
+Google's needs. For EU work it gave answers that change a compliance
+decision:
 
-| Input | upstream v2 | this fork |
+| Input | Upstream v2 | This fork |
 | --- | --- | --- |
-| EUPL-1.2 full text | `EUPL-1.0` (0.86) | `EUPL-1.2` (1.00) |
-| EUPL-1.2 in German, French, Greek, … | nothing | `EUPL-1.2`, variant `license.de.txt`, … (1.00) |
-| CeCILL-B (permissive) | `CECILL-2.1` (0.81), strong copyleft | `CECILL-B` (1.00) |
-| CeCILL-C (weak copyleft) | `CECILL-2.1` (0.84), strong copyleft | `CECILL-C` (1.00) |
-| "Licensed under the EUPL, Version 1.2 …" notice in a source file | nothing | `EUPL-1.2` header (1.00) |
-| Etalab 2.0, Datenlizenz Deutschland, OGL-UK, NLOD, LiLiQ | nothing | detected (1.00) |
+| EUPL-1.2 full text | ❌ `EUPL-1.0` · 0.86 | ✅ `EUPL-1.2` · 1.00 |
+| EUPL-1.2 in German, French, Greek, … | ❌ no match | ✅ `EUPL-1.2` · 1.00, variant `license.de.txt`, … |
+| CeCILL-B (permissive) | ❌ `CECILL-2.1` · 0.81, strong copyleft | ✅ `CECILL-B` · 1.00 |
+| CeCILL-C (weak copyleft) | ❌ `CECILL-2.1` · 0.84, strong copyleft | ✅ `CECILL-C` · 1.00 |
+| "Licensed under the EUPL, Version 1.2 …" notice in a source file | ❌ no match | ✅ `EUPL-1.2` header · 1.00 |
+| Etalab 2.0, Datenlizenz Deutschland, OGL-UK, NLOD, LiLiQ | ❌ no match | ✅ detected · 1.00 |
 
-Every one of these cases is now a regression test (see [`scenarios/`](scenarios)).
+Each of these cases is a regression test in [`scenarios/`](scenarios), and
+`TestCorpusSelfMatch` checks that every one of the 455 license and header
+texts in the corpus is recognised as itself.
 
 ## Where it fits
 
-This repository is one component of a larger license-compliance pipeline. It
-is the **fast, in-process text matcher**: given text, it finds license texts
-in it. It deliberately does not resolve dependencies, read package manifests,
-evaluate compatibility or produce SBOMs.
+license_classifier is the **fast text matcher** of a five-stage
+license-compliance pipeline. Given text, it finds license texts in it. It
+does not read package manifests, evaluate compatibility or write SBOMs; those
+are other stages.
 
-```text
- Repository / archive / lockfiles
-            │
-            ▼
- 1. Tags & REUSE        SPDX-License-Identifier, REUSE.toml      (not this repo)
-            │  files without a reliable tag
-            ▼
- 2. Text matching   ◀── license_classifier (this repo, fast path)
-                        + a deep scanner for hard cases           (e.g. ScanCode)
-            │  matches with line ranges and confidence
-            ▼
- 3. Hash cache & curation   human overrides keyed by file SHA-256 (not this repo)
-            │
-            ▼
- 4. EU compatibility & policy   directed rules, EUPL appendix,
-                                deployment context, OSADL data    (not this repo)
-            │
-            ▼
- 5. Reporting   SPDX / CycloneDX SBOM, NOTICE bundle, audit trail  (not this repo)
+```mermaid
+flowchart LR
+    s1["1 · Tags & REUSE"] --> s2["2 · Text matching<br/><b>license_classifier</b>"]
+    s2 --> s3["3 · Hash cache & curation"]
+    s3 --> s4["4 · EU compatibility & policy"]
+    s4 --> s5["5 · SBOM & reports"]
+    classDef here fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#1e1b4b
+    class s2 here
 ```
 
-See [docs/architecture.md](docs/architecture.md) for each stage's
-responsibilities and the rules that govern how components are integrated.
+What each stage does, and the rules for wiring them together, is in
+[docs/architecture.md](docs/architecture.md).
 
 ## Quick start
 
@@ -98,16 +103,21 @@ go install github.com/SoleexTech/license_classifier/tools/identify_license@lates
 identify_license -headers path/to/LICENSE path/to/src/
 ```
 
-Example output for a project with a German EUPL-1.2 `LICENSE` file and a Java
-source file carrying the EUPL notice:
+For a project with a German EUPL-1.2 `LICENSE` file and a Java source file
+that carries the EUPL notice:
 
 ```text
-LICENSE EUPL-1.2 (variant: license.de.txt, confidence: 1, start: 1, end: 324)
-src/Main.java Copyright:Copyright (variant: , confidence: 1, start: 2, end: 2)
-src/Main.java EUPL-1.2 (variant: header.txt, confidence: 1, start: 4, end: 15)
+/work/project/LICENSE EUPL-1.2 (variant: license.de.txt, confidence: 1, start: 1, end: 324)
+/work/project/src/Main.java Copyright:Copyright (variant: , confidence: 1, start: 2, end: 2)
+/work/project/src/Main.java EUPL-1.2 (variant: header.txt, confidence: 1, start: 4, end: 15)
 ```
 
-Useful flags:
+Directories are scanned recursively, and paths are printed in absolute form.
+
+<details>
+<summary><b>Useful flags</b></summary>
+
+<br>
 
 | Flag | Meaning |
 | --- | --- |
@@ -116,8 +126,11 @@ Useful flags:
 | `-include_text` | Include the matched text in the JSON output. |
 | `-ignore_paths_re 'vendor/,\.git/'` | Comma-separated regular expressions of paths to skip. |
 | `-tasks N` | Number of files classified concurrently (default 1000). |
+| `-timeout D` | Give up on a file after this duration (default 24h). |
 
-Directories are scanned recursively.
+`identify_license -h` lists every flag.
+
+</details>
 
 ### Library
 
@@ -156,83 +169,64 @@ func main() {
 ```
 
 `assets.DefaultClassifier()` uses a confidence threshold of 0.8: matches
-below it are never returned. To use another threshold or your own corpus,
-create a classifier with `classifier.NewClassifier(threshold)` and load texts
-with `LoadLicenses(dir)` or `AddContent(category, name, variant, text)`.
+below it are never returned. For another threshold or your own corpus, create
+a classifier with `classifier.NewClassifier(threshold)` and load texts with
+`LoadLicenses(dir)` or `AddContent(category, name, variant, text)`.
 
 ## Reading the results
-
-Each match has:
 
 | Field | Meaning |
 | --- | --- |
 | `Name` | SPDX license identifier, e.g. `EUPL-1.2`, `CECILL-B`. `Copyright` for a copyright line. |
 | `MatchType` | `License` (full text), `Header` (a short notice that points to a license) or `Copyright`. |
-| `Variant` | The corpus file that matched. For EUPL-1.2 this tells you the **language**: `license.fr.txt` is the French text, `license.txt` the English one. |
-| `Confidence` | 0.8–1.0. 1.0 is an exact match after normalisation (case, punctuation, whitespace and copyright lines are ignored). |
+| `Variant` | The corpus file that matched. For EUPL-1.2 this is the **language**: `license.fr.txt` is the French text, `license.txt` the English one. |
+| `Confidence` | 0.8 to 1.0. 1.0 is an exact match after normalisation (case, punctuation, whitespace and copyright lines are ignored). |
 | `StartLine`, `EndLine` | 1-based line range of the match in the input. |
 
-A file can contain several matches, for example a dual-licensed `LICENSE`
-file returns both `EUPL-1.2` and `MIT`.
+A file can contain several matches: a dual-licensed `LICENSE` file returns
+both `EUPL-1.2` and `MIT`.
 
 ## EU coverage
 
-Texts added by this fork, all traceable to their source through
+Texts added by this fork, each traceable to its source through
 [`assets/provenance.json`](assets/provenance.json):
 
 | Group | Licenses |
 | --- | --- |
-| **EUPL** | `EUPL-1.2` in 23 languages (bg, cs, da, de, el, en, es, et, fi, fr, hr, hu, it, lt, lv, mt, nl, pl, pt, ro, sk, sl, sv); long-form notice headers for `EUPL-1.1` and `EUPL-1.2`. `EUPL-1.0` and `EUPL-1.1` (English) were already present. |
-| **CeCILL** | `CECILL-1.0` (French), `CECILL-1.1`, `CECILL-2.0`, `CECILL-B`, `CECILL-C`; `CECILL-2.1` was already present. |
-| **EUPL-1.2 compatibility appendix** | `LiLiQ-R-1.1`, `LiLiQ-Rplus-1.1` (and `LiLiQ-P-1.1`), `CECILL-2.0`. All other licences in the appendix were already in the corpus. |
+| **EUPL** | `EUPL-1.2` in 23 languages: bg, cs, da, de, el, en, es, et, fi, fr, hr, hu, it, lt, lv, mt, nl, pl, pt, ro, sk, sl, sv. Long-form notice headers for `EUPL-1.1` and `EUPL-1.2`. (`EUPL-1.0` and `EUPL-1.1` in English were already present.) |
+| **CeCILL** | `CECILL-1.0` (French), `CECILL-1.1`, `CECILL-2.0`, `CECILL-B`, `CECILL-C`. (`CECILL-2.1` was already present.) |
+| **EUPL-1.2 compatibility appendix** | `LiLiQ-R-1.1`, `LiLiQ-Rplus-1.1` (and `LiLiQ-P-1.1`), `CECILL-2.0`. The other licences in the appendix were already in the corpus. |
 | **Other European software licences** | `D-FSL-1.0` (German), `EUDatagrid`, `TU-Berlin-1.0`, `TU-Berlin-2.0` |
 | **Public-sector data and content** | `etalab-2.0`, `DL-DE-BY-2.0`, `DL-DE-ZERO-2.0`, `OGL-UK-1.0`, `OGL-UK-2.0`, `OGL-UK-3.0`, `NLOD-1.0`, `NLOD-2.0`, `LAL-1.2`, `LAL-1.3`, `ODbL-1.0`, `ODC-By-1.0`, `PDDL-1.0` |
 | **Creative Commons EU ports** | `CC-BY-3.0-AT`, `CC-BY-3.0-DE`, `CC-BY-3.0-NL`, `CC-BY-NC-3.0-DE`, `CC-BY-NC-ND-3.0-DE`, `CC-BY-NC-SA-2.0-DE`, `CC-BY-NC-SA-2.0-FR`, `CC-BY-NC-SA-3.0-DE`, `CC-BY-ND-3.0-DE`, `CC-BY-SA-3.0-AT`, `CC-BY-SA-3.0-DE` |
 
-The full corpus holds 303 licenses (380 texts), 45 header families and 24
-supplements. Background on the EUPL itself (what "Licensed under the EUPL"
-means, the official compatibility appendix) is in
+The full corpus holds 303 licenses (380 texts), 45 header families (75
+texts) and 24 supplements. What "Licensed under the EUPL" means, and the
+official compatibility appendix, are explained in
 [docs/eu-licensing-notes.md](docs/eu-licensing-notes.md).
 
 ## Known limitations
 
-These are tracked in [docs/roadmap.md](docs/roadmap.md). The most important:
+The matcher is tuned for precision: it reports a license only when most of
+its text is present. These gaps are known and tracked in the
+[roadmap](docs/roadmap.md):
 
-- **SPDX tags are not read.** `SPDX-License-Identifier: EUPL-1.2` is not
-  detected; that belongs to stage 1 of the pipeline.
+- **SPDX tags are not read.** `SPDX-License-Identifier: EUPL-1.2` is the job
+  of stage 1 of the pipeline.
 - **Very short statements are not detected.** A bare "Licensed under the
-  EUPL" is a handful of words; text matching cannot tell it apart from prose.
-  Per the EUPL guidelines it means *EUPL-1.2-or-later*.
+  EUPL" is a handful of words that text matching cannot tell apart from
+  prose. Per the EUPL guidelines it means *EUPL-1.2-or-later*.
 - **`-only` and `-or-later` are not distinguished.** GPL, LGPL and AGPL
-  headers are reported under the deprecated IDs `GPL-2.0`, `GPL-3.0`,
-  `LGPL-2.1`, … The `Variant` field identifies the template, but the mapping to
-  `GPL-2.0-only` / `GPL-2.0-or-later` is not done yet.
-- **Some common GPL header styles are missed**, for example the
-  "or (at your option) any later version" header without the closing
-  "You should have received a copy…" paragraph.
-- **EUPL notices are English-only.** Full EUPL texts are matched in 23
-  languages, but the short notice header only in English.
-- **CeCILL French originals are missing** (except CeCILL 1.0). The official
-  source, cecill.info, currently serves an incomplete TLS certificate chain.
+  matches use the deprecated IDs `GPL-2.0`, `GPL-3.0`, `LGPL-2.1`, …
+- **Some common GPL header layouts are missed**, for example "or (at your
+  option) any later version" without the closing "You should have received a
+  copy…" paragraph.
+- **EUPL notices are matched in English only.** Full EUPL texts are matched
+  in all 23 languages.
+- **CeCILL French originals are missing** (except CeCILL 1.0): the official
+  source currently serves an incomplete TLS certificate chain.
 - **Copyright holders are not extracted.** Copyright lines are located, but
-  the holder name is not parsed out.
-
-## Repository layout
-
-```text
-.
-├── classifier.go, document.go, ...   matching engine (package classifier)
-├── assets/
-│   ├── License/<SPDX-ID>/*.txt        full license texts, one file per variant/language
-│   ├── Header/<SPDX-ID>/*.txt         short notices used in source-file headers
-│   ├── Supplement/<SPDX-ID>/*.txt     fragments that appear next to a license
-│   ├── provenance.json                source URL and SHA-256 of every text this fork added
-│   └── embed.go                       embeds the corpus; assets.DefaultClassifier()
-├── scenarios/                         end-to-end regression cases (input + expected licenses)
-├── tools/identify_license/            command-line tool
-├── scripts/fetch_eu_corpus.py         re-downloads the EU texts from their official sources
-└── docs/                              architecture, corpus guide, EU notes, roadmap, engine internals
-```
+  the holder is not parsed out.
 
 ## Development
 
@@ -240,31 +234,52 @@ These are tracked in [docs/roadmap.md](docs/roadmap.md). The most important:
 go test ./...
 ```
 
-The test suite includes `TestCorpusSelfMatch`, which classifies every text in
-the corpus and fails if any is reported as a different license. The whole
-suite runs in under 20 seconds.
+The suite runs in under 20 seconds. It includes `TestCorpusSelfMatch`, which
+classifies every text in the corpus and fails if any is reported as a
+different license.
 
-To re-download the EU texts and check them against the recorded checksums
-(needs network access to raw.githubusercontent.com and
-publications.europa.eu):
+To re-download the EU texts and compare them with the recorded checksums
+(needs access to raw.githubusercontent.com and publications.europa.eu):
 
 ```bash
 python3 scripts/fetch_eu_corpus.py --check
 ```
 
-How to add a license, add a language version or write a regression scenario
-is explained in [docs/corpus.md](docs/corpus.md). Contribution guidelines are
-in [CONTRIBUTING.md](CONTRIBUTING.md).
+Adding a license, a language version or a regression scenario is explained
+in [docs/corpus.md](docs/corpus.md); the pull request rules are in
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+<details>
+<summary><b>Repository layout</b></summary>
+
+<br>
+
+```text
+.
+├── classifier.go, document.go, ...   matching engine (package classifier)
+├── assets/
+│   ├── License/<SPDX-ID>/*.txt        full license texts, one file per variant or language
+│   ├── Header/<SPDX-ID>/*.txt         short notices used in source-file headers
+│   ├── Supplement/<SPDX-ID>/*.txt     fragments that appear next to a license
+│   ├── provenance.json                source URL and SHA-256 of every text this fork added
+│   └── embed.go                       embeds the corpus; assets.DefaultClassifier()
+├── scenarios/                         end-to-end regression cases (input + expected licenses)
+├── tools/identify_license/            command-line tool
+├── scripts/fetch_eu_corpus.py         re-downloads the EU texts from their official sources
+└── docs/                              architecture, corpus guide, EU notes, roadmap, engine
+```
+
+</details>
 
 ## Documentation
 
-| Document | What it covers |
-| --- | --- |
-| [docs/architecture.md](docs/architecture.md) | The five-stage pipeline, what this repository owns, integration rules |
-| [docs/corpus.md](docs/corpus.md) | Corpus layout, naming, provenance, adding licenses and scenarios |
-| [docs/eu-licensing-notes.md](docs/eu-licensing-notes.md) | EUPL versions, the official compatibility appendix, CeCILL variants |
-| [docs/roadmap.md](docs/roadmap.md) | Known gaps and planned work |
-| [docs/engine.md](docs/engine.md) | How the matching engine works (q-grams, search sets, scoring) |
+| | Document | What it covers |
+| --- | --- | --- |
+| 🧭 | [Architecture](docs/architecture.md) | The five-stage pipeline, what this repository owns, integration rules |
+| 📚 | [Corpus guide](docs/corpus.md) | Corpus layout, naming, provenance, adding licenses and scenarios |
+| 🇪🇺 | [EU licensing notes](docs/eu-licensing-notes.md) | EUPL versions, the official compatibility appendix, CeCILL variants |
+| 🗺️ | [Roadmap](docs/roadmap.md) | Known gaps and planned work |
+| ⚙️ | [Matching engine](docs/engine.md) | How a match is found: q-grams, search sets, scoring |
 
 ## License and attribution
 
@@ -273,8 +288,8 @@ from google/licenseclassifier v2, Copyright Google Inc.; see [NOTICE](NOTICE)
 for attribution and a summary of changes. This project is not affiliated with
 or endorsed by Google.
 
-License texts in `assets/` remain subject to the terms of their respective
-authors. The EU texts added by this fork come from the
+License texts in `assets/` remain subject to the terms of their authors. The
+EU texts added by this fork come from the
 [SPDX License List](https://spdx.org/licenses/) and the
 [Official Journal of the European Union](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017D0863)
 (© European Union, https://eur-lex.europa.eu, reused under Commission Decision

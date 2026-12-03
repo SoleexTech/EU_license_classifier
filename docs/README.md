@@ -1,0 +1,27 @@
+<sub>[license_classifier](../README.md) › Documentation</sub>
+
+# Documentation
+
+| | Document | Read it when you want to… |
+| --- | --- | --- |
+| 🧭 | [Architecture](architecture.md) | understand the five-stage compliance pipeline, what this repository owns and how the stages are wired together |
+| 📚 | [Corpus guide](corpus.md) | add a license, a language version or a regression scenario |
+| 🇪🇺 | [EU licensing notes](eu-licensing-notes.md) | know which EUPL text is authoritative, what "or later" means, and what the official compatibility appendix says |
+| 🗺️ | [Roadmap](roadmap.md) | see the known gaps and what is planned next |
+| ⚙️ | [Matching engine](engine.md) | understand why a text did or did not match |
+
+## Where to start
+
+- **Using the classifier**: the [quick start](../README.md#quick-start) in the
+  README, then [Reading the results](../README.md#reading-the-results).
+- **A file is classified wrongly**: [engine.md](engine.md) explains how
+  matching works; [corpus.md](corpus.md) explains how to add the missing text
+  and a scenario that proves the fix.
+- **Building the policy or reporting stage**:
+  [architecture.md](architecture.md), then
+  [eu-licensing-notes.md](eu-licensing-notes.md) for the EUPL rules the policy
+  stage has to encode.
+
+Project-level documents live in the repository root:
+[CONTRIBUTING.md](../CONTRIBUTING.md), [SECURITY.md](../SECURITY.md),
+[CHANGELOG.md](../CHANGELOG.md) and [NOTICE](../NOTICE).

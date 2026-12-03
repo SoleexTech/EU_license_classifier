@@ -23,8 +23,6 @@ import (
 	"sync"
 	"time"
 
-	//gc "google3/devtools/compliance/common/licenseclassifier/classifier"
-
 	classifier "github.com/SoleexTech/license_classifier"
 	"github.com/SoleexTech/license_classifier/assets"
 	"github.com/SoleexTech/license_classifier/tools/identify_license/results"
