@@ -1,3 +1,5 @@
+<sub>[license_classifier](../README.md) › [Documentation](README.md) › Roadmap</sub>
+
 # Roadmap
 
 Known gaps and planned work, grouped into milestones. Items in the first two
@@ -8,7 +10,16 @@ here so the whole plan lives in one place.
 Each item says how to verify it is done. Where a failing input is known, it is
 quoted so it can become a scenario.
 
-## M0: Fork and EU corpus ✅
+| Milestone | Scope | Status |
+| --- | --- | --- |
+| [M0 · Fork and EU corpus](#m0-fork-and-eu-corpus) | this repository | ✅ Done |
+| [M1 · Detection gaps](#m1-detection-gaps-in-this-repository) | this repository | 🚧 Next |
+| [M2 · Statements and tags](#m2-statements-and-tags-pipeline-stage-1) | pipeline stage 1 | 📋 Planned |
+| [M3 · Curation](#m3-curation-pipeline-stage-3) | pipeline stage 3 | 📋 Planned |
+| [M4 · EU compatibility and policy](#m4-eu-compatibility-and-policy-pipeline-stage-4) | pipeline stage 4 | 📋 Planned |
+| [M5 · Reporting](#m5-reporting-pipeline-stage-5) | pipeline stage 5 | 📋 Planned |
+
+## M0: Fork and EU corpus
 
 - [x] Promote the v2 engine to the module root, drop v1 and Google-specific
   tooling.

@@ -1,3 +1,5 @@
+<sub>[license_classifier](../README.md) › [Documentation](README.md) › Corpus guide</sub>
+
 # The license corpus
 
 The classifier can only recognise texts that are in its corpus. This document

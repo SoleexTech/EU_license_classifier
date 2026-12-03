@@ -1,9 +1,12 @@
+<sub>[license_classifier](../README.md) › [Documentation](README.md) › EU licensing notes</sub>
+
 # EU licensing notes
 
 Background on European licences that the classifier, and the rule engine
 built on top of it, need to get right. Quotes are from the official texts in
 the corpus; each section gives its source.
 
+> [!NOTE]
 > This is technical background for building and testing the tool, not legal
 > advice.
 
