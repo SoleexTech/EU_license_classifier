@@ -68,6 +68,7 @@ func TestWellKnownTypes(t *testing.T) {
 			t.Errorf("Lookup(%q) found nothing", tc.id)
 			continue
 		}
+		t.Logf("%-35s %-16s network %-5v source %s", tc.id, l.Type, l.Network, l.TypeSource)
 		if l.Type != tc.want || l.Network != tc.network {
 			t.Errorf("%s: type %s, network %v; want %s, network %v (source %s, notes %q)",
 				tc.id, l.Type, l.Network, tc.want, tc.network, l.TypeSource, l.Notes)
@@ -181,4 +182,55 @@ func TestEvidenceIsInTheCorpus(t *testing.T) {
 func normalise(s string) string {
 	s = strings.NewReplacer("“", `"`, "”", `"`, "’", "'").Replace(s)
 	return strings.ToLower(strings.Join(strings.Fields(s), " "))
+}
+
+func TestExceptions(t *testing.T) {
+	all := Exceptions()
+	if len(all) < 80 {
+		t.Fatalf("only %d exceptions; the SPDX License List has more than 80", len(all))
+	}
+	known := map[Type]bool{}
+	for _, ty := range Types {
+		known[ty] = true
+	}
+	counts := map[Type]int{}
+	for _, e := range all {
+		if !known[e.Type] {
+			t.Errorf("%s has type %q, which is not one of Types", e.ID, e.Type)
+		}
+		if e.Name == "" {
+			t.Errorf("%s has no name", e.ID)
+		}
+		counts[e.Type]++
+	}
+	t.Logf("%d SPDX exceptions by type: %v", len(all), counts)
+	for id, want := range map[string]Type{
+		"Classpath-exception-2.0": WeakCopyleft,
+		"classpath-exception-2.0": WeakCopyleft,
+		"LLVM-exception":          Permissive,
+		"Linux-syscall-note":      WeakCopyleft,
+		"GCC-exception-3.1":       WeakCopyleft,
+	} {
+		e, ok := LookupException(id)
+		if !ok || e.Type != want {
+			t.Errorf("LookupException(%q) = %s, %v; want type %s", id, e.Type, ok, want)
+		}
+	}
+	if _, ok := LookupException("MIT"); ok {
+		t.Error("LookupException(MIT) found an exception")
+	}
+	if _, ok := Lookup("Classpath-exception-2.0"); ok {
+		t.Error("Lookup(Classpath-exception-2.0) found a license")
+	}
+}
+
+func TestOrder(t *testing.T) {
+	for i, ty := range Types {
+		if ty.Order() != i {
+			t.Errorf("%s.Order() = %d, want %d", ty, ty.Order(), i)
+		}
+	}
+	if Permissive.Order() >= StrongCopyleft.Order() || Type("no-such-type").Order() != Unknown.Order() {
+		t.Error("Order does not follow Types")
+	}
 }
