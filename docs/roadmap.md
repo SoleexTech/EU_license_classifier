@@ -53,6 +53,15 @@ quoted so it can become a scenario.
   later version" header without the closing "You should have received a
   copy…" paragraph is now detected for GPL-2.0, GPL-3.0, LGPL-2.1 and
   AGPL-3.0 (`Header/*/short.txt`, scenarios `common-header-*-short-c`).
+- [x] **End-to-end check on real projects.** `identify_license` was run on
+  26 LICENSE files of widely used projects (Go, Kubernetes, Linux, CPython,
+  Terraform, MongoDB, …) and on 9 of their source files. Fixed from it:
+  BUSL-1.1 as HashiCorp and IBM publish it (the terms without the Parameters
+  block), the GPL-family grant paragraph on its own, the Apache-2.0 notice of
+  OpenSSL 3, Meta's one-line MIT notice, Latin-1 and Windows-1252 files,
+  copyright notices without a year, copyright notices in files that have no
+  license, and the CLI's handling of bad arguments. The command now has
+  end-to-end tests (`tools/identify_license/identify_license_test.go`).
 - [ ] **EUPL notice headers in all EU languages.** Full texts are matched in
   23 languages, the short notice only in English. Needs an authoritative
   source for the translated notices. *Done when:* a German, French and Italian

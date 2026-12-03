@@ -74,7 +74,7 @@ decision:
 | Etalab 2.0, Datenlizenz Deutschland, OGL-UK, NLOD, LiLiQ | ❌ no match | ✅ detected · 1.00 |
 
 Each of these cases is a regression test in [`scenarios/`](scenarios), and
-`TestCorpusSelfMatch` checks that every one of the 481 license and header
+`TestCorpusSelfMatch` checks that every one of the 488 license and header
 texts in the corpus is recognised as itself.
 
 ## Where it fits
@@ -132,11 +132,13 @@ Directories are scanned recursively, and paths are printed in absolute form.
 | `-headers` | Also report license *headers* (short notices in source files). Off by default. |
 | `-json out.json` | Also write the results as JSON. |
 | `-include_text` | Include the matched text in the JSON output. |
-| `-ignore_paths_re 'vendor/,\.git/'` | Comma-separated regular expressions of paths to skip. |
+| `-ignore_paths_re 'vendor,node_modules,\.git'` | Comma-separated regular expressions of paths to skip. A directory is skipped when an expression matches its whole name; a file when one matches its whole absolute path (`.*\.min\.js`). |
 | `-tasks N` | Number of files classified concurrently (default 1000). |
 | `-timeout D` | Give up on a file after this duration (default 24h). |
 
-`identify_license -h` lists every flag.
+`identify_license -h` lists every flag. The exit status is 0 when something
+was found, 1 when nothing was found or a file could not be read, and 2 for a
+usage error.
 
 </details>
 
@@ -248,7 +250,7 @@ Texts added by this fork, each traceable to its source through
 | **Public-sector data and content** | `etalab-2.0`, `DL-DE-BY-2.0`, `DL-DE-ZERO-2.0`, `OGL-UK-1.0`, `OGL-UK-2.0`, `OGL-UK-3.0`, `NLOD-1.0`, `NLOD-2.0`, `LAL-1.2`, `LAL-1.3`, `ODbL-1.0`, `ODC-By-1.0`, `PDDL-1.0` |
 | **Creative Commons EU ports** | `CC-BY-3.0-AT`, `CC-BY-3.0-DE`, `CC-BY-3.0-NL`, `CC-BY-NC-3.0-DE`, `CC-BY-NC-ND-3.0-DE`, `CC-BY-NC-SA-2.0-DE`, `CC-BY-NC-SA-2.0-FR`, `CC-BY-NC-SA-3.0-DE`, `CC-BY-ND-3.0-DE`, `CC-BY-SA-3.0-AT`, `CC-BY-SA-3.0-DE` |
 
-The full corpus holds 323 licenses (402 texts), 45 header families (79
+The full corpus holds 323 licenses (403 texts), 45 header families (85
 texts) and 24 supplements. What "Licensed under the EUPL" means, and the
 official compatibility appendix, are explained in
 [docs/eu-licensing-notes.md](docs/eu-licensing-notes.md).
@@ -274,7 +276,11 @@ its text is present. These gaps are known and tracked in the
 - **CeCILL French originals are missing** except for CeCILL 1.0 and 2.1:
   the official source currently serves an incomplete TLS certificate chain.
 - **Copyright holders are not extracted.** Copyright lines are located, but
-  the holder is not parsed out.
+  the holder is not parsed out. A line is taken for a notice when it has a
+  year, a `(c)` or `©` mark, or one of the forms "Copyright The X Authors",
+  "Copyright Contributors to X" and `SPDX-FileCopyrightText:`; a bare
+  "Copyright Example Inc." is not, because it cannot be told apart from
+  license text such as "Copyright Holder means ...".
 
 ## Development
 
