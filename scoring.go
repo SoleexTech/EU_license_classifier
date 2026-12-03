@@ -153,7 +153,7 @@ func scoreDiffs(id string, diffs []diffmatchpatch.Diff) int {
 
 			inducedPhrases := map[string][]string{
 				"AGPL":                             {"affero"},
-				"Atmel":                            {"atmel"},
+				"LicenseRef-Atmel":                 {"atmel"},
 				"Apache":                           {"apache"},
 				"BSD":                              {"bsd"},
 				"BSD-3-Clause-Attribution":         {"acknowledgment"},
