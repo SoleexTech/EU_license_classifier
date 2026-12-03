@@ -85,9 +85,16 @@ func (c *Classifier) match(in io.Reader) (Results, error) {
 	}
 
 	if len(firstPass) == 0 {
+		// No license comes close, but copyright notices found while
+		// tokenizing are still worth reporting: a file can carry a copyright
+		// line and only an SPDX tag, or a license this corpus does not know.
+		var lines int
+		if len(id.Tokens) > 0 {
+			lines = id.Tokens[len(id.Tokens)-1].Line
+		}
 		return Results{
-			Matches:         nil,
-			TotalInputLines: 0,
+			Matches:         id.Matches,
+			TotalInputLines: lines,
 		}, nil
 	}
 

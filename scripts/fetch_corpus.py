@@ -123,15 +123,29 @@ SPDX_TEXT_SOURCE = {
     "GFDL-1.3": "GFDL-1.3-only",
 }
 
-# Short header layouts cut from the official "How to apply" notice in the
-# appendix of the licence text: the first two paragraphs, without the closing
-# "You should have received a copy..." paragraph that many projects omit.
-# corpus path -> (SPDX text, first words, last words of the excerpt)
-HEADER_EXCERPTS = {
-    "Header/GPL-2.0/short.txt": ("GPL-2.0-or-later", "This program is free software;", "Public License for more details."),
-    "Header/GPL-3.0/short.txt": ("GPL-3.0-or-later", "This program is free software:", "Public License for more details."),
-    "Header/LGPL-2.1/short.txt": ("LGPL-2.1-or-later", "This library is free software;", "Public License for more details."),
-    "Header/AGPL-3.0/short.txt": ("AGPL-3.0-or-later", "This program is free software:", "Public License for more details."),
+# Layouts that appear in the wild without the rest of the official text, cut
+# from the SPDX text so that they stay traceable:
+#   * short GPL-family headers: the "How to apply" notice in the licence
+#     appendix without the closing "You should have received a copy..."
+#     paragraph (short.txt), or with only its first, granting paragraph
+#     (grant.txt), as many projects use it;
+#   * the fixed Terms of the Business Source License, which most licensors
+#     publish after their own Parameters and without MariaDB's "Covenants of
+#     Licensor" section.
+# corpus path -> (SPDX text, first words, last words of the excerpt, title)
+_SHORT = "First two paragraphs of the official notice in the licence appendix"
+_GRANT = "First paragraph of the official notice in the licence appendix"
+EXCERPTS = {
+    "Header/GPL-2.0/short.txt": ("GPL-2.0-or-later", "This program is free software;", "Public License for more details.", _SHORT),
+    "Header/GPL-3.0/short.txt": ("GPL-3.0-or-later", "This program is free software:", "Public License for more details.", _SHORT),
+    "Header/LGPL-2.1/short.txt": ("LGPL-2.1-or-later", "This library is free software;", "Public License for more details.", _SHORT),
+    "Header/AGPL-3.0/short.txt": ("AGPL-3.0-or-later", "This program is free software:", "Public License for more details.", _SHORT),
+    "Header/GPL-2.0/grant.txt": ("GPL-2.0-or-later", "This program is free software;", "(at your option) any later version.", _GRANT),
+    "Header/GPL-3.0/grant.txt": ("GPL-3.0-or-later", "This program is free software:", "(at your option) any later version.", _GRANT),
+    "Header/LGPL-2.1/grant.txt": ("LGPL-2.1-or-later", "This library is free software;", "(at your option) any later version.", _GRANT),
+    "Header/AGPL-3.0/grant.txt": ("AGPL-3.0-or-later", "This program is free software:", "(at your option) any later version.", _GRANT),
+    "License/BUSL-1.1/terms.txt": ("BUSL-1.1", "The Licensor hereby grants you the right to copy", "TITLE.",
+                                   "The Terms section alone, as published by licensors after their Parameters"),
 }
 
 # Official texts that are only fetched from choosealicense.com because their
@@ -160,6 +174,8 @@ EUPL_LANGUAGES = {
 HAND_WRITTEN = {
     "Header/EUPL-1.1/header.txt": "Long-form EUPL notice (community convention modelled on the Apache-2.0 notice), version 1.1.",
     "Header/EUPL-1.2/header.txt": "Long-form EUPL notice (community convention modelled on the Apache-2.0 notice), version 1.2.",
+    "Header/Apache-2.0/openssl.txt": "Apache-2.0 notice used in OpenSSL 3.x source files, which point to the LICENSE file and openssl.org.",
+    "Header/MIT/license-file.txt": "One-line MIT notice that points to the LICENSE file in the root of the source tree (used across Meta's open source projects).",
 }
 
 
@@ -283,14 +299,14 @@ def collect() -> dict[str, tuple[bytes, dict]]:
                 "url": f"{CELLAR_URL} (Accept-Language: {iso2})",
             },
         )
-    for path, (source_id, first, last) in HEADER_EXCERPTS.items():
+    for path, (source_id, first, last, title) in EXCERPTS.items():
         url = SPDX_TEXT_URL.format(tag=SPDX_TAG, id=source_id)
-        print(f"  header excerpt {path}", file=sys.stderr)
+        print(f"  excerpt {path}", file=sys.stderr)
         files[path] = (
             excerpt(http_get(url).decode("utf-8"), first, last).encode("utf-8"),
             {
                 "spdx_id": path.split("/")[1],
-                "title": "First two paragraphs of the official notice in the licence appendix",
+                "title": title,
                 "source": f"SPDX License List {SPDX_TAG}, excerpt of {source_id}",
                 "url": url,
             },

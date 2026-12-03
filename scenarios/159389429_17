@@ -1,5 +1,6 @@
 Legacy classifier identifies GPL-3.0
-EXPECTED:GPL-2.0
+The notice "Copyright (C)2004 USAGI/WIDE Project" has no space before the year.
+EXPECTED:Copyright,GPL-2.0
 /* $USAGI: $ */
 
 /*

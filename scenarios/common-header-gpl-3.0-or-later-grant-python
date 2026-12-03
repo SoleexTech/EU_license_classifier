@@ -1,0 +1,11 @@
+The first paragraph of the GPL-3.0-or-later notice in Python comments. It must
+not be reported as GPL-2.0 (the notices differ only in the version).
+EXPECTED:Copyright,GPL-3.0
+# Copyright (C) 2026 Example Org
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+import sys

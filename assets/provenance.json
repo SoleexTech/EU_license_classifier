@@ -5,12 +5,28 @@
   "note": "Only the files added by this fork are listed. Texts inherited from google/licenseclassifier are not tracked here.",
   "files": [
     {
+      "path": "Header/AGPL-3.0/grant.txt",
+      "sha256": "f44907e6982b2c1449e071f4935d6acf3d6dfa18f09218ee82bbed7f00a85181",
+      "spdx_id": "AGPL-3.0",
+      "title": "First paragraph of the official notice in the licence appendix",
+      "source": "SPDX License List v3.29.0, excerpt of AGPL-3.0-or-later",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/AGPL-3.0-or-later.txt"
+    },
+    {
       "path": "Header/AGPL-3.0/short.txt",
       "sha256": "77879ee0a10d5324b3c6e69f86564847b0e3988786cfed5b57fc7d76071073f7",
       "spdx_id": "AGPL-3.0",
       "title": "First two paragraphs of the official notice in the licence appendix",
       "source": "SPDX License List v3.29.0, excerpt of AGPL-3.0-or-later",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/AGPL-3.0-or-later.txt"
+    },
+    {
+      "path": "Header/GPL-2.0/grant.txt",
+      "sha256": "2c6fa26eb351b9f85850c79044e799fc2ea4555ae6e4584b14a6136d7e2317db",
+      "spdx_id": "GPL-2.0",
+      "title": "First paragraph of the official notice in the licence appendix",
+      "source": "SPDX License List v3.29.0, excerpt of GPL-2.0-or-later",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/GPL-2.0-or-later.txt"
     },
     {
       "path": "Header/GPL-2.0/short.txt",
@@ -21,12 +37,28 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/GPL-2.0-or-later.txt"
     },
     {
+      "path": "Header/GPL-3.0/grant.txt",
+      "sha256": "be5dab570f3b2e76d8df7ef4eb34dc30d6f64a9e2e6ad622fcf9cac66172f58a",
+      "spdx_id": "GPL-3.0",
+      "title": "First paragraph of the official notice in the licence appendix",
+      "source": "SPDX License List v3.29.0, excerpt of GPL-3.0-or-later",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/GPL-3.0-or-later.txt"
+    },
+    {
       "path": "Header/GPL-3.0/short.txt",
       "sha256": "beb8f29da5113468792aaf30d3bf0b2943f579c3b20b63099585ca810ea75b0e",
       "spdx_id": "GPL-3.0",
       "title": "First two paragraphs of the official notice in the licence appendix",
       "source": "SPDX License List v3.29.0, excerpt of GPL-3.0-or-later",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/GPL-3.0-or-later.txt"
+    },
+    {
+      "path": "Header/LGPL-2.1/grant.txt",
+      "sha256": "d64321d17e734d8fc07385de6b1d13375fb4ccc1bcc5de5cd0994e50c0e7fb26",
+      "spdx_id": "LGPL-2.1",
+      "title": "First paragraph of the official notice in the licence appendix",
+      "source": "SPDX License List v3.29.0, excerpt of LGPL-2.1-or-later",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/LGPL-2.1-or-later.txt"
     },
     {
       "path": "Header/LGPL-2.1/short.txt",
@@ -51,6 +83,14 @@
       "title": "BSD 2-Clause with views sentence",
       "source": "SPDX License List v3.29.0",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/BSD-2-Clause-Views.txt"
+    },
+    {
+      "path": "License/BUSL-1.1/terms.txt",
+      "sha256": "81e43b878dd148cf12cd79237cda3108c39df44d8da660d311339cda2676fab8",
+      "spdx_id": "BUSL-1.1",
+      "title": "The Terms section alone, as published by licensors after their Parameters",
+      "source": "SPDX License List v3.29.0, excerpt of BUSL-1.1",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/BUSL-1.1.txt"
     },
     {
       "path": "License/BlueOak-1.0.0/license.txt",
@@ -708,6 +748,12 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/libpng-2.0.txt"
     },
     {
+      "path": "Header/Apache-2.0/openssl.txt",
+      "sha256": "422a30ea175f340e5abe939d060a41980a6ac450716ba6c19a53b656ec870789",
+      "source": "hand-written",
+      "note": "Apache-2.0 notice used in OpenSSL 3.x source files, which point to the LICENSE file and openssl.org."
+    },
+    {
       "path": "Header/EUPL-1.1/header.txt",
       "sha256": "f2dd8966eb5166fc190424352ed484e16c92d54783be6ccdcac9e6855b20d120",
       "source": "hand-written",
@@ -718,6 +764,12 @@
       "sha256": "f7ad7ded9a1d2121abe5063ab61fd41601a3918646760784b7cc72b468eab005",
       "source": "hand-written",
       "note": "Long-form EUPL notice (community convention modelled on the Apache-2.0 notice), version 1.2."
+    },
+    {
+      "path": "Header/MIT/license-file.txt",
+      "sha256": "596e2c4525d3e1db1c1667f05d9d025567b0e2ac11bdd840de6705b552092dce",
+      "source": "hand-written",
+      "note": "One-line MIT notice that points to the LICENSE file in the root of the source tree (used across Meta's open source projects)."
     }
   ]
 }

@@ -1,0 +1,7 @@
+A copyright notice with an SPDX tag and no licence text: the copyright line is
+reported even though no licence matches (the tag is for the tag stage).
+EXPECTED:Copyright
+// Copyright 2026 Example Org
+// SPDX-License-Identifier: MIT
+
+package main
