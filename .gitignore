@@ -11,3 +11,6 @@ __pycache__/
 
 # Output of scripts/test_report.py, as written by CI
 test-results/
+
+# Binary built in scripts/lcref (see scripts/evaluate_aggregate.py)
+scripts/lcref/lcref
