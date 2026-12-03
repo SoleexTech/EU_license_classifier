@@ -1,0 +1,128 @@
+# The license corpus
+
+The classifier can only recognise texts that are in its corpus. This document
+explains how the corpus is organised, where its texts come from, and how to
+add to it without breaking existing matches.
+
+## Layout
+
+```text
+assets/
+├── License/<SPDX-ID>/<variant>.txt     full license texts
+├── Header/<SPDX-ID>/<variant>.txt      short notices placed at the top of source files
+├── Supplement/<SPDX-ID>/<variant>.txt  fragments that accompany a license (preambles, addenda)
+├── provenance.json                     source and SHA-256 of every text added by this fork
+└── embed.go                            embeds */*/* into the binary
+```
+
+- **Category** (`License`, `Header`, `Supplement`) becomes `Match.MatchType`.
+- **Directory name** is the SPDX identifier and becomes `Match.Name`. Use the
+  exact identifier and case from the [SPDX License List](https://spdx.org/licenses/)
+  (for example `etalab-2.0` is lower case). For a licence that is not on the
+  SPDX list, use a `LicenseRef-` prefix.
+- **File name** is the variant and becomes `Match.Variant`. A licence can have
+  several variants: different layouts that appear in the wild, or different
+  languages.
+
+Language versions use `license.<ISO 639-1>.txt`, for example
+`License/EUPL-1.2/license.de.txt`. The English text, or the only text, is
+`license.txt`. Header templates use `header.txt`; additional header layouts
+use short names such as `a.txt`, `b.txt`.
+
+Only `.txt` files three levels deep are loaded, so `provenance.json` and this
+kind of documentation are never mistaken for license texts.
+
+## How matching uses the corpus
+
+Texts are tokenised and normalised (case, punctuation, whitespace, list
+markers and copyright lines are ignored), so a corpus file does not need to
+match the formatting of the files you scan. A match is reported when a
+contiguous region of the input matches a corpus text with at least 80%
+confidence. See [engine.md](engine.md) for details.
+
+Two consequences matter when you add texts:
+
+1. **Near-identical texts compete.** EUPL-1.1 and EUPL-1.2, or CeCILL-2.0 and
+   CeCILL-2.1, differ in only a few places. The engine reports the better
+   match, so both must be in the corpus for either to be reported correctly.
+   Before this fork added EUPL-1.2, its text was reported as EUPL-1.0.
+2. **Short texts are fragile.** A notice of a few lines matches only if most
+   of its words are present. Add each common layout of a header as its own
+   variant.
+
+## Provenance
+
+Every text this fork added is listed in `assets/provenance.json` with its
+source URL and SHA-256. The texts inherited from google/licenseclassifier are
+not listed there: upstream did not record where each one came from.
+
+Current sources:
+
+| Source | Used for |
+| --- | --- |
+| [SPDX License List data](https://github.com/spdx/license-list-data), tag `v3.29.0` | All added texts except the EUPL translations |
+| [Official Journal of the EU, OJ L 128, 19.5.2017](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017D0863), via the EU Publications Office | EUPL-1.2 in the 22 non-English languages |
+| Hand-written | `Header/EUPL-1.1/header.txt`, `Header/EUPL-1.2/header.txt` (the long-form notice widely used by EUPL projects, modelled on the Apache-2.0 notice) |
+
+`scripts/fetch_eu_corpus.py` downloads every managed text from these sources
+and rewrites the files and the manifest. With `--check` it only compares
+upstream with the recorded checksums, which is what the scheduled
+[corpus drift workflow](../.github/workflows/corpus-drift.yml) runs.
+
+## Adding a license
+
+1. **Find an authoritative text.** Prefer, in order: the official publication
+   (for EU acts, the Official Journal), the licence steward's site, the SPDX
+   License List. Avoid copies from random repositories.
+2. **Add it** as `assets/License/<SPDX-ID>/license.txt`. If it comes from SPDX
+   or the Official Journal, add the identifier to `SPDX_IDS` (or the language
+   to `EUPL_LANGUAGES`) in `scripts/fetch_eu_corpus.py` and run the script;
+   otherwise add the file by hand and add an entry to `HAND_WRITTEN` so it is
+   recorded in `provenance.json`.
+3. **Add header variants** under `assets/Header/<SPDX-ID>/` if the licence is
+   commonly applied through a short notice in source files.
+4. **Run the tests:**
+
+   ```bash
+   go test ./...
+   ```
+
+   `TestCorpusSelfMatch` classifies every corpus text and fails if any is
+   reported as a different licence or below 0.99 confidence. If your new text
+   steals matches from an existing one (or the other way round), you will see
+   it here. Do not silence a failure by adding to `knownAmbiguities` unless the
+   two texts really are near-identical and the correct one still wins.
+5. **Add a scenario** (below) that shows the licence being detected in a
+   realistic file.
+6. **Update the coverage table** in the README if the licence is EU-relevant.
+
+## Adding a language version
+
+Language versions are variants of the same licence: put them next to the
+English text as `license.<lang>.txt`. They must be official translations. For
+the EUPL, only the versions published in the Official Journal are used.
+
+## Writing a regression scenario
+
+A scenario is a file in `scenarios/` containing a description, the expected
+licences and the input:
+
+```text
+CeCILL-B (permissive) inside a C block comment. Must not be reported as CECILL-2.1 or CECILL-C.
+EXPECTED:CECILL-B
+/*
+ * CeCILL-B FREE SOFTWARE LICENSE AGREEMENT
+ ...
+```
+
+- Everything before `EXPECTED:` is a free-text description.
+- `EXPECTED:` is followed by the **alphabetically sorted**, comma-separated
+  set of names that must be reported (`Copyright` included when the input has
+  a copyright line), or nothing if no match is expected.
+- Everything after that line is the input.
+
+Make inputs realistic: re-wrapped lines, comment markers, a copyright line on
+top, a truncated appendix, two licences in one file. Scenarios added by this
+fork are named `eu-*`; the numeric names come from upstream.
+
+`TestMatchScenarios` runs them all.

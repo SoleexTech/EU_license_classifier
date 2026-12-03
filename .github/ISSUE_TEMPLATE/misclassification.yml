@@ -1,0 +1,51 @@
+name: Misclassification
+description: A file is reported with the wrong license, a license is missed, or something is detected that is not there.
+title: "[misclassification] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Misclassification reports are the most useful contribution to this project.
+        Please do not paste confidential code; a minimal excerpt that reproduces the problem is enough.
+
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: The file content, or the smallest excerpt that still reproduces the problem. Keep comment markers and line breaks as they are.
+      render: text
+    validations:
+      required: true
+
+  - type: input
+    id: expected
+    attributes:
+      label: Expected license(s)
+      description: SPDX identifiers, e.g. `EUPL-1.2` or `CECILL-B, MIT`.
+      placeholder: EUPL-1.2
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual output
+      description: The output of `identify_license` (with the flags you used), or the matches returned by the library.
+      render: text
+    validations:
+      required: true
+
+  - type: input
+    id: evidence
+    attributes:
+      label: Evidence for the expected license
+      description: Link to the official license text or to the project that uses this file.
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Release tag or commit SHA of license_classifier.
+    validations:
+      required: true
