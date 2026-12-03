@@ -58,8 +58,22 @@ func identifyLicense(t *testing.T, args ...string) (stdout, stderr string, statu
 	case err != nil:
 		t.Fatalf("running identify_license %v: %v", args, err)
 	}
+	// Log what ran and what it said, leaving out the per-file progress
+	// lines, so that "go test -v" shows each run.
+	var msgs []string
+	for _, l := range strings.Split(strings.TrimSpace(errOut.String()), "\n") {
+		if l != "" && !strings.Contains(l, "Classifying") && !strings.Contains(l, "Finished Classifying") {
+			msgs = append(msgs, l)
+		}
+	}
+	t.Logf("identify_license %s\nexit status %d\nstdout:\n%sstderr (without progress lines):\n%s",
+		strings.Join(args, " "), status, out.String(), strings.Join(msgs, "\n"))
 	return out.String(), errOut.String(), status
 }
+
+// tagKey is the name of an SPDX license tag. It is built here so that
+// scanning this repository does not report this file as tagged.
+const tagKey = "SPDX-License-" + "Identifier"
 
 // corpusText returns a text from the module's corpus.
 func corpusText(t *testing.T, path string) string {
@@ -75,6 +89,8 @@ func corpusText(t *testing.T, path string) string {
 //
 //	LICENSE                     EUPL-1.2, German text
 //	src/Main.java               copyright notice and Apache-2.0 header
+//	src/util.c                  tag with a deprecated identifier, REUSE copyright
+//	src/lib.rs                  tag with a dual license, nothing else
 //	vendor/left-pad/LICENSE     MIT
 //	assets/logo.png             binary, no license
 //	empty.txt                   empty
@@ -90,9 +106,14 @@ func project(t *testing.T) string {
 	for name, content := range map[string]string{
 		"LICENSE":                 corpusText(t, "License/EUPL-1.2/license.de.txt"),
 		"src/Main.java":           header.String(),
+		"src/util.c":              "// " + tagKey + ": GPL-2.0+\n// SPDX-FileCopyrightText: 2026 Example Org\n\nint util(void) { return 0; }\n",
+		"src/lib.rs":              "// " + tagKey + ": MIT OR Apache-2.0\n\npub fn lib() {}\n",
 		"vendor/left-pad/LICENSE": "Copyright (c) 2026 Example Contributors\n\n" + corpusText(t, "License/MIT/pristine.txt"),
 		"assets/logo.png":         "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01",
-		"empty.txt":               "",
+		// Compressed bytes that read as a copyright notice: 0xA9 is © in
+		// Windows-1252.
+		"assets/data.zip": "PK\x03\x04\x14\x00\x00\x00\x08\x00\n\xa92019 \x8f\x1b\n",
+		"empty.txt":       "",
 	} {
 		p := filepath.Join(root, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -138,9 +159,12 @@ func TestScanProject(t *testing.T) {
 		"ROOT/src/Main.java Apache-2.0 (type: permissive, variant: header.txt, confidence: 1, start: 4,",
 		"ROOT/vendor/left-pad/LICENSE Copyright:Copyright (variant: , confidence: 1, start: 1, end: 1)",
 		"ROOT/vendor/left-pad/LICENSE MIT (type: permissive, variant: pristine.txt, confidence: 1,",
+		"ROOT/src/util.c Tag:GPL-2.0+ (type: strong-copyleft, variant: SPDX-License-Identifier, problem: GPL-2.0+ is deprecated; use GPL-2.0-or-later, confidence: 1, start: 1, end: 1)",
+		"ROOT/src/util.c Copyright:Copyright (variant: , confidence: 1, start: 2, end: 2)",
+		"ROOT/src/lib.rs Tag:MIT OR Apache-2.0 (type: permissive, variant: SPDX-License-Identifier, confidence: 1, start: 1, end: 1)",
 	)
-	if n := strings.Count(stdout, "\n"); n != 5 {
-		t.Errorf("%d lines of output, want 5:\n%s", n, stdout)
+	if n := strings.Count(stdout, "\n"); n != 8 {
+		t.Errorf("%d lines of output, want 8:\n%s", n, stdout)
 	}
 	for _, f := range []string{"logo.png", "empty.txt"} {
 		if strings.Contains(stdout, f) {
@@ -155,7 +179,7 @@ func TestHeadersNeedFlag(t *testing.T) {
 	if status != 0 {
 		t.Fatalf("exit status %d, want 0; stderr:\n%s", status, stderr)
 	}
-	if strings.Contains(stdout, "Apache-2.0") {
+	if strings.Contains(stdout, "variant: header.txt") {
 		t.Errorf("license header reported without -headers:\n%s", stdout)
 	}
 	wantLines(t, stdout, root, "ROOT/src/Main.java Copyright:Copyright")
@@ -210,23 +234,31 @@ func TestJSON(t *testing.T) {
 			byFile[filepath.ToSlash(rel)][c.Name] = c
 		}
 	}
-	if len(byFile) != 3 {
-		t.Errorf("results for %d files, want 3 (LICENSE, src/Main.java, vendor/left-pad/LICENSE): %v", len(byFile), byFile)
+	if len(byFile) != 5 {
+		t.Errorf("results for %d files, want 5 (LICENSE, src/Main.java, src/util.c, src/lib.rs, vendor/left-pad/LICENSE): %v", len(byFile), byFile)
 	}
 	for _, tc := range []struct {
-		file, name, typ string
-		network         bool
-		text            string
+		file, name, matchType, variant, typ string
+		network                             bool
+		text                                string
+		licenses, problems                  []string
 	}{
-		{"LICENSE", "EUPL-1.2", "weak-copyleft", true, "Europäische Union"},
-		{"src/Main.java", "Apache-2.0", "permissive", false, "Licensed under the Apache License"},
-		{"src/Main.java", "Copyright", "", false, "Copyright 2026 Example Org"},
-		{"vendor/left-pad/LICENSE", "MIT", "permissive", false, "Permission is hereby granted"},
+		{"LICENSE", "EUPL-1.2", "License", "license.de.txt", "weak-copyleft", true, "Europäische Union", nil, nil},
+		{"src/Main.java", "Apache-2.0", "Header", "header.txt", "permissive", false, "Licensed under the Apache License", nil, nil},
+		{"src/Main.java", "Copyright", "Copyright", "", "", false, "Copyright 2026 Example Org", nil, nil},
+		{"vendor/left-pad/LICENSE", "MIT", "License", "pristine.txt", "permissive", false, "Permission is hereby granted", nil, nil},
+		{"src/util.c", "GPL-2.0+", "Tag", "SPDX-License-Identifier", "strong-copyleft", false, ": GPL-2.0+",
+			[]string{"GPL-2.0+"}, []string{"GPL-2.0+ is deprecated; use GPL-2.0-or-later"}},
+		{"src/lib.rs", "MIT OR Apache-2.0", "Tag", "SPDX-License-Identifier", "permissive", false, ": MIT OR Apache-2.0",
+			[]string{"MIT", "Apache-2.0"}, nil},
 	} {
 		c := byFile[tc.file][tc.name]
 		if c == nil {
 			t.Errorf("%s: no %s classification in %s", tc.file, tc.name, b)
 			continue
+		}
+		if c.MatchType != tc.matchType || c.Variant != tc.variant {
+			t.Errorf("%s %s: match type %q, variant %q; want %q, %q", tc.file, tc.name, c.MatchType, c.Variant, tc.matchType, tc.variant)
 		}
 		if c.Type != tc.typ || c.Network != tc.network {
 			t.Errorf("%s %s: type %q, network %v; want %q, %v", tc.file, tc.name, c.Type, c.Network, tc.typ, tc.network)
@@ -234,7 +266,48 @@ func TestJSON(t *testing.T) {
 		if !strings.Contains(c.Text, tc.text) {
 			t.Errorf("%s %s: text does not contain %q:\n%s", tc.file, tc.name, tc.text, c.Text)
 		}
+		if strings.Join(c.Licenses, " ") != strings.Join(tc.licenses, " ") || strings.Join(c.Problems, "|") != strings.Join(tc.problems, "|") {
+			t.Errorf("%s %s: licenses %q, problems %q; want %q, %q", tc.file, tc.name, c.Licenses, c.Problems, tc.licenses, tc.problems)
+		}
 	}
+}
+
+func TestSPDXTagsFlag(t *testing.T) {
+	root := project(t)
+	stdout, stderr, status := identifyLicense(t, "-spdx_tags=false", filepath.Join(root, "src"))
+	if status != 0 {
+		t.Fatalf("exit status %d, want 0; stderr:\n%s", status, stderr)
+	}
+	if strings.Contains(stdout, "Tag:") {
+		t.Errorf("tags reported with -spdx_tags=false:\n%s", stdout)
+	}
+	wantLines(t, stdout, root, "ROOT/src/util.c Copyright:Copyright")
+
+	// A file with only a tag has nothing else to report.
+	_, stderr, status = identifyLicense(t, "-spdx_tags=false", filepath.Join(root, "src", "lib.rs"))
+	if status != 1 || !strings.Contains(stderr, "found in 1 file(s)") {
+		t.Errorf("tag-only file with -spdx_tags=false: exit status %d, stderr:\n%s\nwant 1 and nothing found", status, stderr)
+	}
+}
+
+func TestBinaryFiles(t *testing.T) {
+	root := project(t)
+	assets := filepath.Join(root, "assets")
+	_, stderr, status := identifyLicense(t, assets)
+	if status != 1 {
+		t.Errorf("binary files scanned by default: exit status %d, want 1 (nothing found); stderr:\n%s", status, stderr)
+	}
+	if !strings.Contains(stderr, "Skipping binary file: "+filepath.Join(assets, "data.zip")) {
+		t.Errorf("no log line for the skipped archive; stderr:\n%s", stderr)
+	}
+
+	// With -binary the archive is read as text, and its bytes give the
+	// accidental match that skipping avoids.
+	stdout, stderr, status := identifyLicense(t, "-binary", assets)
+	if status != 0 {
+		t.Fatalf("-binary: exit status %d, want 0; stderr:\n%s", status, stderr)
+	}
+	wantLines(t, stdout, root, "ROOT/assets/data.zip Copyright:Copyright")
 }
 
 func TestExitStatus(t *testing.T) {
@@ -249,7 +322,7 @@ func TestExitStatus(t *testing.T) {
 		{"unknown flag", []string{"-no_such_flag", root}, 2, "flag provided but not defined"},
 		{"missing path", []string{root, filepath.Join(root, "missing")}, 1, "cannot read input"},
 		{"nothing found", []string{filepath.Join(root, "assets"), filepath.Join(root, "empty.txt")}, 1,
-			"no license, header or copyright notice found in 2 file(s)"},
+			"no license, header, copyright notice or SPDX tag found in 3 file(s)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			stdout, stderr, status := identifyLicense(t, tc.args...)

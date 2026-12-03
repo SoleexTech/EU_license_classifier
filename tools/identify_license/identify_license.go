@@ -12,18 +12,28 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// The identify_license program reports the license texts found in files.
-// Files and directories are given on the command line; directories are
-// scanned recursively. Each match is printed with its SPDX identifier, the
-// type of license (see package licensetype; "network: true" when its
-// obligations also apply to use over a network), the corpus variant that
-// matched, a confidence between the classifier threshold (0.8) and 1.0, and
-// the line range of the match:
+// The identify_license program reports the license texts and the SPDX
+// license tags found in files. Files and directories are given on the
+// command line; directories are scanned recursively. Each match is printed
+// with its SPDX identifier, the type of license (see package licensetype;
+// "network: true" when its obligations also apply to use over a network),
+// the corpus variant that matched, a confidence between the classifier
+// threshold (0.8) and 1.0, and the line range of the match:
 //
 //	$ identify_license -headers LICENSE src/
 //	/work/project/LICENSE EUPL-1.2 (type: weak-copyleft, network: true, variant: license.de.txt, confidence: 1, start: 1, end: 324)
 //	/work/project/src/Main.java Copyright:Copyright (variant: , confidence: 1, start: 2, end: 2)
 //	/work/project/src/Main.java EUPL-1.2 (type: weak-copyleft, network: true, variant: header.txt, confidence: 1, start: 4, end: 15)
+//	/work/project/src/util.c Tag:GPL-2.0+ (type: strong-copyleft, variant: SPDX-License-Identifier, problem: GPL-2.0+ is deprecated; use GPL-2.0-or-later, confidence: 1, start: 1, end: 1)
+//
+// An SPDX-License-Identifier tag is reported as "Tag:" and its expression,
+// with the type of the expression as a whole (see package spdx) and any
+// problem with it. A tag is the author's own statement: where a file has
+// both, the tag is what the file declares, and a text match is evidence.
+//
+// Files that look binary (images, fonts, archives, compiled code) are
+// skipped unless -binary is given: decoded as text, their bytes give
+// accidental copyright matches.
 //
 // Paths are printed in absolute form. Use -json to also write the results to
 // a file.
@@ -60,6 +70,8 @@ var (
 	timeout       = flag.Duration("timeout", 24*time.Hour, "timeout before giving up on classifying a file.")
 	tracePhases   = flag.String("trace_phases", "", "comma-separated list of phases of the license classifier to trace")
 	traceLicenses = flag.String("trace_licenses", "", "comma-separated list of licenses for the license classifier to trace")
+	spdxTags      = flag.Bool("spdx_tags", true, "report SPDX-License-Identifier tags")
+	binaryFiles   = flag.Bool("binary", false, "also classify files that look binary (a NUL byte in the first 8000 bytes), such as images and archives")
 	ignorePaths   = flag.String("ignore_paths_re", "", "comma-separated regular expressions of paths to skip: a directory is skipped when one matches its whole name (vendor), a file when one matches its whole absolute path (.*\\.png)")
 )
 
@@ -151,8 +163,9 @@ func init() {
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, `Usage: %s [flags] <file or directory> ...
 
-Reports the license texts, license headers (with -headers) and copyright
-notices found in the given files. Directories are scanned recursively.
+Reports the license texts, license headers (with -headers), copyright
+notices and SPDX-License-Identifier tags found in the given files.
+Directories are scanned recursively.
 
 Exit status: 0 when something was found, 1 when nothing was found or a file
 could not be read, 2 for a usage error.
@@ -181,6 +194,8 @@ func main() {
 		log.Fatalf("cannot read input: %v", err)
 	}
 	defer be.Close()
+	be.SetSPDXTags(*spdxTags)
+	be.SetBinaryFiles(*binaryFiles)
 	be.SetTraceConfiguration(
 		&classifier.TraceConfiguration{
 			TracePhases:   *tracePhases,
@@ -199,7 +214,7 @@ func main() {
 
 	results := be.GetResults()
 	if len(results) == 0 {
-		log.Fatalf("no license, header or copyright notice found in %d file(s)", len(paths))
+		log.Fatalf("no license, header, copyright notice or SPDX tag found in %d file(s)", len(paths))
 	}
 
 	sort.Sort(results)
@@ -215,8 +230,12 @@ func main() {
 				kind += "network: true, "
 			}
 		}
-		fmt.Printf("%s %s (%svariant: %v, confidence: %v, start: %v, end: %v)\n",
-			r.Filename, name, kind, r.Variant, r.Confidence, r.StartLine, r.EndLine)
+		problem := ""
+		if len(r.Problems) > 0 {
+			problem = "problem: " + strings.Join(r.Problems, "; ") + ", "
+		}
+		fmt.Printf("%s %s (%svariant: %v, %sconfidence: %v, start: %v, end: %v)\n",
+			r.Filename, name, kind, r.Variant, problem, r.Confidence, r.StartLine, r.EndLine)
 	}
 	if len(*jsonFname) > 0 {
 		err = outputJSON(jsonFname, results, *includeText)
