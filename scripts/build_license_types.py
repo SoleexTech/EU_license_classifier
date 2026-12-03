@@ -2,13 +2,15 @@
 """Build licensetype/licenses.json: what kind of license each identifier names.
 
 Every SPDX license identifier, and every LicenseRef- name in the corpus, gets
-a type such as permissive, weak-copyleft or network-copyleft. The data comes
+a type such as permissive, weak-copyleft or network-copyleft. Every SPDX
+license exception gets the type ScanCode gives the exception, which describes
+a license combined with it ("GPL-2.0-only WITH Classpath-exception-2.0"). The data comes
 from published sources; this script only combines them, by the rules below,
 and records where each value came from.
 
 Sources
   * SPDX License List data (SPDX_TAG): names, OSI approval, FSF libre status,
-    deprecation.
+    deprecation, and the list of license exceptions.
   * ScanCode LicenseDB (aboutcode-org/scancode-licensedb, CC-BY-4.0): the
     license category (Permissive, Copyleft, Copyleft Limited, ...), mapped to
     a type by CATEGORY_TYPE. This is the default for every license.
@@ -57,6 +59,7 @@ ASSETS = ROOT / "assets"
 
 SPDX_TAG = "v3.29.0"
 SPDX_LIST_URL = f"https://raw.githubusercontent.com/spdx/license-list-data/{SPDX_TAG}/json/licenses.json"
+SPDX_EXCEPTIONS_URL = f"https://raw.githubusercontent.com/spdx/license-list-data/{SPDX_TAG}/json/exceptions.json"
 SPDX_TEXT_URL = f"https://raw.githubusercontent.com/spdx/license-list-data/{SPDX_TAG}/text/{{id}}.txt"
 SCANCODE_INDEX_URL = "https://raw.githubusercontent.com/aboutcode-org/scancode-licensedb/main/docs/index.json"
 CHOOSEALICENSE_URL = "https://raw.githubusercontent.com/github/choosealicense.com/gh-pages/_licenses/{key}.txt"
@@ -297,6 +300,7 @@ def github_rules() -> tuple[dict[str, dict], str]:
 def build() -> dict:
     print("Downloading sources...", file=sys.stderr)
     spdx = json.loads(http_get(SPDX_LIST_URL))["licenses"]
+    spdx_exceptions = json.loads(http_get(SPDX_EXCEPTIONS_URL))["exceptions"]
     index_raw = http_get(SCANCODE_INDEX_URL)
     index = json.loads(index_raw)
     gh, gh_digest = github_rules()
@@ -308,6 +312,8 @@ def build() -> dict:
     for e in index:
         for k in e.get("other_spdx_license_keys") or []:
             by_spdx.setdefault(k, e)
+    # SPDX matches identifiers without regard to case.
+    by_spdx_lower = {k.lower(): e for k, e in by_spdx.items()}
     by_key = {e["license_key"]: e for e in index}
 
     texts: dict[str, str] = {}
@@ -412,16 +418,29 @@ def build() -> dict:
             for ev in e["evidence"]:
                 ev["text"] = f"License/{e['id']}" if corpus_text(e["id"]) is not None else f"SPDX {SPDX_TAG} text/{e['id']}.txt"
 
+    exceptions = []
+    for exc in spdx_exceptions:
+        i = exc["licenseExceptionId"]
+        entry = {"id": i, "name": exc["name"]}
+        if exc.get("isDeprecatedLicenseId"):
+            entry["deprecated"] = True
+        e = by_spdx.get(i) or by_spdx_lower.get(i.lower())
+        if e and not e.get("is_exception"):
+            e = None
+        from_scancode(entry, e)
+        exceptions.append(entry)
+
     return {
         "generated_by": "scripts/build_license_types.py",
         "sources": {
-            "spdx_license_list": {"url": SPDX_LIST_URL, "tag": SPDX_TAG},
+            "spdx_license_list": {"url": SPDX_LIST_URL, "exceptions_url": SPDX_EXCEPTIONS_URL, "tag": SPDX_TAG},
             "scancode_licensedb": {"url": SCANCODE_INDEX_URL, "sha256": hashlib.sha256(index_raw).hexdigest(),
                                    "license": "CC-BY-4.0", "attribution": "ScanCode LicenseDB (https://scancode-licensedb.aboutcode.org/), Copyright (c) nexB Inc. and others"},
             "choosealicense": {"url": CHOOSEALICENSE_URL.format(key="<key>"), "sha256": gh_digest,
                                "license": "MIT", "attribution": "choosealicense.com, Copyright (c) GitHub, Inc. and contributors"},
         },
         "licenses": sorted(entries.values(), key=lambda e: e["id"].lower()),
+        "exceptions": sorted(exceptions, key=lambda e: e["id"].lower()),
     }
 
 
@@ -437,8 +456,9 @@ def main() -> int:
     if args.check:
         # The sources change for reasons that do not matter here (a new
         # ScanCode entry, a reworded description); only the data matters.
-        committed = {e["id"]: e for e in json.loads(OUT.read_text())["licenses"]}
-        fresh = {e["id"]: e for e in built["licenses"]}
+        old = json.loads(OUT.read_text())
+        committed = {f"{k}:{e['id']}": e for k in ("licenses", "exceptions") for e in old.get(k, [])}
+        fresh = {f"{k}:{e['id']}": e for k in ("licenses", "exceptions") for e in built[k]}
         drift = sorted(i for i in committed.keys() | fresh.keys() if committed.get(i) != fresh.get(i))
         for i in drift:
             print(f"DRIFT {i}:\n  committed {json.dumps(committed.get(i))}\n  fresh     {json.dumps(fresh.get(i))}", file=sys.stderr)
@@ -453,6 +473,10 @@ def main() -> int:
     for e in json.loads(data)["licenses"]:
         counts[e["type"]] = counts.get(e["type"], 0) + 1
     print(f"Wrote {OUT.relative_to(ROOT)}: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())), file=sys.stderr)
+    exc_counts: dict[str, int] = {}
+    for e in built["exceptions"]:
+        exc_counts[e["type"]] = exc_counts.get(e["type"], 0) + 1
+    print(f"  {len(built['exceptions'])} exceptions: " + ", ".join(f"{k} {v}" for k, v in sorted(exc_counts.items())), file=sys.stderr)
     return 0
 
 

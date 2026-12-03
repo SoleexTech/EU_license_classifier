@@ -151,18 +151,39 @@ type Evidence struct {
 	Text string `json:"text"`
 }
 
+// Exception describes an SPDX license exception, such as
+// Classpath-exception-2.0, which adds permissions to a license in an
+// expression like "GPL-2.0-only WITH Classpath-exception-2.0".
+type Exception struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Deprecated is true for identifiers the SPDX License List deprecates.
+	Deprecated bool `json:"deprecated,omitempty"`
+	// Type is ScanCode LicenseDB's category for the exception, which
+	// describes a license combined with it: the Classpath exception is
+	// weak copyleft, the LLVM exception permissive. Unknown when ScanCode
+	// does not list the exception.
+	Type        Type   `json:"type"`
+	Category    string `json:"category,omitempty"`
+	ScanCodeKey string `json:"scancode_key,omitempty"`
+	TypeSource  string `json:"type_source"`
+}
+
 //go:embed licenses.json
 var data []byte
 
 var (
-	load    sync.Once
-	byID    map[string]*License
-	ordered []License
+	load       sync.Once
+	byID       map[string]*License
+	ordered    []License
+	excByID    map[string]*Exception
+	excOrdered []Exception
 )
 
 func parse() {
 	var f struct {
-		Licenses []License `json:"licenses"`
+		Licenses   []License   `json:"licenses"`
+		Exceptions []Exception `json:"exceptions"`
 	}
 	if err := json.Unmarshal(data, &f); err != nil {
 		panic("licensetype: embedded licenses.json: " + err.Error())
@@ -172,6 +193,12 @@ func parse() {
 	byID = make(map[string]*License, len(ordered))
 	for i := range ordered {
 		byID[strings.ToLower(ordered[i].ID)] = &ordered[i]
+	}
+	excOrdered = f.Exceptions
+	sort.Slice(excOrdered, func(i, j int) bool { return excOrdered[i].ID < excOrdered[j].ID })
+	excByID = make(map[string]*Exception, len(excOrdered))
+	for i := range excOrdered {
+		excByID[strings.ToLower(excOrdered[i].ID)] = &excOrdered[i]
 	}
 }
 
@@ -199,4 +226,33 @@ func Of(id string) Type {
 func All() []License {
 	load.Do(parse)
 	return append([]License(nil), ordered...)
+}
+
+// LookupException returns the SPDX license exception with the given
+// identifier. Case is ignored, as in SPDX expressions.
+func LookupException(id string) (Exception, bool) {
+	load.Do(parse)
+	e, ok := excByID[strings.ToLower(strings.TrimSpace(id))]
+	if !ok {
+		return Exception{}, false
+	}
+	return *e, true
+}
+
+// Exceptions returns every SPDX license exception, sorted by ID.
+func Exceptions() []Exception {
+	load.Do(parse)
+	return append([]Exception(nil), excOrdered...)
+}
+
+// Order returns the position of t in Types: lower is less restrictive for
+// someone who distributes the code. Types not in the list sort last, with
+// Unknown.
+func (t Type) Order() int {
+	for i, ty := range Types {
+		if ty == t {
+			return i
+		}
+	}
+	return len(Types) - 1
 }

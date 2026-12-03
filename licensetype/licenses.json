@@ -3,6 +3,7 @@
   "sources": {
     "spdx_license_list": {
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/json/licenses.json",
+      "exceptions_url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/json/exceptions.json",
       "tag": "v3.29.0"
     },
     "scancode_licensedb": {
@@ -9523,6 +9524,695 @@
       "category": "Permissive",
       "scancode_key": "zpl-2.1",
       "type": "permissive",
+      "type_source": "scancode"
+    }
+  ],
+  "exceptions": [
+    {
+      "id": "389-exception",
+      "name": "389 Directory Server Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "389-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Asterisk-exception",
+      "name": "Asterisk exception",
+      "category": "Copyleft",
+      "scancode_key": "asterisk-exception",
+      "type": "strong-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Asterisk-linking-protocols-exception",
+      "name": "Asterisk linking protocols exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "asterisk-linking-protocols-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Autoconf-exception-2.0",
+      "name": "Autoconf exception 2.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "autoconf-exception-2.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Autoconf-exception-3.0",
+      "name": "Autoconf exception 3.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "autoconf-exception-3.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Autoconf-exception-generic",
+      "name": "Autoconf generic exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "autoconf-simple-exception-2.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Autoconf-exception-generic-3.0",
+      "name": "Autoconf generic exception for GPL-3.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "autoconf-simple-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Autoconf-exception-macro",
+      "name": "Autoconf macro exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "autoconf-macro-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Bison-exception-1.24",
+      "name": "Bison exception 1.24",
+      "category": "Copyleft Limited",
+      "scancode_key": "bison-exception-2.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Bison-exception-2.2",
+      "name": "Bison exception 2.2",
+      "category": "Copyleft Limited",
+      "scancode_key": "bison-exception-2.2",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Bootloader-exception",
+      "name": "Bootloader Distribution Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "bootloader-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "CGAL-linking-exception",
+      "name": "CGAL Linking Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "cgal-linking-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Classpath-exception-2.0",
+      "name": "Classpath exception 2.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "classpath-exception-2.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Classpath-exception-2.0-short",
+      "name": "Classpath exception 2.0 - short",
+      "category": "Copyleft Limited",
+      "scancode_key": "linking-exception-lgpl-2.0-plus",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "CLISP-exception-2.0",
+      "name": "CLISP exception 2.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "clisp-exception-2.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "cryptsetup-OpenSSL-exception",
+      "name": "cryptsetup OpenSSL exception",
+      "category": "Copyleft",
+      "scancode_key": "openssl-exception-gpl-3.0-plus",
+      "type": "strong-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Digia-Qt-LGPL-exception-1.1",
+      "name": "Digia Qt LGPL Exception version 1.1",
+      "category": "Copyleft Limited",
+      "scancode_key": "qt-company-exception-lgpl-2.1",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "DigiRule-FOSS-exception",
+      "name": "DigiRule FOSS License Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "digirule-foss-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "eCos-exception-2.0",
+      "name": "eCos exception 2.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "ecos-exception-2.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "erlang-otp-linking-exception",
+      "name": "Erlang/OTP Linking Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "erlang-otp-linking-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Fawkes-Runtime-exception",
+      "name": "Fawkes Runtime Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "fawkes-runtime-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "FLTK-exception",
+      "name": "FLTK exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "fltk-exception-lgpl-2.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "fmt-exception",
+      "name": "fmt exception",
+      "category": "Permissive",
+      "scancode_key": "object-form-exception-to-mit",
+      "type": "permissive",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Font-exception-2.0",
+      "name": "Font exception 2.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "font-exception-gpl",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "freertos-exception-2.0",
+      "name": "FreeRTOS Exception 2.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "freertos-exception-2.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "GCC-exception-2.0",
+      "name": "GCC Runtime Library exception 2.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "gcc-linking-exception-2.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "GCC-exception-2.0-note",
+      "name": "GCC    Runtime Library exception 2.0 - note variant",
+      "category": "Copyleft Limited",
+      "scancode_key": "gcc-exception-2.0-note",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "GCC-exception-3.1",
+      "name": "GCC Runtime Library exception 3.1",
+      "category": "Copyleft Limited",
+      "scancode_key": "gcc-exception-3.1",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Gmsh-exception",
+      "name": "Gmsh exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "gmsh-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "GNAT-exception",
+      "name": "GNAT exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "ada-linking-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "GNOME-examples-exception",
+      "name": "GNOME examples exception",
+      "category": "Permissive",
+      "scancode_key": "gnome-examples-exception",
+      "type": "permissive",
+      "type_source": "scancode"
+    },
+    {
+      "id": "GNU-compiler-exception",
+      "name": "GNU Compiler Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "iolib-exception-2.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "gnu-javamail-exception",
+      "name": "GNU JavaMail exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "gnu-javamail-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Google-Patent-WebM",
+      "name": "Google Additional IP Rights Grant (Patents) - WebM",
+      "type": "unknown",
+      "type_source": "none"
+    },
+    {
+      "id": "GPL-3.0-389-ds-base-exception",
+      "name": "GPL-3.0 389 DS Base Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "gpl-3.0-389-ds-base-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "GPL-3.0-interface-exception",
+      "name": "GPL-3.0 Interface Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "gpl-3.0-interface-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "GPL-3.0-linking-exception",
+      "name": "GPL-3.0 Linking Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "gpl-3.0-linking-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "GPL-3.0-linking-source-exception",
+      "name": "GPL-3.0 Linking Exception (with Corresponding Source)",
+      "category": "Copyleft Limited",
+      "scancode_key": "gpl-3.0-linking-source-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "GPL-CC-1.0",
+      "name": "GPL Cooperation Commitment 1.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "gplcc-1.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "GStreamer-exception-2005",
+      "name": "GStreamer Exception (2005)",
+      "category": "Permissive",
+      "scancode_key": "gstreamer-exception-2005",
+      "type": "permissive",
+      "type_source": "scancode"
+    },
+    {
+      "id": "GStreamer-exception-2008",
+      "name": "GStreamer Exception (2008)",
+      "category": "Permissive",
+      "scancode_key": "gstreamer-exception-2008",
+      "type": "permissive",
+      "type_source": "scancode"
+    },
+    {
+      "id": "harbour-exception",
+      "name": "harbour exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "guile-exception-2.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "i2p-gpl-java-exception",
+      "name": "i2p GPL+Java Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "i2p-gpl-java-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Independent-modules-exception",
+      "name": "Independent Module Linking exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "independent-module-linking-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "KiCad-libraries-exception",
+      "name": "KiCad Libraries Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "kicad-libraries-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "kvirc-openssl-exception",
+      "name": "kvirc OpenSSL Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "kvirc-openssl-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "LGPL-3.0-linking-exception",
+      "name": "LGPL-3.0 Linking Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "lgpl-3.0-linking-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "libpri-OpenH323-exception",
+      "name": "libpri OpenH323 exception",
+      "category": "Copyleft",
+      "scancode_key": "libpri-openh323-exception",
+      "type": "strong-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Libtool-exception",
+      "name": "Libtool Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "libtool-exception-2.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Linux-syscall-note",
+      "name": "Linux Syscall Note",
+      "category": "Copyleft Limited",
+      "scancode_key": "linux-syscall-exception-gpl",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "LLGPL",
+      "name": "LLGPL Preamble",
+      "category": "Copyleft Limited",
+      "scancode_key": "llgpl",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "LLVM-exception",
+      "name": "LLVM Exception",
+      "category": "Permissive",
+      "scancode_key": "llvm-exception",
+      "type": "permissive",
+      "type_source": "scancode"
+    },
+    {
+      "id": "LZMA-exception",
+      "name": "LZMA exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "lzma-cpl-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "mif-exception",
+      "name": "Macros and Inline Functions Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "mif-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "mxml-exception",
+      "name": "mxml Exception",
+      "category": "Permissive",
+      "scancode_key": "apache-patent-exception",
+      "type": "permissive",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Nokia-Qt-exception-1.1",
+      "name": "Nokia Qt LGPL exception 1.1",
+      "deprecated": true,
+      "category": "Copyleft Limited",
+      "scancode_key": "qt-lgpl-exception-1.1",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "OCaml-LGPL-linking-exception",
+      "name": "OCaml LGPL Linking Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "ocaml-lgpl-linking-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "OCCT-exception-1.0",
+      "name": "Open CASCADE Exception 1.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "occt-exception-1.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "OpenJDK-assembly-exception-1.0",
+      "name": "OpenJDK Assembly exception 1.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "openjdk-assembly-exception-1.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "openvpn-openssl-exception",
+      "name": "OpenVPN OpenSSL Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "openvpn-openssl-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "PCRE2-exception",
+      "name": "PCRE2 exception",
+      "category": "Unstated License",
+      "scancode_key": "pcre2-exception",
+      "type": "unknown",
+      "type_source": "scancode"
+    },
+    {
+      "id": "polyparse-exception",
+      "name": "Polyparse Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "clause-6-exception-lgpl-2.1",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "PS-or-PDF-font-exception-20170817",
+      "name": "PS/PDF font exception (2017-08-17)",
+      "category": "Copyleft Limited",
+      "scancode_key": "ps-or-pdf-font-exception-20170817",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "QPL-1.0-INRIA-2004-exception",
+      "name": "INRIA QPL 1.0 2004 variant exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "inria-linking-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Qt-GPL-exception-1.0",
+      "name": "Qt GPL exception 1.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "qt-gpl-exception-1.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Qt-LGPL-exception-1.1",
+      "name": "Qt LGPL exception 1.1",
+      "category": "Copyleft Limited",
+      "scancode_key": "qt-lgpl-exception-1.1",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Qwt-exception-1.0",
+      "name": "Qwt exception 1.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "qwt-exception-1.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "romic-exception",
+      "name": "Romic Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "linking-exception-agpl-3.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "RRDtool-FLOSS-exception-2.0",
+      "name": "RRDtool FLOSS exception 2.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "rrdtool-floss-exception-2.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "rsync-linking-exception",
+      "name": "rsync Linking Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "rsync-linking-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "SANE-exception",
+      "name": "SANE Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "sane-exception-2.0-plus",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "SHL-2.0",
+      "name": "Solderpad Hardware License v2.0",
+      "category": "Permissive",
+      "scancode_key": "shl-2.0",
+      "type": "permissive",
+      "type_source": "scancode"
+    },
+    {
+      "id": "SHL-2.1",
+      "name": "Solderpad Hardware License v2.1",
+      "category": "Permissive",
+      "scancode_key": "shl-2.1",
+      "type": "permissive",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Simple-Library-Usage-exception",
+      "name": "Simple Library Usage Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "simple-library-usage-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Spelling-Provider-LGPL-exception",
+      "name": "Spelling Provider LGPL exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "spelling-provider-lgpl-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "sqlitestudio-OpenSSL-exception",
+      "name": "sqlitestudio OpenSSL exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "sqlitestudio-openssl-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "stunnel-exception",
+      "name": "stunnel Exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "stunnel-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "SWI-exception",
+      "name": "SWI exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "swi-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Swift-exception",
+      "name": "Swift Exception",
+      "category": "Permissive",
+      "scancode_key": "apple-runtime-library-exception",
+      "type": "permissive",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Texinfo-exception",
+      "name": "Texinfo exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "tex-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "u-boot-exception-2.0",
+      "name": "U-Boot exception 2.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "u-boot-exception-2.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "UBDL-exception",
+      "name": "Unmodified Binary Distribution exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "ubdl",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "Universal-FOSS-exception-1.0",
+      "name": "Universal FOSS Exception, Version 1.0",
+      "category": "Copyleft Limited",
+      "scancode_key": "universal-foss-exception-1.0",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "vsftpd-openssl-exception",
+      "name": "vsftpd OpenSSL exception",
+      "category": "Copyleft Limited",
+      "scancode_key": "vsftpd-openssl-exception",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "WxWindows-exception-3.1",
+      "name": "WxWindows Library Exception 3.1",
+      "category": "Copyleft Limited",
+      "scancode_key": "wxwindows-exception-3.1",
+      "type": "weak-copyleft",
+      "type_source": "scancode"
+    },
+    {
+      "id": "x11vnc-openssl-exception",
+      "name": "x11vnc OpenSSL Exception",
+      "category": "Copyleft",
+      "scancode_key": "openssl-exception-gpl-2.0",
+      "type": "strong-copyleft",
       "type_source": "scancode"
     }
   ]
