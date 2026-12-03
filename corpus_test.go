@@ -31,6 +31,9 @@ import (
 var knownAmbiguities = map[string][]string{
 	// ISC and 0BSD differ by a single sentence; ISC still wins on confidence.
 	"License/ISC/pristine.txt": {"0BSD"},
+	// NTP and the c-ares (M.I.T.) notice differ by "with or without fee" and
+	// the name; NTP still wins (1.00 against 0.91).
+	"License/NTP/license.txt": {"LicenseRef-C-Ares"},
 }
 
 // TestCorpusSelfMatch classifies every License and Header text in the corpus
@@ -98,7 +101,7 @@ func TestCorpusSelfMatch(t *testing.T) {
 // TestProvenanceManifest checks that assets/provenance.json and the corpus
 // agree: every recorded file exists, and every license directory added by
 // this fork is recorded. The SHA-256 of each file is checked against upstream
-// by scripts/fetch_eu_corpus.py --check, not here, so tests stay offline.
+// by scripts/fetch_corpus.py --check, not here, so tests stay offline.
 func TestProvenanceManifest(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join(baseLicenses, "provenance.json"))
 	if err != nil {
@@ -128,13 +131,29 @@ func TestProvenanceManifest(t *testing.T) {
 		recordedDirs[filepath.Dir(f.Path)] = true
 	}
 
-	// Every EU license added by this fork must stay traceable.
+	// Every license added by this fork must stay traceable.
 	for _, dir := range []string{
 		"License/EUPL-1.2", "License/CECILL-B", "License/CECILL-C", "License/CECILL-2.0",
 		"License/etalab-2.0", "License/DL-DE-BY-2.0", "License/LiLiQ-R-1.1", "Header/EUPL-1.2",
+		"License/MIT-0", "License/BlueOak-1.0.0", "License/ECL-2.0", "License/Unicode-3.0",
+		"License/GFDL-1.3", "License/CERN-OHL-S-2.0", "License/PolyForm-Noncommercial-1.0.0",
 	} {
 		if !recordedDirs[dir] {
 			t.Errorf("%s is not recorded in provenance.json", dir)
+		}
+	}
+	recordedFiles := map[string]bool{}
+	for _, f := range manifest.Files {
+		recordedFiles[f.Path] = true
+	}
+	// Files added next to inherited texts.
+	for _, path := range []string{
+		"License/CECILL-2.1/license.fr.txt",
+		"Header/GPL-2.0/short.txt", "Header/GPL-3.0/short.txt",
+		"Header/LGPL-2.1/short.txt", "Header/AGPL-3.0/short.txt",
+	} {
+		if !recordedFiles[path] {
+			t.Errorf("%s is not recorded in provenance.json", path)
 		}
 	}
 

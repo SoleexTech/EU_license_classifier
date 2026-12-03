@@ -1,9 +1,65 @@
 {
-  "generated_by": "scripts/fetch_eu_corpus.py",
+  "generated_by": "scripts/fetch_corpus.py",
   "generated_at": "2026-12-03",
   "spdx_license_list_tag": "v3.29.0",
   "note": "Only the files added by this fork are listed. Texts inherited from google/licenseclassifier are not tracked here.",
   "files": [
+    {
+      "path": "Header/AGPL-3.0/short.txt",
+      "sha256": "77879ee0a10d5324b3c6e69f86564847b0e3988786cfed5b57fc7d76071073f7",
+      "spdx_id": "AGPL-3.0",
+      "title": "First two paragraphs of the official notice in the licence appendix",
+      "source": "SPDX License List v3.29.0, excerpt of AGPL-3.0-or-later",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/AGPL-3.0-or-later.txt"
+    },
+    {
+      "path": "Header/GPL-2.0/short.txt",
+      "sha256": "3e88e3d910031574a3c14115cb5cf9a8ecb7a9f0744627834575f1a7ea94eef9",
+      "spdx_id": "GPL-2.0",
+      "title": "First two paragraphs of the official notice in the licence appendix",
+      "source": "SPDX License List v3.29.0, excerpt of GPL-2.0-or-later",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/GPL-2.0-or-later.txt"
+    },
+    {
+      "path": "Header/GPL-3.0/short.txt",
+      "sha256": "beb8f29da5113468792aaf30d3bf0b2943f579c3b20b63099585ca810ea75b0e",
+      "spdx_id": "GPL-3.0",
+      "title": "First two paragraphs of the official notice in the licence appendix",
+      "source": "SPDX License List v3.29.0, excerpt of GPL-3.0-or-later",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/GPL-3.0-or-later.txt"
+    },
+    {
+      "path": "Header/LGPL-2.1/short.txt",
+      "sha256": "c88bace35d87431d619b57df4efa3f05b29af33688ac93707e30dce2804a6a0b",
+      "spdx_id": "LGPL-2.1",
+      "title": "First two paragraphs of the official notice in the licence appendix",
+      "source": "SPDX License List v3.29.0, excerpt of LGPL-2.1-or-later",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/LGPL-2.1-or-later.txt"
+    },
+    {
+      "path": "License/BSD-1-Clause/license.txt",
+      "sha256": "244e17b6f02493de568a8ddfd7f4349996a6c332c0585d304ceaf5394becea52",
+      "spdx_id": "BSD-1-Clause",
+      "title": "BSD 1-Clause License",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/BSD-1-Clause.txt"
+    },
+    {
+      "path": "License/BSD-2-Clause-Views/license.txt",
+      "sha256": "cf2d8e08c5c338804d361fee703f88f52b7fdc710eab87ccd072cf083696f6fc",
+      "spdx_id": "BSD-2-Clause-Views",
+      "title": "BSD 2-Clause with views sentence",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/BSD-2-Clause-Views.txt"
+    },
+    {
+      "path": "License/BlueOak-1.0.0/license.txt",
+      "sha256": "8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004",
+      "spdx_id": "BlueOak-1.0.0",
+      "title": "Blue Oak Model License 1.0.0",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/BlueOak-1.0.0.txt"
+    },
     {
       "path": "License/CC-BY-3.0-AT/license.txt",
       "sha256": "445ceca0d524644d683235522f139781b1d7810f7a90b09de1357bc2117025ea",
@@ -93,6 +149,22 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/CC-BY-SA-3.0-DE.txt"
     },
     {
+      "path": "License/CDLA-Permissive-2.0/license.txt",
+      "sha256": "4531a67d443284d93ffed0803df5b10634aff21c3d77e381f2d48af01d875868",
+      "spdx_id": "CDLA-Permissive-2.0",
+      "title": "Community Data License Agreement Permissive 2.0",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/CDLA-Permissive-2.0.txt"
+    },
+    {
+      "path": "License/CDLA-Sharing-1.0/license.txt",
+      "sha256": "6419d7a7245cb8a9da6e3dd925d05d824ea0268e3527095f68dec091f84f75da",
+      "spdx_id": "CDLA-Sharing-1.0",
+      "title": "Community Data License Agreement Sharing 1.0",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/CDLA-Sharing-1.0.txt"
+    },
+    {
       "path": "License/CECILL-1.0/license.txt",
       "sha256": "39f0f3429a386e4ea95a3316187005a82678a640a79903e26da99fdf58a5c623",
       "spdx_id": "CECILL-1.0",
@@ -117,6 +189,15 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/CECILL-2.0.txt"
     },
     {
+      "path": "License/CECILL-2.1/license.fr.txt",
+      "sha256": "c368d2ff2f8be28e0e04bbcf5963a01ec3db23a177b83c4ff71d9a94ffc1ca6d",
+      "spdx_id": "CECILL-2.1",
+      "title": "CeCILL v2.1 (French original)",
+      "language": "fr",
+      "source": "choosealicense.com (github/choosealicense.com), copy of the official text; cecill.info is not reachable with TLS verification",
+      "url": "https://raw.githubusercontent.com/github/choosealicense.com/gh-pages/_licenses/cecill-2.1.txt"
+    },
+    {
       "path": "License/CECILL-B/license.txt",
       "sha256": "ae13622d13fd432d2e31ed4cb205667d98e203b0cb54b1f244bd8d8354cefd48",
       "spdx_id": "CECILL-B",
@@ -131,6 +212,22 @@
       "title": "CeCILL-C (weak copyleft, LGPL-like)",
       "source": "SPDX License List v3.29.0",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/CECILL-C.txt"
+    },
+    {
+      "path": "License/CERN-OHL-P-2.0/license.txt",
+      "sha256": "eeecc593866fa1c3b80189c7e3dc0ceb77740557fa92f81771f891cc54c579cb",
+      "spdx_id": "CERN-OHL-P-2.0",
+      "title": "CERN Open Hardware Licence Version 2 - Permissive",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/CERN-OHL-P-2.0.txt"
+    },
+    {
+      "path": "License/CERN-OHL-S-2.0/license.txt",
+      "sha256": "d6475a84171f0cf7ff52667dea714df268fc65cea42f0bf328b0b70d4cd0ebab",
+      "spdx_id": "CERN-OHL-S-2.0",
+      "title": "CERN Open Hardware Licence Version 2 - Strongly Reciprocal",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/CERN-OHL-S-2.0.txt"
     },
     {
       "path": "License/D-FSL-1.0/license.txt",
@@ -155,6 +252,14 @@
       "title": "Datenlizenz Deutschland - Zero 2.0",
       "source": "SPDX License List v3.29.0",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/DL-DE-ZERO-2.0.txt"
+    },
+    {
+      "path": "License/ECL-2.0/license.txt",
+      "sha256": "49831d277a9eac4e7a31922554e24fb61142e7a6534da2d15fb062ce0dca77bf",
+      "spdx_id": "ECL-2.0",
+      "title": "Educational Community License v2.0 (modified Apache-2.0)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/ECL-2.0.txt"
     },
     {
       "path": "License/EUDatagrid/license.txt",
@@ -371,6 +476,38 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/EUPL-1.2.txt"
     },
     {
+      "path": "License/GFDL-1.2/license.txt",
+      "sha256": "1118a91a3290bc8981f922dfcffc1a619592c007aa31b7a98cee694d933c86ce",
+      "spdx_id": "GFDL-1.2",
+      "title": "GNU Free Documentation License v1.2",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/GFDL-1.2-only.txt"
+    },
+    {
+      "path": "License/GFDL-1.3/license.txt",
+      "sha256": "d024962f1f4966c102b40d9fd9cc834a3f0b3c1397b41444b7cd7925640dc929",
+      "spdx_id": "GFDL-1.3",
+      "title": "GNU Free Documentation License v1.3",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/GFDL-1.3-only.txt"
+    },
+    {
+      "path": "License/HPND/license.txt",
+      "sha256": "4d9ae4a36816338dfa153d1d6f92645c45f25eaa46908d3096922e2431fb571e",
+      "spdx_id": "HPND",
+      "title": "Historical Permission Notice and Disclaimer",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/HPND.txt"
+    },
+    {
+      "path": "License/Hippocratic-2.1/license.txt",
+      "sha256": "e64f3c8d11dcff7bcbe739ae7b2d3ef755cd3dadf47273ad3cdebbda8a40f58a",
+      "spdx_id": "Hippocratic-2.1",
+      "title": "Hippocratic License 2.1",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/Hippocratic-2.1.txt"
+    },
+    {
       "path": "License/LAL-1.2/license.txt",
       "sha256": "66451dc4b36e6dfcd1a1cd6db69106fd5b11e877331e4af8094519999983101a",
       "spdx_id": "LAL-1.2",
@@ -411,6 +548,30 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/LiLiQ-Rplus-1.1.txt"
     },
     {
+      "path": "License/MIT-0/license.txt",
+      "sha256": "59746d6285ffa44bfc7ecada352aa5d6a20dc8eab418a60ce091cc739012c135",
+      "spdx_id": "MIT-0",
+      "title": "MIT No Attribution",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/MIT-0.txt"
+    },
+    {
+      "path": "License/MIT-CMU/license.txt",
+      "sha256": "9454a04f14e2a889b3f08bd9973f39889378cb5bbb64008533c36ea685cda936",
+      "spdx_id": "MIT-CMU",
+      "title": "CMU License",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/MIT-CMU.txt"
+    },
+    {
+      "path": "License/MulanPSL-2.0/license.txt",
+      "sha256": "eb7a1d713eb919b146787629e22e4c975cb701f529a65d4d7e0fcd417558bf1c",
+      "spdx_id": "MulanPSL-2.0",
+      "title": "Mulan Permissive Software License, Version 2",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/MulanPSL-2.0.txt"
+    },
+    {
       "path": "License/NLOD-1.0/license.txt",
       "sha256": "d5573513a243e2a7b8464c63281907e01245659f405d3efccc8b00cd7a59809e",
       "spdx_id": "NLOD-1.0",
@@ -425,6 +586,14 @@
       "title": "Norwegian Licence for Open Government Data 2.0",
       "source": "SPDX License List v3.29.0",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/NLOD-2.0.txt"
+    },
+    {
+      "path": "License/NTP/license.txt",
+      "sha256": "290eb479deee5ab45484cb98f7cd6c118603208a4f4a118e34f591b50fa20934",
+      "spdx_id": "NTP",
+      "title": "NTP License",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/NTP.txt"
     },
     {
       "path": "License/ODC-By-1.0/license.txt",
@@ -475,6 +644,30 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/PDDL-1.0.txt"
     },
     {
+      "path": "License/PSF-2.0/license.txt",
+      "sha256": "ab745c5061d1dea43a3885e5b4b6befc7e983954954775c5736debeefcdfd89b",
+      "spdx_id": "PSF-2.0",
+      "title": "Python Software Foundation License 2.0",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/PSF-2.0.txt"
+    },
+    {
+      "path": "License/PolyForm-Noncommercial-1.0.0/license.txt",
+      "sha256": "ffcca38841adb694b6f380647e15f17c446a4d1656fed51a1e2041d064c94cc8",
+      "spdx_id": "PolyForm-Noncommercial-1.0.0",
+      "title": "PolyForm Noncommercial License 1.0.0",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/PolyForm-Noncommercial-1.0.0.txt"
+    },
+    {
+      "path": "License/PolyForm-Small-Business-1.0.0/license.txt",
+      "sha256": "2f81e317d36f83a199c9fa10bcb250775fd90510303eaeb15aac2d8f0c1fc2d6",
+      "spdx_id": "PolyForm-Small-Business-1.0.0",
+      "title": "PolyForm Small Business License 1.0.0",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/PolyForm-Small-Business-1.0.0.txt"
+    },
+    {
       "path": "License/TU-Berlin-1.0/license.txt",
       "sha256": "2a4f230a4eb28fca3c97aeb6e9464b8790a7905a7153458bd488f30b73e59281",
       "spdx_id": "TU-Berlin-1.0",
@@ -491,12 +684,28 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/TU-Berlin-2.0.txt"
     },
     {
+      "path": "License/Unicode-3.0/license.txt",
+      "sha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
+      "spdx_id": "Unicode-3.0",
+      "title": "Unicode License v3",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/Unicode-3.0.txt"
+    },
+    {
       "path": "License/etalab-2.0/license.txt",
       "sha256": "f82596bde5c4abc62b4e63b1a3ba555f6b9203a340765fb178d188958600d111",
       "spdx_id": "etalab-2.0",
       "title": "Licence Ouverte / Etalab Open License 2.0 (France)",
       "source": "SPDX License List v3.29.0",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/etalab-2.0.txt"
+    },
+    {
+      "path": "License/libpng-2.0/license.txt",
+      "sha256": "f207d0f7375b977f76ce2437962c1c12a646f15cda3df48d5472ac95eb68e8ff",
+      "spdx_id": "libpng-2.0",
+      "title": "PNG Reference Library version 2",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/libpng-2.0.txt"
     },
     {
       "path": "Header/EUPL-1.1/header.txt",

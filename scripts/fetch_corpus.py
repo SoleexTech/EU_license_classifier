@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Fetch the EU license texts of the corpus from their authoritative sources.
+"""Fetch the license texts this fork added to the corpus from their sources.
 
 The texts under assets/License/ that this script manages are listed in
-SPDX_IDS and EUPL_LANGUAGES below. Each one is downloaded from a pinned
-source, written into assets/, and recorded with its SHA-256 in
-assets/provenance.json, so that every byte of the corpus can be traced back
-to where it came from.
+SPDX_IDS, EUPL_LANGUAGES and CHOOSEALICENSE below. Each one is downloaded,
+written into assets/, and recorded with its SHA-256 in assets/provenance.json,
+so that every byte this fork added can be traced back to where it came from.
 
 Sources
   * SPDX License List data, pinned to a release tag (SPDX_TAG).
@@ -14,11 +13,13 @@ Sources
     OJ L 128, 19.5.2017), served by the EU Publications Office (Cellar).
     The English text comes from SPDX, whose EUPL-1.2 text is taken from the
     same publication.
+  * choosealicense.com (github/choosealicense.com), only for texts whose
+    official publisher cannot be reached; see CHOOSEALICENSE.
 
 Usage
-  scripts/fetch_eu_corpus.py           download and (re)write the files
-  scripts/fetch_eu_corpus.py --check   download and compare with
-                                       provenance.json; exit 1 on drift
+  scripts/fetch_corpus.py           download and (re)write the files
+  scripts/fetch_corpus.py --check   download and compare with
+                                    provenance.json; exit 1 on drift
 
 Only the Python standard library is used. Outbound HTTPS honours the
 HTTPS_PROXY environment variable.
@@ -87,6 +88,60 @@ SPDX_IDS = {
     "CC-BY-ND-3.0-DE": "Creative Commons Attribution NoDerivs 3.0 Germany",
     "CC-BY-SA-3.0-AT": "Creative Commons Attribution ShareAlike 3.0 Austria",
     "CC-BY-SA-3.0-DE": "Creative Commons Attribution ShareAlike 3.0 Germany",
+    # Widely used licences that google/licenseclassifier lacked. Most are on
+    # GitHub's choosealicense.com list; the rest are common in package
+    # ecosystems (Unicode data, libpng, Python, data sets, fonts).
+    "MIT-0": "MIT No Attribution",
+    "BlueOak-1.0.0": "Blue Oak Model License 1.0.0",
+    "BSD-1-Clause": "BSD 1-Clause License",
+    "BSD-2-Clause-Views": "BSD 2-Clause with views sentence",
+    "ECL-2.0": "Educational Community License v2.0 (modified Apache-2.0)",
+    "HPND": "Historical Permission Notice and Disclaimer",
+    "MIT-CMU": "CMU License",
+    "NTP": "NTP License",
+    "PSF-2.0": "Python Software Foundation License 2.0",
+    "Unicode-3.0": "Unicode License v3",
+    "libpng-2.0": "PNG Reference Library version 2",
+    "MulanPSL-2.0": "Mulan Permissive Software License, Version 2",
+    "CERN-OHL-P-2.0": "CERN Open Hardware Licence Version 2 - Permissive",
+    "CERN-OHL-S-2.0": "CERN Open Hardware Licence Version 2 - Strongly Reciprocal",
+    "GFDL-1.2": "GNU Free Documentation License v1.2",
+    "GFDL-1.3": "GNU Free Documentation License v1.3",
+    "CDLA-Permissive-2.0": "Community Data License Agreement Permissive 2.0",
+    "CDLA-Sharing-1.0": "Community Data License Agreement Sharing 1.0",
+    "Hippocratic-2.1": "Hippocratic License 2.1",
+    "PolyForm-Noncommercial-1.0.0": "PolyForm Noncommercial License 1.0.0",
+    "PolyForm-Small-Business-1.0.0": "PolyForm Small Business License 1.0.0",
+}
+
+# Corpus ID -> SPDX text file, where they differ. A full GNU licence text
+# cannot say whether a work is licensed "only" under that version or "or any
+# later version", so, like the GPL family, the corpus uses the version-only
+# identifier. The text is the same for both.
+SPDX_TEXT_SOURCE = {
+    "GFDL-1.2": "GFDL-1.2-only",
+    "GFDL-1.3": "GFDL-1.3-only",
+}
+
+# Short header layouts cut from the official "How to apply" notice in the
+# appendix of the licence text: the first two paragraphs, without the closing
+# "You should have received a copy..." paragraph that many projects omit.
+# corpus path -> (SPDX text, first words, last words of the excerpt)
+HEADER_EXCERPTS = {
+    "Header/GPL-2.0/short.txt": ("GPL-2.0-or-later", "This program is free software;", "Public License for more details."),
+    "Header/GPL-3.0/short.txt": ("GPL-3.0-or-later", "This program is free software:", "Public License for more details."),
+    "Header/LGPL-2.1/short.txt": ("LGPL-2.1-or-later", "This library is free software;", "Public License for more details."),
+    "Header/AGPL-3.0/short.txt": ("AGPL-3.0-or-later", "This program is free software:", "Public License for more details."),
+}
+
+# Official texts that are only fetched from choosealicense.com because their
+# publisher cannot be reached by a client that verifies TLS certificates
+# (cecill.info serves an incomplete certificate chain). choosealicense.com
+# publishes the official text unchanged; replace the source once the
+# publisher is reachable. Front matter is stripped.
+CHOOSEALICENSE_URL = "https://raw.githubusercontent.com/github/choosealicense.com/gh-pages/_licenses/{key}.txt"
+CHOOSEALICENSE = {
+    "License/CECILL-2.1/license.fr.txt": ("cecill-2.1", "CECILL-2.1", "CeCILL v2.1 (French original)"),
 }
 
 EUPL_CELEX = "32017D0863"
@@ -195,11 +250,21 @@ def eupl_annex(xhtml: str) -> str:
     return "\n\n".join(out) + "\n"
 
 
+def excerpt(text: str, first: str, last: str) -> str:
+    """Return the paragraphs of text from the one starting with first to the
+    one ending with last, re-flowed to one paragraph per line."""
+    text = re.sub(r"[ \t]+", " ", text)
+    start = text.index(first)
+    end = text.index(last, start) + len(last)
+    paragraphs = [" ".join(p.split()) for p in re.split(r"\n\s*\n", text[start:end])]
+    return "\n\n".join(p for p in paragraphs if p) + "\n"
+
+
 def collect() -> dict[str, tuple[bytes, dict]]:
     """Download every managed text. Returns {asset path: (bytes, metadata)}."""
     files: dict[str, tuple[bytes, dict]] = {}
     for spdx_id, title in SPDX_IDS.items():
-        url = SPDX_TEXT_URL.format(tag=SPDX_TAG, id=spdx_id)
+        url = SPDX_TEXT_URL.format(tag=SPDX_TAG, id=SPDX_TEXT_SOURCE.get(spdx_id, spdx_id))
         print(f"  SPDX {spdx_id}", file=sys.stderr)
         files[f"License/{spdx_id}/license.txt"] = (
             http_get(url),
@@ -216,6 +281,35 @@ def collect() -> dict[str, tuple[bytes, dict]]:
                 "language": iso1,
                 "source": "Official Journal of the EU, L 128, 19.5.2017, Annex to Decision (EU) 2017/863 (CELEX 32017D0863)",
                 "url": f"{CELLAR_URL} (Accept-Language: {iso2})",
+            },
+        )
+    for path, (source_id, first, last) in HEADER_EXCERPTS.items():
+        url = SPDX_TEXT_URL.format(tag=SPDX_TAG, id=source_id)
+        print(f"  header excerpt {path}", file=sys.stderr)
+        files[path] = (
+            excerpt(http_get(url).decode("utf-8"), first, last).encode("utf-8"),
+            {
+                "spdx_id": path.split("/")[1],
+                "title": "First two paragraphs of the official notice in the licence appendix",
+                "source": f"SPDX License List {SPDX_TAG}, excerpt of {source_id}",
+                "url": url,
+            },
+        )
+    for path, (key, spdx_id, title) in CHOOSEALICENSE.items():
+        url = CHOOSEALICENSE_URL.format(key=key)
+        print(f"  choosealicense {key}", file=sys.stderr)
+        raw = http_get(url).decode("utf-8")
+        front, sep, body = raw.partition("\n---\n")
+        if not raw.startswith("---") or not sep:
+            raise ValueError(f"{url}: no front matter")
+        files[path] = (
+            body.strip("\n").encode("utf-8") + b"\n",
+            {
+                "spdx_id": spdx_id,
+                "title": title,
+                "language": "fr",
+                "source": "choosealicense.com (github/choosealicense.com), copy of the official text; cecill.info is not reachable with TLS verification",
+                "url": url,
             },
         )
     return files
@@ -252,7 +346,7 @@ def main() -> int:
         entries.append({"path": path, "sha256": sha256(data), "source": "hand-written", "note": note})
 
     PROVENANCE.write_text(json.dumps({
-        "generated_by": "scripts/fetch_eu_corpus.py",
+        "generated_by": "scripts/fetch_corpus.py",
         "generated_at": dt.date.today().isoformat(),
         "spdx_license_list_tag": SPDX_TAG,
         "note": "Only the files added by this fork are listed. Texts inherited from google/licenseclassifier are not tracked here.",

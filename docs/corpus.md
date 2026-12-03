@@ -66,7 +66,7 @@ Current sources:
 | [Official Journal of the EU, OJ L 128, 19.5.2017](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017D0863), via the EU Publications Office | EUPL-1.2 in the 22 non-English languages |
 | Hand-written | `Header/EUPL-1.1/header.txt`, `Header/EUPL-1.2/header.txt` (the long-form notice widely used by EUPL projects, modelled on the Apache-2.0 notice) |
 
-`scripts/fetch_eu_corpus.py` downloads every managed text from these sources
+`scripts/fetch_corpus.py` downloads every managed text from these sources
 and rewrites the files and the manifest. With `--check` it only compares
 upstream with the recorded checksums, which is what the scheduled
 [corpus drift workflow](../.github/workflows/corpus-drift.yml) runs.
@@ -78,7 +78,7 @@ upstream with the recorded checksums, which is what the scheduled
    License List. Avoid copies from random repositories.
 2. **Add it** as `assets/License/<SPDX-ID>/license.txt`. If it comes from SPDX
    or the Official Journal, add the identifier to `SPDX_IDS` (or the language
-   to `EUPL_LANGUAGES`) in `scripts/fetch_eu_corpus.py` and run the script;
+   to `EUPL_LANGUAGES`) in `scripts/fetch_corpus.py` and run the script;
    otherwise add the file by hand and add an entry to `HAND_WRITTEN` so it is
    recorded in `provenance.json`.
 3. **Add header variants** under `assets/Header/<SPDX-ID>/` if the licence is

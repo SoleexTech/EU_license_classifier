@@ -16,7 +16,7 @@ classifier gets wrong, or an authoritative licence text it is missing.
 ## Development setup
 
 You need Go 1.22 or newer. Python 3.9+ is only needed for
-`scripts/fetch_eu_corpus.py`.
+`scripts/fetch_corpus.py`.
 
 ```bash
 git clone https://github.com/SoleexTech/license_classifier.git

@@ -27,7 +27,7 @@ First release of the SoleexTech fork of google/licenseclassifier v2.
   OGL-UK-1.0/2.0/3.0, NLOD-1.0/2.0, LAL-1.2/1.3, ODbL-1.0, ODC-By-1.0,
   PDDL-1.0, and 11 EU-jurisdiction Creative Commons ports.
 - Header templates for the long-form EUPL-1.1 and EUPL-1.2 notice.
-- `assets/provenance.json` and `scripts/fetch_eu_corpus.py` to trace and
+- `assets/provenance.json` and `scripts/fetch_corpus.py` to trace and
   re-download every added text.
 - `TestCorpusSelfMatch`, `TestProvenanceManifest` and 12 EU regression
   scenarios.
