@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
-    <img alt="license_classifier: EU-aware license text classifier, a Go library and command-line tool" src=".github/assets/banner-light.svg" width="100%">
+    <img alt="license_classifier by Soleex BV: EU-aware license classifier with SPDX tag reading, a Go library and command-line tool" src=".github/assets/banner-light.svg" width="100%">
   </picture>
 </p>
 
@@ -15,11 +15,12 @@
 
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="#how-it-works"><b>How it works</b></a> ·
+  <a href="#how-reliable-is-it"><b>Reliability</b></a> ·
   <a href="#common-licenses-and-their-types"><b>Common licenses</b></a> ·
   <a href="#eu-coverage"><b>EU coverage</b></a> ·
   <a href="docs/README.md"><b>Documentation</b></a> ·
-  <a href="docs/roadmap.md"><b>Roadmap</b></a> ·
-  <a href="CONTRIBUTING.md"><b>Contributing</b></a>
+  <a href="docs/roadmap.md"><b>Roadmap</b></a>
 </p>
 
 **license_classifier** reads a file (a `LICENSE`, a source file with a license
@@ -37,6 +38,15 @@ Google has archived, extended with the license texts that matter in Europe.
 > appear in a file. It does not decide whether you may use, combine or
 > distribute the software. Treat its output as input for a human review.
 
+## At a glance
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mindmap-dark.svg">
+    <img alt="Mind map of license_classifier. Detect: license texts with a confidence of 0.8 to 1.0, license notices in source files, copyright notices, SPDX-License-Identifier tags. Corpus: 324 licenses, 404 texts and 85 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Use: Go library, identify_license command line, text or JSON output, embedded corpus. Understand: license type from permissive to network copyleft, network clauses, 86 SPDX exceptions, typed expressions. Trust: 123 regression scenarios, 489 corpus self-matches, fuzz-tested SPDX parser, measured on 700 real components. Pipeline: covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
+  </picture>
+</p>
+
 ## Highlights
 
 - **EUPL-1.2 in all 23 official languages**, taken from the Official Journal
@@ -48,21 +58,16 @@ Google has archived, extended with the license texts that matter in Europe.
 - **The licenses everyone uses**, tested: all 47 licenses on
   choosealicense.com, from MIT and Apache-2.0 to GPL, AGPL and MPL, plus the
   notices people put at the top of source files.
-- **License types.** Every match can be looked up as permissive, weak,
-  strong or network copyleft, public domain, source-available, ... from the
-  SPDX License List and ScanCode LicenseDB, with quoted evidence where the
-  type was reviewed.
+- **SPDX tags read and checked.** `SPDX-License-Identifier` tags are parsed
+  as SPDX expressions (`AND`, `OR`, `WITH`, `+`) and checked against the SPDX
+  License List and its exceptions.
+- **License types.** Every match and every tag gets a type (permissive,
+  weak, strong or network copyleft, public domain, source-available, ...)
+  from the SPDX License List and ScanCode LicenseDB, with quoted evidence
+  where the type was reviewed.
 - **A traceable corpus.** Every text this fork added has its source URL and
   SHA-256 in [`assets/provenance.json`](assets/provenance.json), and a weekly
   job checks the sources for changes.
-- **SPDX tags read and checked.** `SPDX-License-Identifier` tags are parsed
-  as SPDX expressions (`AND`, `OR`, `WITH`, `+`), checked against the SPDX
-  License List and its exceptions, and given a type.
-- **Measured on real products.** [docs/reliability.md](docs/reliability.md)
-  runs the classifier on 700 npm packages and Go modules and explains every
-  case where it, the package metadata and a second detector disagree.
-- **Results you can point at**: SPDX identifier, license type, confidence
-  and line range for every match.
 - **Self-contained.** Pure Go, with the corpus embedded in the binary:
   classifying needs no network access and no external tools.
 
@@ -85,25 +90,63 @@ Each of these cases is a regression test in [`scenarios/`](scenarios), and
 `TestCorpusSelfMatch` checks that every one of the 489 license and header
 texts in the corpus is recognised as itself.
 
-## Where it fits
+## How it works
 
-license_classifier is the **fast text matcher** of a five-stage
-license-compliance pipeline. Given text, it finds license texts in it. It
-does not read package manifests, evaluate compatibility or write SBOMs; those
-are other stages.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/flow-dark.svg">
+    <img alt="How a scan works: 1, your files and directories are read; 2, binary files are skipped; 3, SPDX-License-Identifier tags are parsed, checked and typed (stage 1), and license texts are matched: tokenise, frequency filter, q-gram search, score, resolve overlaps (stage 2); 4, results: SPDX ID, type, confidence and line range of every match, printed as text or written as JSON, for the next stages: curation, EU policy, SBOM." src=".github/assets/flow-light.svg" width="100%">
+  </picture>
+</p>
 
-```mermaid
-flowchart LR
-    s1["1 · Tags & REUSE"] --> s2["2 · Text matching<br/><b>license_classifier</b>"]
-    s2 --> s3["3 · Hash cache & curation"]
-    s3 --> s4["4 · EU compatibility & policy"]
-    s4 --> s5["5 · SBOM & reports"]
-    classDef here fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#1e1b4b
-    class s2 here
-```
+Every file is read twice, independently:
 
-What each stage does, and the rules for wiring them together, is in
-[docs/architecture.md](docs/architecture.md).
+- **Its tags.** Each `SPDX-License-Identifier:` line is parsed as an SPDX
+  expression, every identifier is checked against the SPDX License List, and
+  the expression as a whole gets a type. A tag is what the author declares.
+- **Its text.** The text is tokenised (case, punctuation, whitespace and
+  copyright lines do not matter), compared with the 489 license and notice
+  texts of the corpus, and every region that matches one of them with a
+  confidence of at least 0.8 is reported. A text match is evidence of what
+  the file contains.
+
+Both are reported side by side, so a file whose tag and text disagree stands
+out. [docs/engine.md](docs/engine.md) explains each step of the matching.
+
+### Where it fits
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/pipeline-dark.svg">
+    <img alt="The five-stage license-compliance pipeline: 1, tags and REUSE; 2, text matching; 3, curation; 4, EU policy; 5, SBOM and reports. license_classifier covers the SPDX tags of stage 1 and all of stage 2; the other stages are planned." src=".github/assets/pipeline-light.svg" width="100%">
+  </picture>
+</p>
+
+license_classifier is the **detection** part of a five-stage
+license-compliance pipeline. It does not read package manifests, evaluate
+license compatibility or write SBOMs; those are other stages, and
+[docs/architecture.md](docs/architecture.md) describes each of them and the
+rules for wiring them together.
+
+## How reliable is it?
+
+Measured on the full dependency trees of two real products, 545 npm packages
+and 155 Go modules, against the package metadata and a second, independent
+detector ([google/licensecheck](https://github.com/google/licensecheck), the
+one behind pkg.go.dev):
+
+| Evidence | Result |
+| --- | --- |
+| License files | All 689 components with a license file recognised; 704 matches, every one at confidence 0.91 or more |
+| Second detector | Same licenses for 681 of 689 components (98.8 %). Of the 8 differences, 7 are references such as "waived via CC0", which this classifier does not count by design, and 1 is a naming difference |
+| Package metadata | npm's `license` field agrees with the files for 527 of 545 packages (97 %) |
+| SPDX tags | 1,433 tag lines, all well formed |
+| Needs a person | About 4 % of components: 25 of 545 npm packages, 4 of 155 Go modules |
+
+[docs/reliability.md](docs/reliability.md) explains every disagreement, the
+three detection defects the measurement found (all fixed), and how to use
+the results in a software supply chain: what can be accepted automatically
+and what needs a review.
 
 ## Quick start
 
@@ -242,8 +285,7 @@ The command-line tool also prints the license **type** (see below) and
 network. Its `-json` output has the same fields as `Type` and `Network`, and,
 for a tag, `Licenses` (the identifiers in the expression) and `Problems`.
 
-A tag is what the author declares for the file; a text match is evidence of
-what the file contains. Where a file has both and they differ, the file needs
+Where a file has both a tag and a text match and they differ, the file needs
 a person to look at it. How the different kinds of evidence compare across a
 whole product is measured in [docs/reliability.md](docs/reliability.md).
 
@@ -367,6 +409,14 @@ python3 scripts/fetch_corpus.py --check
 python3 scripts/build_license_types.py --check
 ```
 
+The banner and the diagrams in this README are SVGs generated from one
+palette and the numbers above; after changing either, rebuild them (CI checks
+that they are up to date):
+
+```bash
+python3 scripts/build_brand_assets.py
+```
+
 Adding a license, a language version or a regression scenario is explained
 in [docs/corpus.md](docs/corpus.md); the pull request rules are in
 [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -394,6 +444,7 @@ in [docs/corpus.md](docs/corpus.md); the pull request rules are in
 ├── scripts/test_report.py             turns go test -json output into a log and a summary
 ├── scripts/evaluate_aggregate.py      measures detection across a product (docs/reliability.md)
 ├── scripts/lcref/                     second detector for that measurement (google/licensecheck; own module)
+├── scripts/build_brand_assets.py      builds the README banner and diagrams (.github/assets/)
 └── docs/                              architecture, corpus guide, license types, reliability, EU notes, roadmap, engine
 ```
 
@@ -429,3 +480,9 @@ The license types in `licensetype/` use data from the
 [ScanCode LicenseDB](https://scancode-licensedb.aboutcode.org/) (© nexB Inc.
 and others, CC-BY-4.0) and [choosealicense.com](https://choosealicense.com/)
 (© GitHub, Inc. and contributors, MIT).
+
+---
+
+<p align="center">
+  <sub>Maintained by <b>Soleex BV</b> · <a href="docs/README.md">Documentation</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="SECURITY.md">Security</a> · <a href="CHANGELOG.md">Changelog</a></sub>
+</p>

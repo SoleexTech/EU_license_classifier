@@ -23,7 +23,7 @@ the rules for integrating it with other components.
 ```mermaid
 flowchart TD
     input[/"Repository, archive, lockfiles"/]
-    s1["<b>1. Tags & REUSE lint</b><br/>SPDX-License-Identifier, REUSE.toml"]
+    s1["<b>1. Tags & REUSE lint</b><br/>SPDX-License-Identifier tags: this repository<br/>REUSE.toml, .reuse/dep5: planned"]
     s2["<b>2. Text matching</b><br/>license_classifier (this repository): fast path<br/>deep scanner, e.g. ScanCode: second opinion"]
     s3["<b>3. Hash cache & curation</b><br/>SHA-256 keyed results, human overrides"]
     s4["<b>4. EU compatibility & policy</b><br/>directed rules, EUPL appendix,<br/>deployment context, OSADL data"]
@@ -34,10 +34,11 @@ flowchart TD
     s3 -- "verified SPDX expressions" --> s4
     s4 --> s5
     classDef here fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#1e1b4b
-    class s2 here
+    class s1,s2 here
 ```
 
-The highlighted stage is this repository.
+The highlighted stages are this repository: the tag part of stage 1 and all
+of stage 2.
 
 ### Stage 1: tags and REUSE
 
