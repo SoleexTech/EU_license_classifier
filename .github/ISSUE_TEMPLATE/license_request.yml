@@ -1,0 +1,44 @@
+name: License request
+description: Ask for a license, a language version or a header layout to be added to the corpus.
+title: "[license] "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: spdx
+    attributes:
+      label: SPDX identifier
+      description: From https://spdx.org/licenses/. Use `LicenseRef-...` if the license is not on the SPDX list.
+      placeholder: CECILL-2.1
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is missing?
+      options:
+        - The full license text
+        - A language version of a license already in the corpus
+        - A header / notice layout used in source files
+    validations:
+      required: true
+
+  - type: input
+    id: source
+    attributes:
+      label: Official source
+      description: Where the authoritative text is published (Official Journal, the license steward's site, SPDX). Copies in other repositories are not enough.
+    validations:
+      required: true
+
+  - type: input
+    id: languages
+    attributes:
+      label: Languages
+      description: ISO 639-1 codes of the versions needed, e.g. `fr, de`.
+
+  - type: textarea
+    id: usage
+    attributes:
+      label: Where is it used?
+      description: Projects or kinds of code that use this license. Helps us prioritise.

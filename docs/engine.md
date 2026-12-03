@@ -1,6 +1,32 @@
-# License Classifier v2
+# Matching engine
 
-This is a substantial revision of the license classifier with a focus on improved accuracy and performance.
+The matching engine is the v2 classifier of
+[google/licenseclassifier](https://github.com/google/licenseclassifier),
+unchanged apart from its module path. This page is adapted from the upstream
+v2 README.
+
+## How a match is found
+
+1. The input is tokenised into lower-case words; punctuation, list markers,
+   whitespace and copyright lines are dropped, so formatting does not matter.
+2. **Frequency filter.** For every corpus document, the engine computes the
+   share of the document's distinct words that occur in the input at least as
+   often as in the document. Documents below the confidence threshold (0.8 by
+   default) cannot match and are dropped cheaply.
+3. **Search sets.** For the documents that survive, q-grams (runs of *q*
+   tokens; *q* = threshold / (1 − threshold), so 4 at 0.8) of the input are looked up in
+   the document's q-grams to find candidate regions, allowing for inserted
+   or missing tokens.
+4. **Scoring.** Each candidate region is diffed against the document text and
+   scored; only regions scoring at or above the threshold are kept.
+5. **Overlap resolution.** When matches overlap, the one with the higher
+   confidence wins; when one licence contains another (NPL contains MPL), the
+   one that explains more tokens wins. Exactly equal scores are both kept so
+   the caller can see the ambiguity.
+
+Every returned match has a confidence at or above the threshold, and all
+matches in the input are returned, licenses, headers and copyright lines
+alike. Filter on `Match.MatchType` if you only want some of them.
 
 ## Glossary
 
@@ -33,24 +59,3 @@ ranges of text. For background on the q-gram algorithms used, please see
 the target that correspond to a range of text in the source. The searchset
 algorithms compensate for the allowable error in matching text exactly, dealing
 with additional or missing tokens.
-
-
-## Migrating from v1
-
-The API for the classifier versions is quite similar, but there are two key
-distinctions to be aware of while migrating usages.
-
-The confidence value for the v2 classifier is applied uniformly to results; it
-will never return a match that is lower confidence than the threshold. In v1,
-MultipleMatch behaved this way, but NearestMatch would return a value
-regardless of the confidence match. Users often verified that the confidence
-was above the threshold, but this is no longer necessary.
-
-The second change is that the classifier now returns all matches against the
-supplied corpus. The v1 classifier allowed filtering on header matches via a
-boolean field. This can be emulated by creating a license classifier with a
-reduced corpus if matching against headers is not desired. Alternatively, the
-user can use the MatchType field in the Match struct to filter out unwanted
-matches.
-
-
