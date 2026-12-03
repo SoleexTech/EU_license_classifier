@@ -1,0 +1,7 @@
+An SPDX-License-Identifier tag is intentionally NOT detected by text matching:
+reading tags is the job of the tag/REUSE stage of the pipeline (see docs/architecture.md).
+EXPECTED:
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 Example Org
+
+package main

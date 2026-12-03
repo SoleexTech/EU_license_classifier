@@ -242,7 +242,7 @@ To re-download the EU texts and compare them with the recorded checksums
 (needs access to raw.githubusercontent.com and publications.europa.eu):
 
 ```bash
-python3 scripts/fetch_eu_corpus.py --check
+python3 scripts/fetch_corpus.py --check
 ```
 
 Adding a license, a language version or a regression scenario is explained
@@ -265,7 +265,7 @@ in [docs/corpus.md](docs/corpus.md); the pull request rules are in
 │   └── embed.go                       embeds the corpus; assets.DefaultClassifier()
 ├── scenarios/                         end-to-end regression cases (input + expected licenses)
 ├── tools/identify_license/            command-line tool
-├── scripts/fetch_eu_corpus.py         re-downloads the EU texts from their official sources
+├── scripts/fetch_corpus.py            re-downloads the texts this fork added from their sources
 └── docs/                              architecture, corpus guide, EU notes, roadmap, engine
 ```
 

@@ -12,7 +12,7 @@ Changes made by SoleexTech (details in CHANGELOG.md and the git history):
     stringclassifier, the serializer and their tooling were removed.
   - License texts and header templates were added to assets/; each is
     listed with its source and SHA-256 in assets/provenance.json.
-  - Tests, regression scenarios, scripts/fetch_eu_corpus.py and the
+  - Tests, regression scenarios, scripts/fetch_corpus.py and the
     documentation were added.
 
 Third-party data in assets/
@@ -28,3 +28,15 @@ Third-party data in assets/
   (Commission Implementing Decision (EU) 2017/863).
   Source: EUR-Lex, (c) European Union, https://eur-lex.europa.eu/
   Only the texts published in the Official Journal are authentic.
+
+  The French text of CeCILL v2.1 (assets/License/CECILL-2.1/license.fr.txt)
+  is a copy of the official text taken from choosealicense.com, because the
+  official site cecill.info cannot be reached with TLS certificate
+  verification.
+
+Third-party data in scenarios/
+
+  The scenarios named common-*-license are license templates from
+  choosealicense.com (https://github.com/github/choosealicense.com),
+  Copyright (c) GitHub, Inc. and contributors, licensed under the MIT
+  License, with the front matter removed and the placeholders filled in.
