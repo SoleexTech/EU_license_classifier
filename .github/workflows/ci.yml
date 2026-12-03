@@ -40,8 +40,30 @@ jobs:
       - name: Vet
         run: go vet ./...
 
+      # The tests log what they check (each scenario, corpus text and CLI run
+      # is a subtest with its matches). The readable log is kept as an
+      # artifact and the counts and any failures go to the job summary.
       - name: Test (includes the corpus self-match guard and EU scenarios)
-        run: go test ./...
+        shell: bash
+        run: |
+          mkdir -p test-results
+          set +e
+          go test -count=1 -json ./... > test-results/go-test.json
+          status=$?
+          set -e
+          python3 scripts/test_report.py test-results/go-test.json \
+            --log test-results/go-test.log \
+            --summary "$GITHUB_STEP_SUMMARY" \
+            --title "Tests on Go ${{ matrix.go }}"
+          exit $status
+
+      - name: Upload the test log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log-go-${{ matrix.go }}
+          path: test-results/
+          retention-days: 30
 
       - name: Build the identify_license CLI
         run: go build -o /dev/null ./tools/identify_license
