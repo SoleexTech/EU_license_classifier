@@ -1,1 +1,7 @@
-licenses/licenses.db
+# Build output
+/identify_license
+/bin/
+/dist/
+
+# Local scan output
+*.scan.json
