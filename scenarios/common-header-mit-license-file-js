@@ -1,0 +1,14 @@
+The one-line MIT notice that points to the LICENSE file in the root of the
+source tree, as used across Meta's projects (React, Jest, ...). Its copyright
+line has no year.
+EXPECTED:Copyright,MIT
+/**
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ *
+ * @flow
+ */
+
+export const version = '19.0.0';

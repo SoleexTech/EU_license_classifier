@@ -25,6 +25,34 @@ import (
 
 var eol = "\n"
 
+// cp1252 maps the bytes 0x80-0x9F of Windows-1252 to the characters they
+// stand for. Bytes that Windows-1252 leaves undefined are absent.
+var cp1252 = map[byte]rune{
+	0x80: '€', 0x82: '‚', 0x83: 'ƒ', 0x84: '„', 0x85: '…', 0x86: '†', 0x87: '‡',
+	0x88: 'ˆ', 0x89: '‰', 0x8A: 'Š', 0x8B: '‹', 0x8C: 'Œ', 0x8E: 'Ž',
+	0x91: '‘', 0x92: '’', 0x93: '“', 0x94: '”', 0x95: '•', 0x96: '–', 0x97: '—',
+	0x98: '˜', 0x99: '™', 0x9A: 'š', 0x9B: '›', 0x9C: 'œ', 0x9E: 'ž', 0x9F: 'Ÿ',
+}
+
+// decodeRune decodes the first character of b like utf8.DecodeRune, except
+// that a byte that is not valid UTF-8 is read as Windows-1252 (a superset of
+// ISO 8859-1). Older license files, French and German ones in particular,
+// are often stored in those encodings; without this, every accented word in
+// them would fail to match the UTF-8 corpus. Valid UTF-8 is unaffected.
+func decodeRune(b []byte) (rune, int) {
+	r, n := utf8.DecodeRune(b)
+	if r != utf8.RuneError || n != 1 {
+		return r, n
+	}
+	if b[0] >= 0xA0 {
+		return rune(b[0]), 1
+	}
+	if c, ok := cp1252[b[0]]; ok {
+		return c, 1
+	}
+	return r, n
+}
+
 func header(in string) bool {
 	if len(in) == 0 {
 		return false
@@ -59,11 +87,60 @@ var listMarker = func() map[string]bool {
 }()
 
 // ignorableTexts is a list of lines at the start of the string we can remove
-// to get a cleaner match.
+// to get a cleaner match. A removed line is reported as a Copyright match.
 var ignorableTexts = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)^(.{1,5})?copyright (\(c\) )?(\[yyyy\]|\d{4})[,.]?.*$`),
 	regexp.MustCompile(`(?i)^(.{1,5})?copyright \(c\) \[dates of first publication\].*$`),
 	regexp.MustCompile(`(?i)^\d{4}-(\d{2}|[a-z]{3})-\d{2}$`),
+}
+
+// copyrightNotices are copyright lines that ignorableTexts misses because
+// they have no year, or no year right after "Copyright"; many projects now
+// leave the year out. The patterns see the line as the tokenizer leaves it:
+// lower case, without comment markers, and with a leading © kept as a word.
+// Any prefix must be free of letters and digits, so a line of license text
+// that merely starts with "Copyright" ("Copyright Holder" means ...) is never
+// taken for a notice.
+var copyrightNotices = []*regexp.Regexp{
+	// Copyright (c) Meta Platforms, Inc.; Copyright © 2018 MongoDB, Inc.
+	regexp.MustCompile(`(?i)^([^\pL\pN]{1,5})?copyright (\(c\)|©) ?\S.*$`),
+	// (C) Copyright IBM Corp. 2012. A year is required to keep out list items
+	// such as "(c) copyright notices must be kept".
+	regexp.MustCompile(`(?i)^([^\pL\pN]{1,5})?\(c\) copyright \S.*\d{4}`),
+	// (c) 2024 Example Ltd; © 2024 Example Ltd; ©2006-2017 Example Ltd
+	regexp.MustCompile(`(?i)^([^\pL\pN]{1,5})?(\(c\)|©) ?\d{4}`),
+	// © Example GmbH. Only ©: "(c) the licensee ..." is a list item.
+	regexp.MustCompile(`^([^\pL\pN]{1,5})?© ?\pL`),
+	// Copyright The Kubernetes Authors; Copyright Contributors to the
+	// OpenTelemetry project: the forms the Linux Foundation recommends.
+	regexp.MustCompile(`(?i)^([^\pL\pN]{1,5})?copyright (the .+ authors|contributors to )`),
+	// SPDX-FileCopyrightText: 2024 Example Ltd (REUSE, https://reuse.software)
+	regexp.MustCompile(`(?i)^([^\pL\pN]{1,5})?spdx-filecopyrighttext:`),
+}
+
+// copyrightTemplate matches the placeholder notices in license texts and
+// their "how to apply" appendices, such as "Copyright (C) <year> <name of
+// author>" ("copyright (c) year> name of author>" once tokenized). They are
+// not notices, and they stay part of the license text.
+var copyrightTemplate = regexp.MustCompile(`(?i)^([^\pL\pN]{1,5})?(copyright )?(\(c\)|©) ?(years?\b|yyyy|xxxx|dates?\b|\(copyrightholdersname|\d{1,3}\[)`)
+
+// isCopyrightNotice reports whether a tokenized line is a copyright notice,
+// to be removed from the text and reported as a Copyright match.
+func isCopyrightNotice(line string) bool {
+	for _, re := range ignorableTexts {
+		if re.MatchString(line) {
+			return true
+		}
+	}
+	if copyrightTemplate.MatchString(line) {
+		return false
+	}
+	for _, re := range copyrightNotices {
+		if re.MatchString(line) {
+			return true
+		}
+	}
+	return false
 }
 
 // tokenizeStream reads bytes from src and produces an indexedDocument of its
@@ -110,7 +187,7 @@ func tokenizeStream(src io.Reader, normalize bool, dict *dictionary, updateDict 
 		}
 
 		for idx = 0; idx < tgt; {
-			r, n := utf8.DecodeRune(rbuf[idx:])
+			r, n := decodeRune(rbuf[idx:])
 			idx += n
 
 			if r == '\n' {
@@ -152,6 +229,14 @@ func tokenizeStream(src io.Reader, normalize bool, dict *dictionary, updateDict 
 			}
 
 			if len(obuf) == 0 {
+				if r == '©' {
+					// A word cannot start with ©, so it would be dropped, and
+					// "© 2024 Example Ltd" would not be seen as a copyright
+					// notice. Keep it as a word of its own: cleanupToken
+					// reduces it to nothing, so the tokens do not change.
+					linebuf = append(linebuf, flushBuf(len(linebuf), []byte("©"), normalize, ld))
+					continue
+				}
 				if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '&' || r == '(' {
 					// Number or word character starts an interesting word
 					// Now we slurp up all non-space runes and aggregate it as
@@ -264,10 +349,8 @@ func stringifyLineBuf(dict *dictionary, line int, in []tokenID, ld *dictionary, 
 
 	out := sb.String()
 
-	for _, re := range ignorableTexts {
-		if re.MatchString(out) {
-			return nil, &Match{Name: "Copyright", MatchType: "Copyright", Confidence: 1.0, StartLine: line, EndLine: line}
-		}
+	if isCopyrightNotice(out) {
+		return nil, &Match{Name: "Copyright", MatchType: "Copyright", Confidence: 1.0, StartLine: line, EndLine: line}
 	}
 
 	var tokens []indexedToken

@@ -154,6 +154,10 @@ func TestProvenanceManifest(t *testing.T) {
 		"License/CECILL-2.1/license.fr.txt",
 		"Header/GPL-2.0/short.txt", "Header/GPL-3.0/short.txt",
 		"Header/LGPL-2.1/short.txt", "Header/AGPL-3.0/short.txt",
+		"Header/GPL-2.0/grant.txt", "Header/GPL-3.0/grant.txt",
+		"Header/LGPL-2.1/grant.txt", "Header/AGPL-3.0/grant.txt",
+		"License/BUSL-1.1/terms.txt", "Header/Apache-2.0/openssl.txt",
+		"Header/MIT/license-file.txt",
 	} {
 		if !recordedFiles[path] {
 			t.Errorf("%s is not recorded in provenance.json", path)

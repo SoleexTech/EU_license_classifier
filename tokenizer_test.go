@@ -19,6 +19,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
@@ -311,5 +312,102 @@ The FreeType Project`,
 				t.Errorf("Tokenize(%q): got %q want %q", test.name, actual, test.output)
 			}
 		})
+	}
+}
+
+func TestTokenizeWindows1252(t *testing.T) {
+	// "Logiciel modifié à l’usage de « tous »" in UTF-8 and in Windows-1252:
+	// both must give the same tokens.
+	utf := "Logiciel modifié à l’usage de « tous »\n"
+	cp := []byte("Logiciel modifi\xe9 \xe0 l\x92usage de \xab tous \xbb\n")
+
+	tokens := func(b []byte) string {
+		d, err := tokenizeStream(bytes.NewReader(b), true, newDictionary(), true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d.normalized()
+	}
+	if got, want := tokens(cp), tokens([]byte(utf)); got != want {
+		t.Errorf("Windows-1252 input tokenized as %q, want %q", got, want)
+	}
+
+	for _, tc := range []struct {
+		in   []byte
+		want rune
+		n    int
+	}{
+		{[]byte("\xc3\xa9"), 'é', 2}, // valid UTF-8 is unchanged
+		{[]byte("\xe9x"), 'é', 1},    // Latin-1 e acute
+		{[]byte("\x92"), '’', 1},     // Windows-1252 right quote
+		{[]byte("\x81"), utf8.RuneError, 1},
+	} {
+		if r, n := decodeRune(tc.in); r != tc.want || n != tc.n {
+			t.Errorf("decodeRune(%q) = %q, %d; want %q, %d", tc.in, r, n, tc.want, tc.n)
+		}
+	}
+}
+
+// TestCopyrightNotices checks which lines are taken for copyright notices:
+// removed from the text and reported as a Copyright match. Lines of license
+// text must never be, or the corpus and the input would lose words.
+func TestCopyrightNotices(t *testing.T) {
+	for _, tc := range []struct {
+		line   string
+		notice bool
+	}{
+		// Upstream forms, with a year.
+		{"// Copyright 2024 Example Ltd", true},
+		{" * Copyright (c) 2019-2024 Example Ltd", true},
+		{"# Copyright 2019-2024, Example Ltd", true},
+		// Without a year, or with the year elsewhere.
+		{"// Copyright (c) Meta Platforms, Inc. and affiliates.", true},
+		{"/* Copyright (C) The Apache Software Foundation */", true},
+		{"Copyright © 2018 MongoDB, Inc.", true},
+		{" * Copyright (C)2004 USAGI/WIDE Project", true},
+		{" * (C) Copyright IBM Corp. 2012", true},
+		{"// (c) 2024 Example Ltd", true},
+		{"# © 2024 Example GmbH", true},
+		{"# ©2006-2017 Example GmbH", true},
+		{"# © Example GmbH", true},
+		{"// Copyright The Kubernetes Authors.", true},
+		{"// Copyright the original author or authors.", true},
+		{"// Copyright Contributors to the OpenTelemetry project", true},
+		{"// SPDX-FileCopyrightText: 2024 Example Ltd", true},
+		{"# SPDX-FileCopyrightText: Copyright (c) Example Ltd", true},
+		// License text that starts with "Copyright" or a (c) list marker.
+		{`"Copyright Holder" means the individual(s) or organization(s)`, false},
+		{"Copyright Holder that are necessarily infringed by the Package.", false},
+		{"## Copyright License", false},
+		{"   (c) copyright notices must be kept intact", false},
+		{"(c) The licensee shall keep this notice.", false},
+		{"EUPL © the European Union 2007, 2016", false},
+		{"are Copyright (C) _____ . All Rights Reserved.", false},
+		// Placeholders in license texts and their appendices.
+		{"Copyright (C) <year>  <name of author>", false},
+		{"Copyright (c) [year] [fullname]", false},
+		{"Copyright (c) [xxxx]-[xxxx] [Owner Organization]", false},
+		{"Copyright (C) YEAR YOUR NAME.", false},
+		{"Copyright (C) [$date-of-software] World Wide Web Consortium", false},
+		{`"Copyright (C) 20[jj] [Name des Rechtsinhabers].`, false},
+		{"Copyright (c) (CopyrightHoldersName) (From 4-digit-year)-(To 4-digit-year)", false},
+		// Without a marker, a name cannot be told from license text.
+		{"// Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V.", false},
+	} {
+		doc, err := tokenizeStream(strings.NewReader(tc.line+"\nint x;\n"), true, newDictionary(), true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(doc.Matches) == 1; got != tc.notice {
+			t.Errorf("%q: notice %v, want %v", tc.line, got, tc.notice)
+		}
+	}
+
+	// A leading © is kept as a word for the patterns above, but it must not
+	// change the tokens: "© 2024" and "2024" give the same document.
+	a, _ := tokenizeStream(strings.NewReader("Licensed © 2024 under the terms"), true, newDictionary(), true)
+	b, _ := tokenizeStream(strings.NewReader("Licensed 2024 under the terms"), true, newDictionary(), true)
+	if diff := cmp.Diff(b.Tokens, a.Tokens); diff != "" {
+		t.Errorf("a leading © changed the tokens (-want +got):\n%s", diff)
 	}
 }
