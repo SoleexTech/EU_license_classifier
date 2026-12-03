@@ -30,7 +30,7 @@ import (
 // entry is a place where two licenses are near-identical.
 var knownAmbiguities = map[string][]string{
 	// ISC and 0BSD differ by a single sentence; ISC still wins on confidence.
-	"License/ISC/pristine.txt": {"BSD-0-Clause"},
+	"License/ISC/pristine.txt": {"0BSD"},
 }
 
 // TestCorpusSelfMatch classifies every License and Header text in the corpus
