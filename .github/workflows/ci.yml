@@ -40,6 +40,11 @@ jobs:
       - name: Vet
         run: go vet ./...
 
+      # The README banner and diagrams are generated; fail if they no longer
+      # match scripts/build_brand_assets.py (rebuild them with the script).
+      - name: Check the README images are up to date
+        run: python3 scripts/build_brand_assets.py --check
+
       # The tests log what they check (each scenario, corpus text and CLI run
       # is a subtest with its matches). The readable log is kept as an
       # artifact and the counts and any failures go to the job summary.

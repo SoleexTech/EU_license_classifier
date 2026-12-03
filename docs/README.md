@@ -2,6 +2,13 @@
 
 # Documentation
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../.github/assets/mindmap-dark.svg">
+    <img alt="Mind map of license_classifier: what it detects, what its corpus contains, how to use it, what a match means, how it is tested, and where it fits in the compliance pipeline." src="../.github/assets/mindmap-light.svg" width="100%">
+  </picture>
+</p>
+
 | | Document | Read it when you want to… |
 | --- | --- | --- |
 | 🧭 | [Architecture](architecture.md) | understand the five-stage compliance pipeline, what this repository owns and how the stages are wired together |

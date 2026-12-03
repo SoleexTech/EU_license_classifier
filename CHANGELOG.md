@@ -96,11 +96,15 @@ First release of the SoleexTech fork of google/licenseclassifier v2.
   `TestCopyrightNotices` and 13 EU regression scenarios.
 - End-to-end tests of `identify_license`: output, `-headers`,
   `-ignore_paths_re`, JSON with license types, and exit statuses.
-- Documentation (`docs/`, with an index page and Mermaid diagrams), a README
-  banner with light and dark variants, CI, a weekly drift check of the corpus
-  and of the license-type data, issue
-  and pull request templates, and an `.editorconfig` that leaves corpus texts
+- Documentation (`docs/`, with an index page and Mermaid diagrams), CI, a
+  weekly drift check of the corpus and of the license-type data, issue and
+  pull request templates, and an `.editorconfig` that leaves corpus texts
   untouched.
+- README visuals in the Soleex BV style, each in a light and a dark variant
+  that follows the reader's GitHub theme: the banner, a mind map of the
+  project, a diagram of how a scan works and one of the five-stage pipeline.
+  `scripts/build_brand_assets.py` generates them from one palette and checks
+  that every label fits its box; CI fails when they are out of date.
 
 ### Fixed
 

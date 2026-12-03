@@ -45,6 +45,11 @@ artifact:
 go test -json ./... | python3 scripts/test_report.py - --log test.log --summary summary.md
 ```
 
+The banner and diagrams in `.github/assets/` are generated: change
+`scripts/build_brand_assets.py` (colours, labels, numbers) and run it, rather
+than editing the SVGs. It stops with an error if a label would not fit its
+box, and CI runs it with `--check`.
+
 ## Pull requests
 
 - **One concern per pull request.** A corpus addition and an engine change
