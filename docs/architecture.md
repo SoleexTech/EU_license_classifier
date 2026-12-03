@@ -45,6 +45,20 @@ Reads `SPDX-License-Identifier` and `SPDX-FileCopyrightText` tags and REUSE
 metadata. A tag is an explicit statement by the author and wins over text
 matching. Files without a reliable tag continue to stage 2.
 
+The tag part of this stage is in this repository: the `spdx` package reads
+`SPDX-License-Identifier` tags (honouring `REUSE-IgnoreStart`/`End`), parses
+the SPDX expression in each with a real parser, checks every identifier and
+exception against the SPDX License List version that `licensetype` uses, and
+gives the expression a type. `identify_license` reports tags next to its text
+matches. REUSE metadata files (`REUSE.toml`, `.reuse/dep5`) are not read yet.
+
+[github/go-spdx](https://github.com/github/go-spdx) was considered for the
+parser. Its expression tree is not exported, so a caller cannot walk the
+terms of `A AND (B OR C)` to type them, and it validates against the license
+list it embeds, which can differ from the one the types come from. The
+`spdx` package is small (a recursive-descent parser), fuzz-tested, and uses
+the same list as the rest of this repository.
+
 ### Stage 2: text matching (this repository)
 
 Finds license texts, license headers and copyright lines in the content of a
@@ -60,8 +74,11 @@ The cost is recall on very short or unusual notices, which is why a deep
 scanner remains useful as a second opinion for files the fast path cannot
 classify.
 
-What stage 2 does **not** do: decide what a match means legally, parse SPDX
-expressions, read package manifests or resolve dependencies. It does say what
+What stage 2 does **not** do: decide what a match means legally, read
+package manifests, resolve dependencies, or know which files a license file
+covers and which end up in a product.
+[reliability.md](reliability.md) measures what that means for a product and
+how the evaluation script supplies the missing scope. It does say what
 *kind* of license each match is (permissive, weak or strong copyleft, ...),
 through the `licensetype` package; turning that into a decision is stage 4.
 
@@ -126,7 +143,8 @@ statement that the output is a technical indicator, not legal advice.
 
 | Consumer | What it gets |
 | --- | --- |
-| Stage 2 orchestration | `assets.DefaultClassifier()` and `Classifier.MatchFrom(io.Reader)`; or the `identify_license` CLI with `-json` output |
+| Stage 1 orchestration | `spdx.ScanTags(io.Reader)` for the tags of a file; `spdx.Parse`, `Expression.Check` and `Expression.Type` for an expression from any source (a tag, a manifest, a curation) |
+| Stage 2 orchestration | `assets.DefaultClassifier()` and `Classifier.MatchFrom(io.Reader)`; or the `identify_license` CLI with `-json` output, which also reports tags |
 | Stage 3 | Per-file matches with SPDX ID, variant, confidence and line range, to store against the file hash |
 | Stage 4 | SPDX identifiers that distinguish the licences the rules depend on (EUPL 1.0/1.1/1.2, CeCILL 2.0/2.1/B/C, LiLiQ R/R+), and the `licensetype` package: the type of each licence and whether it has a network clause, as sourced input for the rules ([license-types.md](license-types.md)) |
 | Stage 5 | Matched line ranges and texts for attribution bundles |
@@ -136,8 +154,8 @@ record:
 
 | File-level record field | Source in `license_classifier` |
 | --- | --- |
-| `detection_method` | A text match. The draft schema calls this `scancode_text`; a neutral name such as `text_match` covers both scanners |
-| `raw_spdx_expression` | `Match.Name` (one identifier per match; combine matches with `AND`) |
+| `detection_method` | A text match. The draft schema calls this `scancode_text`; a neutral name such as `text_match` covers both scanners. A tag: `spdx_tag` |
+| `raw_spdx_expression` | `Match.Name` (one identifier per match; combine matches with `AND`); for a tag, `Tag.Expression.String()` after `Check()` |
 | `confidence_score` | `Match.Confidence` |
 | `matched_lines` | `[Match.StartLine, Match.EndLine]` |
 | `copyright_holders` | Not yet: only the line of a `Copyright` match is located (see [roadmap](roadmap.md)) |

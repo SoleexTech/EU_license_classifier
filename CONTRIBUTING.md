@@ -15,8 +15,8 @@ classifier gets wrong, or an authoritative licence text it is missing.
 
 ## Development setup
 
-You need Go 1.22 or newer. Python 3.9+ is only needed for
-`scripts/fetch_corpus.py`.
+You need Go 1.22 or newer. Python 3.9+ is only needed for the scripts in
+`scripts/`.
 
 ```bash
 git clone https://github.com/SoleexTech/license_classifier.git
@@ -33,6 +33,17 @@ gofmt -l . && go vet ./... && go test ./...
 ```
 
 `gofmt -l .` must print nothing. CI runs the same commands.
+
+When a test fails, `go test -v ./...` shows what each test checked: every
+scenario and corpus text is a subtest that logs the matches found and the
+ones expected, and the `identify_license` tests log each command and its
+output. `scripts/test_report.py` turns `go test -json` output into a log and
+a Markdown summary, as CI does for its job summary and its `test-log-go-*`
+artifact:
+
+```bash
+go test -json ./... | python3 scripts/test_report.py - --log test.log --summary summary.md
+```
 
 ## Pull requests
 
