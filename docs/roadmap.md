@@ -27,6 +27,16 @@ quoted so it can become a scenario.
   open-data licences, EU Creative Commons ports (59 texts with provenance).
 - [x] Corpus self-match guard and EU regression scenarios.
 - [x] Reproducible corpus download with checksum drift check.
+- [x] SPDX identifiers for every corpus name: 29 inherited names renamed to
+  their SPDX identifier, 58 given the `LicenseRef-` prefix.
+- [x] The most common licenses: all 47 licenses on choosealicense.com are in
+  the corpus and have a regression scenario (`common-*-license`), plus
+  common source-file notices (`common-header-*`).
+- [x] License types: the `licensetype` package gives every SPDX identifier
+  and corpus name a type (permissive, weak/strong/network copyleft, public
+  domain, ...) from the SPDX License List, ScanCode LicenseDB and
+  choosealicense.com, with quoted evidence for reviewed values
+  ([license-types.md](license-types.md)).
 
 ## M1: Detection gaps in this repository
 
@@ -39,19 +49,20 @@ quoted so it can become a scenario.
   and should be reported as such (for example by a separate field).
   *Done when:* the `GPL-2.0/e.txt` header is reported as `GPL-2.0-only` and
   `GPL-2.0/a.txt` as `GPL-2.0-or-later`.
-- [ ] **Add common short GPL header layouts.** The "or (at your option) any
+- [x] **Add common short GPL header layouts.** The "or (at your option) any
   later version" header without the closing "You should have received a
-  copy…" paragraph is not detected today. *Done when:* a scenario with that
-  header (Linux-kernel style) passes.
+  copy…" paragraph is now detected for GPL-2.0, GPL-3.0, LGPL-2.1 and
+  AGPL-3.0 (`Header/*/short.txt`, scenarios `common-header-*-short-c`).
 - [ ] **EUPL notice headers in all EU languages.** Full texts are matched in
   23 languages, the short notice only in English. Needs an authoritative
   source for the translated notices. *Done when:* a German, French and Italian
   EUPL notice each produce an `EUPL-1.2` header match.
-- [ ] **CeCILL French originals.** Add the French texts of CeCILL 1.1, 2.0,
-  2.1, B and C as `license.fr.txt`. Blocked: the official source
-  (cecill.info) serves an incomplete TLS certificate chain (the
-  "GEANT TLS RSA 1" intermediate is missing), so strict clients cannot
-  download from it. Retry, or source from another official publisher.
+- [ ] **CeCILL French originals.** CeCILL 2.1 has its French text, from
+  choosealicense.com. Add the French texts of CeCILL 1.1, 2.0, B and C as
+  `license.fr.txt`. Blocked: the official source (cecill.info) serves an
+  incomplete TLS certificate chain (the "GEANT TLS RSA 1" intermediate is
+  missing), so strict clients cannot download from it. Retry, or source from
+  another official publisher.
 - [ ] **Expose `MatchType` and `Variant` in the CLI's JSON output.** The text
   output shows the variant (and so the EUPL language) but the `-json` output
   drops it.
@@ -95,7 +106,8 @@ quoted so it can become a scenario.
 - [ ] Directed compatibility graph `inbound → outbound`; never symmetric.
 - [ ] `deployment_context` input (`internal`, `distributed_binary`,
   `distributed_source`, `saas_network`) with network-copyleft rules for the
-  EUPL and AGPL.
+  EUPL and AGPL. The `licensetype` network flag says which licenses need
+  them.
 - [ ] OSADL matrix and checklists, refreshed when
   `alltimestamps.json` reports newer data; flict (GPL) as a subprocess only.
 
@@ -103,5 +115,6 @@ quoted so it can become a scenario.
 
 - [ ] SPDX 2.3 / 3.0 JSON and CycloneDX JSON output.
 - [ ] Attribution `NOTICE` bundle generation.
-- [ ] Audit trail; CC-BY-4.0 attribution for OSADL and ScanCode data; a
+- [ ] Audit trail; CC-BY-4.0 attribution for OSADL data (ScanCode's is in
+  [NOTICE](../NOTICE) already); a
   "not legal advice" statement on every report.

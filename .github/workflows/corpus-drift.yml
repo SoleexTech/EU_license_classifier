@@ -2,9 +2,12 @@ name: Corpus drift
 
 # Re-downloads every license text this fork added from its official source
 # (SPDX License List release, Official Journal of the EU) and compares it with
-# the SHA-256 recorded in assets/provenance.json. A failure means upstream
-# changed: review the difference, then run scripts/fetch_corpus.py and
-# commit the result.
+# the SHA-256 recorded in assets/provenance.json, then rebuilds the license
+# type data from the SPDX License List, ScanCode LicenseDB and
+# choosealicense.com and compares it with licensetype/licenses.json.
+# A failure means upstream changed: review the difference, then run
+# scripts/fetch_corpus.py or scripts/build_license_types.py and commit the
+# result.
 
 on:
   schedule:
@@ -26,3 +29,7 @@ jobs:
 
       - name: Compare upstream texts with provenance.json
         run: python3 scripts/fetch_corpus.py --check
+
+      - name: Compare license types with licensetype/licenses.json
+        if: ${{ !cancelled() }}
+        run: python3 scripts/build_license_types.py --check

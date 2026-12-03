@@ -61,7 +61,9 @@ scanner remains useful as a second opinion for files the fast path cannot
 classify.
 
 What stage 2 does **not** do: decide what a match means legally, parse SPDX
-expressions, read package manifests or resolve dependencies.
+expressions, read package manifests or resolve dependencies. It does say what
+*kind* of license each match is (permissive, weak or strong copyleft, ...),
+through the `licensetype` package; turning that into a decision is stage 4.
 
 ### Stage 3: hash cache and curation
 
@@ -126,7 +128,7 @@ statement that the output is a technical indicator, not legal advice.
 | --- | --- |
 | Stage 2 orchestration | `assets.DefaultClassifier()` and `Classifier.MatchFrom(io.Reader)`; or the `identify_license` CLI with `-json` output |
 | Stage 3 | Per-file matches with SPDX ID, variant, confidence and line range, to store against the file hash |
-| Stage 4 | SPDX identifiers that distinguish the licences the rules depend on (EUPL 1.0/1.1/1.2, CeCILL 2.0/2.1/B/C, LiLiQ R/R+) |
+| Stage 4 | SPDX identifiers that distinguish the licences the rules depend on (EUPL 1.0/1.1/1.2, CeCILL 2.0/2.1/B/C, LiLiQ R/R+), and the `licensetype` package: the type of each licence and whether it has a network clause, as sourced input for the rules ([license-types.md](license-types.md)) |
 | Stage 5 | Matched line ranges and texts for attribution bundles |
 
 The mapping from this repository's results to the pipeline's file-level

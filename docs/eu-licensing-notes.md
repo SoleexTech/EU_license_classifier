@@ -133,15 +133,22 @@ and Inria. The variants have very different obligations, which is why
 confusing them is a serious error (upstream reported CeCILL-B and CeCILL-C as
 CeCILL-2.1):
 
-| SPDX ID | Character |
-| --- | --- |
-| `CECILL-1.0`, `CECILL-1.1`, `CECILL-2.0`, `CECILL-2.1` | Strong copyleft, designed to be GPL-compatible. 2.0 and 2.1 are in the EUPL-1.2 appendix. |
-| `CECILL-C` | Weak, component-level copyleft, comparable to the LGPL. |
-| `CECILL-B` | Permissive with a strong attribution requirement, comparable to BSD. |
+| SPDX ID | Character | `licensetype` |
+| --- | --- | --- |
+| `CECILL-1.0`, `CECILL-1.1`, `CECILL-2.0`, `CECILL-2.1` | Strong copyleft, designed to be GPL-compatible. Only modules that run in a separate address space may be under another licence. 2.0 and 2.1 are in the EUPL-1.2 appendix. | `strong-copyleft` |
+| `CECILL-C` | Weak, component-level copyleft, comparable to the LGPL. | `weak-copyleft` |
+| `CECILL-B` | Permissive with a strong attribution requirement, comparable to BSD. | `permissive` |
+
+ScanCode LicenseDB lists CeCILL 1.1, 2.0 and 2.1 as Copyleft Limited and
+CeCILL-C as Copyleft; the types above were set after reading the texts, and
+[license-types.md](license-types.md#where-the-sources-disagree) quotes the
+clauses.
 
 From version 2.0 on, the French and English texts have equal value. The
-corpus currently has the French text only for CeCILL 1.0 (from SPDX); the
-French originals of the other versions are on the [roadmap](roadmap.md).
+corpus has the French text of CeCILL 1.0 (from SPDX) and of CeCILL 2.1 (the
+official text as republished on choosealicense.com, because cecill.info
+cannot be reached with TLS certificate verification). The French originals
+of the other versions are on the [roadmap](roadmap.md).
 
 ## Public-sector data licences
 

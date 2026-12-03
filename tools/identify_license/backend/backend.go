@@ -25,6 +25,7 @@ import (
 
 	classifier "github.com/SoleexTech/license_classifier"
 	"github.com/SoleexTech/license_classifier/assets"
+	"github.com/SoleexTech/license_classifier/licensetype"
 	"github.com/SoleexTech/license_classifier/tools/identify_license/results"
 )
 
@@ -138,7 +139,7 @@ func (b *ClassifierBackend) classifyLicense(filename string, headers bool) error
 			}
 
 			b.mu.Lock()
-			b.results = append(b.results, &results.LicenseType{
+			r := &results.LicenseType{
 				Filename:   filename,
 				MatchType:  m.MatchType,
 				Name:       m.Name,
@@ -146,7 +147,14 @@ func (b *ClassifierBackend) classifyLicense(filename string, headers bool) error
 				Confidence: m.Confidence,
 				StartLine:  m.StartLine,
 				EndLine:    m.EndLine,
-			})
+			}
+			if m.MatchType == "License" || m.MatchType == "Header" {
+				r.Type = string(licensetype.Unknown)
+				if l, ok := licensetype.Lookup(m.Name); ok {
+					r.Type, r.Network = string(l.Type), l.Network
+				}
+			}
+			b.results = append(b.results, r)
 			b.mu.Unlock()
 		}
 	}

@@ -15,6 +15,15 @@ First release of the SoleexTech fork of google/licenseclassifier v2.
   `github.com/google/licenseclassifier/v2` change to this path; the API is
   unchanged.
 - Minimum Go version is 1.22.
+- Every corpus name is an SPDX identifier or a `LicenseRef-` name. 29 texts
+  that upstream named differently now report their SPDX identifier (for
+  example `BSD-0-Clause` → `0BSD`, `cURL` → `curl`,
+  `Business-Source-License-1.1` → `BUSL-1.1`); 58 texts that are not on the
+  SPDX list report `LicenseRef-<name>`. The full table is in
+  [docs/corpus.md](docs/corpus.md#names-inherited-from-upstream).
+- `identify_license` prints the license type and, where it applies,
+  `network: true` for each match; its JSON output has `Type` and `Network`
+  fields.
 
 ### Added
 
@@ -27,12 +36,31 @@ First release of the SoleexTech fork of google/licenseclassifier v2.
   OGL-UK-1.0/2.0/3.0, NLOD-1.0/2.0, LAL-1.2/1.3, ODbL-1.0, ODC-By-1.0,
   PDDL-1.0, and 11 EU-jurisdiction Creative Commons ports.
 - Header templates for the long-form EUPL-1.1 and EUPL-1.2 notice.
+- Widely used licenses that were missing: MIT-0, BlueOak-1.0.0, BSD-1-Clause,
+  BSD-2-Clause-Views, ECL-2.0, HPND, MIT-CMU, NTP, PSF-2.0, Unicode-3.0,
+  libpng-2.0, MulanPSL-2.0, CERN-OHL-P-2.0, CERN-OHL-S-2.0, GFDL-1.2,
+  GFDL-1.3, CDLA-Permissive-2.0, CDLA-Sharing-1.0, Hippocratic-2.1,
+  PolyForm-Noncommercial-1.0.0 and PolyForm-Small-Business-1.0.0.
+- Short GPL-2.0, GPL-3.0, LGPL-2.1 and AGPL-3.0 notices (the "or (at your
+  option) any later version" paragraph on its own), and the French text of
+  CeCILL 2.1.
+- 59 `common-*` scenarios: the choosealicense.com template of each of its 47
+  licenses, 11 source-file notices in comment syntax, and a file with only an
+  SPDX tag.
+- Package `licensetype`: the type of every SPDX identifier and corpus name
+  (public domain, permissive, weak, strong or network copyleft,
+  source-available, non-commercial, ...), whether the license has a network
+  clause, OSI and FSF status, and GitHub's permissions, conditions and
+  limitations. Built by `scripts/build_license_types.py` from the SPDX License
+  List, ScanCode LicenseDB and choosealicense.com; reviewed values quote the
+  license text. See [docs/license-types.md](docs/license-types.md).
 - `assets/provenance.json` and `scripts/fetch_corpus.py` to trace and
   re-download every added text.
-- `TestCorpusSelfMatch`, `TestProvenanceManifest` and 12 EU regression
-  scenarios.
+- `TestCorpusSelfMatch`, `TestProvenanceManifest`, `TestCorpusIdentifiers`
+  and 12 EU regression scenarios.
 - Documentation (`docs/`, with an index page and Mermaid diagrams), a README
-  banner with light and dark variants, CI, a weekly corpus drift check, issue
+  banner with light and dark variants, CI, a weekly drift check of the corpus
+  and of the license-type data, issue
   and pull request templates, and an `.editorconfig` that leaves corpus texts
   untouched.
 
@@ -41,6 +69,7 @@ First release of the SoleexTech fork of google/licenseclassifier v2.
 - The v1 classifier, `stringclassifier`, `serializer`, the v1 `licenses/`
   corpus and its `license_serializer` tool.
 - `license_type.go`, Google's internal license categories (for example AGPL
-  marked "FORBIDDEN"). License policy belongs in the rule engine, as
-  directed, EU-aware rules.
+  marked "FORBIDDEN"), which mixed license types with Google's policy. The
+  `licensetype` package replaces it with sourced types that make no policy
+  decision; policy belongs in the rule engine, as directed, EU-aware rules.
 - Upstream GitHub workflows that checked out google/licenseclassifier.

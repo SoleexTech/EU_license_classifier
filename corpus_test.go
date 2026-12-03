@@ -19,9 +19,12 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/SoleexTech/license_classifier/licensetype"
 )
 
 // knownAmbiguities lists corpus files whose text legitimately contains
@@ -167,5 +170,46 @@ func TestProvenanceManifest(t *testing.T) {
 	// 22 translations from the Official Journal plus the English SPDX text.
 	if len(langs) != 23 {
 		t.Errorf("EUPL-1.2 has %d language versions recorded, want 23: %v", len(langs), langs)
+	}
+}
+
+// licenseRef is the SPDX idstring rule for names that are not on the SPDX
+// License List.
+var licenseRef = regexp.MustCompile(`^LicenseRef-[A-Za-z0-9.-]+$`)
+
+// exceptionNames are corpus names for a license with an exception that has
+// no SPDX identifier of its own. They are kept until the classifier reports
+// SPDX "WITH" expressions (roadmap M1).
+var exceptionNames = map[string]bool{
+	"Apache-with-LLVM-Exception":    true, // Apache-2.0 WITH LLVM-exception
+	"Apache-with-Runtime-Exception": true, // Apache-2.0 WITH Swift-exception
+	"GPL-3.0-with-bison-exception":  true, // GPL-3.0-or-later WITH Bison-exception-2.2
+}
+
+// TestCorpusIdentifiers checks the name of every corpus directory, which is
+// the Name the classifier reports: it must be an SPDX License List
+// identifier, a valid LicenseRef-, or a known license-with-exception name,
+// and the licensetype package must give it a type.
+func TestCorpusIdentifiers(t *testing.T) {
+	for _, category := range []string{"License", "Header", "Supplement"} {
+		entries, err := os.ReadDir(filepath.Join(baseLicenses, category))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range entries {
+			if !e.IsDir() {
+				continue
+			}
+			name := e.Name()
+			l, ok := licensetype.Lookup(name)
+			switch {
+			case !ok:
+				t.Errorf("%s/%s has no licensetype entry; run scripts/build_license_types.py", category, name)
+			case l.ID != name:
+				t.Errorf("%s/%s: the SPDX spelling is %s", category, name, l.ID)
+			case !l.SPDX && !licenseRef.MatchString(name) && !exceptionNames[name]:
+				t.Errorf("%s/%s is neither an SPDX identifier nor a LicenseRef- name", category, name)
+			}
+		}
 	}
 }

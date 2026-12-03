@@ -24,7 +24,7 @@ import (
 	"sort"
 )
 
-// LicenseType is the assumed type of the unknown license.
+// LicenseType is one license match in a file.
 type LicenseType struct {
 	Filename   string
 	Name       string
@@ -33,6 +33,12 @@ type LicenseType struct {
 	Confidence float64
 	StartLine  int
 	EndLine    int
+	// Type is the kind of license Name is (see package licensetype), and
+	// Network whether its obligations also apply to use over a network.
+	// Both are empty for matches that are not licenses, such as copyright
+	// notices.
+	Type    string
+	Network bool
 }
 
 // LicenseTypes is a list of LicenseType objects.
@@ -59,6 +65,8 @@ func (lt LicenseTypes) Less(i, j int) bool {
 // Classification is the license classification for a segment of a file.
 type Classification struct {
 	Name       string
+	Type       string `json:",omitempty"`
+	Network    bool   `json:",omitempty"`
 	Confidence float64
 	StartLine  int
 	EndLine    int
@@ -119,6 +127,8 @@ func NewJSONResult(licenses LicenseTypes, includeText bool) (JSONResult, error) 
 		}
 		c := &Classification{
 			Name:       l.Name,
+			Type:       l.Type,
+			Network:    l.Network,
 			Confidence: l.Confidence,
 			StartLine:  l.StartLine,
 			EndLine:    l.EndLine,

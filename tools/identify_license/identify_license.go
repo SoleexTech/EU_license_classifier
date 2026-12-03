@@ -15,13 +15,15 @@
 // The identify_license program reports the license texts found in files.
 // Files and directories are given on the command line; directories are
 // scanned recursively. Each match is printed with its SPDX identifier, the
-// corpus variant that matched, a confidence between the classifier threshold
-// (0.8) and 1.0, and the line range of the match:
+// type of license (see package licensetype; "network: true" when its
+// obligations also apply to use over a network), the corpus variant that
+// matched, a confidence between the classifier threshold (0.8) and 1.0, and
+// the line range of the match:
 //
 //	$ identify_license -headers LICENSE src/
-//	/work/project/LICENSE EUPL-1.2 (variant: license.de.txt, confidence: 1, start: 1, end: 324)
+//	/work/project/LICENSE EUPL-1.2 (type: weak-copyleft, network: true, variant: license.de.txt, confidence: 1, start: 1, end: 324)
 //	/work/project/src/Main.java Copyright:Copyright (variant: , confidence: 1, start: 2, end: 2)
-//	/work/project/src/Main.java EUPL-1.2 (variant: header.txt, confidence: 1, start: 4, end: 15)
+//	/work/project/src/Main.java EUPL-1.2 (type: weak-copyleft, network: true, variant: header.txt, confidence: 1, start: 4, end: 15)
 //
 // Paths are printed in absolute form. Use -json to also write the results to
 // a file.
@@ -191,8 +193,15 @@ func main() {
 		if r.MatchType != "License" && r.MatchType != "Header" {
 			name = fmt.Sprintf("%s:%s", r.MatchType, r.Name)
 		}
-		fmt.Printf("%s %s (variant: %v, confidence: %v, start: %v, end: %v)\n",
-			r.Filename, name, r.Variant, r.Confidence, r.StartLine, r.EndLine)
+		kind := ""
+		if r.Type != "" {
+			kind = "type: " + r.Type + ", "
+			if r.Network {
+				kind += "network: true, "
+			}
+		}
+		fmt.Printf("%s %s (%svariant: %v, confidence: %v, start: %v, end: %v)\n",
+			r.Filename, name, kind, r.Variant, r.Confidence, r.StartLine, r.EndLine)
 	}
 	if len(*jsonFname) > 0 {
 		err = outputJSON(jsonFname, results, *includeText)
