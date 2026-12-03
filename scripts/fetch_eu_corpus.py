@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""Fetch the EU license texts of the corpus from their authoritative sources.
+
+The texts under assets/License/ that this script manages are listed in
+SPDX_IDS and EUPL_LANGUAGES below. Each one is downloaded from a pinned
+source, written into assets/, and recorded with its SHA-256 in
+assets/provenance.json, so that every byte of the corpus can be traced back
+to where it came from.
+
+Sources
+  * SPDX License List data, pinned to a release tag (SPDX_TAG).
+  * EUPL v1.2 in the 22 non-English official languages, from the Official
+    Journal of the EU (Commission Implementing Decision (EU) 2017/863,
+    OJ L 128, 19.5.2017), served by the EU Publications Office (Cellar).
+    The English text comes from SPDX, whose EUPL-1.2 text is taken from the
+    same publication.
+
+Usage
+  scripts/fetch_eu_corpus.py           download and (re)write the files
+  scripts/fetch_eu_corpus.py --check   download and compare with
+                                       provenance.json; exit 1 on drift
+
+Only the Python standard library is used. Outbound HTTPS honours the
+HTTPS_PROXY environment variable.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import re
+import sys
+import urllib.error
+import urllib.request
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "assets"
+PROVENANCE = ASSETS / "provenance.json"
+
+SPDX_TAG = "v3.29.0"
+SPDX_TEXT_URL = "https://raw.githubusercontent.com/spdx/license-list-data/{tag}/text/{id}.txt"
+
+# EU and European public-sector licenses that google/licenseclassifier lacked.
+SPDX_IDS = {
+    # European software licenses
+    "EUPL-1.2": "European Union Public Licence 1.2 (English)",
+    "CECILL-1.0": "CeCILL v1.0 (French original)",
+    "CECILL-1.1": "CeCILL v1.1",
+    "CECILL-2.0": "CeCILL v2.0 (listed as EUPL-1.2 compatible)",
+    "CECILL-B": "CeCILL-B (permissive, BSD-like)",
+    "CECILL-C": "CeCILL-C (weak copyleft, LGPL-like)",
+    "D-FSL-1.0": "Deutsche Freie Software Lizenz (German)",
+    "EUDatagrid": "EU DataGrid Software License",
+    "TU-Berlin-1.0": "Technische Universitaet Berlin License 1.0",
+    "TU-Berlin-2.0": "Technische Universitaet Berlin License 2.0",
+    # Licences in the EUPL-1.2 compatibility appendix (Quebec, French)
+    "LiLiQ-P-1.1": "Licence Libre du Quebec - Permissive 1.1",
+    "LiLiQ-R-1.1": "Licence Libre du Quebec - Reciprocite 1.1",
+    "LiLiQ-Rplus-1.1": "Licence Libre du Quebec - Reciprocite forte 1.1",
+    # Government open-data and content licences
+    "etalab-2.0": "Licence Ouverte / Etalab Open License 2.0 (France)",
+    "DL-DE-BY-2.0": "Datenlizenz Deutschland - Namensnennung 2.0",
+    "DL-DE-ZERO-2.0": "Datenlizenz Deutschland - Zero 2.0",
+    "OGL-UK-1.0": "UK Open Government Licence 1.0",
+    "OGL-UK-2.0": "UK Open Government Licence 2.0",
+    "OGL-UK-3.0": "UK Open Government Licence 3.0",
+    "NLOD-1.0": "Norwegian Licence for Open Government Data 1.0",
+    "NLOD-2.0": "Norwegian Licence for Open Government Data 2.0",
+    "LAL-1.2": "Licence Art Libre 1.2 (France)",
+    "LAL-1.3": "Licence Art Libre 1.3 (France)",
+    "ODbL-1.0": "Open Data Commons Open Database License 1.0",
+    "ODC-By-1.0": "Open Data Commons Attribution License 1.0",
+    "PDDL-1.0": "Open Data Commons Public Domain Dedication and License 1.0",
+    # Creative Commons ports for EU jurisdictions
+    "CC-BY-3.0-AT": "Creative Commons Attribution 3.0 Austria",
+    "CC-BY-3.0-DE": "Creative Commons Attribution 3.0 Germany",
+    "CC-BY-3.0-NL": "Creative Commons Attribution 3.0 Netherlands",
+    "CC-BY-NC-3.0-DE": "Creative Commons Attribution NonCommercial 3.0 Germany",
+    "CC-BY-NC-ND-3.0-DE": "Creative Commons Attribution NonCommercial NoDerivs 3.0 Germany",
+    "CC-BY-NC-SA-2.0-DE": "Creative Commons Attribution NonCommercial ShareAlike 2.0 Germany",
+    "CC-BY-NC-SA-2.0-FR": "Creative Commons Attribution NonCommercial ShareAlike 2.0 France",
+    "CC-BY-NC-SA-3.0-DE": "Creative Commons Attribution NonCommercial ShareAlike 3.0 Germany",
+    "CC-BY-ND-3.0-DE": "Creative Commons Attribution NoDerivs 3.0 Germany",
+    "CC-BY-SA-3.0-AT": "Creative Commons Attribution ShareAlike 3.0 Austria",
+    "CC-BY-SA-3.0-DE": "Creative Commons Attribution ShareAlike 3.0 Germany",
+}
+
+EUPL_CELEX = "32017D0863"
+CELLAR_URL = "https://publications.europa.eu/resource/celex/" + EUPL_CELEX
+# ISO 639-1 code used in file names -> ISO 639-2/B code Cellar negotiates on.
+# Irish was not published for this decision.
+EUPL_LANGUAGES = {
+    "bg": "bul", "cs": "ces", "da": "dan", "de": "deu", "el": "ell",
+    "es": "spa", "et": "est", "fi": "fin", "fr": "fra", "hr": "hrv",
+    "hu": "hun", "it": "ita", "lt": "lit", "lv": "lav", "mt": "mlt",
+    "nl": "nld", "pl": "pol", "pt": "por", "ro": "ron", "sk": "slk",
+    "sl": "slv", "sv": "swe",
+}
+
+# Files committed by hand (header templates). Listed so provenance is complete.
+HAND_WRITTEN = {
+    "Header/EUPL-1.1/header.txt": "Long-form EUPL notice (community convention modelled on the Apache-2.0 notice), version 1.1.",
+    "Header/EUPL-1.2/header.txt": "Long-form EUPL notice (community convention modelled on the Apache-2.0 notice), version 1.2.",
+}
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):  # noqa: D401
+        return None
+
+
+_opener = urllib.request.build_opener(_NoRedirect)
+
+
+def http_get(url: str, headers: dict[str, str] | None = None, hops: int = 5) -> bytes:
+    """GET url, following redirects ourselves.
+
+    Cellar redirects to plain http:// URLs; those are upgraded to https://,
+    which the Publications Office serves identically.
+    """
+    for _ in range(hops):
+        req = urllib.request.Request(url, headers={"User-Agent": "license-corpus-fetch", **(headers or {})})
+        try:
+            with _opener.open(req, timeout=60) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as err:
+            if err.code in (301, 302, 303, 307, 308) and err.headers.get("Location"):
+                url = err.headers["Location"].replace("http://", "https://", 1)
+                continue
+            raise
+    raise RuntimeError(f"too many redirects for {url}")
+
+
+class _Paragraphs(HTMLParser):
+    """Collect the block-level text of an Official Journal XHTML document."""
+
+    BLOCK = {"p", "div", "td", "tr", "li", "h1", "h2", "h3", "h4", "br", "table"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.out: list[str] = []
+        self._buf: list[str] = []
+        self._skip = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "head"):
+            self._skip += 1
+        if tag in self.BLOCK:
+            self._flush()
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "head"):
+            self._skip -= 1
+        if tag in self.BLOCK:
+            self._flush()
+
+    def handle_data(self, data):
+        if not self._skip:
+            self._buf.append(data)
+
+    def _flush(self):
+        text = " ".join("".join(self._buf).split())
+        if text:
+            self.out.append(text)
+        self._buf = []
+
+
+_LIST_MARKER = re.compile(r"^(—|-|–|\(?[a-z0-9]{1,3}[.)])$")
+
+
+def eupl_annex(xhtml: str) -> str:
+    """Return the EUPL licence text (the Annex) from the decision's XHTML.
+
+    The Annex starts with the licence title, the paragraph right before the
+    'EUPL © the European Union 2007, 2016' line, and runs to the end of the
+    document. List markers set in their own table cell are joined to the text
+    that follows them.
+    """
+    parser = _Paragraphs()
+    parser.feed(xhtml)
+    parser._flush()
+    paras = parser.out
+    start = next(i for i, p in enumerate(paras) if re.match(r"^EUPL\s*©", p)) - 1
+    out, pending = [], None
+    for p in paras[start:]:
+        if _LIST_MARKER.match(p):
+            pending = p
+            continue
+        out.append(f"{pending} {p}" if pending else p)
+        pending = None
+    return "\n\n".join(out) + "\n"
+
+
+def collect() -> dict[str, tuple[bytes, dict]]:
+    """Download every managed text. Returns {asset path: (bytes, metadata)}."""
+    files: dict[str, tuple[bytes, dict]] = {}
+    for spdx_id, title in SPDX_IDS.items():
+        url = SPDX_TEXT_URL.format(tag=SPDX_TAG, id=spdx_id)
+        print(f"  SPDX {spdx_id}", file=sys.stderr)
+        files[f"License/{spdx_id}/license.txt"] = (
+            http_get(url),
+            {"spdx_id": spdx_id, "title": title, "source": f"SPDX License List {SPDX_TAG}", "url": url},
+        )
+    for iso1, iso2 in EUPL_LANGUAGES.items():
+        print(f"  EUPL-1.2 [{iso1}]", file=sys.stderr)
+        xhtml = http_get(CELLAR_URL, {"Accept": "application/xhtml+xml", "Accept-Language": iso2})
+        files[f"License/EUPL-1.2/license.{iso1}.txt"] = (
+            eupl_annex(xhtml.decode("utf-8")).encode("utf-8"),
+            {
+                "spdx_id": "EUPL-1.2",
+                "title": f"European Union Public Licence 1.2 ({iso1})",
+                "language": iso1,
+                "source": "Official Journal of the EU, L 128, 19.5.2017, Annex to Decision (EU) 2017/863 (CELEX 32017D0863)",
+                "url": f"{CELLAR_URL} (Accept-Language: {iso2})",
+            },
+        )
+    return files
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true", help="compare upstream with provenance.json instead of writing")
+    args = ap.parse_args()
+
+    print("Downloading corpus sources...", file=sys.stderr)
+    files = collect()
+
+    if args.check:
+        recorded = {e["path"]: e["sha256"] for e in json.loads(PROVENANCE.read_text())["files"]}
+        drift = [p for p, (data, _) in files.items() if recorded.get(p) != sha256(data)]
+        for p in drift:
+            print(f"DRIFT {p}: upstream differs from provenance.json", file=sys.stderr)
+        print(f"{len(files) - len(drift)}/{len(files)} files match provenance.json", file=sys.stderr)
+        return 1 if drift else 0
+
+    entries = []
+    for path, (data, meta) in sorted(files.items()):
+        target = ASSETS / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        entries.append({"path": path, "sha256": sha256(data), **meta})
+    for path, note in sorted(HAND_WRITTEN.items()):
+        data = (ASSETS / path).read_bytes()
+        entries.append({"path": path, "sha256": sha256(data), "source": "hand-written", "note": note})
+
+    PROVENANCE.write_text(json.dumps({
+        "generated_by": "scripts/fetch_eu_corpus.py",
+        "generated_at": dt.date.today().isoformat(),
+        "spdx_license_list_tag": SPDX_TAG,
+        "note": "Only the files added by this fork are listed. Texts inherited from google/licenseclassifier are not tracked here.",
+        "files": entries,
+    }, indent=2, ensure_ascii=False) + "\n")
+    print(f"Wrote {len(files)} files and {PROVENANCE.relative_to(ROOT)}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
