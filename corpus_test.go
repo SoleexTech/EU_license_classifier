@@ -85,7 +85,9 @@ func TestCorpusSelfMatch(t *testing.T) {
 				t.Fatal(err)
 			}
 			best := 0.0
-			for _, m := range c.Match(b).Matches {
+			matches := c.Match(b).Matches
+			logMatches(t, matches)
+			for _, m := range matches {
 				if !allowed[m.Name] {
 					t.Errorf("reported %s (%s, confidence %.3f, lines %d-%d); want only %s",
 						m.Name, m.MatchType, m.Confidence, m.StartLine, m.EndLine, want)

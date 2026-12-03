@@ -398,7 +398,9 @@ func TestCopyrightNotices(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := len(doc.Matches) == 1; got != tc.notice {
+		got := len(doc.Matches) == 1
+		t.Logf("%-75q notice: %v", tc.line, got)
+		if got != tc.notice {
 			t.Errorf("%q: notice %v, want %v", tc.line, got, tc.notice)
 		}
 	}

@@ -8,3 +8,6 @@
 
 # Python bytecode from scripts/
 __pycache__/
+
+# Output of scripts/test_report.py, as written by CI
+test-results/

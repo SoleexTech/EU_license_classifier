@@ -72,11 +72,29 @@ func TestMatchScenarios(t *testing.T) {
 		t.Fatalf("encountered error walking scenarios directory: %v", err)
 	}
 
+	// Each scenario is a subtest, so "go test -v" lists them and logs what
+	// was found: go test -v -run 'TestMatchScenarios/eu-' .
 	for _, f := range files {
-		s := readScenario(f)
+		f := f
+		t.Run(strings.TrimPrefix(filepath.ToSlash(f), "scenarios/"), func(t *testing.T) {
+			s := readScenario(f)
+			m := c.Match(s.data)
+			logMatches(t, m.Matches)
+			t.Logf("expected: %s", strings.Join(s.expected, ","))
+			checkMatches(t, m.Matches, f, s.expected)
+		})
+	}
+}
 
-		m := c.Match(s.data)
-		checkMatches(t, m.Matches, f, s.expected)
+// logMatches logs every match, for "go test -v" and for failures.
+func logMatches(t *testing.T, m Matches) {
+	t.Helper()
+	if len(m) == 0 {
+		t.Log("no match")
+	}
+	for _, x := range m {
+		t.Logf("found %s %s (variant %q, confidence %.3f, lines %d-%d)",
+			x.MatchType, x.Name, x.Variant, x.Confidence, x.StartLine, x.EndLine)
 	}
 }
 
