@@ -36,9 +36,15 @@ type LicenseType struct {
 	// Type is the kind of license Name is (see package licensetype), and
 	// Network whether its obligations also apply to use over a network.
 	// Both are empty for matches that are not licenses, such as copyright
-	// notices.
+	// notices. For an SPDX tag, they summarise the expression (see
+	// spdx.Expression.Type).
 	Type    string
 	Network bool
+	// Licenses are the license identifiers in an SPDX tag's expression, and
+	// Problems what is wrong with it (unknown or deprecated identifiers, a
+	// syntax error). Both are empty for text matches.
+	Licenses []string
+	Problems []string
 }
 
 // LicenseTypes is a list of LicenseType objects.
@@ -64,9 +70,17 @@ func (lt LicenseTypes) Less(i, j int) bool {
 
 // Classification is the license classification for a segment of a file.
 type Classification struct {
-	Name       string
-	Type       string `json:",omitempty"`
-	Network    bool   `json:",omitempty"`
+	Name string
+	// MatchType is "License", "Header", "Copyright", "Supplement" for text
+	// matches and "Tag" for SPDX-License-Identifier tags.
+	MatchType string
+	// Variant is the corpus file that matched ("license.de.txt" for the
+	// German EUPL-1.2), or "SPDX-License-Identifier" for a tag.
+	Variant    string   `json:",omitempty"`
+	Type       string   `json:",omitempty"`
+	Network    bool     `json:",omitempty"`
+	Licenses   []string `json:",omitempty"`
+	Problems   []string `json:",omitempty"`
 	Confidence float64
 	StartLine  int
 	EndLine    int
@@ -127,8 +141,12 @@ func NewJSONResult(licenses LicenseTypes, includeText bool) (JSONResult, error) 
 		}
 		c := &Classification{
 			Name:       l.Name,
+			MatchType:  l.MatchType,
+			Variant:    l.Variant,
 			Type:       l.Type,
 			Network:    l.Network,
+			Licenses:   l.Licenses,
+			Problems:   l.Problems,
 			Confidence: l.Confidence,
 			StartLine:  l.StartLine,
 			EndLine:    l.EndLine,
