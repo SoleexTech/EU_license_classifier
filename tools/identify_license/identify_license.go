@@ -27,6 +27,9 @@
 //
 // Paths are printed in absolute form. Use -json to also write the results to
 // a file.
+//
+// The exit status is 0 when at least one match was found, 1 when nothing was
+// found or a file could not be read, and 2 for a usage error.
 package main
 
 import (
@@ -57,7 +60,7 @@ var (
 	timeout       = flag.Duration("timeout", 24*time.Hour, "timeout before giving up on classifying a file.")
 	tracePhases   = flag.String("trace_phases", "", "comma-separated list of phases of the license classifier to trace")
 	traceLicenses = flag.String("trace_licenses", "", "comma-separated list of licenses for the license classifier to trace")
-	ignorePaths   = flag.String("ignore_paths_re", "", "comma-separated list of regular expressions that match file paths to ignore")
+	ignorePaths   = flag.String("ignore_paths_re", "", "comma-separated regular expressions of paths to skip: a directory is skipped when one matches its whole name (vendor), a file when one matches its whole absolute path (.*\\.png)")
 )
 
 // expandFiles recursively returns a list of files stored in a list of
@@ -146,11 +149,15 @@ func outputJSON(filename *string, res results.LicenseTypes, includeText bool) er
 
 func init() {
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, `Usage: %s <licensefile> ...
+		fmt.Fprintf(os.Stderr, `Usage: %s [flags] <file or directory> ...
 
-Identify an unknown license.
+Reports the license texts, license headers (with -headers) and copyright
+notices found in the given files. Directories are scanned recursively.
 
-Options:
+Exit status: 0 when something was found, 1 when nothing was found or a file
+could not be read, 2 for a usage error.
+
+Flags:
 `, filepath.Base(os.Args[0]))
 		flag.PrintDefaults()
 	}
@@ -158,6 +165,10 @@ Options:
 
 func main() {
 	flag.Parse()
+	if flag.NArg() == 0 {
+		flag.Usage()
+		os.Exit(2)
+	}
 
 	be, err := backend.New()
 	if err != nil {
@@ -165,6 +176,10 @@ func main() {
 	}
 
 	paths, err := expandFiles(context.Background(), flag.Args())
+	if err != nil {
+		be.Close()
+		log.Fatalf("cannot read input: %v", err)
+	}
 	defer be.Close()
 	be.SetTraceConfiguration(
 		&classifier.TraceConfiguration{
@@ -184,7 +199,7 @@ func main() {
 
 	results := be.GetResults()
 	if len(results) == 0 {
-		log.Fatal("Couldn't classify license(s)")
+		log.Fatalf("no license, header or copyright notice found in %d file(s)", len(paths))
 	}
 
 	sort.Sort(results)
