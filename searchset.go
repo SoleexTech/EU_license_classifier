@@ -255,6 +255,20 @@ func (c *Classifier) fuseRanges(origin string, matched matchRanges, confidence f
 		for _, c := range claimed {
 			moff := m.TargetStart - m.SrcStart
 			coff := c.TargetStart - c.SrcStart
+			if m.in(c) && m.SrcStart >= c.SrcStart && m.SrcEnd <= c.SrcEnd && c.SrcEnd > c.SrcStart {
+				// A claim that has grown at both ends spans source
+				// [SrcStart, SrcEnd) in target [TargetStart, TargetEnd),
+				// and the two lengths differ by the tokens the target
+				// adds or lacks. Inside the claim, a hit belongs to it if
+				// it lies near the line between the claim's two ends, not
+				// near its start: otherwise the short hits late in a long
+				// text that has drifted by a few dozen tokens are
+				// dropped, the claim stays under the threshold, and a
+				// sibling license (CC-BY-NC-ND-4.0 for CC-BY-4.0) is the
+				// only candidate left.
+				endOff := c.TargetEnd - c.SrcEnd
+				coff += (endOff - coff) * (m.SrcStart - c.SrcStart) / (c.SrcEnd - c.SrcStart)
+			}
 			sampleError := int(math.Round(math.Abs(float64(moff - coff))))
 			withinError := sampleError < errorMargin
 
