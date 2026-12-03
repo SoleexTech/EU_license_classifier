@@ -692,6 +692,14 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/PSF-2.0.txt"
     },
     {
+      "path": "License/Python-2.0.1/license.txt",
+      "sha256": "1d165c0d255094285fe6ce754b431b9efc1e7df547db4aed5c3b3d082e5d5aaa",
+      "spdx_id": "Python-2.0.1",
+      "title": "Python License 2.0.1 (the license stack in CPython's LICENSE file)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/Python-2.0.1.txt"
+    },
+    {
       "path": "License/PolyForm-Noncommercial-1.0.0/license.txt",
       "sha256": "ffcca38841adb694b6f380647e15f17c446a4d1656fed51a1e2041d064c94cc8",
       "spdx_id": "PolyForm-Noncommercial-1.0.0",

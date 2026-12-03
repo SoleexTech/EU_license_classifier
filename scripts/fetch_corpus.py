@@ -100,6 +100,7 @@ SPDX_IDS = {
     "MIT-CMU": "CMU License",
     "NTP": "NTP License",
     "PSF-2.0": "Python Software Foundation License 2.0",
+    "Python-2.0.1": "Python License 2.0.1 (the license stack in CPython's LICENSE file)",
     "Unicode-3.0": "Unicode License v3",
     "libpng-2.0": "PNG Reference Library version 2",
     "MulanPSL-2.0": "Mulan Permissive Software License, Version 2",
