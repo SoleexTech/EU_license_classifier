@@ -52,6 +52,63 @@ Two consequences matter when you add texts:
    of its words are present. Add each common layout of a header as its own
    variant.
 
+## Names inherited from upstream
+
+google/licenseclassifier used its own names for about a third of its texts.
+This fork reports SPDX identifiers instead, so the classifier's output can be
+used in SPDX documents and looked up in `licensetype`:
+
+- 29 texts are SPDX licenses that upstream named differently. They were found
+  by classifying each text against the whole SPDX License List and comparing
+  the two word by word; they differ at most in a title or copyright line.
+
+  <details>
+  <summary>Renamed directories</summary>
+
+  | Upstream name | SPDX identifier |
+  | --- | --- |
+  | `ANTLR` | `ANTLR-PD` |
+  | `Apache-2.0-Modified` | `Pixar` |
+  | `Bitstream` | `Bitstream-Vera` |
+  | `BSD-0-Clause` | `0BSD` |
+  | `BSD-2-Clause-Flex` | `BSD-3-Clause-flex` |
+  | `BSD-3-Clause-OpenMPI` | `BSD-3-Clause-Open-MPI` |
+  | `Business-Source-License-1.1` | `BUSL-1.1` |
+  | `bzip2` | `bzip2-1.0.6` |
+  | `CERN-OHL-v1.2` | `CERN-OHL-1.2` |
+  | `CERN-OHL-WR-v2` | `CERN-OHL-W-2.0` |
+  | `CLIPS` | `Clips` |
+  | `cURL` | `curl` |
+  | `Entenssa` | `Minpack` |
+  | `GenericIntel` | `Intel-ACPI` |
+  | `GNU-All-permissive-Copying-License` | `FSFAP-no-warranty-disclaimer` |
+  | `InnerNet` | `Inner-Net-2.0` |
+  | `JasPer` | `JasPer-2.0` |
+  | `JTidy` | `HTMLTIDY` |
+  | `Khronos` | `MIT-Khronos-old` |
+  | `LZMA` | `LZMA-SDK-9.22` |
+  | `NCBI` | `NCBI-PD` |
+  | `OpenLDAP` | `OLDAP-2.8` |
+  | `pffft` | `NCL` |
+  | `Python-2.0-complete` | `Python-2.0` (variant `complete.txt`) |
+  | `RSA` | `RSA-MD` |
+  | `tcl_tk` | `TCL` |
+  | `UFL-1.0` | `Ubuntu-font-1.0` |
+  | `WordNet-3.0` | `WordNet` |
+  | `X11-Lucent` | `dtoa` |
+
+  </details>
+
+- 58 texts are not on the SPDX list. They keep their name with the
+  `LicenseRef-` prefix that SPDX requires (`Android-SDK` →
+  `LicenseRef-Android-SDK`; underscores became hyphens, as in
+  `LicenseRef-unicode-org`).
+- Texts that bundle an exception (`GPL-2.0-with-classpath-exception`,
+  `Apache-with-LLVM-Exception`, ...) keep their names until the classifier
+  reports SPDX `WITH` expressions ([roadmap](roadmap.md)).
+
+`TestCorpusIdentifiers` fails if a directory name is none of these.
+
 ## Provenance
 
 Every text this fork added is listed in `assets/provenance.json` with its
@@ -62,8 +119,9 @@ Current sources:
 
 | Source | Used for |
 | --- | --- |
-| [SPDX License List data](https://github.com/spdx/license-list-data), tag `v3.29.0` | All added texts except the EUPL translations |
+| [SPDX License List data](https://github.com/spdx/license-list-data), tag `v3.29.0` | All added texts except those below. The short GPL-family headers (`Header/*/short.txt`) are the first lines of the notice in the appendix of the SPDX text. |
 | [Official Journal of the EU, OJ L 128, 19.5.2017](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017D0863), via the EU Publications Office | EUPL-1.2 in the 22 non-English languages |
+| [choosealicense.com](https://github.com/github/choosealicense.com) (MIT) | The French CeCILL 2.1 text (`License/CECILL-2.1/license.fr.txt`), because cecill.info cannot be reached with TLS certificate verification |
 | Hand-written | `Header/EUPL-1.1/header.txt`, `Header/EUPL-1.2/header.txt` (the long-form notice widely used by EUPL projects, modelled on the Apache-2.0 notice) |
 
 `scripts/fetch_corpus.py` downloads every managed text from these sources
@@ -94,9 +152,13 @@ upstream with the recorded checksums, which is what the scheduled
    steals matches from an existing one (or the other way round), you will see
    it here. Do not silence a failure by adding to `knownAmbiguities` unless the
    two texts really are near-identical and the correct one still wins.
-5. **Add a scenario** (below) that shows the licence being detected in a
+5. **Give it a type.** Run `python3 scripts/build_license_types.py` so that
+   `licensetype` has an entry for the new name; `TestCorpusIdentifiers` fails
+   until it does. For a `LicenseRef-` text, add it to one of the tables at the
+   top of the script (see [license-types.md](license-types.md)).
+6. **Add a scenario** (below) that shows the licence being detected in a
    realistic file.
-6. **Update the coverage table** in the README if the licence is EU-relevant.
+7. **Update the coverage table** in the README if the licence is EU-relevant.
 
 ## Adding a language version
 

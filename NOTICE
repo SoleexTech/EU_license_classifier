@@ -14,6 +14,7 @@ Changes made by SoleexTech (details in CHANGELOG.md and the git history):
     listed with its source and SHA-256 in assets/provenance.json.
   - Tests, regression scenarios, scripts/fetch_corpus.py and the
     documentation were added.
+  - The licensetype package and scripts/build_license_types.py were added.
 
 Third-party data in assets/
 
@@ -40,3 +41,22 @@ Third-party data in scenarios/
   choosealicense.com (https://github.com/github/choosealicense.com),
   Copyright (c) GitHub, Inc. and contributors, licensed under the MIT
   License, with the front matter removed and the placeholders filled in.
+
+Third-party data in licensetype/licenses.json
+
+  License names and the OSI-approved, FSF-libre and deprecated flags come
+  from the SPDX License List (https://github.com/spdx/license-list-data),
+  release v3.29.0.
+
+  License categories (the "category" and "scancode_key" fields, from which
+  most types are derived) come from the ScanCode LicenseDB,
+  https://scancode-licensedb.aboutcode.org/, Copyright (c) nexB Inc. and
+  others, licensed under the Creative Commons Attribution 4.0 International
+  License (CC-BY-4.0). The categories were mapped to the types
+  of this package, and some were changed after review; the changes are
+  listed in each entry's notes.
+
+  The "github" permissions, conditions and limitations come from
+  choosealicense.com (https://github.com/github/choosealicense.com),
+  Copyright (c) GitHub, Inc. and contributors, licensed under the MIT
+  License.

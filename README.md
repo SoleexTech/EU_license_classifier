@@ -15,6 +15,7 @@
 
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="#common-licenses-and-their-types"><b>Common licenses</b></a> ·
   <a href="#eu-coverage"><b>EU coverage</b></a> ·
   <a href="docs/README.md"><b>Documentation</b></a> ·
   <a href="docs/roadmap.md"><b>Roadmap</b></a> ·
@@ -42,11 +43,18 @@ Google has archived, extended with the license texts that matter in Europe.
   copyleft) and CeCILL 2.x (strong copyleft) are no longer confused.
 - **European public-sector licences**: Etalab, Datenlizenz Deutschland,
   OGL-UK, NLOD, LiLiQ and the EU ports of Creative Commons.
+- **The licenses everyone uses**, tested: all 47 licenses on
+  choosealicense.com, from MIT and Apache-2.0 to GPL, AGPL and MPL, plus the
+  notices people put at the top of source files.
+- **License types.** Every match can be looked up as permissive, weak,
+  strong or network copyleft, public domain, source-available, ... from the
+  SPDX License List and ScanCode LicenseDB, with quoted evidence where the
+  type was reviewed.
 - **A traceable corpus.** Every text this fork added has its source URL and
   SHA-256 in [`assets/provenance.json`](assets/provenance.json), and a weekly
   job checks the sources for changes.
-- **Results you can point at**: SPDX identifier, confidence and line range for
-  every match.
+- **Results you can point at**: SPDX identifier, license type, confidence
+  and line range for every match.
 - **Self-contained.** Pure Go, with the corpus embedded in the binary:
   classifying needs no network access and no external tools.
 
@@ -66,7 +74,7 @@ decision:
 | Etalab 2.0, Datenlizenz Deutschland, OGL-UK, NLOD, LiLiQ | ❌ no match | ✅ detected · 1.00 |
 
 Each of these cases is a regression test in [`scenarios/`](scenarios), and
-`TestCorpusSelfMatch` checks that every one of the 455 license and header
+`TestCorpusSelfMatch` checks that every one of the 481 license and header
 texts in the corpus is recognised as itself.
 
 ## Where it fits
@@ -107,9 +115,9 @@ For a project with a German EUPL-1.2 `LICENSE` file and a Java source file
 that carries the EUPL notice:
 
 ```text
-/work/project/LICENSE EUPL-1.2 (variant: license.de.txt, confidence: 1, start: 1, end: 324)
+/work/project/LICENSE EUPL-1.2 (type: weak-copyleft, network: true, variant: license.de.txt, confidence: 1, start: 1, end: 324)
 /work/project/src/Main.java Copyright:Copyright (variant: , confidence: 1, start: 2, end: 2)
-/work/project/src/Main.java EUPL-1.2 (variant: header.txt, confidence: 1, start: 4, end: 15)
+/work/project/src/Main.java EUPL-1.2 (type: weak-copyleft, network: true, variant: header.txt, confidence: 1, start: 4, end: 15)
 ```
 
 Directories are scanned recursively, and paths are printed in absolute form.
@@ -173,11 +181,21 @@ below it are never returned. For another threshold or your own corpus, create
 a classifier with `classifier.NewClassifier(threshold)` and load texts with
 `LoadLicenses(dir)` or `AddContent(category, name, variant, text)`.
 
+To know what kind of license a match is, look its name up in the
+`licensetype` package:
+
+```go
+import "github.com/SoleexTech/license_classifier/licensetype"
+
+l, _ := licensetype.Lookup(m.Name)
+fmt.Println(l.Type, l.Network) // for EUPL-1.2: weak-copyleft true
+```
+
 ## Reading the results
 
 | Field | Meaning |
 | --- | --- |
-| `Name` | SPDX license identifier, e.g. `EUPL-1.2`, `CECILL-B`. `Copyright` for a copyright line. |
+| `Name` | SPDX license identifier, e.g. `EUPL-1.2`, `CECILL-B`. Texts that are not on the SPDX list have a `LicenseRef-` name, e.g. `LicenseRef-Android-SDK`. `Copyright` for a copyright line. |
 | `MatchType` | `License` (full text), `Header` (a short notice that points to a license) or `Copyright`. |
 | `Variant` | The corpus file that matched. For EUPL-1.2 this is the **language**: `license.fr.txt` is the French text, `license.txt` the English one. |
 | `Confidence` | 0.8 to 1.0. 1.0 is an exact match after normalisation (case, punctuation, whitespace and copyright lines are ignored). |
@@ -185,6 +203,36 @@ a classifier with `classifier.NewClassifier(threshold)` and load texts with
 
 A file can contain several matches: a dual-licensed `LICENSE` file returns
 both `EUPL-1.2` and `MIT`.
+
+The command-line tool also prints the license **type** (see below) and
+`network: true` when the license's obligations also apply to use over a
+network.
+
+## Common licenses and their types
+
+The licenses that make up most of open source are all in the corpus, and
+each has a regression scenario built from its
+[choosealicense.com](https://choosealicense.com/appendix/) template. Their
+types:
+
+| Type | Licenses |
+| --- | --- |
+| **Public domain** | `CC0-1.0`, `Unlicense`, `WTFPL` |
+| **Permissive** | `MIT`, `MIT-0`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `BSD-3-Clause-Clear`, `BSD-4-Clause`, `BSD-2-Clause-Patent`, `0BSD`, `ISC`, `Zlib`, `BSL-1.0`, `PostgreSQL`, `NCSA`, `UPL-1.0`, `AFL-3.0`, `MS-PL`, `ECL-2.0`, `BlueOak-1.0.0`, `MulanPSL-2.0`, `CC-BY-4.0`, `CERN-OHL-P-2.0` |
+| **Weak copyleft** | `LGPL-2.1`, `LGPL-3.0`, `MPL-2.0`, `EPL-1.0`, `EPL-2.0`, `EUPL-1.1`†, `EUPL-1.2`†, `MS-RL`, `Artistic-2.0`, `CC-BY-SA-4.0`, `OFL-1.1`, `GFDL-1.3`, `CERN-OHL-W-2.0` |
+| **Strong copyleft** | `GPL-2.0`, `GPL-3.0`, `CECILL-2.1`, `CERN-OHL-S-2.0`, `ODbL-1.0`, `LPPL-1.3c`, `Vim` |
+| **Network copyleft** | `AGPL-3.0`, `OSL-3.0` |
+
+† With a network clause: offering the software over a network counts as
+distribution.
+
+Beyond these, every identifier on the SPDX License List has a type, and so
+does every `LicenseRef-` text in the corpus. Source-available licenses
+(`BUSL-1.1`, `SSPL-1.0`, `Elastic-2.0`) and non-commercial ones
+(`CC-BY-NC-4.0`, `PolyForm-Noncommercial-1.0.0`) are recognised and typed as
+such. [docs/license-types.md](docs/license-types.md) explains each type,
+where it comes from, and where the sources (ScanCode LicenseDB and GitHub's
+choosealicense.com) disagree.
 
 ## EU coverage
 
@@ -194,13 +242,13 @@ Texts added by this fork, each traceable to its source through
 | Group | Licenses |
 | --- | --- |
 | **EUPL** | `EUPL-1.2` in 23 languages: bg, cs, da, de, el, en, es, et, fi, fr, hr, hu, it, lt, lv, mt, nl, pl, pt, ro, sk, sl, sv. Long-form notice headers for `EUPL-1.1` and `EUPL-1.2`. (`EUPL-1.0` and `EUPL-1.1` in English were already present.) |
-| **CeCILL** | `CECILL-1.0` (French), `CECILL-1.1`, `CECILL-2.0`, `CECILL-B`, `CECILL-C`. (`CECILL-2.1` was already present.) |
+| **CeCILL** | `CECILL-1.0` (French), `CECILL-1.1`, `CECILL-2.0`, `CECILL-B`, `CECILL-C`, and the French text of `CECILL-2.1`. (`CECILL-2.1` in English was already present.) |
 | **EUPL-1.2 compatibility appendix** | `LiLiQ-R-1.1`, `LiLiQ-Rplus-1.1` (and `LiLiQ-P-1.1`), `CECILL-2.0`. The other licences in the appendix were already in the corpus. |
 | **Other European software licences** | `D-FSL-1.0` (German), `EUDatagrid`, `TU-Berlin-1.0`, `TU-Berlin-2.0` |
 | **Public-sector data and content** | `etalab-2.0`, `DL-DE-BY-2.0`, `DL-DE-ZERO-2.0`, `OGL-UK-1.0`, `OGL-UK-2.0`, `OGL-UK-3.0`, `NLOD-1.0`, `NLOD-2.0`, `LAL-1.2`, `LAL-1.3`, `ODbL-1.0`, `ODC-By-1.0`, `PDDL-1.0` |
 | **Creative Commons EU ports** | `CC-BY-3.0-AT`, `CC-BY-3.0-DE`, `CC-BY-3.0-NL`, `CC-BY-NC-3.0-DE`, `CC-BY-NC-ND-3.0-DE`, `CC-BY-NC-SA-2.0-DE`, `CC-BY-NC-SA-2.0-FR`, `CC-BY-NC-SA-3.0-DE`, `CC-BY-ND-3.0-DE`, `CC-BY-SA-3.0-AT`, `CC-BY-SA-3.0-DE` |
 
-The full corpus holds 303 licenses (380 texts), 45 header families (75
+The full corpus holds 323 licenses (402 texts), 45 header families (79
 texts) and 24 supplements. What "Licensed under the EUPL" means, and the
 official compatibility appendix, are explained in
 [docs/eu-licensing-notes.md](docs/eu-licensing-notes.md).
@@ -218,13 +266,13 @@ its text is present. These gaps are known and tracked in the
   prose. Per the EUPL guidelines it means *EUPL-1.2-or-later*.
 - **`-only` and `-or-later` are not distinguished.** GPL, LGPL and AGPL
   matches use the deprecated IDs `GPL-2.0`, `GPL-3.0`, `LGPL-2.1`, …
-- **Some common GPL header layouts are missed**, for example "or (at your
-  option) any later version" without the closing "You should have received a
-  copy…" paragraph.
+- **Exceptions are part of the name.** A GPL text with the Classpath
+  exception is reported as `GPL-2.0-with-classpath-exception`, not as the
+  SPDX expression `GPL-2.0-only WITH Classpath-exception-2.0`.
 - **EUPL notices are matched in English only.** Full EUPL texts are matched
   in all 23 languages.
-- **CeCILL French originals are missing** (except CeCILL 1.0): the official
-  source currently serves an incomplete TLS certificate chain.
+- **CeCILL French originals are missing** except for CeCILL 1.0 and 2.1:
+  the official source currently serves an incomplete TLS certificate chain.
 - **Copyright holders are not extracted.** Copyright lines are located, but
   the holder is not parsed out.
 
@@ -238,11 +286,17 @@ The suite runs in under 20 seconds. It includes `TestCorpusSelfMatch`, which
 classifies every text in the corpus and fails if any is reported as a
 different license.
 
-To re-download the EU texts and compare them with the recorded checksums
-(needs access to raw.githubusercontent.com and publications.europa.eu):
+To re-download the texts this fork added and compare them with the recorded
+checksums, and to rebuild the license-type data and compare it with the
+committed file (both need access to raw.githubusercontent.com; the first also
+to publications.europa.eu):
 
 ```bash
 python3 scripts/fetch_corpus.py --check
+```
+
+```bash
+python3 scripts/build_license_types.py --check
 ```
 
 Adding a license, a language version or a regression scenario is explained
@@ -263,10 +317,12 @@ in [docs/corpus.md](docs/corpus.md); the pull request rules are in
 │   ├── Supplement/<SPDX-ID>/*.txt     fragments that appear next to a license
 │   ├── provenance.json                source URL and SHA-256 of every text this fork added
 │   └── embed.go                       embeds the corpus; assets.DefaultClassifier()
+├── licensetype/                       license types (package licensetype, data in licenses.json)
 ├── scenarios/                         end-to-end regression cases (input + expected licenses)
 ├── tools/identify_license/            command-line tool
 ├── scripts/fetch_corpus.py            re-downloads the texts this fork added from their sources
-└── docs/                              architecture, corpus guide, EU notes, roadmap, engine
+├── scripts/build_license_types.py     builds licensetype/licenses.json from its sources
+└── docs/                              architecture, corpus guide, license types, EU notes, roadmap, engine
 ```
 
 </details>
@@ -277,6 +333,7 @@ in [docs/corpus.md](docs/corpus.md); the pull request rules are in
 | --- | --- | --- |
 | 🧭 | [Architecture](docs/architecture.md) | The five-stage pipeline, what this repository owns, integration rules |
 | 📚 | [Corpus guide](docs/corpus.md) | Corpus layout, naming, provenance, adding licenses and scenarios |
+| 🏷️ | [License types](docs/license-types.md) | Permissive, copyleft and other types; the most common licenses; where sources disagree |
 | 🇪🇺 | [EU licensing notes](docs/eu-licensing-notes.md) | EUPL versions, the official compatibility appendix, CeCILL variants |
 | 🗺️ | [Roadmap](docs/roadmap.md) | Known gaps and planned work |
 | ⚙️ | [Matching engine](docs/engine.md) | How a match is found: q-grams, search sets, scoring |
@@ -294,3 +351,8 @@ EU texts added by this fork come from the
 [Official Journal of the European Union](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017D0863)
 (© European Union, https://eur-lex.europa.eu, reused under Commission Decision
 2011/833/EU).
+
+The license types in `licensetype/` use data from the
+[ScanCode LicenseDB](https://scancode-licensedb.aboutcode.org/) (© nexB Inc.
+and others, CC-BY-4.0) and [choosealicense.com](https://choosealicense.com/)
+(© GitHub, Inc. and contributors, MIT).

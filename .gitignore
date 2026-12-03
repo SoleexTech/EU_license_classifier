@@ -5,3 +5,6 @@
 
 # Local scan output
 *.scan.json
+
+# Python bytecode from scripts/
+__pycache__/

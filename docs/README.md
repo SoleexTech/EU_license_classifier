@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 🧭 | [Architecture](architecture.md) | understand the five-stage compliance pipeline, what this repository owns and how the stages are wired together |
 | 📚 | [Corpus guide](corpus.md) | add a license, a language version or a regression scenario |
+| 🏷️ | [License types](license-types.md) | know whether a license is permissive, weak, strong or network copyleft, which common licenses are detected, and where the sources disagree |
 | 🇪🇺 | [EU licensing notes](eu-licensing-notes.md) | know which EUPL text is authoritative, what "or later" means, and what the official compatibility appendix says |
 | 🗺️ | [Roadmap](roadmap.md) | see the known gaps and what is planned next |
 | ⚙️ | [Matching engine](engine.md) | understand why a text did or did not match |
@@ -17,8 +18,11 @@
 - **A file is classified wrongly**: [engine.md](engine.md) explains how
   matching works; [corpus.md](corpus.md) explains how to add the missing text
   and a scenario that proves the fix.
+- **Is this license permissive or copyleft?**
+  [license-types.md](license-types.md) and the `licensetype` package.
 - **Building the policy or reporting stage**:
   [architecture.md](architecture.md), then
+  [license-types.md](license-types.md) for the type of each license and
   [eu-licensing-notes.md](eu-licensing-notes.md) for the EUPL rules the policy
   stage has to encode.
 
