@@ -44,9 +44,15 @@ First release of the SoleexTech fork of google/licenseclassifier v2.
 - Short GPL-2.0, GPL-3.0, LGPL-2.1 and AGPL-3.0 notices (the "or (at your
   option) any later version" paragraph on its own), and the French text of
   CeCILL 2.1.
-- 59 `common-*` scenarios: the choosealicense.com template of each of its 47
-  licenses, 11 source-file notices in comment syntax, and a file with only an
-  SPDX tag.
+- Notices and texts seen in real projects: the first paragraph of the GPL-2.0,
+  GPL-3.0, LGPL-2.1 and AGPL-3.0 notice on its own (`grant.txt`), the
+  Apache-2.0 notice of OpenSSL 3 source files, the one-line MIT notice of
+  Meta's projects that points to the LICENSE file, and the BUSL-1.1 terms
+  without the Parameters block, as HashiCorp and IBM publish them.
+- 67 `common-*` scenarios: the choosealicense.com template of each of its 47
+  licenses, 17 source-file notices in comment syntax, a BUSL-1.1 license with
+  its own Parameters, a file with only a copyright notice, and a file with
+  only SPDX tags.
 - Package `licensetype`: the type of every SPDX identifier and corpus name
   (public domain, permissive, weak, strong or network copyleft,
   source-available, non-commercial, ...), whether the license has a network
@@ -56,13 +62,37 @@ First release of the SoleexTech fork of google/licenseclassifier v2.
   license text. See [docs/license-types.md](docs/license-types.md).
 - `assets/provenance.json` and `scripts/fetch_corpus.py` to trace and
   re-download every added text.
-- `TestCorpusSelfMatch`, `TestProvenanceManifest`, `TestCorpusIdentifiers`
-  and 12 EU regression scenarios.
+- `TestCorpusSelfMatch`, `TestProvenanceManifest`, `TestCorpusIdentifiers`,
+  `TestCopyrightNotices` and 13 EU regression scenarios.
+- End-to-end tests of `identify_license`: output, `-headers`,
+  `-ignore_paths_re`, JSON with license types, and exit statuses.
 - Documentation (`docs/`, with an index page and Mermaid diagrams), a README
   banner with light and dark variants, CI, a weekly drift check of the corpus
   and of the license-type data, issue
   and pull request templates, and an `.editorconfig` that leaves corpus texts
   untouched.
+
+### Fixed
+
+- `identify_license` ignored errors in its arguments: one path that did not
+  exist, or an invalid `-ignore_paths_re`, made it scan nothing and print
+  only "Couldn't classify license(s)". It now stops with `cannot read input:`
+  and the reason. Without arguments it prints its usage. The exit status is 0
+  when something was found, 1 when nothing was found or the input could not
+  be read, and 2 for a usage error.
+- Copyright notices in a file without any license text were dropped, because
+  the classifier stopped early when no license came close.
+- Files in Latin-1 or Windows-1252, common for older French and German
+  license texts, were not matched: their accented letters were not valid
+  UTF-8. Bytes that are not valid UTF-8 are now read as Windows-1252.
+- Copyright notices without a year after "Copyright" were not reported:
+  `Copyright (c) Meta Platforms, Inc.`, `© Example GmbH`, `(C) Copyright IBM
+  Corp. 2012`, `Copyright (C)2004 …`, `Copyright The Kubernetes Authors`,
+  `Copyright Contributors to …` and REUSE `SPDX-FileCopyrightText:` lines.
+  Placeholders in license texts, such as `Copyright (C) <year> <name of
+  author>`, are still part of the text. The upstream scenario
+  `159389429_17` now expects its copyright notice.
+- The README example for `-ignore_paths_re` did not skip anything.
 
 ### Removed
 

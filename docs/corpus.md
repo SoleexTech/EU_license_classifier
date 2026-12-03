@@ -119,10 +119,10 @@ Current sources:
 
 | Source | Used for |
 | --- | --- |
-| [SPDX License List data](https://github.com/spdx/license-list-data), tag `v3.29.0` | All added texts except those below. The short GPL-family headers (`Header/*/short.txt`) are the first lines of the notice in the appendix of the SPDX text. |
+| [SPDX License List data](https://github.com/spdx/license-list-data), tag `v3.29.0` | All added texts except those below. Some are excerpts, cut from the SPDX text between two recorded sentences: the short GPL-family headers (`Header/*/short.txt`) are the notice in the appendix of the SPDX text, the `Header/*/grant.txt` variants only its first paragraph (the grant, without the warranty disclaimer), and `License/BUSL-1.1/terms.txt` the BUSL terms without the Parameters block, as HashiCorp and IBM publish them. |
 | [Official Journal of the EU, OJ L 128, 19.5.2017](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017D0863), via the EU Publications Office | EUPL-1.2 in the 22 non-English languages |
 | [choosealicense.com](https://github.com/github/choosealicense.com) (MIT) | The French CeCILL 2.1 text (`License/CECILL-2.1/license.fr.txt`), because cecill.info cannot be reached with TLS certificate verification |
-| Hand-written | `Header/EUPL-1.1/header.txt`, `Header/EUPL-1.2/header.txt` (the long-form notice widely used by EUPL projects, modelled on the Apache-2.0 notice) |
+| Hand-written | `Header/EUPL-1.1/header.txt`, `Header/EUPL-1.2/header.txt` (the long-form notice widely used by EUPL projects, modelled on the Apache-2.0 notice); `Header/Apache-2.0/openssl.txt` (the Apache-2.0 notice of OpenSSL 3 source files); `Header/MIT/license-file.txt` (the one-line MIT notice of Meta's projects, which points to the LICENSE file) |
 
 `scripts/fetch_corpus.py` downloads every managed text from these sources
 and rewrites the files and the manifest. With `--check` it only compares
