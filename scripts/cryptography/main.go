@@ -12,8 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// The cryptocatalog command writes cryptoscan/catalog.json, the catalogue
-// the crypto scanner uses to say which algorithm each identifier of the
+// This program writes cryptography/catalog.json, the catalogue that the
+// cryptography package uses to say which algorithm each identifier of the
 // official Go cryptography packages names.
 //
 // It reads the documentation of the Go standard library (the release in
@@ -35,8 +35,8 @@
 //
 // Run it from the repository root:
 //
-//	go -C scripts/cryptocatalog run .          # rewrite the catalogue
-//	go -C scripts/cryptocatalog run . -check   # compare instead
+//	go -C scripts/cryptography run .          # rewrite the catalogue
+//	go -C scripts/cryptography run . -check   # compare instead
 package main
 
 import (
@@ -62,7 +62,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"github.com/SoleexTech/EU_license_classifier/cryptoscan"
+	"github.com/SoleexTech/EU_license_classifier/cryptography"
 )
 
 // pinnedGo is the Go release whose documentation the catalogue quotes. When
@@ -73,15 +73,15 @@ const pinnedGo = "go1.27.4"
 
 var (
 	mappingPath = flag.String("mapping", "mapping.json", "hand-written mapping of identifiers to algorithms")
-	schemaDir   = flag.String("schemas", "../../cryptoscan/testdata/cyclonedx", "directory with the CycloneDX 1.6 and 1.7 schemas")
-	outPath     = flag.String("out", "../../cryptoscan/catalog.json", "catalogue to write")
+	schemaDir   = flag.String("schemas", "../../cryptography/testdata/cyclonedx", "directory with the CycloneDX 1.6 and 1.7 schemas")
+	outPath     = flag.String("out", "../../cryptography/catalog.json", "catalogue to write")
 	check       = flag.Bool("check", false, "compare the catalogue with -out instead of writing it")
 )
 
 // entry is a Spec of mapping.json with the fields that only the generator
 // reads.
 type entry struct {
-	cryptoscan.Spec
+	cryptography.Spec
 	// Status and Quote state a notice the documentation makes in words
 	// the generator does not detect by itself; Quote must be in the
 	// documentation of the identifier, of its package or of the field.
@@ -111,7 +111,7 @@ type pkgDoc struct {
 	fields                       map[string]string // "Type.Field" -> documentation
 	values                       map[string]string // exported string constant -> value
 	aliases                      map[string]string // exported constant -> the constant it equals
-	notices                      []cryptoscan.Notice
+	notices                      []cryptography.Notice
 }
 
 func main() {
@@ -120,7 +120,7 @@ func main() {
 		os.Exit(rerun())
 	}
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "cryptocatalog:", err)
+		fmt.Fprintln(os.Stderr, "cryptography:", err)
 		os.Exit(1)
 	}
 }
@@ -128,7 +128,7 @@ func main() {
 // rerun runs the generator again, with the same arguments, on pinnedGo and
 // returns its exit status.
 func rerun() int {
-	fmt.Fprintf(os.Stderr, "cryptocatalog: running on %s; running again on %s\n", runtime.Version(), pinnedGo)
+	fmt.Fprintf(os.Stderr, "cryptography: running on %s; running again on %s\n", runtime.Version(), pinnedGo)
 	cmd := exec.Command("go", append([]string{"run", "."}, os.Args[1:]...)...)
 	cmd.Env = append(os.Environ(), "GOTOOLCHAIN="+pinnedGo)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
@@ -138,7 +138,7 @@ func rerun() int {
 	case errors.As(err, &exitErr):
 		return exitErr.ExitCode()
 	case err != nil:
-		fmt.Fprintln(os.Stderr, "cryptocatalog:", err)
+		fmt.Fprintln(os.Stderr, "cryptography:", err)
 		return 1
 	}
 	return 0
@@ -193,21 +193,21 @@ func run() error {
 		}
 	}
 
-	cat := &cryptoscan.Catalog{
+	cat := &cryptography.Catalog{
 		Sources: map[string]string{
 			"go":                  pinnedGo,
 			"golang.org/x/crypto": xcrypto,
 			"cyclonedx":           "1.6, 1.7",
 		},
-		Packages: map[string]*cryptoscan.Package{},
+		Packages: map[string]*cryptography.Package{},
 	}
-	resolve := func(path, name string, e *entry, where string) *cryptoscan.Spec {
+	resolve := func(path, name string, e *entry, where string) *cryptography.Spec {
 		if e == nil {
 			return nil
 		}
 		d := docs[path]
 		s := e.Spec
-		notices := append([]cryptoscan.Notice(nil), d.notices...)
+		notices := append([]cryptography.Notice(nil), d.notices...)
 		if name != "" {
 			notices = append(notices, symbolNotices(path, name, d.symbols[name])...)
 		}
@@ -242,7 +242,7 @@ func run() error {
 		if d == nil {
 			continue
 		}
-		p := &cryptoscan.Package{Name: d.name, Module: d.module, Synopsis: d.synopsis, Symbols: map[string]*cryptoscan.Spec{}}
+		p := &cryptography.Package{Name: d.name, Module: d.module, Synopsis: d.synopsis, Symbols: map[string]*cryptography.Spec{}}
 		p.Default = resolve(path, "", mp.Default, path+" default")
 		for name, e := range mp.Symbols {
 			if _, ok := d.symbols[name]; !ok {
@@ -259,7 +259,7 @@ func run() error {
 				}
 				if ns := symbolNotices(path, name, text); len(ns) > 0 {
 					s := *p.Default
-					s.Notices = dedupe(append(append([]cryptoscan.Notice(nil), p.Default.Notices...), ns...))
+					s.Notices = dedupe(append(append([]cryptography.Notice(nil), p.Default.Notices...), ns...))
 					p.Symbols[name] = &s
 				}
 			}
@@ -279,10 +279,10 @@ func run() error {
 			field.Status = ""
 			s := resolve(path, "", &field, path+" field "+name)
 			if e.Status != "" {
-				s.Notices = dedupe(append(s.Notices, cryptoscan.Notice{Status: e.Status, Text: e.Quote, Source: path + "." + name}))
+				s.Notices = dedupe(append(s.Notices, cryptography.Notice{Status: e.Status, Text: e.Quote, Source: path + "." + name}))
 			}
 			if p.Fields == nil {
-				p.Fields = map[string]*cryptoscan.Spec{}
+				p.Fields = map[string]*cryptography.Spec{}
 			}
 			p.Fields[name] = s
 		}
@@ -315,7 +315,7 @@ func run() error {
 			return err
 		}
 		if !bytes.Equal(old, out) {
-			return fmt.Errorf("%s is out of date: run go -C scripts/cryptocatalog run . and commit the result", *outPath)
+			return fmt.Errorf("%s is out of date: run go -C scripts/cryptography run . and commit the result", *outPath)
 		}
 		fmt.Printf("%s is up to date (%d packages, Go %s, golang.org/x/crypto %s)\n", *outPath, len(cat.Packages), pinnedGo, xcrypto)
 		return nil
@@ -555,8 +555,8 @@ func deprecation(text string) (string, bool) {
 }
 
 // packageNotices reads the notices of a package's documentation.
-func packageNotices(path, text string) []cryptoscan.Notice {
-	var out []cryptoscan.Notice
+func packageNotices(path, text string) []cryptography.Notice {
+	var out []cryptography.Notice
 	broken := ""
 	for _, p := range paragraphs(text) {
 		p = strings.TrimSpace(strings.TrimPrefix(p, "Deprecated:"))
@@ -566,44 +566,44 @@ func packageNotices(path, text string) []cryptoscan.Notice {
 		}
 		start := strings.LastIndex(p[:i], ". ") + 1
 		broken = firstSentence(strings.TrimSpace(p[start:]))
-		out = append(out, cryptoscan.Notice{Status: "broken", Text: broken, Source: path})
+		out = append(out, cryptography.Notice{Status: "broken", Text: broken, Source: path})
 		break
 	}
 	if dep, ok := deprecation(text); ok && dep != broken {
-		out = append(out, cryptoscan.Notice{Status: "deprecated", Text: dep, Source: path})
+		out = append(out, cryptography.Notice{Status: "deprecated", Text: dep, Source: path})
 	}
 	return out
 }
 
 // symbolNotices reads the notices of an identifier's documentation.
-func symbolNotices(path, name, text string) []cryptoscan.Notice {
+func symbolNotices(path, name, text string) []cryptography.Notice {
 	if dep, ok := deprecation(text); ok {
 		status := "deprecated"
 		if strings.Contains(dep, "is cryptographically broken") {
 			status = "broken"
 		}
-		return []cryptoscan.Notice{{Status: status, Text: dep, Source: path + "." + name}}
+		return []cryptography.Notice{{Status: status, Text: dep, Source: path + "." + name}}
 	}
 	return nil
 }
 
 // quoted checks a hand-stated notice against the documentation.
-func quoted(d *pkgDoc, name, status, quote string) (cryptoscan.Notice, error) {
+func quoted(d *pkgDoc, name, status, quote string) (cryptography.Notice, error) {
 	if status == "" || quote == "" {
-		return cryptoscan.Notice{}, errors.New("a stated status needs both status and quote")
+		return cryptography.Notice{}, errors.New("a stated status needs both status and quote")
 	}
 	q := normalize(quote)
 	if name != "" && strings.Contains(normalize(d.symbols[name]), q) {
-		return cryptoscan.Notice{Status: status, Text: q, Source: d.path + "." + name}, nil
+		return cryptography.Notice{Status: status, Text: q, Source: d.path + "." + name}, nil
 	}
 	if strings.Contains(normalize(d.doc), q) {
-		return cryptoscan.Notice{Status: status, Text: q, Source: d.path}, nil
+		return cryptography.Notice{Status: status, Text: q, Source: d.path}, nil
 	}
-	return cryptoscan.Notice{}, fmt.Errorf("quote %q is not in the documentation", quote)
+	return cryptography.Notice{}, fmt.Errorf("quote %q is not in the documentation", quote)
 }
 
 // noticesOf returns the notices of a package or of an identifier.
-func noticesOf(docs map[string]*pkgDoc, ref string) ([]cryptoscan.Notice, error) {
+func noticesOf(docs map[string]*pkgDoc, ref string) ([]cryptography.Notice, error) {
 	if d := docs[ref]; d != nil {
 		if len(d.notices) == 0 {
 			return nil, fmt.Errorf("statusFrom %s: the package has no notice", ref)
@@ -626,9 +626,9 @@ func noticesOf(docs map[string]*pkgDoc, ref string) ([]cryptoscan.Notice, error)
 	return ns, nil
 }
 
-func dedupe(ns []cryptoscan.Notice) []cryptoscan.Notice {
-	seen := map[cryptoscan.Notice]bool{}
-	var out []cryptoscan.Notice
+func dedupe(ns []cryptography.Notice) []cryptography.Notice {
+	seen := map[cryptography.Notice]bool{}
+	var out []cryptography.Notice
 	for _, n := range ns {
 		if !seen[n] {
 			seen[n] = true
@@ -736,7 +736,7 @@ func enumAt(s map[string]any, path ...string) (map[string]bool, error) {
 var placeholder = regexp.MustCompile(`\{[a-z]+\}`)
 
 // validate checks a Spec against the schemas and its own placeholders.
-func validate(s *cryptoscan.Spec, e *enums) []string {
+func validate(s *cryptography.Spec, e *enums) []string {
 	var out []string
 	bad := func(format string, args ...any) { out = append(out, fmt.Sprintf(format, args...)) }
 	if s.Name == "" {
@@ -828,7 +828,7 @@ func validate(s *cryptoscan.Spec, e *enums) []string {
 
 // addTLSSuites adds a Spec for every cipher suite constant of crypto/tls,
 // from the lists crypto/tls itself returns.
-func addTLSSuites(cat *cryptoscan.Catalog, d *pkgDoc, mp *mappedPackage, fail func(string, ...any)) error {
+func addTLSSuites(cat *cryptography.Catalog, d *pkgDoc, mp *mappedPackage, fail func(string, ...any)) error {
 	if d == nil || mp == nil {
 		return errors.New("crypto/tls is not mapped")
 	}
@@ -873,10 +873,10 @@ func addTLSSuites(cat *cryptoscan.Catalog, d *pkgDoc, mp *mappedPackage, fail fu
 		for _, v := range su.s.SupportedVersions {
 			versions = append(versions, strings.TrimPrefix(tls.VersionName(v), "TLS "))
 		}
-		proto := &cryptoscan.Protocol{
+		proto := &cryptography.Protocol{
 			Type:     "tls",
 			Versions: versions,
-			CipherSuite: &cryptoscan.CipherSuite{
+			CipherSuite: &cryptography.CipherSuite{
 				Name:        su.s.Name,
 				Identifiers: []string{fmt.Sprintf("0x%02X", su.s.ID>>8), fmt.Sprintf("0x%02X", su.s.ID&0xff)},
 			},
@@ -884,12 +884,12 @@ func addTLSSuites(cat *cryptoscan.Catalog, d *pkgDoc, mp *mappedPackage, fail fu
 		if len(versions) == 1 {
 			proto.Version = versions[0]
 		}
-		spec := &cryptoscan.Spec{Name: su.s.Name, AssetType: "protocol", Protocol: proto}
+		spec := &cryptography.Spec{Name: su.s.Name, AssetType: "protocol", Protocol: proto}
 		if su.insecure {
-			spec.Notices = []cryptoscan.Notice{{Status: "insecure", Text: insecureDoc, Source: "crypto/tls.InsecureCipherSuites"}}
+			spec.Notices = []cryptography.Notice{{Status: "insecure", Text: insecureDoc, Source: "crypto/tls.InsecureCipherSuites"}}
 		}
 		if p.Symbols == nil {
-			p.Symbols = map[string]*cryptoscan.Spec{}
+			p.Symbols = map[string]*cryptography.Spec{}
 		}
 		p.Symbols[name] = spec
 	}
@@ -899,7 +899,7 @@ func addTLSSuites(cat *cryptoscan.Catalog, d *pkgDoc, mp *mappedPackage, fail fu
 // checkSSH checks that every SSH algorithm constant is mapped, that its
 // identifier is the constant's value, and marks those
 // golang.org/x/crypto/ssh.InsecureAlgorithms lists.
-func checkSSH(cat *cryptoscan.Catalog, d *pkgDoc, mp *mappedPackage, fail func(string, ...any)) error {
+func checkSSH(cat *cryptography.Catalog, d *pkgDoc, mp *mappedPackage, fail func(string, ...any)) error {
 	if d == nil || mp == nil {
 		return errors.New("golang.org/x/crypto/ssh is not mapped")
 	}
@@ -935,7 +935,7 @@ func checkSSH(cat *cryptoscan.Catalog, d *pkgDoc, mp *mappedPackage, fail func(s
 		}
 		if insecure[value] {
 			s := p.Symbols[name]
-			s.Notices = dedupe(append(s.Notices, cryptoscan.Notice{Status: "insecure", Text: insecureDoc, Source: "golang.org/x/crypto/ssh.InsecureAlgorithms"}))
+			s.Notices = dedupe(append(s.Notices, cryptography.Notice{Status: "insecure", Text: insecureDoc, Source: "golang.org/x/crypto/ssh.InsecureAlgorithms"}))
 		}
 	}
 	return nil

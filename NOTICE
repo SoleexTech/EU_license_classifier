@@ -15,8 +15,8 @@ Changes made by Soleex BV (details in CHANGELOG.md and the git history):
   - Tests, regression scenarios, scripts/corpus/fetch_corpus.py and the
     documentation were added.
   - The licensetype package and scripts/licensetype/build_license_types.py were added.
-  - The cryptoscan package, the identify_crypto command and
-    scripts/cryptocatalog were added.
+  - The cryptography package, the identify_cryptography command and
+    scripts/cryptography were added.
 
 Third-party data in corpus/
 
@@ -63,15 +63,15 @@ Third-party data in licensetype/licenses.json
   Copyright (c) GitHub, Inc. and contributors, licensed under the MIT
   License.
 
-Third-party data in cryptoscan/
+Third-party data in cryptography/
 
-  cryptoscan/testdata/cyclonedx/ holds the CycloneDX JSON schemas, versions
+  cryptography/testdata/cyclonedx/ holds the CycloneDX JSON schemas, versions
   1.6.1 and 1.7, with the SPDX, JSF and cryptography registry schemas they
   reference, from https://github.com/CycloneDX/specification, Copyright (c)
   OWASP Foundation, licensed under the Apache License, Version 2.0. They are
   used to check the catalogue and the CBOMs the scanner writes.
 
-  cryptoscan/catalog.json quotes sentences from the documentation of the Go
+  cryptography/catalog.json quotes sentences from the documentation of the Go
   standard library and of golang.org/x/crypto (the notices that say an
   algorithm is broken, insecure or deprecated), Copyright The Go Authors,
   licensed under a BSD-style license (https://go.dev/LICENSE).

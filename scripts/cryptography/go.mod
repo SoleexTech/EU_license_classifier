@@ -1,4 +1,4 @@
-module github.com/SoleexTech/EU_license_classifier/scripts/cryptocatalog
+module github.com/SoleexTech/EU_license_classifier/scripts/cryptography
 
 go 1.27
 

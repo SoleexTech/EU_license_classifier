@@ -14,7 +14,7 @@
 | 🧭 | [Architecture](architecture.md) | understand the five-stage compliance pipeline, what this repository owns and how the stages are wired together |
 | 📚 | [Corpus guide](corpus.md) | add a license, a language version or a regression scenario |
 | 🏷️ | [License types](license-types.md) | know whether a license is permissive, weak, strong or network copyleft, which common licenses are detected, and where the sources disagree |
-| 🔐 | [Cryptography](crypto.md) | know which algorithms and protocols a Go program uses, which the Go documentation calls broken or insecure, which a quantum computer could break, and how to write a CycloneDX CBOM |
+| 🔐 | [Cryptography](cryptography.md) | know which algorithms and protocols a Go program uses, which the Go documentation calls broken or insecure, which a quantum computer could break, and how to write a CycloneDX CBOM |
 | 📊 | [Reliability](reliability.md) | know how far the results can be trusted across a whole product: 700 npm packages and Go modules compared with their metadata and a second detector, every disagreement explained, and what to automate and what to review |
 | 🇪🇺 | [EU licensing notes](eu-licensing-notes.md) | know which EUPL text is authoritative, what "or later" means, and what the official compatibility appendix says |
 | 🗺️ | [Roadmap](roadmap.md) | see the known gaps and what is planned next |
@@ -33,7 +33,7 @@
   [reliability.md](reliability.md) for what each kind of evidence is worth
   and which components need a person.
 - **Which cryptography does this Go program use?**
-  [crypto.md](crypto.md) and the `identify_crypto` command.
+  [cryptography.md](cryptography.md) and the `identify_cryptography` command.
 - **Building the policy or reporting stage**:
   [architecture.md](architecture.md), then
   [license-types.md](license-types.md) for the type of each license and

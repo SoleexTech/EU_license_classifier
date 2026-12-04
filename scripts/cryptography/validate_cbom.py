@@ -16,11 +16,11 @@
 """Validate CycloneDX BOMs against the official JSON schemas.
 
 The schemas (CycloneDX 1.6.1 and 1.7, with the SPDX, JSF and cryptography
-registry schemas they reference) are in cryptoscan/testdata/cyclonedx. Each
+registry schemas they reference) are in cryptography/testdata/cyclonedx. Each
 BOM is checked against the schema of its specVersion.
 
-    pip install -r scripts/cryptocatalog/requirements.txt
-    python3 scripts/cryptocatalog/validate_cbom.py cbom.json ...
+    pip install -r scripts/cryptography/requirements.txt
+    python3 scripts/cryptography/validate_cbom.py cbom.json ...
 """
 
 import argparse
@@ -33,7 +33,7 @@ from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT7
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SCHEMAS = ROOT / "cryptoscan" / "testdata" / "cyclonedx"
+SCHEMAS = ROOT / "cryptography" / "testdata" / "cyclonedx"
 
 
 def registry(version):

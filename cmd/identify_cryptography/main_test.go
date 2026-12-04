@@ -30,7 +30,7 @@ import (
 
 // runMainEnv makes the test binary run main() instead of the tests, so the
 // tests exercise the real flag parsing, output and exit status.
-const runMainEnv = "IDENTIFY_CRYPTO_RUN_MAIN"
+const runMainEnv = "IDENTIFY_CRYPTOGRAPHY_RUN_MAIN"
 
 func TestMain(m *testing.M) {
 	if os.Getenv(runMainEnv) == "1" {
@@ -40,9 +40,9 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// identifyCrypto runs the command in dir with args and returns its output
+// identifyCryptography runs the command in dir with args and returns its output
 // and exit status.
-func identifyCrypto(t *testing.T, dir string, args ...string) (stdout, stderr string, status int) {
+func identifyCryptography(t *testing.T, dir string, args ...string) (stdout, stderr string, status int) {
 	t.Helper()
 	cmd := exec.Command(os.Args[0], args...)
 	cmd.Dir = dir
@@ -55,9 +55,9 @@ func identifyCrypto(t *testing.T, dir string, args ...string) (stdout, stderr st
 	case errors.As(err, &exitErr):
 		status = exitErr.ExitCode()
 	case err != nil:
-		t.Fatalf("running identify_crypto %v: %v", args, err)
+		t.Fatalf("running identify_cryptography %v: %v", args, err)
 	}
-	t.Logf("identify_crypto %s\nexit status %d\nstdout:\n%sstderr:\n%s", strings.Join(args, " "), status, out.String(), errOut.String())
+	t.Logf("identify_cryptography %s\nexit status %d\nstdout:\n%sstderr:\n%s", strings.Join(args, " "), status, out.String(), errOut.String())
 	return out.String(), errOut.String(), status
 }
 
@@ -106,7 +106,7 @@ func sum(b []byte) [16]byte { return md5.Sum(b) }`,
 
 func TestText(t *testing.T) {
 	dir := project(t, app)
-	out, _, status := identifyCrypto(t, dir, ".")
+	out, _, status := identifyCryptography(t, dir, ".")
 	if status != 0 {
 		t.Errorf("exit status %d, want 0", status)
 	}
@@ -148,7 +148,7 @@ func TestArguments(t *testing.T) {
 		{"quiet", []string{"-quiet", "."}, "4 uses of 4 algorithms and 0 protocols in 3 Go files.", nil, []string{"main.go:", "Notices"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			out, _, status := identifyCrypto(t, dir, c.args...)
+			out, _, status := identifyCryptography(t, dir, c.args...)
 			if status != 0 {
 				t.Errorf("exit status %d, want 0", status)
 			}
@@ -173,10 +173,10 @@ func TestJSONAndCBOM(t *testing.T) {
 	dir := project(t, app)
 	out := t.TempDir()
 	assetsFile, cbom17, cbom16 := filepath.Join(out, "assets.json"), filepath.Join(out, "cbom.json"), filepath.Join(out, "cbom16.json")
-	if _, _, status := identifyCrypto(t, dir, "-quiet", "-json", assetsFile, "-cbom", cbom17, "."); status != 0 {
+	if _, _, status := identifyCryptography(t, dir, "-quiet", "-json", assetsFile, "-cbom", cbom17, "."); status != 0 {
 		t.Fatalf("exit status %d, want 0", status)
 	}
-	if _, _, status := identifyCrypto(t, dir, "-quiet", "-cbom", cbom16, "-cbom_spec", "1.6", "-name", "Example App", "."); status != 0 {
+	if _, _, status := identifyCryptography(t, dir, "-quiet", "-cbom", cbom16, "-cbom_spec", "1.6", "-name", "Example App", "."); status != 0 {
 		t.Fatalf("exit status %d, want 0", status)
 	}
 
@@ -238,7 +238,7 @@ func TestJSONAndCBOM(t *testing.T) {
 		if b.Metadata.Component.Name != c.component {
 			t.Errorf("%s: component %q, want %q", c.file, b.Metadata.Component.Name, c.component)
 		}
-		if len(b.Metadata.Tools.Components) != 1 || b.Metadata.Tools.Components[0].Name != "identify_crypto" {
+		if len(b.Metadata.Tools.Components) != 1 || b.Metadata.Tools.Components[0].Name != "identify_cryptography" {
 			t.Errorf("%s: tools %+v", c.file, b.Metadata.Tools)
 		}
 		if len(b.Components) != len(assets.Assets) {
@@ -287,7 +287,7 @@ func TestExitStatus(t *testing.T) {
 		{"invalid regular expression", noCrypto, []string{"-ignore_paths_re", "(", "."}, 2, "invalid -ignore_paths_re"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			out, errOut, status := identifyCrypto(t, c.dir, c.args...)
+			out, errOut, status := identifyCryptography(t, c.dir, c.args...)
 			if status != c.status {
 				t.Errorf("exit status %d, want %d", status, c.status)
 			}

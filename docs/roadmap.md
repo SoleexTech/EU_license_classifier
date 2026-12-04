@@ -163,9 +163,9 @@ quoted so it can become a scenario.
 ## C1: Cryptography inventory
 
 What a program encrypts with, next to what it is licensed under: both end up
-in a product's bill of materials. See [crypto.md](crypto.md).
+in a product's bill of materials. See [cryptography.md](cryptography.md).
 
-- [x] `identify_crypto` and the `cryptoscan` package: every use of the
+- [x] `identify_cryptography` and the `cryptography` package: every use of the
   official Go cryptography packages (`crypto/...`, `golang.org/x/crypto`)
   with its primitive, parameters, quantum risk and the notices of the Go
   documentation; CycloneDX 1.6 and 1.7 CBOM that validates against the
@@ -175,7 +175,7 @@ in a product's bill of materials. See [crypto.md](crypto.md).
 - [ ] Follow parameters across functions and files with type information
   (`go/types`), so that a key size or hash passed in from elsewhere is
   resolved. Verify: the jwt and go-jose signatures in
-  [crypto.md](crypto.md#tried-on-real-code) are reported with their hash.
+  [cryptography.md](cryptography.md#tried-on-real-code) are reported with their hash.
 - [ ] Report Go's defaults where the code leaves them (TLS versions, cipher
   suites and groups of a `tls.Config` without them), for the Go version in
   `go.mod`.

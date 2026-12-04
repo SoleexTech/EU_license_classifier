@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package cryptoscan finds the cryptography a Go program uses: which
+// Package cryptography finds the cryptography a Go program uses: which
 // algorithms and protocols, with which parameters, and what the Go
 // documentation says about their security.
 //
@@ -37,7 +37,7 @@
 // values across functions, and it sees only the official packages, not
 // other libraries or hand-written cryptography. Group turns findings into
 // assets and CBOM writes them as a CycloneDX cryptography bill of materials.
-package cryptoscan
+package cryptography
 
 import (
 	"fmt"

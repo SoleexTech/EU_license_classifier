@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package cryptoscan
+package cryptography
 
 import (
 	"encoding/json"
@@ -213,7 +213,7 @@ func TestFixtures(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got != string(want) {
-		t.Errorf("findings differ from %s (run go test ./cryptoscan -run TestFixtures -update and review the diff)", golden)
+		t.Errorf("findings differ from %s (run go test ./cryptography -run TestFixtures -update and review the diff)", golden)
 	}
 
 	// The cases each fixture is there for, spelled out.
@@ -447,7 +447,7 @@ func TestCBOM(t *testing.T) {
 				SpecVersion:  version,
 				SerialNumber: "urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79",
 				Timestamp:    time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC),
-				ToolName:     "identify_crypto",
+				ToolName:     "identify_cryptography",
 				ToolVersion:  "test",
 				Component:    "Fixture App",
 				Catalog:      s.Catalog().Sources,
@@ -455,7 +455,7 @@ func TestCBOM(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			again, _ := CBOM(assets, CBOMOptions{SpecVersion: version, SerialNumber: "urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79", Timestamp: time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC), ToolName: "identify_crypto", ToolVersion: "test", Component: "Fixture App", Catalog: s.Catalog().Sources})
+			again, _ := CBOM(assets, CBOMOptions{SpecVersion: version, SerialNumber: "urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79", Timestamp: time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC), ToolName: "identify_cryptography", ToolVersion: "test", Component: "Fixture App", Catalog: s.Catalog().Sources})
 			if string(out) != string(again) {
 				t.Error("the same assets and options give different BOMs")
 			}

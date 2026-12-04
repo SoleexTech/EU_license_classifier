@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package cryptoscan
+package cryptography
 
 import (
 	"crypto/sha256"
@@ -49,12 +49,12 @@ type CBOMOptions struct {
 
 // The property names this package adds to the BOM.
 const (
-	PropertyStatus      = "soleex:crypto:status"
-	PropertyNotice      = "soleex:crypto:notice"
-	PropertyQuantum     = "soleex:crypto:quantum"
-	PropertyIdentifier  = "soleex:crypto:identifier"
-	PropertyTLSVersions = "soleex:crypto:tls-versions"
-	PropertyCatalog     = "soleex:crypto:catalog:"
+	PropertyStatus      = "soleex:cryptography:status"
+	PropertyNotice      = "soleex:cryptography:notice"
+	PropertyQuantum     = "soleex:cryptography:quantum"
+	PropertyIdentifier  = "soleex:cryptography:identifier"
+	PropertyTLSVersions = "soleex:cryptography:tls-versions"
+	PropertyCatalog     = "soleex:cryptography:catalog:"
 )
 
 type cdxBOM struct {
@@ -150,7 +150,7 @@ var nonSlug = regexp.MustCompile(`[^a-z0-9]+`)
 func bomRef(a Asset) string {
 	sum := sha256.Sum256([]byte(key(a.Properties)))
 	slug := strings.Trim(nonSlug.ReplaceAllString(strings.ToLower(a.Name), "-"), "-")
-	return fmt.Sprintf("crypto/%s/%s@%s", a.AssetType, slug, hex.EncodeToString(sum[:4]))
+	return fmt.Sprintf("cryptography/%s/%s@%s", a.AssetType, slug, hex.EncodeToString(sum[:4]))
 }
 
 // CBOM writes assets as a CycloneDX cryptography bill of materials in JSON.
@@ -159,14 +159,14 @@ func bomRef(a Asset) string {
 // CycloneDX schema has no field for (the status and notices quoted from the
 // Go documentation, whether the algorithm is quantum-vulnerable, a
 // protocol's own name for it) is written as properties whose names start
-// with "soleex:crypto:".
+// with "soleex:cryptography:".
 func CBOM(assets []Asset, opts CBOMOptions) ([]byte, error) {
 	spec := opts.SpecVersion
 	if spec == "" {
 		spec = "1.7"
 	}
 	if spec != "1.6" && spec != "1.7" {
-		return nil, fmt.Errorf("cryptoscan: CycloneDX %s is not supported (use 1.6 or 1.7)", spec)
+		return nil, fmt.Errorf("cryptography: CycloneDX %s is not supported (use 1.6 or 1.7)", spec)
 	}
 	bom := cdxBOM{
 		Schema:       "http://cyclonedx.org/schema/bom-" + spec + ".schema.json",

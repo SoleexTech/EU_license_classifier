@@ -1,4 +1,4 @@
-// Package src holds Go files that the cryptoscan tests scan. They are not
+// Package src holds Go files that the cryptography tests scan. They are not
 // compiled.
 package src
 

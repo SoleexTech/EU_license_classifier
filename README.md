@@ -65,7 +65,7 @@ Google has archived, extended with the license texts that matter in Europe.
   weak, strong or network copyleft, public domain, source-available, ...)
   from the SPDX License List and ScanCode LicenseDB, with quoted evidence
   where the type was reviewed.
-- **Cryptography inventory.** `identify_crypto` reports every algorithm and
+- **Cryptography inventory.** `identify_cryptography` reports every algorithm and
   protocol a Go program uses from the official Go cryptography packages
   (`AES-256-GCM`, `RSA-PSS-SHA-256`, TLS suites, SSH algorithms), what the Go
   documentation says about each (broken, insecure, deprecated), which a
@@ -208,11 +208,11 @@ usage error.
 ### Cryptography
 
 ```bash
-go install github.com/SoleexTech/EU_license_classifier/cmd/identify_crypto@latest
+go install github.com/SoleexTech/EU_license_classifier/cmd/identify_cryptography@latest
 ```
 
 ```bash
-identify_crypto -cbom cbom.json ./...
+identify_cryptography -cbom cbom.json ./...
 ```
 
 ```text
@@ -228,7 +228,7 @@ shows. A status is set only where the Go documentation gives one, and the
 sentence is quoted. `-cbom` writes a CycloneDX 1.7 cryptography bill of
 materials (`-cbom_spec 1.6` for 1.6), `-json` the assets with every place
 each is used. How it works, its sources and its limits:
-[docs/crypto.md](docs/crypto.md).
+[docs/cryptography.md](docs/cryptography.md).
 
 ### Library
 
@@ -452,12 +452,12 @@ that it is up to date, and that a CBOM validates against the CycloneDX
 schema:
 
 ```bash
-go -C scripts/cryptocatalog run . -check
+go -C scripts/cryptography run . -check
 ```
 
 ```bash
-pip install -r scripts/cryptocatalog/requirements.txt
-python3 scripts/cryptocatalog/validate_cbom.py cbom.json
+pip install -r scripts/cryptography/requirements.txt
+python3 scripts/cryptography/validate_cbom.py cbom.json
 ```
 
 The banner, the diagrams and the footer of this README are SVGs generated
@@ -487,15 +487,15 @@ in [docs/corpus.md](docs/corpus.md); the pull request rules are in
 │   └── testdata/scenarios/   regression cases: an input and the licenses it must report
 ├── spdx/                     SPDX expressions and SPDX-License-Identifier tags (package spdx)
 ├── licensetype/              license types, data in licenses.json (package licensetype)
-├── cryptoscan/               cryptography in Go code and the CBOM; catalogue in catalog.json (package cryptoscan)
+├── cryptography/               cryptography in Go code and the CBOM; catalogue in catalog.json (package cryptography)
 ├── cmd/identify_license/     the license command-line tool
-├── cmd/identify_crypto/      the cryptography command-line tool
+├── cmd/identify_cryptography/      the cryptography command-line tool
 ├── internal/                 the tool's scanner (backend) and result format (results)
 ├── scripts/
 │   ├── corpus/               fetch_corpus.py: re-downloads the added texts and checks them
 │   ├── licensetype/          build_license_types.py: builds licensetype/licenses.json
 │   ├── evaluation/           evaluate_aggregate.py and lcref/: the reliability measurement
-│   ├── cryptocatalog/        builds cryptoscan/catalog.json; validate_cbom.py checks a CBOM
+│   ├── cryptography/        builds cryptography/catalog.json; validate_cbom.py checks a CBOM
 │   ├── ci/                   test_report.py: test log and summary from go test -json
 │   └── brand/                build_brand_assets.py, fonts and mark: the README images
 ├── docs/                     architecture, corpus guide, engine, license types, cryptography, reliability, EU notes, roadmap
@@ -513,7 +513,7 @@ build in `scripts/`, one folder per job.
 | 🧭 | [Architecture](docs/architecture.md) | The five-stage pipeline, what this repository owns, integration rules |
 | 📚 | [Corpus guide](docs/corpus.md) | Corpus layout, naming, provenance, adding licenses and scenarios |
 | 🏷️ | [License types](docs/license-types.md) | Permissive, copyleft and other types; the most common licenses; where sources disagree |
-| 🔐 | [Cryptography](docs/crypto.md) | `identify_crypto`: algorithms and protocols in Go code, statuses from the Go documentation, quantum risk, CycloneDX CBOM |
+| 🔐 | [Cryptography](docs/cryptography.md) | `identify_cryptography`: algorithms and protocols in Go code, statuses from the Go documentation, quantum risk, CycloneDX CBOM |
 | 📊 | [Reliability](docs/reliability.md) | How reliable detection is across a whole product: 700 npm packages and Go modules, every disagreement explained |
 | 🇪🇺 | [EU licensing notes](docs/eu-licensing-notes.md) | EUPL versions, the official compatibility appendix, CeCILL variants |
 | 🗺️ | [Roadmap](docs/roadmap.md) | Known gaps and planned work |

@@ -12,15 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// The identify_crypto program reports the cryptography a Go program uses:
-// each use of an algorithm or protocol of the standard library's crypto/...
-// packages or of golang.org/x/crypto, with what it is (primitive, mode,
-// padding, curve), whether a quantum computer could break it, and what the
-// Go documentation says about its security. Files and directories are given
-// on the command line; directories are scanned recursively for .go files,
-// with or without a trailing "/..." as in the go command.
+// The identify_cryptography program reports the cryptography a Go program
+// uses: each use of an algorithm or protocol of the standard library's
+// crypto/... packages or of golang.org/x/crypto, with what it is (primitive,
+// mode, padding, curve), whether a quantum computer could break it, and
+// what the Go documentation says about its security. Files and directories
+// are given on the command line; directories are scanned recursively for
+// .go files, with or without a trailing "/..." as in the go command.
 //
-//	$ identify_crypto ./...
+//	$ identify_cryptography ./...
 //	seal.go:19:15 AES-256-GCM (ae, mode: gcm, symbol: crypto/cipher.NewGCM)
 //	keys.go:21:13 RSA-2048 (pke, quantum: vulnerable, symbol: crypto/rsa.GenerateKey)
 //	legacy.go:17:9 MD5 (hash, status: broken, symbol: crypto/md5.Sum)
@@ -53,7 +53,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SoleexTech/EU_license_classifier/cryptoscan"
+	"github.com/SoleexTech/EU_license_classifier/cryptography"
 )
 
 var (
@@ -85,7 +85,7 @@ Flags:
 
 func main() {
 	log.SetFlags(0)
-	log.SetPrefix("identify_crypto: ")
+	log.SetPrefix("identify_cryptography: ")
 	flag.Parse()
 	if flag.NArg() == 0 {
 		flag.Usage()
@@ -105,12 +105,12 @@ func main() {
 	if err != nil {
 		log.Fatalf("cannot read input: %v", err)
 	}
-	scanner, err := cryptoscan.New()
+	scanner, err := cryptography.New()
 	if err != nil {
 		log.Fatal(err)
 	}
 	cwd, _ := os.Getwd()
-	var findings []cryptoscan.Finding
+	var findings []cryptography.Finding
 	failed := 0
 	for _, f := range files {
 		fs, err := scanner.ScanFile(f)
@@ -134,7 +134,7 @@ func main() {
 		}
 		return a.Column < b.Column
 	})
-	assets := cryptoscan.Group(findings)
+	assets := cryptography.Group(findings)
 
 	if !*quiet {
 		for _, f := range findings {
@@ -147,8 +147,8 @@ func main() {
 	catalog := scanner.Catalog().Sources
 	if *jsonFname != "" {
 		out, err := json.MarshalIndent(struct {
-			Catalog map[string]string  `json:"catalog"`
-			Assets  []cryptoscan.Asset `json:"assets"`
+			Catalog map[string]string    `json:"catalog"`
+			Assets  []cryptography.Asset `json:"assets"`
 		}{catalog, nonNil(assets)}, "", "  ")
 		if err == nil {
 			err = os.WriteFile(*jsonFname, append(out, '\n'), 0o644)
@@ -162,11 +162,11 @@ func main() {
 		if component == "" {
 			component = defaultName(flag.Arg(0))
 		}
-		out, err := cryptoscan.CBOM(assets, cryptoscan.CBOMOptions{
+		out, err := cryptography.CBOM(assets, cryptography.CBOMOptions{
 			SpecVersion:  *cbomSpec,
 			SerialNumber: serialNumber(),
 			Timestamp:    time.Now(),
-			ToolName:     "identify_crypto",
+			ToolName:     "identify_cryptography",
 			ToolVersion:  toolVersion(),
 			Component:    component,
 			Catalog:      catalog,
@@ -184,15 +184,15 @@ func main() {
 	}
 }
 
-func nonNil(a []cryptoscan.Asset) []cryptoscan.Asset {
+func nonNil(a []cryptography.Asset) []cryptography.Asset {
 	if a == nil {
-		return []cryptoscan.Asset{}
+		return []cryptography.Asset{}
 	}
 	return a
 }
 
 // details describes a finding in the text output.
-func details(f cryptoscan.Finding) string {
+func details(f cryptography.Finding) string {
 	var parts []string
 	if f.AssetType == "protocol" && f.Protocol != nil {
 		p := "protocol: " + f.Protocol.Type
@@ -226,13 +226,13 @@ func details(f cryptoscan.Finding) string {
 }
 
 // printNotices prints each notice once, with the assets it applies to.
-func printNotices(assets []cryptoscan.Asset) {
+func printNotices(assets []cryptography.Asset) {
 	type entry struct {
-		n     cryptoscan.Notice
+		n     cryptography.Notice
 		names []string
 	}
-	var order []cryptoscan.Notice
-	byNotice := map[cryptoscan.Notice]*entry{}
+	var order []cryptography.Notice
+	byNotice := map[cryptography.Notice]*entry{}
 	for _, a := range assets {
 		for _, n := range a.Notices {
 			e := byNotice[n]
@@ -262,7 +262,7 @@ func printNotices(assets []cryptoscan.Asset) {
 	}
 }
 
-func printSummary(assets []cryptoscan.Asset, findings []cryptoscan.Finding, files int) {
+func printSummary(assets []cryptography.Asset, findings []cryptography.Finding, files int) {
 	algorithms, protocols := 0, 0
 	status := map[string]int{}
 	quantum := map[string]int{}
