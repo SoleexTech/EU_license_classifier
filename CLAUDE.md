@@ -73,7 +73,8 @@ Change the generator, not its output:
 | Output | Generator |
 | --- | --- |
 | `.github/assets/*.svg` (banner, diagrams, social card) | `scripts/brand/build_brand_assets.py` |
-| `.github/assets/{overview,footer}-*.webp` (3D, 4K) | `scripts/brand/scene3d.py` |
+| `scripts/brand/renders/` (3D, 4K) | `scripts/brand/blender3d.py` |
+| `.github/assets/{overview,footer}-*.webp` | `scripts/brand/scene3d.py compose` |
 | `cryptography/catalog.json` | `scripts/cryptography` |
 
 ## Naming and style
@@ -91,4 +92,4 @@ Change the generator, not its output:
   covered by the Apache-2.0 license (see [NOTICE](NOTICE)).
 - The robots and objects come from the Soleex 3D kit, which lives in the
   website repository, not here. Render them with
-  `scripts/brand/scene3d.py render --kit PATH`.
+  `scripts/brand/blender3d.py render --kit PATH`.

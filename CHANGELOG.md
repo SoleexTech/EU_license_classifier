@@ -34,8 +34,9 @@ All notable changes to this project are documented here. The format follows
 
 - The README's overview and footer are 3D pictures at 4K: the four stations
   (license texts, license types, cryptography, reports) on a lit island, and
-  the Soleex robots in a row. They are drawn by `scripts/brand/scene3d.py`
-  with the Soleex 3D kit; the binary-wordmark footer is gone.
+  the Soleex robots in a row. `scripts/brand/blender3d.py` path traces them
+  in Blender's Cycles from the Soleex 3D kit and the scenes of
+  `scripts/brand/scene3d.py`; the binary-wordmark footer is gone.
 - The mind map has two new cards, Cryptography and Output.
 
 ## [0.1.0] - 2026-12-04

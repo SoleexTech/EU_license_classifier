@@ -15,5 +15,7 @@ test-results/
 # Binary built in scripts/evaluation/lcref (see scripts/evaluation/evaluate_aggregate.py)
 scripts/evaluation/lcref/lcref
 
-# Quick previews of scripts/brand/scene3d.py
+# Quick previews of scripts/brand/scene3d.py and blender3d.py, and the
+# lossless copies of blender3d.py
 scripts/brand/renders/*-quick.*
+scripts/brand/renders/*.png

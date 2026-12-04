@@ -1,0 +1,9 @@
+# scripts/brand/blender3d.py, on Python 3.13:
+#   python3.13 -m venv .venv-blender && .venv-blender/bin/pip install -r scripts/brand/requirements-blender.txt
+bpy==5.3.0                       # Blender 5.3 as a Python module (Cycles, OpenImageDenoise)
+numpy==2.5.5
+scikit-image==0.26.0             # marching cubes
+scipy==1.18.1                    # the parts of a mesh (connected components)
+opencv-python-headless==5.1.0.95 # the kit's glow (hitl3d.post)
+pillow==13.0.0
+playwright==1.65.3               # drives Chromium; set CHROME_PATH where Playwright has no browser of its own

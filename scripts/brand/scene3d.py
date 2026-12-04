@@ -25,7 +25,10 @@ numpy, opencv-python-headless, pillow and playwright, and CHROME_PATH where
 Playwright has no browser of its own.
 
   render   draws the scenes into scripts/brand/renders/<name>.webp (transparent)
-           and <name>.json (where each station is, in percent of the picture)
+           and <name>.json (where each station is, in percent of the picture).
+           The committed renders come from blender3d.py, which path traces
+           the same scenes in Blender's Cycles; this ray-marched render is the
+           quick way to preview a change to a scene.
   compose  puts the renders on the README's light and dark panels, with their
            labels, as .github/assets/<name>-light.webp and -dark.webp. It needs
            only pillow and fonttools, not the kit.
