@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Fetch the license texts this fork added to the corpus from their sources.
 
-The texts under assets/License/ that this script manages are listed in
+The texts under corpus/License/ that this script manages are listed in
 SPDX_IDS, EUPL_LANGUAGES and CHOOSEALICENSE below. Each one is downloaded,
-written into assets/, and recorded with its SHA-256 in assets/provenance.json,
+written into corpus/, and recorded with its SHA-256 in corpus/provenance.json,
 so that every byte this fork added can be traced back to where it came from.
 
 Sources
@@ -17,8 +17,8 @@ Sources
     official publisher cannot be reached; see CHOOSEALICENSE.
 
 Usage
-  scripts/fetch_corpus.py           download and (re)write the files
-  scripts/fetch_corpus.py --check   download and compare with
+  scripts/corpus/fetch_corpus.py           download and (re)write the files
+  scripts/corpus/fetch_corpus.py --check   download and compare with
                                     provenance.json; exit 1 on drift
 
 Only the Python standard library is used. Outbound HTTPS honours the
@@ -38,9 +38,9 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-ASSETS = ROOT / "assets"
-PROVENANCE = ASSETS / "provenance.json"
+ROOT = Path(__file__).resolve().parents[2]
+CORPUS = ROOT / "corpus"
+PROVENANCE = CORPUS / "provenance.json"
 
 SPDX_TAG = "v3.29.0"
 SPDX_TEXT_URL = "https://raw.githubusercontent.com/spdx/license-list-data/{tag}/text/{id}.txt"
@@ -354,16 +354,16 @@ def main() -> int:
 
     entries = []
     for path, (data, meta) in sorted(files.items()):
-        target = ASSETS / path
+        target = CORPUS / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
         entries.append({"path": path, "sha256": sha256(data), **meta})
     for path, note in sorted(HAND_WRITTEN.items()):
-        data = (ASSETS / path).read_bytes()
+        data = (CORPUS / path).read_bytes()
         entries.append({"path": path, "sha256": sha256(data), "source": "hand-written", "note": note})
 
     PROVENANCE.write_text(json.dumps({
-        "generated_by": "scripts/fetch_corpus.py",
+        "generated_by": "scripts/corpus/fetch_corpus.py",
         "generated_at": dt.date.today().isoformat(),
         "spdx_license_list_tag": SPDX_TAG,
         "note": "Only the files added by this fork are listed. Texts inherited from google/licenseclassifier are not tracked here.",

@@ -20,7 +20,7 @@ indent_size = 4
 
 # Licence texts and regression inputs are data: keep them exactly as
 # published, so that their checksums and test expectations stay valid.
-[{assets,scenarios}/**]
+[corpus/**]
 charset = unset
 end_of_line = unset
 insert_final_newline = unset

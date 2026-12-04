@@ -11,21 +11,26 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-package assets
+// Package corpus holds the license texts the classifier matches against,
+// embedded in the binary: License/ (full texts), Header/ (the notices put at
+// the top of source files) and Supplement/ (text that appears next to a
+// license, such as a preamble or an addendum). Every text added by this fork
+// is listed with its source and SHA-256 in provenance.json.
+package corpus
 
 import (
 	"embed"
 	"io/fs"
 	"strings"
 
-	classifier "github.com/SoleexTech/EU_license_classifier"
+	"github.com/SoleexTech/EU_license_classifier/classifier"
 )
 
-//go:embed */*/*
+//go:embed License Header Supplement
 var licenseFS embed.FS
 
-// DefaultClassifier returns a classifier loaded with the contents of the
-// assets directory.
+// DefaultClassifier returns a classifier loaded with the whole corpus, with
+// the default confidence threshold of 0.8.
 func DefaultClassifier() (*classifier.Classifier, error) {
 	c := classifier.NewClassifier(.8)
 
@@ -54,12 +59,14 @@ func DefaultClassifier() (*classifier.Classifier, error) {
 
 }
 
-// ReadLicenseFile locates and reads the license archive file.  Absolute paths are used unmodified.  Relative paths are expected to be in the licenses directory of the licenseclassifier package.
+// ReadLicenseFile reads a corpus text by its path in the corpus, for example
+// "License/EUPL-1.2/license.de.txt".
 func ReadLicenseFile(filename string) ([]byte, error) {
 	return licenseFS.ReadFile(filename)
 }
 
-// ReadLicenseDir reads directory containing the license files.
+// ReadLicenseDir lists the top level of the corpus: License, Header and
+// Supplement.
 func ReadLicenseDir() ([]fs.DirEntry, error) {
 	return licenseFS.ReadDir(".")
 }

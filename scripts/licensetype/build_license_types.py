@@ -32,8 +32,8 @@ Sources
     check the same quotations against the corpus.
 
 Usage
-  scripts/build_license_types.py           download and (re)write the file
-  scripts/build_license_types.py --check   rebuild and compare with the
+  scripts/licensetype/build_license_types.py           download and (re)write the file
+  scripts/licensetype/build_license_types.py --check   rebuild and compare with the
                                            committed file; exit 1 on drift
   --cache DIR                              keep downloads in DIR between runs
 
@@ -53,9 +53,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "licensetype" / "licenses.json"
-ASSETS = ROOT / "assets"
+CORPUS = ROOT / "corpus"
 
 SPDX_TAG = "v3.29.0"
 SPDX_LIST_URL = f"https://raw.githubusercontent.com/spdx/license-list-data/{SPDX_TAG}/json/licenses.json"
@@ -272,12 +272,12 @@ def norm(s: str) -> str:
 def corpus_names() -> list[str]:
     names = set()
     for cat in ("License", "Header", "Supplement"):
-        names.update(p.name for p in (ASSETS / cat).iterdir() if p.is_dir())
+        names.update(p.name for p in (CORPUS / cat).iterdir() if p.is_dir())
     return sorted(names)
 
 
 def corpus_text(name: str) -> str | None:
-    files = sorted((ASSETS / "License" / name).glob("*.txt")) if (ASSETS / "License" / name).is_dir() else []
+    files = sorted((CORPUS / "License" / name).glob("*.txt")) if (CORPUS / "License" / name).is_dir() else []
     return "\n".join(f.read_text(errors="replace") for f in files) or None
 
 
@@ -431,7 +431,7 @@ def build() -> dict:
         exceptions.append(entry)
 
     return {
-        "generated_by": "scripts/build_license_types.py",
+        "generated_by": "scripts/licensetype/build_license_types.py",
         "sources": {
             "spdx_license_list": {"url": SPDX_LIST_URL, "exceptions_url": SPDX_EXCEPTIONS_URL, "tag": SPDX_TAG},
             "scancode_licensedb": {"url": SCANCODE_INDEX_URL, "sha256": hashlib.sha256(index_raw).hexdigest(),
@@ -463,7 +463,7 @@ def main() -> int:
         for i in drift:
             print(f"DRIFT {i}:\n  committed {json.dumps(committed.get(i))}\n  fresh     {json.dumps(fresh.get(i))}", file=sys.stderr)
         if drift:
-            print(f"{len(drift)} entries differ; run scripts/build_license_types.py and review the diff", file=sys.stderr)
+            print(f"{len(drift)} entries differ; run scripts/licensetype/build_license_types.py and review the diff", file=sys.stderr)
             return 1
         print(f"{OUT.relative_to(ROOT)} is up to date", file=sys.stderr)
         return 0

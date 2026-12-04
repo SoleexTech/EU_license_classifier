@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package classifier
+package corpus
 
 import (
 	"encoding/json"
@@ -45,19 +45,16 @@ var knownAmbiguities = map[string][]string{
 // stops a new near-identical text (EUPL-1.1 vs 1.2, CeCILL-2.0 vs 2.1,
 // CeCILL-B vs C, ...) from silently stealing matches from an existing one.
 func TestCorpusSelfMatch(t *testing.T) {
-	c, err := classifier()
-	if err != nil {
-		t.Fatalf("couldn't instantiate standard test classifier: %v", err)
-	}
+	c := testClassifier(t)
 
 	var files []string
-	err = filepath.WalkDir(baseLicenses, func(p string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		rel, _ := filepath.Rel(baseLicenses, p)
-		category := strings.Split(filepath.ToSlash(rel), "/")[0]
-		if d.IsDir() || !strings.HasSuffix(p, ".txt") || category == "Supplement" {
+		rel := filepath.ToSlash(p)
+		category := strings.Split(rel, "/")[0]
+		if d.IsDir() || !strings.HasSuffix(p, ".txt") || (category != "License" && category != "Header") {
 			// Supplements are fragments that only make sense next to a full text.
 			return nil
 		}
@@ -68,7 +65,7 @@ func TestCorpusSelfMatch(t *testing.T) {
 		t.Fatalf("walking corpus: %v", err)
 	}
 	if len(files) < 300 {
-		t.Fatalf("found only %d corpus files; is the test running from the module root?", len(files))
+		t.Fatalf("found only %d corpus files", len(files))
 	}
 
 	for _, rel := range files {
@@ -80,7 +77,7 @@ func TestCorpusSelfMatch(t *testing.T) {
 				allowed[n] = true
 			}
 
-			b, err := os.ReadFile(filepath.Join(baseLicenses, filepath.FromSlash(rel)))
+			b, err := os.ReadFile(filepath.FromSlash(rel))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -103,12 +100,12 @@ func TestCorpusSelfMatch(t *testing.T) {
 	}
 }
 
-// TestProvenanceManifest checks that assets/provenance.json and the corpus
+// TestProvenanceManifest checks that provenance.json and the corpus
 // agree: every recorded file exists, and every license directory added by
 // this fork is recorded. The SHA-256 of each file is checked against upstream
-// by scripts/fetch_corpus.py --check, not here, so tests stay offline.
+// by scripts/corpus/fetch_corpus.py --check, not here, so tests stay offline.
 func TestProvenanceManifest(t *testing.T) {
-	b, err := os.ReadFile(filepath.Join(baseLicenses, "provenance.json"))
+	b, err := os.ReadFile("provenance.json")
 	if err != nil {
 		t.Fatalf("reading provenance manifest: %v", err)
 	}
@@ -130,7 +127,7 @@ func TestProvenanceManifest(t *testing.T) {
 		if len(f.SHA256) != 64 {
 			t.Errorf("%s: sha256 %q is not a hex SHA-256", f.Path, f.SHA256)
 		}
-		if _, err := os.Stat(filepath.Join(baseLicenses, filepath.FromSlash(f.Path))); err != nil {
+		if _, err := os.Stat(filepath.FromSlash(f.Path)); err != nil {
 			t.Errorf("%s is recorded in provenance.json but missing: %v", f.Path, err)
 		}
 		recordedDirs[filepath.Dir(f.Path)] = true
@@ -198,7 +195,7 @@ var exceptionNames = map[string]bool{
 // and the licensetype package must give it a type.
 func TestCorpusIdentifiers(t *testing.T) {
 	for _, category := range []string{"License", "Header", "Supplement"} {
-		entries, err := os.ReadDir(filepath.Join(baseLicenses, category))
+		entries, err := os.ReadDir(category)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -210,7 +207,7 @@ func TestCorpusIdentifiers(t *testing.T) {
 			l, ok := licensetype.Lookup(name)
 			switch {
 			case !ok:
-				t.Errorf("%s/%s has no licensetype entry; run scripts/build_license_types.py", category, name)
+				t.Errorf("%s/%s has no licensetype entry; run scripts/licensetype/build_license_types.py", category, name)
 			case l.ID != name:
 				t.Errorf("%s/%s: the SPDX spelling is %s", category, name, l.ID)
 			case !l.SPDX && !licenseRef.MatchString(name) && !exceptionNames[name]:

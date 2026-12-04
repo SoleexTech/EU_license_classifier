@@ -2,7 +2,7 @@
 """Turn `go test -json` output into a readable log and a Markdown summary.
 
     go test -count=1 -json ./... > go-test.json
-    scripts/test_report.py go-test.json --log go-test.log --summary summary.md
+    scripts/ci/test_report.py go-test.json --log go-test.log --summary summary.md
 
 The log has every package's output in order, with each test's log lines
 (t.Log) under the test, as `go test -v` prints them. The summary counts the
@@ -25,8 +25,8 @@ from pathlib import Path
 
 # Suites with one subtest per case, counted on their own in the summary.
 CASE_SUITES = {
-    "TestMatchScenarios": "Scenarios (scenarios/)",
-    "TestCorpusSelfMatch": "Corpus self-match (assets/)",
+    "TestMatchScenarios": "Scenarios (corpus/testdata/scenarios/)",
+    "TestCorpusSelfMatch": "Corpus self-match (corpus/)",
 }
 
 MAX_FAILURE_LINES = 60

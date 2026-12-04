@@ -152,7 +152,7 @@ func TestEvidenceIsInTheCorpus(t *testing.T) {
 			if !strings.HasPrefix(e.Text, "License/") {
 				continue
 			}
-			files, err := filepath.Glob(filepath.Join("..", "assets", filepath.FromSlash(e.Text), "*.txt"))
+			files, err := filepath.Glob(filepath.Join("..", "corpus", filepath.FromSlash(e.Text), "*.txt"))
 			if err != nil || len(files) == 0 {
 				t.Errorf("%s: evidence text %s has no files", l.ID, e.Text)
 				continue

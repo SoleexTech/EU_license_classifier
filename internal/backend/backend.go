@@ -24,11 +24,11 @@ import (
 	"sync"
 	"time"
 
-	classifier "github.com/SoleexTech/EU_license_classifier"
-	"github.com/SoleexTech/EU_license_classifier/assets"
+	"github.com/SoleexTech/EU_license_classifier/classifier"
+	"github.com/SoleexTech/EU_license_classifier/corpus"
+	"github.com/SoleexTech/EU_license_classifier/internal/results"
 	"github.com/SoleexTech/EU_license_classifier/licensetype"
 	"github.com/SoleexTech/EU_license_classifier/spdx"
-	"github.com/SoleexTech/EU_license_classifier/tools/identify_license/results"
 )
 
 // ClassifierInterface is the interface each backend must implement.
@@ -85,11 +85,11 @@ func IsBinary(contents []byte) bool {
 
 // New creates a new backend working on the local filesystem.
 func New() (*ClassifierBackend, error) {
-	_, err := assets.ReadLicenseDir()
+	_, err := corpus.ReadLicenseDir()
 	if err != nil {
 		return nil, err
 	}
-	lc, err := assets.DefaultClassifier()
+	lc, err := corpus.DefaultClassifier()
 	if err != nil {
 		return nil, err
 	}

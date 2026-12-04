@@ -1,5 +1,5 @@
 {
-  "generated_by": "scripts/fetch_corpus.py",
+  "generated_by": "scripts/corpus/fetch_corpus.py",
   "generated_at": "2026-12-03",
   "spdx_license_list_tag": "v3.29.0",
   "note": "Only the files added by this fork are listed. Texts inherited from google/licenseclassifier are not tracked here.",

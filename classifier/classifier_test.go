@@ -17,110 +17,45 @@ package classifier
 import (
 	"bytes"
 	"errors"
-	"io/ioutil"
-	"log"
+	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
-	"sort"
 	"strings"
 	"testing"
 	"testing/iotest"
 
-	"github.com/davecgh/go-spew/spew"
 	"github.com/google/go-cmp/cmp"
 )
 
-type scenario struct {
-	expected []string
-	data     []byte
-}
-
 var defaultThreshold = .8
-var baseLicenses = "assets"
 
+// corpusDir is the license corpus, which the engine tests load from disk:
+// package corpus embeds it, but importing that package here would be an
+// import cycle.
+var corpusDir = filepath.Join("..", "corpus")
+
+// classifier returns a classifier loaded with the License, Header and
+// Supplement texts of the corpus.
 func classifier() (*Classifier, error) {
 	c := NewClassifier(defaultThreshold)
-	return c, c.LoadLicenses(path.Join(baseLicenses))
-}
-
-func getScenarioFilenames() ([]string, error) {
-	scenarios := "scenarios"
-	var files []string
-	err := filepath.Walk(path.Join(scenarios), func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-		if strings.HasSuffix(path, "md") || info.IsDir() {
+	for _, category := range []string{"License", "Header", "Supplement"} {
+		root := filepath.Join(corpusDir, category)
+		err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !strings.HasSuffix(p, ".txt") {
+				return err
+			}
+			b, err := os.ReadFile(p)
+			if err != nil {
+				return err
+			}
+			c.AddContent(category, filepath.Base(filepath.Dir(p)), filepath.Base(p), b)
 			return nil
-		}
-		files = append(files, path)
-		return nil
-	})
-
-	return files, err
-}
-
-func TestMatchScenarios(t *testing.T) {
-	c, err := classifier()
-	if err != nil {
-		t.Fatalf("couldn't instantiate standard test classifier: %v", err)
-	}
-
-	files, err := getScenarioFilenames()
-	if err != nil {
-		t.Fatalf("encountered error walking scenarios directory: %v", err)
-	}
-
-	// Each scenario is a subtest, so "go test -v" lists them and logs what
-	// was found: go test -v -run 'TestMatchScenarios/eu-' .
-	for _, f := range files {
-		f := f
-		t.Run(strings.TrimPrefix(filepath.ToSlash(f), "scenarios/"), func(t *testing.T) {
-			s := readScenario(f)
-			m := c.Match(s.data)
-			logMatches(t, m.Matches)
-			t.Logf("expected: %s", strings.Join(s.expected, ","))
-			checkMatches(t, m.Matches, f, s.expected)
 		})
+		if err != nil {
+			return nil, err
+		}
 	}
-}
-
-// logMatches logs every match, for "go test -v" and for failures.
-func logMatches(t *testing.T, m Matches) {
-	t.Helper()
-	if len(m) == 0 {
-		t.Log("no match")
-	}
-	for _, x := range m {
-		t.Logf("found %s %s (variant %q, confidence %.3f, lines %d-%d)",
-			x.MatchType, x.Name, x.Variant, x.Confidence, x.StartLine, x.EndLine)
-	}
-}
-
-func readScenario(path string) *scenario {
-	var s scenario
-	b, err := ioutil.ReadFile(path)
-	if err != nil {
-		log.Fatalf("Couldn't read scenario %s: %v", path, err)
-	}
-
-	// A scenario consists of any number of comment lines, which are ignored, then a line of the form
-	// EXPECTED: A,B,C
-	//
-	// or EXPECTED:<EOL>
-	// where A,B,C is a comma-separated list of expected licenses.
-	lines := strings.SplitN(string(b), "EXPECTED:", 2)
-	// The first part of lines is description, which we ignore. We then split on a linefeed to get the
-	// list of licenses and the rest of the data content.
-	lines = strings.SplitN(lines[1], "\n", 2)
-	if lines[0] != "" {
-		s.expected = strings.Split(lines[0], ",")
-	} else {
-		s.expected = []string{}
-	}
-	s.data = []byte(lines[1])
-	return &s
+	return c, nil
 }
 
 func TestContainsAndOverlaps(t *testing.T) {
@@ -234,7 +169,7 @@ func TestMatchFrom(t *testing.T) {
 	tr := iotest.TimeoutReader(strings.NewReader("some data"))
 	c, err := classifier()
 	if err != nil {
-		t.Fatalf("couldn't instantiate standard Google classifier: %v", err)
+		t.Fatalf("couldn't instantiate the test classifier: %v", err)
 	}
 
 	_, err = c.MatchFrom(tr)
@@ -242,48 +177,18 @@ func TestMatchFrom(t *testing.T) {
 		t.Errorf("got %v want %v", err, iotest.ErrTimeout)
 	}
 
-	files, err := getScenarioFilenames()
-
+	// MatchFrom reports what Match reports for the same text. The corpus
+	// package runs this check on every regression scenario.
+	text, err := os.ReadFile(filepath.Join(corpusDir, "License", "MIT", "pristine.txt"))
 	if err != nil {
-		t.Fatalf("encountered error walking scenarios directory: %v", err)
+		t.Fatal(err)
 	}
-
-	for _, f := range files {
-		s := readScenario(f)
-		r := bytes.NewReader(s.data)
-		m, err := c.MatchFrom(r)
-		if err != nil {
-			t.Errorf("unexpected error: %v", err)
-		}
-		checkMatches(t, m.Matches, f, s.expected)
+	m, err := c.MatchFrom(bytes.NewReader(text))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
 	}
-}
-
-// checkMatches diffs the resulting matches against the expected content and
-// sets test results.
-func checkMatches(t *testing.T, m Matches, f string, e []string) {
-	found := make(map[string]bool)
-	// Uniquify the licenses found
-	for _, l := range m {
-		found[l.Name] = true
-	}
-
-	var names []string
-	for l := range found {
-		names = append(names, l)
-	}
-	sort.Strings(names)
-
-	if len(names) != len(e) {
-		t.Errorf("Match(%q) number matches: %v, want %v: %v", f, len(names), len(e), spew.Sdump(m))
-		return
-	}
-
-	for i := 0; i < len(names); i++ {
-		w := strings.TrimSpace(e[i])
-		if got, want := names[i], w; got != want {
-			t.Errorf("Match(%q) = %q, want %q", f, got, want)
-		}
+	if diff := cmp.Diff(c.Match(text).Matches, m.Matches); diff != "" {
+		t.Errorf("MatchFrom and Match differ (-Match +MatchFrom):\n%s", diff)
 	}
 }
 

@@ -1,5 +1,5 @@
 {
-  "generated_by": "scripts/build_license_types.py",
+  "generated_by": "scripts/licensetype/build_license_types.py",
   "sources": {
     "spdx_license_list": {
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/json/licenses.json",

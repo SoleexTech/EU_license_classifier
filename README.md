@@ -66,7 +66,7 @@ Google has archived, extended with the license texts that matter in Europe.
   from the SPDX License List and ScanCode LicenseDB, with quoted evidence
   where the type was reviewed.
 - **A traceable corpus.** Every text this fork added has its source URL and
-  SHA-256 in [`assets/provenance.json`](assets/provenance.json), and a weekly
+  SHA-256 in [`corpus/provenance.json`](corpus/provenance.json), and a weekly
   job checks the sources for changes.
 - **Self-contained.** Pure Go, with the corpus embedded in the binary:
   classifying needs no network access and no external tools.
@@ -86,7 +86,7 @@ decision:
 | "Licensed under the EUPL, Version 1.2 …" notice in a source file | ❌ no match | ✅ `EUPL-1.2` header · 1.00 |
 | Etalab 2.0, Datenlizenz Deutschland, OGL-UK, NLOD, LiLiQ | ❌ no match | ✅ detected · 1.00 |
 
-Each of these cases is a regression test in [`scenarios/`](scenarios), and
+Each of these cases is a regression test in [`corpus/testdata/scenarios/`](corpus/testdata/scenarios), and
 `TestCorpusSelfMatch` checks that every one of the 489 license and header
 texts in the corpus is recognised as itself.
 
@@ -155,7 +155,7 @@ Requires Go 1.22 or newer.
 ### Command line
 
 ```bash
-go install github.com/SoleexTech/EU_license_classifier/tools/identify_license@latest
+go install github.com/SoleexTech/EU_license_classifier/cmd/identify_license@latest
 ```
 
 ```bash
@@ -202,6 +202,13 @@ usage error.
 
 ### Library
 
+| Package | Import path | What it does |
+| --- | --- | --- |
+| `classifier` | `github.com/SoleexTech/EU_license_classifier/classifier` | The matching engine: tokenises a text and finds the license texts in it |
+| `corpus` | `github.com/SoleexTech/EU_license_classifier/corpus` | The license texts, embedded; `corpus.DefaultClassifier()` is ready to use |
+| `spdx` | `github.com/SoleexTech/EU_license_classifier/spdx` | SPDX expressions and `SPDX-License-Identifier` tags |
+| `licensetype` | `github.com/SoleexTech/EU_license_classifier/licensetype` | The type of each license: permissive, copyleft, network clause, ... |
+
 ```go
 package main
 
@@ -209,12 +216,12 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/SoleexTech/EU_license_classifier/assets"
+	"github.com/SoleexTech/EU_license_classifier/corpus"
 )
 
 func main() {
 	// Loads the embedded corpus (License, Header and Supplement texts).
-	c, err := assets.DefaultClassifier()
+	c, err := corpus.DefaultClassifier()
 	if err != nil {
 		panic(err)
 	}
@@ -236,7 +243,7 @@ func main() {
 }
 ```
 
-`assets.DefaultClassifier()` uses a confidence threshold of 0.8: matches
+`corpus.DefaultClassifier()` uses a confidence threshold of 0.8: matches
 below it are never returned. For another threshold or your own corpus, create
 a classifier with `classifier.NewClassifier(threshold)` and load texts with
 `LoadLicenses(dir)` or `AddContent(category, name, variant, text)`.
@@ -318,7 +325,7 @@ choosealicense.com) disagree.
 ## EU coverage
 
 Texts added by this fork, each traceable to its source through
-[`assets/provenance.json`](assets/provenance.json):
+[`corpus/provenance.json`](corpus/provenance.json):
 
 | Group | Licenses |
 | --- | --- |
@@ -390,7 +397,7 @@ go test -v ./...
 ```
 
 ```bash
-go test -json ./... | python3 scripts/test_report.py - --log test.log --summary summary.md
+go test -json ./... | python3 scripts/ci/test_report.py - --log test.log --summary summary.md
 ```
 
 CI writes the same summary to the job summary of each run and keeps the log
@@ -402,11 +409,11 @@ committed file (both need access to raw.githubusercontent.com; the first also
 to publications.europa.eu):
 
 ```bash
-python3 scripts/fetch_corpus.py --check
+python3 scripts/corpus/fetch_corpus.py --check
 ```
 
 ```bash
-python3 scripts/build_license_types.py --check
+python3 scripts/licensetype/build_license_types.py --check
 ```
 
 The banner and the diagrams in this README are SVGs generated in the
@@ -416,41 +423,41 @@ packages, and the fonts it uses are in [scripts/brand](scripts/brand/README.md):
 
 ```bash
 pip install -r scripts/brand/requirements.txt
-python3 scripts/build_brand_assets.py
+python3 scripts/brand/build_brand_assets.py
 ```
 
 Adding a license, a language version or a regression scenario is explained
 in [docs/corpus.md](docs/corpus.md); the pull request rules are in
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
-<details>
-<summary><b>Repository layout</b></summary>
-
-<br>
+### Repository layout
 
 ```text
 .
-├── classifier.go, document.go, ...   matching engine (package classifier)
-├── assets/
-│   ├── License/<SPDX-ID>/*.txt        full license texts, one file per variant or language
-│   ├── Header/<SPDX-ID>/*.txt         short notices used in source-file headers
-│   ├── Supplement/<SPDX-ID>/*.txt     fragments that appear next to a license
-│   ├── provenance.json                source URL and SHA-256 of every text this fork added
-│   └── embed.go                       embeds the corpus; assets.DefaultClassifier()
-├── licensetype/                       license types (package licensetype, data in licenses.json)
-├── spdx/                              SPDX expressions and SPDX-License-Identifier tags (package spdx)
-├── scenarios/                         end-to-end regression cases (input + expected licenses)
-├── tools/identify_license/            command-line tool
-├── scripts/fetch_corpus.py            re-downloads the texts this fork added from their sources
-├── scripts/build_license_types.py     builds licensetype/licenses.json from its sources
-├── scripts/test_report.py             turns go test -json output into a log and a summary
-├── scripts/evaluate_aggregate.py      measures detection across a product (docs/reliability.md)
-├── scripts/lcref/                     second detector for that measurement (google/licensecheck; own module)
-├── scripts/build_brand_assets.py      builds the README banner and diagrams (.github/assets/)
-└── docs/                              architecture, corpus guide, license types, reliability, EU notes, roadmap, engine
+├── classifier/               the matching engine (package classifier)
+├── corpus/                   the license texts, embedded in the binary (package corpus)
+│   ├── License/<SPDX-ID>/    full texts, one file per variant or language
+│   ├── Header/<SPDX-ID>/     short notices put at the top of source files
+│   ├── Supplement/<SPDX-ID>/ text that appears next to a license, such as a preamble
+│   ├── provenance.json       source URL and SHA-256 of every text this fork added
+│   └── testdata/scenarios/   regression cases: an input and the licenses it must report
+├── spdx/                     SPDX expressions and SPDX-License-Identifier tags (package spdx)
+├── licensetype/              license types, data in licenses.json (package licensetype)
+├── cmd/identify_license/     the command-line tool
+├── internal/                 the tool's scanner (backend) and result format (results)
+├── scripts/
+│   ├── corpus/               fetch_corpus.py: re-downloads the added texts and checks them
+│   ├── licensetype/          build_license_types.py: builds licensetype/licenses.json
+│   ├── evaluation/           evaluate_aggregate.py and lcref/: the reliability measurement
+│   ├── ci/                   test_report.py: test log and summary from go test -json
+│   └── brand/                build_brand_assets.py, fonts and mark: the README images
+├── docs/                     architecture, corpus guide, engine, license types, reliability, EU notes, roadmap
+└── .github/                  CI, the weekly corpus drift check, issue templates, README images
 ```
 
-</details>
+The library packages are at the top level, the command in `cmd/`, code only
+the command uses in `internal/`, and every tool that is not part of the Go
+build in `scripts/`, one folder per job.
 
 ## Documentation
 
@@ -471,7 +478,7 @@ from google/licenseclassifier v2, Copyright Google Inc.; see [NOTICE](NOTICE)
 for attribution and a summary of changes. This project is not affiliated with
 or endorsed by Google.
 
-License texts in `assets/` remain subject to the terms of their authors. The
+License texts in `corpus/` remain subject to the terms of their authors. The
 EU texts added by this fork come from the
 [SPDX License List](https://spdx.org/licenses/) and the
 [Official Journal of the European Union](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017D0863)

@@ -2,8 +2,8 @@
 """Build the README banner and diagrams in the Soleex BV brand.
 
     pip install -r scripts/brand/requirements.txt
-    scripts/build_brand_assets.py            write .github/assets/*.svg
-    scripts/build_brand_assets.py --check    exit 1 if a committed file differs
+    scripts/brand/build_brand_assets.py            write .github/assets/*.svg
+    scripts/brand/build_brand_assets.py --check    exit 1 if a committed file differs
 
 The look follows the Soleex BV website: deep charcoal and white with a
 green signal colour, Orbitron for display type, Space Grotesk for text,
@@ -48,8 +48,8 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit("needs fonttools and uharfbuzz: pip install -r scripts/brand/requirements.txt")
 
-ROOT = Path(__file__).resolve().parent.parent
-BRAND_DIR = ROOT / "scripts" / "brand"
+BRAND_DIR = Path(__file__).resolve().parent
+ROOT = BRAND_DIR.parent.parent
 OUT = ROOT / ".github" / "assets"
 
 PROJECT = "EU_license_classifier"
@@ -681,7 +681,7 @@ def main() -> int:
             path.write_text(content, encoding="utf-8")
             print(f"wrote {path.relative_to(ROOT)} ({len(content.encode()) // 1024} KiB)")
     if stale:
-        print("out of date, run scripts/build_brand_assets.py:", ", ".join(stale), file=sys.stderr)
+        print("out of date, run scripts/brand/build_brand_assets.py:", ", ".join(stale), file=sys.stderr)
         return 1
     return 0
 

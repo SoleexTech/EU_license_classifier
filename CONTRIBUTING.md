@@ -37,16 +37,16 @@ gofmt -l . && go vet ./... && go test ./...
 When a test fails, `go test -v ./...` shows what each test checked: every
 scenario and corpus text is a subtest that logs the matches found and the
 ones expected, and the `identify_license` tests log each command and its
-output. `scripts/test_report.py` turns `go test -json` output into a log and
+output. `scripts/ci/test_report.py` turns `go test -json` output into a log and
 a Markdown summary, as CI does for its job summary and its `test-log-go-*`
 artifact:
 
 ```bash
-go test -json ./... | python3 scripts/test_report.py - --log test.log --summary summary.md
+go test -json ./... | python3 scripts/ci/test_report.py - --log test.log --summary summary.md
 ```
 
 The banner and diagrams in `.github/assets/` are generated: change
-`scripts/build_brand_assets.py` (colours, labels, numbers) and run it, rather
+`scripts/brand/build_brand_assets.py` (colours, labels, numbers) and run it, rather
 than editing the SVGs. It needs `pip install -r scripts/brand/requirements.txt`,
 stops with an error if a label would not fit its box, and CI runs it with
 `--check`. The Soleex mark in `scripts/brand/` belongs to Soleex BV and is not
@@ -57,10 +57,10 @@ under the Apache-2.0 license; see [scripts/brand](scripts/brand/README.md).
 - **One concern per pull request.** A corpus addition and an engine change
   are reviewed differently; keep them apart.
 - **Every behaviour change comes with a test.** For detection changes this is
-  usually a scenario in `scenarios/` (see
+  usually a scenario in `corpus/testdata/scenarios/` (see
   [docs/corpus.md](docs/corpus.md#writing-a-regression-scenario)).
 - **Corpus changes must stay traceable.** New texts need an authoritative
-  source and an entry in `assets/provenance.json`; see
+  source and an entry in `corpus/provenance.json`; see
   [docs/corpus.md](docs/corpus.md#adding-a-license). Do not copy licence texts
   from arbitrary repositories.
 - **Do not weaken the self-match guard** to make a test pass. If
@@ -68,7 +68,7 @@ under the Apache-2.0 license; see [scripts/brand](scripts/brand/README.md).
   case in the pull request.
 - **Keep upstream attribution.** Files that came from google/licenseclassifier
   keep their Google copyright header. New files carry an Apache-2.0 header
-  (see `corpus_test.go` for an example).
+  (see `corpus/corpus_test.go` for an example).
 - Update `CHANGELOG.md` under *Unreleased* for anything a user would notice.
 
 ## Commit messages

@@ -13,10 +13,18 @@ First release of the Soleex BV fork of google/licenseclassifier v2, as
 
 ### Changed
 
-- The v2 classifier is now the module root:
-  `github.com/SoleexTech/EU_license_classifier` (package `classifier`). Imports of
-  `github.com/google/licenseclassifier/v2` change to this path; the API is
-  unchanged.
+- The v2 engine is now package `classifier` of the module
+  `github.com/SoleexTech/EU_license_classifier`: imports of
+  `github.com/google/licenseclassifier/v2` change to
+  `github.com/SoleexTech/EU_license_classifier/classifier`, and of
+  `.../v2/assets` to `.../corpus`. The API is unchanged.
+- Repository layout: one folder per package (`classifier/`, `corpus/`,
+  `spdx/`, `licensetype/`), the command in `cmd/identify_license/` (it was in
+  `tools/`), the code only the command uses in `internal/`, the regression
+  scenarios in `corpus/testdata/scenarios/`, and the Python tools in
+  `scripts/`, one folder per job (`corpus/`, `licensetype/`, `evaluation/`,
+  `ci/`, `brand/`). Install the command with
+  `go install github.com/SoleexTech/EU_license_classifier/cmd/identify_license@latest`.
 - Minimum Go version is 1.22.
 - Every corpus name is an SPDX identifier or a `LicenseRef-` name. 29 texts
   that upstream named differently now report their SPDX identifier (for
@@ -65,7 +73,7 @@ First release of the Soleex BV fork of google/licenseclassifier v2, as
   (public domain, permissive, weak, strong or network copyleft,
   source-available, non-commercial, ...), whether the license has a network
   clause, OSI and FSF status, and GitHub's permissions, conditions and
-  limitations. Built by `scripts/build_license_types.py` from the SPDX License
+  limitations. Built by `scripts/licensetype/build_license_types.py` from the SPDX License
   List, ScanCode LicenseDB and choosealicense.com; reviewed values quote the
   license text. See [docs/license-types.md](docs/license-types.md).
 - Package `spdx`: reads `SPDX-License-Identifier` tags (`ScanTags`,
@@ -86,14 +94,14 @@ First release of the Soleex BV fork of google/licenseclassifier v2, as
 - [docs/reliability.md](docs/reliability.md): the classifier run on 545 npm
   packages and the 155 Go modules of a CLI, compared with package metadata
   and google/licensecheck, with every disagreement explained and guidance
-  for building a product's license inventory. `scripts/evaluate_aggregate.py`
-  and `scripts/lcref` reproduce it.
+  for building a product's license inventory. `scripts/evaluation/evaluate_aggregate.py`
+  and `scripts/evaluation/lcref` reproduce it.
 - Test logs: each scenario and corpus text is a subtest that logs its
   matches, and the `identify_license` tests log their commands and output.
-  `scripts/test_report.py` turns `go test -json` into a log and a summary;
+  `scripts/ci/test_report.py` turns `go test -json` into a log and a summary;
   CI writes the summary to the job summary and keeps the log as an
   artifact.
-- `assets/provenance.json` and `scripts/fetch_corpus.py` to trace and
+- `corpus/provenance.json` and `scripts/corpus/fetch_corpus.py` to trace and
   re-download every added text.
 - `TestCorpusSelfMatch`, `TestProvenanceManifest`, `TestCorpusIdentifiers`,
   `TestCopyrightNotices` and 13 EU regression scenarios.
@@ -108,7 +116,7 @@ First release of the Soleex BV fork of google/licenseclassifier v2, as
   Soleex mark), each in a dark and a light variant that follows the reader's
   GitHub theme: the banner, a mind map of the project, a diagram of how a
   scan works, one of the five-stage pipeline, and a social card.
-  `scripts/build_brand_assets.py` draws the text as glyph outlines, so the
+  `scripts/brand/build_brand_assets.py` draws the text as glyph outlines, so the
   images look the same everywhere, checks that every label fits its box, and
   CI fails when the images are out of date.
 

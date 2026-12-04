@@ -27,7 +27,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SoleexTech/EU_license_classifier/tools/identify_license/results"
+	"github.com/SoleexTech/EU_license_classifier/internal/results"
 )
 
 // runMainEnv makes the test binary run main() instead of the tests, so the
@@ -78,7 +78,7 @@ const tagKey = "SPDX-License-" + "Identifier"
 // corpusText returns a text from the module's corpus.
 func corpusText(t *testing.T, path string) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "..", "assets", filepath.FromSlash(path)))
+	b, err := os.ReadFile(filepath.Join("..", "..", "corpus", filepath.FromSlash(path)))
 	if err != nil {
 		t.Fatal(err)
 	}

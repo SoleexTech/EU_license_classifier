@@ -57,9 +57,9 @@ import (
 	"strings"
 	"time"
 
-	classifier "github.com/SoleexTech/EU_license_classifier"
-	"github.com/SoleexTech/EU_license_classifier/tools/identify_license/backend"
-	"github.com/SoleexTech/EU_license_classifier/tools/identify_license/results"
+	"github.com/SoleexTech/EU_license_classifier/classifier"
+	"github.com/SoleexTech/EU_license_classifier/internal/backend"
+	"github.com/SoleexTech/EU_license_classifier/internal/results"
 )
 
 var (

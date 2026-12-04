@@ -21,7 +21,7 @@ equal:
 > Commission, have identical value. Parties can take advantage of the
 > linguistic version of their choice. *(EUPL-1.2, Article 13)*
 
-The corpus therefore holds all 23 versions under `assets/License/EUPL-1.2/`
+The corpus therefore holds all 23 versions under `corpus/License/EUPL-1.2/`
 (`license.txt` for English, `license.<lang>.txt` for the others), and a match
 on any of them is reported as `EUPL-1.2`. The `Variant` field says which
 language matched.

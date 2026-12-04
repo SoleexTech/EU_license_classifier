@@ -15,7 +15,7 @@ Relevant reports include, for example:
 - inputs that crash the classifier or make it use unbounded memory or time
   (it is meant to process untrusted files);
 - path handling problems in the `identify_license` tool;
-- tampering risks in how corpus data is fetched (`scripts/fetch_corpus.py`).
+- tampering risks in how corpus data is fetched (`scripts/corpus/fetch_corpus.py`).
 
 A wrong classification is not a security issue: please open a
 "Misclassification" issue instead.

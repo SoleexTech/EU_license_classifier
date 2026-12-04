@@ -1,13 +1,13 @@
 # Brand files
 
-What `scripts/build_brand_assets.py` uses to draw the README banner, the
+What `scripts/brand/build_brand_assets.py` uses to draw the README banner, the
 diagrams and the social card in the Soleex BV style. The script turns the
 text into glyph outlines, so the images do not depend on the fonts a reader
 has installed.
 
 ```bash
 pip install -r scripts/brand/requirements.txt
-python3 scripts/build_brand_assets.py
+python3 scripts/brand/build_brand_assets.py
 ```
 
 | File | What it is | License |

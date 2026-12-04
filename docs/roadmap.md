@@ -21,7 +21,7 @@ quoted so it can become a scenario.
 
 ## M0: Fork and EU corpus
 
-- [x] Promote the v2 engine to the module root, drop v1 and Google-specific
+- [x] Promote the v2 engine to the main module, drop v1 and Google-specific
   tooling.
 - [x] EUPL-1.2 in 23 languages, CeCILL 1.0/1.1/2.0/B/C, LiLiQ, national
   open-data licences, EU Creative Commons ports (59 texts with provenance).
@@ -61,7 +61,7 @@ quoted so it can become a scenario.
   OpenSSL 3, Meta's one-line MIT notice, Latin-1 and Windows-1252 files,
   copyright notices without a year, copyright notices in files that have no
   license, and the CLI's handling of bad arguments. The command now has
-  end-to-end tests (`tools/identify_license/identify_license_test.go`).
+  end-to-end tests (`cmd/identify_license/main_test.go`).
 - [x] **Reliability on aggregated products.** Measured on 545 npm packages
   and the 155 Go modules of a CLI binary against package metadata and
   google/licensecheck ([reliability.md](reliability.md)). Fixed from it:
@@ -70,7 +70,7 @@ quoted so it can become a scenario.
   as CC-BY-NC-ND-4.0 (alignment drift in `fuseRanges`).
 - [ ] **Component view in `identify_license`.** Group results by package
   root and separate license files from other files, as
-  `scripts/evaluate_aggregate.py` does. *Done when:* the CLI prints one line
+  `scripts/evaluation/evaluate_aggregate.py` does. *Done when:* the CLI prints one line
   per npm package or Go module with its license files' licenses and the
   licenses found elsewhere in it.
 - [ ] **License scope from file names.** `LICENSE.docs` (documentation),
@@ -97,9 +97,12 @@ quoted so it can become a scenario.
   holder is not parsed out. *Done when:* `Copyright (c) 2026 Example GmbH`
   yields the holder `Example GmbH` and the year.
 - [ ] **Fix: `LoadLicenses` panics on a directory path with a trailing
-  slash.** `c.LoadLicenses("assets/")` indexes past the end of the path
+  slash.** `c.LoadLicenses("corpus/")` indexes past the end of the path
   segments (pre-existing upstream bug). Use `filepath.Rel` and check the
   segment count. *Good first issue.*
+- [x] **Repository layout.** One folder per package, the command in
+  `cmd/`, its internals in `internal/`, scenarios in
+  `corpus/testdata/scenarios/`, and scripts grouped by job.
 - [x] **First release.** `v0.1.0` is tagged, so the module can be installed
   with a version.
 - [ ] **Housekeeping.** Replace deprecated `io/ioutil` and update

@@ -145,7 +145,7 @@ statement that the output is a technical indicator, not legal advice.
 | Consumer | What it gets |
 | --- | --- |
 | Stage 1 orchestration | `spdx.ScanTags(io.Reader)` for the tags of a file; `spdx.Parse`, `Expression.Check` and `Expression.Type` for an expression from any source (a tag, a manifest, a curation) |
-| Stage 2 orchestration | `assets.DefaultClassifier()` and `Classifier.MatchFrom(io.Reader)`; or the `identify_license` CLI with `-json` output, which also reports tags |
+| Stage 2 orchestration | `corpus.DefaultClassifier()` and `Classifier.MatchFrom(io.Reader)`; or the `identify_license` CLI with `-json` output, which also reports tags |
 | Stage 3 | Per-file matches with SPDX ID, variant, confidence and line range, to store against the file hash |
 | Stage 4 | SPDX identifiers that distinguish the licences the rules depend on (EUPL 1.0/1.1/1.2, CeCILL 2.0/2.1/B/C, LiLiQ R/R+), and the `licensetype` package: the type of each licence and whether it has a network clause, as sourced input for the rules ([license-types.md](license-types.md)) |
 | Stage 5 | Matched line ranges and texts for attribution bundles |

@@ -9,8 +9,8 @@
 # Python bytecode from scripts/
 __pycache__/
 
-# Output of scripts/test_report.py, as written by CI
+# Output of scripts/ci/test_report.py, as written by CI
 test-results/
 
-# Binary built in scripts/lcref (see scripts/evaluate_aggregate.py)
-scripts/lcref/lcref
+# Binary built in scripts/evaluation/lcref (see scripts/evaluation/evaluate_aggregate.py)
+scripts/evaluation/lcref/lcref

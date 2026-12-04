@@ -10,7 +10,7 @@ component this script compares up to four independent sources:
   detected   the license texts identify_license finds in the component's
              root license files (LICENSE, COPYING, LICENSE-MIT, ...);
   reference  the license texts a second detector finds in the same files
-             (optional; scripts/lcref runs google/licensecheck, the engine
+             (optional; scripts/evaluation/lcref runs google/licensecheck, the engine
              of pkg.go.dev);
   tags       SPDX-License-Identifier tags in the component's files.
 
@@ -26,20 +26,20 @@ files that are not shipped (tests, test data, examples, documentation).
 
 Usage
   identify_license -headers -json scan.json node_modules
-  scripts/evaluate_aggregate.py npm node_modules --list-components | scripts/lcref/lcref > ref.jsonl
-  scripts/evaluate_aggregate.py npm node_modules --scan scan.json --reference ref.jsonl \\
+  scripts/evaluation/evaluate_aggregate.py npm node_modules --list-components | scripts/evaluation/lcref/lcref > ref.jsonl
+  scripts/evaluation/evaluate_aggregate.py npm node_modules --scan scan.json --reference ref.jsonl \\
       --report report.md --records components.json
 
   go list -deps -f '{{with .Module}}{{.Path}}@{{.Version}}{{"\\t"}}{{.Dir}}{{end}}' ./cmd/app | sort -u > modules.tsv
   go list -deps -f '{{if .Module}}{{$d := .Dir}}{{range .GoFiles}}{{$d}}/{{.}}{{"\\n"}}{{end}}{{range .CgoFiles}}{{$d}}/{{.}}{{"\\n"}}{{end}}{{range .EmbedFiles}}{{$d}}/{{.}}{{"\\n"}}{{end}}{{end}}' ./cmd/app > shipped.txt
   cut -f2 modules.tsv | xargs identify_license -headers -json scan.json
-  scripts/evaluate_aggregate.py go modules.tsv --list-components | scripts/lcref/lcref > ref.jsonl
-  scripts/evaluate_aggregate.py go modules.tsv --scan scan.json --reference ref.jsonl --shipped shipped.txt \\
+  scripts/evaluation/evaluate_aggregate.py go modules.tsv --list-components | scripts/evaluation/lcref/lcref > ref.jsonl
+  scripts/evaluation/evaluate_aggregate.py go modules.tsv --scan scan.json --reference ref.jsonl --shipped shipped.txt \\
       --report report.md
 
-scripts/lcref is a separate Go module (it depends on google/licensecheck,
+scripts/evaluation/lcref is a separate Go module (it depends on google/licensecheck,
 which this module does not): build it with
-  (cd scripts/lcref && go build -o lcref .)
+  (cd scripts/evaluation/lcref && go build -o lcref .)
 
 Only the Python standard library is used. Nothing in the product is run:
 manifests are read as JSON.
@@ -55,7 +55,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 TYPES = ["public-domain", "permissive", "weak-copyleft", "strong-copyleft", "network-copyleft",
          "source-available", "non-commercial", "free-restricted", "proprietary-free", "commercial",
          "patent-license", "cla", "unknown"]
@@ -499,7 +499,7 @@ def main() -> int:
     ap.add_argument("source", type=Path, help="node_modules directory (npm) or modules.tsv (go)")
     ap.add_argument("--list-components", action="store_true", help="print 'component<TAB>root' lines and exit")
     ap.add_argument("--scan", type=Path, help="identify_license -json output for the product")
-    ap.add_argument("--reference", type=Path, help="JSON lines from scripts/lcref")
+    ap.add_argument("--reference", type=Path, help="JSON lines from scripts/evaluation/lcref")
     ap.add_argument("--shipped", type=Path, help="the files that end up in the product, one path per line")
     ap.add_argument("--report", type=Path, help="write the Markdown report here")
     ap.add_argument("--records", type=Path, help="write one JSON record per component here")

@@ -56,10 +56,10 @@ over a network is not conveying.
 These are the 47 licenses that GitHub describes on
 [choosealicense.com](https://choosealicense.com/appendix/), which is a fair
 list of what turns up in open source projects. Each one is detected from its
-full text: the `scenarios/common-*-license` regression scenarios hold the
+full text: the `corpus/testdata/scenarios/common-*-license` regression scenarios hold the
 choosealicense template of every one of them. A ✓ under *Header notice* means
 that the short notice placed at the top of source files is detected too
-(`scenarios/common-header-*`).
+(`corpus/testdata/scenarios/common-header-*`).
 
 ✎ marks a type that was changed after review, and ⚠️ a license where GitHub's
 conditions and the type disagree; both are explained
@@ -249,7 +249,7 @@ counts as copyleft and GitHub does not.
 `licensetype/licenses.json` is generated; do not edit it by hand.
 
 ```bash
-python3 scripts/build_license_types.py
+python3 scripts/licensetype/build_license_types.py
 ```
 
 downloads the three sources, applies the tables at the top of the script and

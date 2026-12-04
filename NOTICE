@@ -10,13 +10,13 @@ Changes made by Soleex BV (details in CHANGELOG.md and the git history):
   - The v2 classifier was moved to the repository root under the module path
     github.com/SoleexTech/EU_license_classifier. The v1 classifier, the
     stringclassifier, the serializer and their tooling were removed.
-  - License texts and header templates were added to assets/; each is
-    listed with its source and SHA-256 in assets/provenance.json.
-  - Tests, regression scenarios, scripts/fetch_corpus.py and the
+  - License texts and header templates were added to corpus/; each is
+    listed with its source and SHA-256 in corpus/provenance.json.
+  - Tests, regression scenarios, scripts/corpus/fetch_corpus.py and the
     documentation were added.
-  - The licensetype package and scripts/build_license_types.py were added.
+  - The licensetype package and scripts/licensetype/build_license_types.py were added.
 
-Third-party data in assets/
+Third-party data in corpus/
 
   License texts are the work of their respective authors. They are included
   only so that those licenses can be identified.
@@ -30,12 +30,12 @@ Third-party data in assets/
   Source: EUR-Lex, (c) European Union, https://eur-lex.europa.eu/
   Only the texts published in the Official Journal are authentic.
 
-  The French text of CeCILL v2.1 (assets/License/CECILL-2.1/license.fr.txt)
+  The French text of CeCILL v2.1 (corpus/License/CECILL-2.1/license.fr.txt)
   is a copy of the official text taken from choosealicense.com, because the
   official site cecill.info cannot be reached with TLS certificate
   verification.
 
-Third-party data in scenarios/
+Third-party data in corpus/testdata/scenarios/
 
   The scenarios named common-*-license are license templates from
   choosealicense.com (https://github.com/github/choosealicense.com),

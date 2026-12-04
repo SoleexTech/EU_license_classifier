@@ -9,7 +9,7 @@ test data. This document measures what the classifier finds in two real
 dependency trees, compares it with the package metadata and with a second,
 independent detector, and explains every disagreement.
 
-The numbers come from `scripts/evaluate_aggregate.py`, which anyone can
+The numbers come from `scripts/evaluation/evaluate_aggregate.py`, which anyone can
 re-run ([Reproducing](#reproducing)). This is a technical measurement, not
 legal advice.
 
@@ -63,7 +63,7 @@ flowchart LR
 ```
 
 `identify_license` reports tags (`Tag:`), license texts and headers, and
-copyright notices per file. `scripts/evaluate_aggregate.py` groups them by
+copyright notices per file. `scripts/evaluation/evaluate_aggregate.py` groups them by
 component, separates the root license files from the other files, compares
 them with the declared metadata and with google/licensecheck, and, given the
 list of shipped files, separates shipped from not shipped.
@@ -87,7 +87,7 @@ For each component four sources are compared:
 | --- | --- | --- |
 | **declared** | the `license` field of `package.json` | npm only; Go modules declare nothing |
 | **identify_license** | license texts and headers this classifier finds in the component's root license files (`LICENSE`, `LICENSE.md`, `COPYING`, `LICENSE-MIT`, `MIT-LICENSE.txt`, …) | both |
-| **licensecheck** | the same files read by [google/licensecheck](https://github.com/google/licensecheck) v0.3.1 (`scripts/lcref`) | both |
+| **licensecheck** | the same files read by [google/licensecheck](https://github.com/google/licensecheck) v0.3.1 (`scripts/evaluation/lcref`) | both |
 | **tags** | `SPDX-License-Identifier` tags anywhere in the component | both |
 
 Identifiers are compared without `+`, `-only` and `-or-later`, since a
@@ -312,8 +312,8 @@ products is executed: npm runs with `--ignore-scripts`, and the evaluation
 reads `package.json` as JSON.
 
 ```bash
-go build -o identify_license ./tools/identify_license
-(cd scripts/lcref && go build -o lcref .)
+go build -o identify_license ./cmd/identify_license
+(cd scripts/evaluation/lcref && go build -o lcref .)
 ```
 
 npm product, in an empty directory with the `package.json` above:
@@ -321,8 +321,8 @@ npm product, in an empty directory with the `package.json` above:
 ```bash
 npm install --ignore-scripts
 ./identify_license -headers -json npm-scan.json node_modules > npm-scan.txt
-scripts/evaluate_aggregate.py npm node_modules --list-components | scripts/lcref/lcref > npm-ref.jsonl
-scripts/evaluate_aggregate.py npm node_modules --scan npm-scan.json --reference npm-ref.jsonl \
+scripts/evaluation/evaluate_aggregate.py npm node_modules --list-components | scripts/evaluation/lcref/lcref > npm-ref.jsonl
+scripts/evaluation/evaluate_aggregate.py npm node_modules --scan npm-scan.json --reference npm-ref.jsonl \
     --report npm-report.md --records npm-records.json
 ```
 
@@ -332,8 +332,8 @@ Go product, in a checkout of the program (here `gh` at v2.106.0):
 go list -deps -f '{{with .Module}}{{.Path}}@{{.Version}}{{"\t"}}{{.Dir}}{{end}}' ./cmd/gh | sort -u > modules.tsv
 go list -deps -f '{{if .Module}}{{$d := .Dir}}{{range .GoFiles}}{{$d}}/{{.}}{{"\n"}}{{end}}{{range .CgoFiles}}{{$d}}/{{.}}{{"\n"}}{{end}}{{range .EmbedFiles}}{{$d}}/{{.}}{{"\n"}}{{end}}{{end}}' ./cmd/gh > shipped.txt
 cut -f2 modules.tsv | xargs ./identify_license -headers -json go-scan.json > go-scan.txt
-scripts/evaluate_aggregate.py go modules.tsv --list-components | scripts/lcref/lcref > go-ref.jsonl
-scripts/evaluate_aggregate.py go modules.tsv --scan go-scan.json --reference go-ref.jsonl \
+scripts/evaluation/evaluate_aggregate.py go modules.tsv --list-components | scripts/evaluation/lcref/lcref > go-ref.jsonl
+scripts/evaluation/evaluate_aggregate.py go modules.tsv --scan go-scan.json --reference go-ref.jsonl \
     --shipped shipped.txt --report go-report.md --records go-records.json
 ```
 
