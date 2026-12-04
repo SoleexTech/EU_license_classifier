@@ -1,0 +1,5104 @@
+{
+  "sources": {
+    "cyclonedx": "1.6, 1.7",
+    "go": "go1.27.4",
+    "golang.org/x/crypto": "v0.59.0"
+  },
+  "packages": {
+    "crypto": {
+      "name": "crypto",
+      "module": "std",
+      "synopsis": "Package crypto collects common cryptographic constants.",
+      "default": null,
+      "symbols": {
+        "BLAKE2b_256": {
+          "name": "BLAKE2b-256",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "param": "256"
+        },
+        "BLAKE2b_384": {
+          "name": "BLAKE2b-384",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "param": "384"
+        },
+        "BLAKE2b_512": {
+          "name": "BLAKE2b-512",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "param": "512"
+        },
+        "BLAKE2s_256": {
+          "name": "BLAKE2s-256",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "param": "256"
+        },
+        "MD4": {
+          "name": "MD4",
+          "family": "MD4",
+          "primitive": "hash",
+          "notices": [
+            {
+              "status": "broken",
+              "text": "MD4 is cryptographically broken and should only be used where compatibility with legacy systems, not security, is the goal.",
+              "source": "golang.org/x/crypto/md4"
+            }
+          ]
+        },
+        "MD5": {
+          "name": "MD5",
+          "family": "MD5",
+          "primitive": "hash",
+          "notices": [
+            {
+              "status": "broken",
+              "text": "MD5 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/md5"
+            }
+          ]
+        },
+        "MD5SHA1": {
+          "name": "MD5-SHA-1",
+          "primitive": "hash",
+          "notices": [
+            {
+              "status": "broken",
+              "text": "MD5 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/md5"
+            },
+            {
+              "status": "broken",
+              "text": "SHA-1 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/sha1"
+            }
+          ]
+        },
+        "RIPEMD160": {
+          "name": "RIPEMD-160",
+          "family": "RIPEMD",
+          "primitive": "hash",
+          "param": "160",
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "RIPEMD-160 is a legacy hash and should not be used for new applications.",
+              "source": "golang.org/x/crypto/ripemd160"
+            }
+          ]
+        },
+        "SHA1": {
+          "name": "SHA-1",
+          "family": "SHA-1",
+          "primitive": "hash",
+          "notices": [
+            {
+              "status": "broken",
+              "text": "SHA-1 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/sha1"
+            }
+          ]
+        },
+        "SHA224": {
+          "name": "SHA-224",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "224"
+        },
+        "SHA256": {
+          "name": "SHA-256",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "256"
+        },
+        "SHA384": {
+          "name": "SHA-384",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "384"
+        },
+        "SHA3_224": {
+          "name": "SHA-3-224",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "param": "224"
+        },
+        "SHA3_256": {
+          "name": "SHA-3-256",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "param": "256"
+        },
+        "SHA3_384": {
+          "name": "SHA-3-384",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "param": "384"
+        },
+        "SHA3_512": {
+          "name": "SHA-3-512",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "param": "512"
+        },
+        "SHA512": {
+          "name": "SHA-512",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "512"
+        },
+        "SHA512_224": {
+          "name": "SHA-512/224",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "224"
+        },
+        "SHA512_256": {
+          "name": "SHA-512/256",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "256"
+        }
+      }
+    },
+    "crypto/aes": {
+      "name": "aes",
+      "module": "std",
+      "synopsis": "Package aes implements AES encryption (formerly Rijndael), as defined in U.S. Federal Information Processing Standards Publication 197.",
+      "default": {
+        "name": "AES",
+        "family": "AES",
+        "primitive": "block-cipher"
+      },
+      "symbols": {
+        "NewCipher": {
+          "name": "AES-{bits}",
+          "family": "AES",
+          "primitive": "block-cipher",
+          "param": "{bits}",
+          "args": {
+            "keyBytes": 0
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ]
+        }
+      }
+    },
+    "crypto/cipher": {
+      "name": "cipher",
+      "module": "std",
+      "synopsis": "Package cipher implements standard block cipher modes that can be wrapped around low-level block cipher implementations.",
+      "default": null,
+      "symbols": {
+        "NewCBCDecrypter": {
+          "name": "{block}-CBC",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "cbc",
+          "functions": [
+            "decrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "block": 0
+          },
+          "inherit": [
+            "block"
+          ]
+        },
+        "NewCBCEncrypter": {
+          "name": "{block}-CBC",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "cbc",
+          "functions": [
+            "encrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "block": 0
+          },
+          "inherit": [
+            "block"
+          ]
+        },
+        "NewCFBDecrypter": {
+          "name": "{block}-CFB",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "cfb",
+          "functions": [
+            "decrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "block": 0
+          },
+          "inherit": [
+            "block"
+          ],
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "CFB mode is not authenticated, which generally enables active attacks to manipulate and recover the plaintext.",
+              "source": "crypto/cipher.NewCFBDecrypter"
+            }
+          ]
+        },
+        "NewCFBEncrypter": {
+          "name": "{block}-CFB",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "cfb",
+          "functions": [
+            "encrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "block": 0
+          },
+          "inherit": [
+            "block"
+          ],
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "CFB mode is not authenticated, which generally enables active attacks to manipulate and recover the plaintext.",
+              "source": "crypto/cipher.NewCFBEncrypter"
+            }
+          ]
+        },
+        "NewCTR": {
+          "name": "{block}-CTR",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "ctr",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "block": 0
+          },
+          "inherit": [
+            "block"
+          ]
+        },
+        "NewGCM": {
+          "name": "{block}-GCM",
+          "family": "{block}",
+          "primitive": "ae",
+          "mode": "gcm",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "block": 0
+          },
+          "inherit": [
+            "block"
+          ]
+        },
+        "NewGCMWithNonceSize": {
+          "name": "{block}-GCM",
+          "family": "{block}",
+          "primitive": "ae",
+          "mode": "gcm",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "block": 0
+          },
+          "inherit": [
+            "block"
+          ]
+        },
+        "NewGCMWithRandomNonce": {
+          "name": "{block}-GCM",
+          "family": "{block}",
+          "primitive": "ae",
+          "mode": "gcm",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "block": 0
+          },
+          "inherit": [
+            "block"
+          ]
+        },
+        "NewGCMWithTagSize": {
+          "name": "{block}-GCM",
+          "family": "{block}",
+          "primitive": "ae",
+          "mode": "gcm",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "block": 0
+          },
+          "inherit": [
+            "block"
+          ]
+        },
+        "NewOFB": {
+          "name": "{block}-OFB",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "ofb",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "block": 0
+          },
+          "inherit": [
+            "block"
+          ],
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "OFB mode is not authenticated, which generally enables active attacks to manipulate and recover the plaintext.",
+              "source": "crypto/cipher.NewOFB"
+            }
+          ]
+        }
+      }
+    },
+    "crypto/des": {
+      "name": "des",
+      "module": "std",
+      "synopsis": "Package des implements the Data Encryption Standard (DES) and the Triple Data Encryption Algorithm (TDEA) as defined in U.S. Federal Information Processing Standards Publication 46-3.",
+      "default": {
+        "name": "DES",
+        "family": "DES",
+        "primitive": "block-cipher",
+        "notices": [
+          {
+            "status": "broken",
+            "text": "DES is cryptographically broken and should not be used for secure applications.",
+            "source": "crypto/des"
+          }
+        ]
+      },
+      "symbols": {
+        "NewCipher": {
+          "name": "DES",
+          "family": "DES",
+          "primitive": "block-cipher",
+          "notices": [
+            {
+              "status": "broken",
+              "text": "DES is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/des"
+            }
+          ]
+        },
+        "NewTripleDESCipher": {
+          "name": "3DES",
+          "family": "3DES",
+          "primitive": "block-cipher",
+          "notices": [
+            {
+              "status": "broken",
+              "text": "DES is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/des"
+            }
+          ]
+        }
+      }
+    },
+    "crypto/dsa": {
+      "name": "dsa",
+      "module": "std",
+      "synopsis": "Package dsa implements the Digital Signature Algorithm, as defined in FIPS 186-3.",
+      "default": {
+        "name": "DSA",
+        "family": "DSA",
+        "primitive": "signature",
+        "quantum": "vulnerable",
+        "nistQuantumSecurityLevel": 0,
+        "notices": [
+          {
+            "status": "deprecated",
+            "text": "DSA is a legacy algorithm, and modern alternatives such as Ed25519 (implemented by package crypto/ed25519) should be used instead.",
+            "source": "crypto/dsa"
+          }
+        ]
+      },
+      "symbols": {
+        "GenerateKey": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is a legacy algorithm, and modern alternatives such as Ed25519 (implemented by package crypto/ed25519) should be used instead.",
+              "source": "crypto/dsa"
+            }
+          ]
+        },
+        "GenerateParameters": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "variant": 2
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is a legacy algorithm, and modern alternatives such as Ed25519 (implemented by package crypto/ed25519) should be used instead.",
+              "source": "crypto/dsa"
+            }
+          ]
+        },
+        "L1024N160": {
+          "name": "DSA-1024",
+          "family": "DSA",
+          "primitive": "signature",
+          "param": "1024",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is a legacy algorithm, and modern alternatives such as Ed25519 (implemented by package crypto/ed25519) should be used instead.",
+              "source": "crypto/dsa"
+            }
+          ]
+        },
+        "L2048N224": {
+          "name": "DSA-2048",
+          "family": "DSA",
+          "primitive": "signature",
+          "param": "2048",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is a legacy algorithm, and modern alternatives such as Ed25519 (implemented by package crypto/ed25519) should be used instead.",
+              "source": "crypto/dsa"
+            }
+          ]
+        },
+        "L2048N256": {
+          "name": "DSA-2048",
+          "family": "DSA",
+          "primitive": "signature",
+          "param": "2048",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is a legacy algorithm, and modern alternatives such as Ed25519 (implemented by package crypto/ed25519) should be used instead.",
+              "source": "crypto/dsa"
+            }
+          ]
+        },
+        "L3072N256": {
+          "name": "DSA-3072",
+          "family": "DSA",
+          "primitive": "signature",
+          "param": "3072",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is a legacy algorithm, and modern alternatives such as Ed25519 (implemented by package crypto/ed25519) should be used instead.",
+              "source": "crypto/dsa"
+            }
+          ]
+        },
+        "Sign": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "functions": [
+            "sign"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is a legacy algorithm, and modern alternatives such as Ed25519 (implemented by package crypto/ed25519) should be used instead.",
+              "source": "crypto/dsa"
+            }
+          ]
+        },
+        "Verify": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "functions": [
+            "verify"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is a legacy algorithm, and modern alternatives such as Ed25519 (implemented by package crypto/ed25519) should be used instead.",
+              "source": "crypto/dsa"
+            }
+          ]
+        }
+      }
+    },
+    "crypto/ecdh": {
+      "name": "ecdh",
+      "module": "std",
+      "synopsis": "Package ecdh implements Elliptic Curve Diffie-Hellman over NIST curves and Curve25519.",
+      "default": {
+        "name": "ECDH",
+        "family": "ECDH",
+        "primitive": "key-agree",
+        "quantum": "vulnerable",
+        "nistQuantumSecurityLevel": 0
+      },
+      "symbols": {
+        "P256": {
+          "name": "ECDH-P-256",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "nist/P-256",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "P384": {
+          "name": "ECDH-P-384",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "nist/P-384",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "P521": {
+          "name": "ECDH-P-521",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "nist/P-521",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "X25519": {
+          "name": "x25519",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "other/Curve25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    "crypto/ecdsa": {
+      "name": "ecdsa",
+      "module": "std",
+      "synopsis": "Package ecdsa implements the Elliptic Curve Digital Signature Algorithm, as defined in FIPS 186-5.",
+      "default": {
+        "name": "ECDSA",
+        "family": "ECDSA",
+        "primitive": "signature",
+        "quantum": "vulnerable",
+        "nistQuantumSecurityLevel": 0
+      },
+      "symbols": {
+        "GenerateKey": {
+          "name": "ECDSA-{curve}",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen"
+          ],
+          "curve": "{curve}",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "curve": 0
+          }
+        },
+        "ParseRawPrivateKey": {
+          "name": "ECDSA-{curve}",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "curve": "{curve}",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "curve": 0
+          }
+        },
+        "ParseUncompressedPublicKey": {
+          "name": "ECDSA-{curve}",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "curve": "{curve}",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "curve": 0
+          }
+        },
+        "Sign": {
+          "name": "ECDSA",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "functions": [
+            "sign"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SignASN1": {
+          "name": "ECDSA",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "functions": [
+            "sign"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "Verify": {
+          "name": "ECDSA",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "functions": [
+            "verify"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "VerifyASN1": {
+          "name": "ECDSA",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "functions": [
+            "verify"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    "crypto/ed25519": {
+      "name": "ed25519",
+      "module": "std",
+      "synopsis": "Package ed25519 implements the Ed25519 signature algorithm.",
+      "default": {
+        "name": "Ed25519",
+        "family": "EdDSA",
+        "primitive": "signature",
+        "curve": "other/Ed25519",
+        "quantum": "vulnerable",
+        "nistQuantumSecurityLevel": 0
+      },
+      "symbols": {
+        "GenerateKey": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen"
+          ],
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "NewKeyFromSeed": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen"
+          ],
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "Sign": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "sign"
+          ],
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "Verify": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "verify"
+          ],
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "VerifyWithOptions": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "verify"
+          ],
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    "crypto/elliptic": {
+      "name": "elliptic",
+      "module": "std",
+      "synopsis": "Package elliptic implements the standard NIST P-224, P-256, P-384, and P-521 elliptic curves over prime fields.",
+      "default": {
+        "name": "EC",
+        "primitive": "other",
+        "quantum": "vulnerable",
+        "nistQuantumSecurityLevel": 0
+      },
+      "symbols": {
+        "GenerateKey": {
+          "name": "EC",
+          "primitive": "other",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "for ECDH, use the GenerateKey methods of the crypto/ecdh package; for ECDSA, use the GenerateKey function of the crypto/ecdsa package.",
+              "source": "crypto/elliptic.GenerateKey"
+            }
+          ]
+        },
+        "Marshal": {
+          "name": "EC",
+          "primitive": "other",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "for ECDH, use the crypto/ecdh package.",
+              "source": "crypto/elliptic.Marshal"
+            }
+          ]
+        },
+        "P224": {
+          "name": "P-224",
+          "primitive": "other",
+          "curve": "nist/P-224",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "P256": {
+          "name": "P-256",
+          "primitive": "other",
+          "curve": "nist/P-256",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "P384": {
+          "name": "P-384",
+          "primitive": "other",
+          "curve": "nist/P-384",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "P521": {
+          "name": "P-521",
+          "primitive": "other",
+          "curve": "nist/P-521",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "Unmarshal": {
+          "name": "EC",
+          "primitive": "other",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "for ECDH, use the crypto/ecdh package.",
+              "source": "crypto/elliptic.Unmarshal"
+            }
+          ]
+        }
+      }
+    },
+    "crypto/hkdf": {
+      "name": "hkdf",
+      "module": "std",
+      "synopsis": "Package hkdf implements the HMAC-based Extract-and-Expand Key Derivation Function (HKDF) as defined in RFC 5869.",
+      "default": {
+        "name": "HKDF-{hash}",
+        "family": "HKDF",
+        "primitive": "kdf",
+        "functions": [
+          "keyderive"
+        ],
+        "args": {
+          "hash": 0
+        }
+      }
+    },
+    "crypto/hmac": {
+      "name": "hmac",
+      "module": "std",
+      "synopsis": "Package hmac implements the Keyed-Hash Message Authentication Code (HMAC) as defined in U.S. Federal Information Processing Standards Publication 198.",
+      "default": {
+        "name": "HMAC",
+        "family": "HMAC",
+        "primitive": "mac"
+      },
+      "symbols": {
+        "Equal": null,
+        "New": {
+          "name": "HMAC-{hash}",
+          "family": "HMAC",
+          "primitive": "mac",
+          "functions": [
+            "tag"
+          ],
+          "args": {
+            "hash": 0
+          }
+        }
+      }
+    },
+    "crypto/hpke": {
+      "name": "hpke",
+      "module": "std",
+      "synopsis": "Package hpke implements Hybrid Public Key Encryption (HPKE) as defined in RFC 9180.",
+      "default": {
+        "name": "HPKE",
+        "primitive": "pke"
+      },
+      "symbols": {
+        "AES128GCM": {
+          "name": "AES-128-GCM",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "gcm",
+          "param": "128"
+        },
+        "AES256GCM": {
+          "name": "AES-256-GCM",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "gcm",
+          "param": "256"
+        },
+        "ChaCha20Poly1305": {
+          "name": "ChaCha20-Poly1305",
+          "family": "ChaCha20",
+          "primitive": "ae"
+        },
+        "DHKEM": {
+          "name": "DHKEM-{curve}",
+          "primitive": "kem",
+          "curve": "{curve}",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "curve": 0
+          }
+        },
+        "ExportOnly": null,
+        "HKDFSHA256": {
+          "name": "HKDF-SHA-256",
+          "family": "HKDF",
+          "primitive": "kdf"
+        },
+        "HKDFSHA384": {
+          "name": "HKDF-SHA-384",
+          "family": "HKDF",
+          "primitive": "kdf"
+        },
+        "HKDFSHA512": {
+          "name": "HKDF-SHA-512",
+          "family": "HKDF",
+          "primitive": "kdf"
+        },
+        "MLKEM1024": {
+          "name": "ML-KEM-1024",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "param": "1024",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "MLKEM1024P384": {
+          "name": "MLKEM1024-P384",
+          "primitive": "kem",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 5
+        },
+        "MLKEM768": {
+          "name": "ML-KEM-768",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "param": "768",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "MLKEM768P256": {
+          "name": "MLKEM768-P256",
+          "primitive": "kem",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 3
+        },
+        "MLKEM768X25519": {
+          "name": "MLKEM768-X25519",
+          "primitive": "kem",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 3
+        },
+        "NewDHKEMPrivateKey": {
+          "name": "DHKEM",
+          "primitive": "kem",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "NewDHKEMPublicKey": {
+          "name": "DHKEM",
+          "primitive": "kem",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "NewHybridPrivateKey": {
+          "name": "HPKE hybrid KEM",
+          "primitive": "kem",
+          "quantum": "hybrid"
+        },
+        "NewHybridPublicKey": {
+          "name": "HPKE hybrid KEM",
+          "primitive": "kem",
+          "quantum": "hybrid"
+        },
+        "NewMLKEMPrivateKey": {
+          "name": "ML-KEM",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "quantum": "resistant"
+        },
+        "NewMLKEMPublicKey": {
+          "name": "ML-KEM",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "quantum": "resistant"
+        },
+        "NewRecipient": {
+          "name": "HPKE",
+          "primitive": "pke",
+          "functions": [
+            "decrypt"
+          ]
+        },
+        "NewSender": {
+          "name": "HPKE",
+          "primitive": "pke",
+          "functions": [
+            "encrypt"
+          ]
+        },
+        "Open": {
+          "name": "HPKE",
+          "primitive": "pke",
+          "functions": [
+            "decrypt"
+          ]
+        },
+        "SHAKE128": {
+          "name": "SHAKE128",
+          "family": "SHA-3",
+          "primitive": "xof"
+        },
+        "SHAKE256": {
+          "name": "SHAKE256",
+          "family": "SHA-3",
+          "primitive": "xof"
+        },
+        "Seal": {
+          "name": "HPKE",
+          "primitive": "pke",
+          "functions": [
+            "encrypt"
+          ]
+        }
+      }
+    },
+    "crypto/md5": {
+      "name": "md5",
+      "module": "std",
+      "synopsis": "Package md5 implements the MD5 hash algorithm as defined in RFC 1321.",
+      "default": {
+        "name": "MD5",
+        "family": "MD5",
+        "primitive": "hash",
+        "notices": [
+          {
+            "status": "broken",
+            "text": "MD5 is cryptographically broken and should not be used for secure applications.",
+            "source": "crypto/md5"
+          }
+        ]
+      },
+      "symbols": {
+        "New": {
+          "name": "MD5",
+          "family": "MD5",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "notices": [
+            {
+              "status": "broken",
+              "text": "MD5 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/md5"
+            }
+          ]
+        },
+        "Sum": {
+          "name": "MD5",
+          "family": "MD5",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "notices": [
+            {
+              "status": "broken",
+              "text": "MD5 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/md5"
+            }
+          ]
+        }
+      }
+    },
+    "crypto/mldsa": {
+      "name": "mldsa",
+      "module": "std",
+      "synopsis": "Package mldsa implements the post-quantum ML-DSA signature scheme specified in FIPS 204.",
+      "default": {
+        "name": "ML-DSA",
+        "family": "ML-DSA",
+        "primitive": "signature",
+        "quantum": "resistant"
+      },
+      "symbols": {
+        "GenerateKey": {
+          "name": "ML-DSA",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen"
+          ],
+          "quantum": "resistant",
+          "args": {
+            "variant": 0
+          }
+        },
+        "MLDSA44": {
+          "name": "ML-DSA-44",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "44",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 2
+        },
+        "MLDSA44PublicKeySize": {
+          "name": "ML-DSA-44",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "44",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 2
+        },
+        "MLDSA44SignatureSize": {
+          "name": "ML-DSA-44",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "44",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 2
+        },
+        "MLDSA65": {
+          "name": "ML-DSA-65",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "65",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "MLDSA65PublicKeySize": {
+          "name": "ML-DSA-65",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "65",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "MLDSA65SignatureSize": {
+          "name": "ML-DSA-65",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "65",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "MLDSA87": {
+          "name": "ML-DSA-87",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "87",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "MLDSA87PublicKeySize": {
+          "name": "ML-DSA-87",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "87",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "MLDSA87SignatureSize": {
+          "name": "ML-DSA-87",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "87",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "NewPrivateKey": {
+          "name": "ML-DSA",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen"
+          ],
+          "quantum": "resistant",
+          "args": {
+            "variant": 0
+          }
+        },
+        "Verify": {
+          "name": "ML-DSA",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "functions": [
+            "verify"
+          ],
+          "quantum": "resistant"
+        }
+      }
+    },
+    "crypto/mlkem": {
+      "name": "mlkem",
+      "module": "std",
+      "synopsis": "Package mlkem implements the quantum-resistant key encapsulation method ML-KEM (formerly known as Kyber), as specified in NIST FIPS 203.",
+      "default": {
+        "name": "ML-KEM",
+        "family": "ML-KEM",
+        "primitive": "kem",
+        "quantum": "resistant"
+      },
+      "symbols": {
+        "CiphertextSize1024": {
+          "name": "ML-KEM-1024",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "param": "1024",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "CiphertextSize768": {
+          "name": "ML-KEM-768",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "param": "768",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "DecapsulationKey1024": {
+          "name": "ML-KEM-1024",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "param": "1024",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "DecapsulationKey768": {
+          "name": "ML-KEM-768",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "param": "768",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "EncapsulationKey1024": {
+          "name": "ML-KEM-1024",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "param": "1024",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "EncapsulationKey768": {
+          "name": "ML-KEM-768",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "param": "768",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "EncapsulationKeySize1024": {
+          "name": "ML-KEM-1024",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "param": "1024",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "EncapsulationKeySize768": {
+          "name": "ML-KEM-768",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "param": "768",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "GenerateKey1024": {
+          "name": "ML-KEM-1024",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "functions": [
+            "keygen"
+          ],
+          "param": "1024",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "GenerateKey768": {
+          "name": "ML-KEM-768",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "functions": [
+            "keygen"
+          ],
+          "param": "768",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "NewDecapsulationKey1024": {
+          "name": "ML-KEM-1024",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "functions": [
+            "decapsulate"
+          ],
+          "param": "1024",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "NewDecapsulationKey768": {
+          "name": "ML-KEM-768",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "functions": [
+            "decapsulate"
+          ],
+          "param": "768",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "NewEncapsulationKey1024": {
+          "name": "ML-KEM-1024",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "functions": [
+            "encapsulate"
+          ],
+          "param": "1024",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "NewEncapsulationKey768": {
+          "name": "ML-KEM-768",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "functions": [
+            "encapsulate"
+          ],
+          "param": "768",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        }
+      }
+    },
+    "crypto/pbkdf2": {
+      "name": "pbkdf2",
+      "module": "std",
+      "synopsis": "Package pbkdf2 implements the key derivation function PBKDF2 as defined in RFC 8018 (PKCS #5 v2.1).",
+      "default": {
+        "name": "PBKDF2-{hash}",
+        "family": "PBKDF2",
+        "primitive": "kdf",
+        "functions": [
+          "keyderive"
+        ],
+        "args": {
+          "hash": 0
+        }
+      }
+    },
+    "crypto/rand": {
+      "name": "rand",
+      "module": "std",
+      "synopsis": "Package rand implements a cryptographically secure random number generator.",
+      "default": {
+        "name": "CSPRNG",
+        "primitive": "other",
+        "functions": [
+          "generate"
+        ]
+      }
+    },
+    "crypto/rc4": {
+      "name": "rc4",
+      "module": "std",
+      "synopsis": "Package rc4 implements RC4 encryption, as defined in Bruce Schneier's Applied Cryptography.",
+      "default": {
+        "name": "RC4",
+        "family": "RC4",
+        "primitive": "stream-cipher",
+        "notices": [
+          {
+            "status": "broken",
+            "text": "RC4 is cryptographically broken and should not be used for secure applications.",
+            "source": "crypto/rc4"
+          }
+        ]
+      },
+      "symbols": {
+        "NewCipher": {
+          "name": "RC4",
+          "family": "RC4",
+          "primitive": "stream-cipher",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "notices": [
+            {
+              "status": "broken",
+              "text": "RC4 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/rc4"
+            }
+          ]
+        }
+      }
+    },
+    "crypto/rsa": {
+      "name": "rsa",
+      "module": "std",
+      "synopsis": "Package rsa implements RSA encryption as specified in PKCS #1 and RFC 8017.",
+      "default": {
+        "name": "RSA",
+        "primitive": "pke",
+        "quantum": "vulnerable",
+        "nistQuantumSecurityLevel": 0
+      },
+      "symbols": {
+        "DecryptOAEP": {
+          "name": "RSA-OAEP-{hash}",
+          "family": "RSAES-OAEP",
+          "primitive": "pke",
+          "padding": "oaep",
+          "functions": [
+            "decrypt"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "hash": 0
+          }
+        },
+        "DecryptPKCS1v15": {
+          "name": "RSA-PKCS1-1.5",
+          "family": "RSAES-PKCS1",
+          "primitive": "pke",
+          "padding": "pkcs1v15",
+          "functions": [
+            "decrypt"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "PKCS #1 v1.5 encryption is dangerous and should not be used.",
+              "source": "crypto/rsa.DecryptPKCS1v15"
+            }
+          ]
+        },
+        "DecryptPKCS1v15SessionKey": {
+          "name": "RSA-PKCS1-1.5",
+          "family": "RSAES-PKCS1",
+          "primitive": "pke",
+          "padding": "pkcs1v15",
+          "functions": [
+            "decrypt"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "PKCS #1 v1.5 encryption is dangerous and should not be used.",
+              "source": "crypto/rsa.DecryptPKCS1v15SessionKey"
+            }
+          ]
+        },
+        "EncryptOAEP": {
+          "name": "RSA-OAEP-{hash}",
+          "family": "RSAES-OAEP",
+          "primitive": "pke",
+          "padding": "oaep",
+          "functions": [
+            "encrypt"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "hash": 0
+          }
+        },
+        "EncryptOAEPWithOptions": {
+          "name": "RSA-OAEP",
+          "family": "RSAES-OAEP",
+          "primitive": "pke",
+          "padding": "oaep",
+          "functions": [
+            "encrypt"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "EncryptPKCS1v15": {
+          "name": "RSA-PKCS1-1.5",
+          "family": "RSAES-PKCS1",
+          "primitive": "pke",
+          "padding": "pkcs1v15",
+          "functions": [
+            "encrypt"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "PKCS #1 v1.5 encryption is dangerous and should not be used.",
+              "source": "crypto/rsa.EncryptPKCS1v15"
+            }
+          ]
+        },
+        "GenerateKey": {
+          "name": "RSA-{bits}",
+          "primitive": "pke",
+          "functions": [
+            "keygen"
+          ],
+          "param": "{bits}",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "bits": 1
+          }
+        },
+        "GenerateMultiPrimeKey": {
+          "name": "RSA-{bits}",
+          "primitive": "pke",
+          "functions": [
+            "keygen"
+          ],
+          "param": "{bits}",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "bits": 2
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "The use of this function with a number of primes different from two is not recommended for the above security, compatibility, and performance reasons.",
+              "source": "crypto/rsa.GenerateMultiPrimeKey"
+            }
+          ]
+        },
+        "OAEPOptions": {
+          "name": "RSA-OAEP",
+          "family": "RSAES-OAEP",
+          "primitive": "pke",
+          "padding": "oaep",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "PKCS1v15DecryptOptions": {
+          "name": "RSA-PKCS1-1.5",
+          "family": "RSAES-PKCS1",
+          "primitive": "pke",
+          "padding": "pkcs1v15",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "PKCS #1 v1.5 encryption is dangerous and should not be used.",
+              "source": "crypto/rsa.PKCS1v15DecryptOptions"
+            }
+          ]
+        },
+        "PSSOptions": {
+          "name": "RSA-PSS",
+          "family": "RSASSA-PSS",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "PSSSaltLengthAuto": {
+          "name": "RSA-PSS",
+          "family": "RSASSA-PSS",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "PSSSaltLengthEqualsHash": {
+          "name": "RSA-PSS",
+          "family": "RSASSA-PSS",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SignPKCS1v15": {
+          "name": "RSA-PKCS1-1.5-{hash}",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "functions": [
+            "sign"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "hash": 2
+          },
+          "inherit": [
+            "hash"
+          ]
+        },
+        "SignPSS": {
+          "name": "RSA-PSS-{hash}",
+          "family": "RSASSA-PSS",
+          "primitive": "signature",
+          "functions": [
+            "sign"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "hash": 2
+          },
+          "inherit": [
+            "hash"
+          ]
+        },
+        "VerifyPKCS1v15": {
+          "name": "RSA-PKCS1-1.5-{hash}",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "functions": [
+            "verify"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "hash": 1
+          },
+          "inherit": [
+            "hash"
+          ]
+        },
+        "VerifyPSS": {
+          "name": "RSA-PSS-{hash}",
+          "family": "RSASSA-PSS",
+          "primitive": "signature",
+          "functions": [
+            "verify"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "hash": 1
+          },
+          "inherit": [
+            "hash"
+          ]
+        }
+      }
+    },
+    "crypto/sha1": {
+      "name": "sha1",
+      "module": "std",
+      "synopsis": "Package sha1 implements the SHA-1 hash algorithm as defined in RFC 3174.",
+      "default": {
+        "name": "SHA-1",
+        "family": "SHA-1",
+        "primitive": "hash",
+        "notices": [
+          {
+            "status": "broken",
+            "text": "SHA-1 is cryptographically broken and should not be used for secure applications.",
+            "source": "crypto/sha1"
+          }
+        ]
+      },
+      "symbols": {
+        "New": {
+          "name": "SHA-1",
+          "family": "SHA-1",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "notices": [
+            {
+              "status": "broken",
+              "text": "SHA-1 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/sha1"
+            }
+          ]
+        },
+        "Sum": {
+          "name": "SHA-1",
+          "family": "SHA-1",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "notices": [
+            {
+              "status": "broken",
+              "text": "SHA-1 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/sha1"
+            }
+          ]
+        }
+      }
+    },
+    "crypto/sha256": {
+      "name": "sha256",
+      "module": "std",
+      "synopsis": "Package sha256 implements the SHA224 and SHA256 hash algorithms as defined in FIPS 180-4.",
+      "default": {
+        "name": "SHA-256",
+        "family": "SHA-2",
+        "primitive": "hash",
+        "param": "256"
+      },
+      "symbols": {
+        "New": {
+          "name": "SHA-256",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "New224": {
+          "name": "SHA-224",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "224"
+        },
+        "Size224": {
+          "name": "SHA-224",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "224"
+        },
+        "Sum224": {
+          "name": "SHA-224",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "224"
+        },
+        "Sum256": {
+          "name": "SHA-256",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        }
+      }
+    },
+    "crypto/sha3": {
+      "name": "sha3",
+      "module": "std",
+      "synopsis": "Package sha3 implements the SHA-3 hash algorithms and the SHAKE extendable output functions defined in FIPS 202.",
+      "default": {
+        "name": "SHA-3",
+        "family": "SHA-3",
+        "primitive": "hash"
+      },
+      "symbols": {
+        "New224": {
+          "name": "SHA-3-224",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "224"
+        },
+        "New256": {
+          "name": "SHA-3-256",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "New384": {
+          "name": "SHA-3-384",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "384"
+        },
+        "New512": {
+          "name": "SHA-3-512",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "512"
+        },
+        "NewCSHAKE128": {
+          "name": "cSHAKE128",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "param": "128"
+        },
+        "NewCSHAKE256": {
+          "name": "cSHAKE256",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "NewSHAKE128": {
+          "name": "SHAKE128",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "param": "128"
+        },
+        "NewSHAKE256": {
+          "name": "SHAKE256",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "SHAKE": {
+          "name": "SHAKE",
+          "family": "SHA-3",
+          "primitive": "xof"
+        },
+        "Sum224": {
+          "name": "SHA-3-224",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "224"
+        },
+        "Sum256": {
+          "name": "SHA-3-256",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "Sum384": {
+          "name": "SHA-3-384",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "384"
+        },
+        "Sum512": {
+          "name": "SHA-3-512",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "512"
+        },
+        "SumSHAKE128": {
+          "name": "SHAKE128",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "param": "128"
+        },
+        "SumSHAKE256": {
+          "name": "SHAKE256",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        }
+      }
+    },
+    "crypto/sha512": {
+      "name": "sha512",
+      "module": "std",
+      "synopsis": "Package sha512 implements the SHA-384, SHA-512, SHA-512/224, and SHA-512/256 hash algorithms as defined in FIPS 180-4.",
+      "default": {
+        "name": "SHA-512",
+        "family": "SHA-2",
+        "primitive": "hash",
+        "param": "512"
+      },
+      "symbols": {
+        "New": {
+          "name": "SHA-512",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "512"
+        },
+        "New384": {
+          "name": "SHA-384",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "384"
+        },
+        "New512_224": {
+          "name": "SHA-512/224",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "224"
+        },
+        "New512_256": {
+          "name": "SHA-512/256",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "Size224": {
+          "name": "SHA-512/224",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "224"
+        },
+        "Size256": {
+          "name": "SHA-512/256",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "256"
+        },
+        "Size384": {
+          "name": "SHA-384",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "384"
+        },
+        "Sum384": {
+          "name": "SHA-384",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "384"
+        },
+        "Sum512": {
+          "name": "SHA-512",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "512"
+        },
+        "Sum512_224": {
+          "name": "SHA-512/224",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "224"
+        },
+        "Sum512_256": {
+          "name": "SHA-512/256",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        }
+      }
+    },
+    "crypto/tls": {
+      "name": "tls",
+      "module": "std",
+      "synopsis": "Package tls partially implements TLS 1.2, as specified in RFC 5246, and TLS 1.3, as specified in RFC 8446.",
+      "default": {
+        "name": "TLS",
+        "assetType": "protocol",
+        "protocol": {
+          "type": "tls"
+        }
+      },
+      "symbols": {
+        "CurveP256": {
+          "name": "ECDH-P-256",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "nist/P-256",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "CurveP384": {
+          "name": "ECDH-P-384",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "nist/P-384",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "CurveP521": {
+          "name": "ECDH-P-521",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "nist/P-521",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "ECDSAWithP256AndSHA256": {
+          "name": "ECDSA-P-256-SHA-256",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "curve": "nist/P-256",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "ECDSAWithP384AndSHA384": {
+          "name": "ECDSA-P-384-SHA-384",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "curve": "nist/P-384",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "ECDSAWithP521AndSHA512": {
+          "name": "ECDSA-P-521-SHA-512",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "curve": "nist/P-521",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "ECDSAWithSHA1": {
+          "name": "ECDSA-SHA-1",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "broken",
+              "text": "SHA-1 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/sha1"
+            }
+          ]
+        },
+        "Ed25519": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "MLDSA44": {
+          "name": "ML-DSA-44",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "44",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 2
+        },
+        "MLDSA65": {
+          "name": "ML-DSA-65",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "65",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "MLDSA87": {
+          "name": "ML-DSA-87",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "87",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "MLKEM1024": {
+          "name": "ML-KEM-1024",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "param": "1024",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "PKCS1WithSHA1": {
+          "name": "RSA-PKCS1-1.5-SHA-1",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "broken",
+              "text": "SHA-1 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/sha1"
+            }
+          ]
+        },
+        "PKCS1WithSHA256": {
+          "name": "RSA-PKCS1-1.5-SHA-256",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "PKCS1WithSHA384": {
+          "name": "RSA-PKCS1-1.5-SHA-384",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "PKCS1WithSHA512": {
+          "name": "RSA-PKCS1-1.5-SHA-512",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "PSSWithSHA256": {
+          "name": "RSA-PSS-SHA-256",
+          "family": "RSASSA-PSS",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "PSSWithSHA384": {
+          "name": "RSA-PSS-SHA-384",
+          "family": "RSASSA-PSS",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "PSSWithSHA512": {
+          "name": "RSA-PSS-SHA-512",
+          "family": "RSASSA-PSS",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SecP256r1MLKEM768": {
+          "name": "SecP256r1MLKEM768",
+          "primitive": "kem",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 3
+        },
+        "SecP384r1MLKEM1024": {
+          "name": "SecP384r1MLKEM1024",
+          "primitive": "kem",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 5
+        },
+        "TLS_AES_128_GCM_SHA256": {
+          "name": "TLS_AES_128_GCM_SHA256",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.3",
+            "versions": [
+              "1.3"
+            ],
+            "cipherSuite": {
+              "name": "TLS_AES_128_GCM_SHA256",
+              "identifiers": [
+                "0x13",
+                "0x01"
+              ]
+            }
+          }
+        },
+        "TLS_AES_256_GCM_SHA384": {
+          "name": "TLS_AES_256_GCM_SHA384",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.3",
+            "versions": [
+              "1.3"
+            ],
+            "cipherSuite": {
+              "name": "TLS_AES_256_GCM_SHA384",
+              "identifiers": [
+                "0x13",
+                "0x02"
+              ]
+            }
+          }
+        },
+        "TLS_CHACHA20_POLY1305_SHA256": {
+          "name": "TLS_CHACHA20_POLY1305_SHA256",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.3",
+            "versions": [
+              "1.3"
+            ],
+            "cipherSuite": {
+              "name": "TLS_CHACHA20_POLY1305_SHA256",
+              "identifiers": [
+                "0x13",
+                "0x03"
+              ]
+            }
+          }
+        },
+        "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA": {
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "versions": [
+              "1.0",
+              "1.1",
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA",
+              "identifiers": [
+                "0xC0",
+                "0x09"
+              ]
+            }
+          }
+        },
+        "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256": {
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2",
+            "versions": [
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256",
+              "identifiers": [
+                "0xC0",
+                "0x23"
+              ]
+            }
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureCipherSuites returns a list of cipher suites currently implemented by this package and which have security issues.",
+              "source": "crypto/tls.InsecureCipherSuites"
+            }
+          ]
+        },
+        "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256": {
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2",
+            "versions": [
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+              "identifiers": [
+                "0xC0",
+                "0x2B"
+              ]
+            }
+          }
+        },
+        "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA": {
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "versions": [
+              "1.0",
+              "1.1",
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA",
+              "identifiers": [
+                "0xC0",
+                "0x0A"
+              ]
+            }
+          }
+        },
+        "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384": {
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2",
+            "versions": [
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+              "identifiers": [
+                "0xC0",
+                "0x2C"
+              ]
+            }
+          }
+        },
+        "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305": {
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2",
+            "versions": [
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+              "identifiers": [
+                "0xCC",
+                "0xA9"
+              ]
+            }
+          }
+        },
+        "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256": {
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2",
+            "versions": [
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+              "identifiers": [
+                "0xCC",
+                "0xA9"
+              ]
+            }
+          }
+        },
+        "TLS_ECDHE_ECDSA_WITH_RC4_128_SHA": {
+          "name": "TLS_ECDHE_ECDSA_WITH_RC4_128_SHA",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "versions": [
+              "1.0",
+              "1.1",
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_ECDSA_WITH_RC4_128_SHA",
+              "identifiers": [
+                "0xC0",
+                "0x07"
+              ]
+            }
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureCipherSuites returns a list of cipher suites currently implemented by this package and which have security issues.",
+              "source": "crypto/tls.InsecureCipherSuites"
+            }
+          ]
+        },
+        "TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA": {
+          "name": "TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "versions": [
+              "1.0",
+              "1.1",
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA",
+              "identifiers": [
+                "0xC0",
+                "0x12"
+              ]
+            }
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureCipherSuites returns a list of cipher suites currently implemented by this package and which have security issues.",
+              "source": "crypto/tls.InsecureCipherSuites"
+            }
+          ]
+        },
+        "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA": {
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "versions": [
+              "1.0",
+              "1.1",
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA",
+              "identifiers": [
+                "0xC0",
+                "0x13"
+              ]
+            }
+          }
+        },
+        "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256": {
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2",
+            "versions": [
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256",
+              "identifiers": [
+                "0xC0",
+                "0x27"
+              ]
+            }
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureCipherSuites returns a list of cipher suites currently implemented by this package and which have security issues.",
+              "source": "crypto/tls.InsecureCipherSuites"
+            }
+          ]
+        },
+        "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256": {
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2",
+            "versions": [
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+              "identifiers": [
+                "0xC0",
+                "0x2F"
+              ]
+            }
+          }
+        },
+        "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA": {
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "versions": [
+              "1.0",
+              "1.1",
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA",
+              "identifiers": [
+                "0xC0",
+                "0x14"
+              ]
+            }
+          }
+        },
+        "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384": {
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2",
+            "versions": [
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+              "identifiers": [
+                "0xC0",
+                "0x30"
+              ]
+            }
+          }
+        },
+        "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305": {
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2",
+            "versions": [
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+              "identifiers": [
+                "0xCC",
+                "0xA8"
+              ]
+            }
+          }
+        },
+        "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256": {
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2",
+            "versions": [
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+              "identifiers": [
+                "0xCC",
+                "0xA8"
+              ]
+            }
+          }
+        },
+        "TLS_ECDHE_RSA_WITH_RC4_128_SHA": {
+          "name": "TLS_ECDHE_RSA_WITH_RC4_128_SHA",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "versions": [
+              "1.0",
+              "1.1",
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_ECDHE_RSA_WITH_RC4_128_SHA",
+              "identifiers": [
+                "0xC0",
+                "0x11"
+              ]
+            }
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureCipherSuites returns a list of cipher suites currently implemented by this package and which have security issues.",
+              "source": "crypto/tls.InsecureCipherSuites"
+            }
+          ]
+        },
+        "TLS_RSA_WITH_3DES_EDE_CBC_SHA": {
+          "name": "TLS_RSA_WITH_3DES_EDE_CBC_SHA",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "versions": [
+              "1.0",
+              "1.1",
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_RSA_WITH_3DES_EDE_CBC_SHA",
+              "identifiers": [
+                "0x00",
+                "0x0A"
+              ]
+            }
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureCipherSuites returns a list of cipher suites currently implemented by this package and which have security issues.",
+              "source": "crypto/tls.InsecureCipherSuites"
+            }
+          ]
+        },
+        "TLS_RSA_WITH_AES_128_CBC_SHA": {
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "versions": [
+              "1.0",
+              "1.1",
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_RSA_WITH_AES_128_CBC_SHA",
+              "identifiers": [
+                "0x00",
+                "0x2F"
+              ]
+            }
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureCipherSuites returns a list of cipher suites currently implemented by this package and which have security issues.",
+              "source": "crypto/tls.InsecureCipherSuites"
+            }
+          ]
+        },
+        "TLS_RSA_WITH_AES_128_CBC_SHA256": {
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA256",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2",
+            "versions": [
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_RSA_WITH_AES_128_CBC_SHA256",
+              "identifiers": [
+                "0x00",
+                "0x3C"
+              ]
+            }
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureCipherSuites returns a list of cipher suites currently implemented by this package and which have security issues.",
+              "source": "crypto/tls.InsecureCipherSuites"
+            }
+          ]
+        },
+        "TLS_RSA_WITH_AES_128_GCM_SHA256": {
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2",
+            "versions": [
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_RSA_WITH_AES_128_GCM_SHA256",
+              "identifiers": [
+                "0x00",
+                "0x9C"
+              ]
+            }
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureCipherSuites returns a list of cipher suites currently implemented by this package and which have security issues.",
+              "source": "crypto/tls.InsecureCipherSuites"
+            }
+          ]
+        },
+        "TLS_RSA_WITH_AES_256_CBC_SHA": {
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "versions": [
+              "1.0",
+              "1.1",
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_RSA_WITH_AES_256_CBC_SHA",
+              "identifiers": [
+                "0x00",
+                "0x35"
+              ]
+            }
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureCipherSuites returns a list of cipher suites currently implemented by this package and which have security issues.",
+              "source": "crypto/tls.InsecureCipherSuites"
+            }
+          ]
+        },
+        "TLS_RSA_WITH_AES_256_GCM_SHA384": {
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2",
+            "versions": [
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_RSA_WITH_AES_256_GCM_SHA384",
+              "identifiers": [
+                "0x00",
+                "0x9D"
+              ]
+            }
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureCipherSuites returns a list of cipher suites currently implemented by this package and which have security issues.",
+              "source": "crypto/tls.InsecureCipherSuites"
+            }
+          ]
+        },
+        "TLS_RSA_WITH_RC4_128_SHA": {
+          "name": "TLS_RSA_WITH_RC4_128_SHA",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "versions": [
+              "1.0",
+              "1.1",
+              "1.2"
+            ],
+            "cipherSuite": {
+              "name": "TLS_RSA_WITH_RC4_128_SHA",
+              "identifiers": [
+                "0x00",
+                "0x05"
+              ]
+            }
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureCipherSuites returns a list of cipher suites currently implemented by this package and which have security issues.",
+              "source": "crypto/tls.InsecureCipherSuites"
+            }
+          ]
+        },
+        "VersionSSL30": {
+          "name": "SSL 3.0",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "3.0"
+          },
+          "notices": [
+            {
+              "status": "broken",
+              "text": "SSLv3 is cryptographically broken, and is no longer supported by this package.",
+              "source": "crypto/tls.VersionSSL30"
+            }
+          ]
+        },
+        "VersionTLS10": {
+          "name": "TLS 1.0",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.0"
+          }
+        },
+        "VersionTLS11": {
+          "name": "TLS 1.1",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.1"
+          }
+        },
+        "VersionTLS12": {
+          "name": "TLS 1.2",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2"
+          }
+        },
+        "VersionTLS13": {
+          "name": "TLS 1.3",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.3"
+          }
+        },
+        "X25519": {
+          "name": "x25519",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "other/Curve25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "X25519MLKEM768": {
+          "name": "X25519MLKEM768",
+          "primitive": "kem",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 3
+        }
+      },
+      "fields": {
+        "Config.InsecureSkipVerify": {
+          "name": "TLS without certificate verification",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls"
+          },
+          "when": "true",
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "In this mode, TLS is susceptible to machine-in-the-middle attacks unless custom verification is used.",
+              "source": "crypto/tls.Config.InsecureSkipVerify"
+            }
+          ]
+        }
+      }
+    },
+    "crypto/x509": {
+      "name": "x509",
+      "module": "std",
+      "synopsis": "Package x509 implements a subset of the X.509 standard.",
+      "default": null,
+      "symbols": {
+        "DSA": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is a legacy algorithm, and modern alternatives such as Ed25519 (implemented by package crypto/ed25519) should be used instead.",
+              "source": "crypto/dsa"
+            }
+          ]
+        },
+        "DSAWithSHA1": {
+          "name": "DSA-SHA-1",
+          "family": "DSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is a legacy algorithm, and modern alternatives such as Ed25519 (implemented by package crypto/ed25519) should be used instead.",
+              "source": "crypto/dsa"
+            },
+            {
+              "status": "broken",
+              "text": "SHA-1 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/sha1"
+            }
+          ]
+        },
+        "DSAWithSHA256": {
+          "name": "DSA-SHA-256",
+          "family": "DSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is a legacy algorithm, and modern alternatives such as Ed25519 (implemented by package crypto/ed25519) should be used instead.",
+              "source": "crypto/dsa"
+            }
+          ]
+        },
+        "DecryptPEMBlock": {
+          "name": "PEM encryption (RFC 1423)",
+          "primitive": "block-cipher",
+          "mode": "cbc",
+          "functions": [
+            "decrypt"
+          ],
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Legacy PEM encryption as specified in RFC 1423 is insecure by design.",
+              "source": "crypto/x509.DecryptPEMBlock"
+            }
+          ]
+        },
+        "ECDSA": {
+          "name": "ECDSA",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "ECDSAWithSHA1": {
+          "name": "ECDSA-SHA-1",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "broken",
+              "text": "SHA-1 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/sha1"
+            }
+          ]
+        },
+        "ECDSAWithSHA256": {
+          "name": "ECDSA-SHA-256",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "ECDSAWithSHA384": {
+          "name": "ECDSA-SHA-384",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "ECDSAWithSHA512": {
+          "name": "ECDSA-SHA-512",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "Ed25519": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "EncryptPEMBlock": {
+          "name": "PEM encryption (RFC 1423)",
+          "primitive": "block-cipher",
+          "mode": "cbc",
+          "functions": [
+            "encrypt"
+          ],
+          "args": {
+            "variant": 4
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Legacy PEM encryption as specified in RFC 1423 is insecure by design.",
+              "source": "crypto/x509.EncryptPEMBlock"
+            }
+          ]
+        },
+        "IsEncryptedPEMBlock": {
+          "name": "PEM encryption (RFC 1423)",
+          "primitive": "block-cipher",
+          "mode": "cbc",
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Legacy PEM encryption as specified in RFC 1423 is insecure by design.",
+              "source": "crypto/x509.IsEncryptedPEMBlock"
+            }
+          ]
+        },
+        "MD2WithRSA": {
+          "name": "RSA-PKCS1-1.5-MD2",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "MD5WithRSA": {
+          "name": "RSA-PKCS1-1.5-MD5",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "broken",
+              "text": "MD5 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/md5"
+            }
+          ]
+        },
+        "MLDSA": {
+          "name": "ML-DSA",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "quantum": "resistant"
+        },
+        "MLDSA44": {
+          "name": "ML-DSA-44",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "44",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 2
+        },
+        "MLDSA65": {
+          "name": "ML-DSA-65",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "65",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "MLDSA87": {
+          "name": "ML-DSA-87",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "87",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "MarshalPKCS1PrivateKey": {
+          "name": "RSA",
+          "primitive": "pke",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "MarshalPKCS1PublicKey": {
+          "name": "RSA",
+          "primitive": "pke",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "PEMCipher3DES": {
+          "name": "3DES-CBC",
+          "family": "3DES",
+          "primitive": "block-cipher",
+          "mode": "cbc",
+          "notices": [
+            {
+              "status": "broken",
+              "text": "DES is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/des"
+            },
+            {
+              "status": "deprecated",
+              "text": "Legacy PEM encryption as specified in RFC 1423 is insecure by design.",
+              "source": "crypto/x509.EncryptPEMBlock"
+            }
+          ]
+        },
+        "PEMCipherAES128": {
+          "name": "AES-128-CBC",
+          "family": "AES",
+          "primitive": "block-cipher",
+          "mode": "cbc",
+          "param": "128",
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Legacy PEM encryption as specified in RFC 1423 is insecure by design.",
+              "source": "crypto/x509.EncryptPEMBlock"
+            }
+          ]
+        },
+        "PEMCipherAES192": {
+          "name": "AES-192-CBC",
+          "family": "AES",
+          "primitive": "block-cipher",
+          "mode": "cbc",
+          "param": "192",
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Legacy PEM encryption as specified in RFC 1423 is insecure by design.",
+              "source": "crypto/x509.EncryptPEMBlock"
+            }
+          ]
+        },
+        "PEMCipherAES256": {
+          "name": "AES-256-CBC",
+          "family": "AES",
+          "primitive": "block-cipher",
+          "mode": "cbc",
+          "param": "256",
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Legacy PEM encryption as specified in RFC 1423 is insecure by design.",
+              "source": "crypto/x509.EncryptPEMBlock"
+            }
+          ]
+        },
+        "PEMCipherDES": {
+          "name": "DES-CBC",
+          "family": "DES",
+          "primitive": "block-cipher",
+          "mode": "cbc",
+          "notices": [
+            {
+              "status": "broken",
+              "text": "DES is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/des"
+            },
+            {
+              "status": "deprecated",
+              "text": "Legacy PEM encryption as specified in RFC 1423 is insecure by design.",
+              "source": "crypto/x509.EncryptPEMBlock"
+            }
+          ]
+        },
+        "ParsePKCS1PrivateKey": {
+          "name": "RSA",
+          "primitive": "pke",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "ParsePKCS1PublicKey": {
+          "name": "RSA",
+          "primitive": "pke",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "PureEd25519": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "RSA": {
+          "name": "RSA",
+          "primitive": "pke",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SHA1WithRSA": {
+          "name": "RSA-PKCS1-1.5-SHA-1",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "broken",
+              "text": "SHA-1 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/sha1"
+            }
+          ]
+        },
+        "SHA256WithRSA": {
+          "name": "RSA-PKCS1-1.5-SHA-256",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SHA256WithRSAPSS": {
+          "name": "RSA-PSS-SHA-256",
+          "family": "RSASSA-PSS",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SHA384WithRSA": {
+          "name": "RSA-PKCS1-1.5-SHA-384",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SHA384WithRSAPSS": {
+          "name": "RSA-PSS-SHA-384",
+          "family": "RSASSA-PSS",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SHA512WithRSA": {
+          "name": "RSA-PKCS1-1.5-SHA-512",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SHA512WithRSAPSS": {
+          "name": "RSA-PSS-SHA-512",
+          "family": "RSASSA-PSS",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    "golang.org/x/crypto/acme": {
+      "name": "acme",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package acme provides an implementation of the Automatic Certificate Management Environment (ACME) spec, most famously used by Let's Encrypt.",
+      "default": {
+        "name": "ACME",
+        "assetType": "protocol",
+        "protocol": {
+          "type": "other"
+        }
+      }
+    },
+    "golang.org/x/crypto/acme/autocert": {
+      "name": "autocert",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package autocert provides automatic access to certificates from Let's Encrypt and any other ACME-based CA.",
+      "default": {
+        "name": "ACME",
+        "assetType": "protocol",
+        "protocol": {
+          "type": "other"
+        }
+      }
+    },
+    "golang.org/x/crypto/argon2": {
+      "name": "argon2",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package argon2 implements the key derivation function Argon2.",
+      "default": {
+        "name": "Argon2",
+        "primitive": "kdf"
+      },
+      "symbols": {
+        "IDKey": {
+          "name": "Argon2id",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ]
+        },
+        "Key": {
+          "name": "Argon2i",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ]
+        }
+      }
+    },
+    "golang.org/x/crypto/bcrypt": {
+      "name": "bcrypt",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package bcrypt implements Provos and Mazières's bcrypt adaptive hashing algorithm.",
+      "default": {
+        "name": "bcrypt",
+        "family": "bcrypt",
+        "primitive": "hash"
+      },
+      "symbols": {
+        "CompareHashAndPassword": {
+          "name": "bcrypt",
+          "family": "bcrypt",
+          "primitive": "hash",
+          "functions": [
+            "verify"
+          ]
+        },
+        "GenerateFromPassword": {
+          "name": "bcrypt",
+          "family": "bcrypt",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ]
+        }
+      }
+    },
+    "golang.org/x/crypto/blake2b": {
+      "name": "blake2b",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package blake2b implements the BLAKE2b hash algorithm defined by RFC 7693 and the extendable output function (XOF) BLAKE2Xb.",
+      "default": {
+        "name": "BLAKE2b",
+        "family": "BLAKE2",
+        "primitive": "hash"
+      },
+      "symbols": {
+        "New": {
+          "name": "BLAKE2b",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ]
+        },
+        "New256": {
+          "name": "BLAKE2b-256",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "New384": {
+          "name": "BLAKE2b-384",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "384"
+        },
+        "New512": {
+          "name": "BLAKE2b-512",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "512"
+        },
+        "NewXOF": {
+          "name": "BLAKE2Xb",
+          "family": "BLAKE2",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ]
+        },
+        "Sum256": {
+          "name": "BLAKE2b-256",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "Sum384": {
+          "name": "BLAKE2b-384",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "384"
+        },
+        "Sum512": {
+          "name": "BLAKE2b-512",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "512"
+        },
+        "XOF": {
+          "name": "BLAKE2Xb",
+          "family": "BLAKE2",
+          "primitive": "xof"
+        }
+      }
+    },
+    "golang.org/x/crypto/blake2s": {
+      "name": "blake2s",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package blake2s implements the BLAKE2s hash algorithm defined by RFC 7693 and the extendable output function (XOF) BLAKE2Xs.",
+      "default": {
+        "name": "BLAKE2s",
+        "family": "BLAKE2",
+        "primitive": "hash"
+      },
+      "symbols": {
+        "New128": {
+          "name": "BLAKE2s-128",
+          "family": "BLAKE2",
+          "primitive": "mac",
+          "functions": [
+            "tag"
+          ],
+          "param": "128"
+        },
+        "New256": {
+          "name": "BLAKE2s-256",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "NewXOF": {
+          "name": "BLAKE2Xs",
+          "family": "BLAKE2",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ]
+        },
+        "Sum256": {
+          "name": "BLAKE2s-256",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "XOF": {
+          "name": "BLAKE2Xs",
+          "family": "BLAKE2",
+          "primitive": "xof"
+        }
+      }
+    },
+    "golang.org/x/crypto/blowfish": {
+      "name": "blowfish",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package blowfish implements Bruce Schneier's Blowfish encryption algorithm.",
+      "default": {
+        "name": "Blowfish",
+        "family": "Blowfish",
+        "primitive": "block-cipher",
+        "notices": [
+          {
+            "status": "deprecated",
+            "text": "any new system should use AES (from crypto/aes, if necessary in an AEAD mode like crypto/cipher.NewGCM) or XChaCha20-Poly1305 (from golang.org/x/crypto/chacha20poly1305).",
+            "source": "golang.org/x/crypto/blowfish"
+          }
+        ]
+      }
+    },
+    "golang.org/x/crypto/bn256": {
+      "name": "bn256",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package bn256 implements a particular bilinear group.",
+      "default": {
+        "name": "BN256 pairing",
+        "primitive": "other",
+        "quantum": "vulnerable",
+        "nistQuantumSecurityLevel": 0,
+        "notices": [
+          {
+            "status": "deprecated",
+            "text": "due to its weakened security, new systems should not rely on this elliptic curve.",
+            "source": "golang.org/x/crypto/bn256"
+          }
+        ]
+      }
+    },
+    "golang.org/x/crypto/cast5": {
+      "name": "cast5",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package cast5 implements CAST5, as defined in RFC 2144.",
+      "default": {
+        "name": "CAST5",
+        "family": "CAST5",
+        "primitive": "block-cipher",
+        "notices": [
+          {
+            "status": "deprecated",
+            "text": "any new system should use AES (from crypto/aes, if necessary in an AEAD mode like crypto/cipher.NewGCM) or XChaCha20-Poly1305 (from golang.org/x/crypto/chacha20poly1305).",
+            "source": "golang.org/x/crypto/cast5"
+          }
+        ]
+      }
+    },
+    "golang.org/x/crypto/chacha20": {
+      "name": "chacha20",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package chacha20 implements the ChaCha20 and XChaCha20 encryption algorithms as specified in RFC 8439 and draft-irtf-cfrg-xchacha-01.",
+      "default": {
+        "name": "ChaCha20",
+        "family": "ChaCha20",
+        "primitive": "stream-cipher"
+      },
+      "symbols": {
+        "HChaCha20": {
+          "name": "HChaCha20",
+          "family": "ChaCha20",
+          "primitive": "other"
+        },
+        "NewUnauthenticatedCipher": {
+          "name": "ChaCha20",
+          "family": "ChaCha20",
+          "primitive": "stream-cipher",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ]
+        }
+      }
+    },
+    "golang.org/x/crypto/chacha20poly1305": {
+      "name": "chacha20poly1305",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package chacha20poly1305 implements the ChaCha20-Poly1305 AEAD and its extended nonce variant XChaCha20-Poly1305, as specified in RFC 8439 and draft-irtf-cfrg-xchacha-01.",
+      "default": {
+        "name": "ChaCha20-Poly1305",
+        "family": "ChaCha20",
+        "primitive": "ae"
+      },
+      "symbols": {
+        "New": {
+          "name": "ChaCha20-Poly1305",
+          "family": "ChaCha20",
+          "primitive": "ae",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ]
+        },
+        "NewX": {
+          "name": "XChaCha20-Poly1305",
+          "family": "ChaCha20",
+          "primitive": "ae",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ]
+        },
+        "NonceSizeX": {
+          "name": "XChaCha20-Poly1305",
+          "family": "ChaCha20",
+          "primitive": "ae"
+        }
+      }
+    },
+    "golang.org/x/crypto/curve25519": {
+      "name": "curve25519",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package curve25519 provides an implementation of the X25519 function, which performs scalar multiplication on the elliptic curve known as Curve25519 according to RFC 7748.",
+      "default": {
+        "name": "x25519",
+        "family": "ECDH",
+        "primitive": "key-agree",
+        "curve": "other/Curve25519",
+        "quantum": "vulnerable",
+        "nistQuantumSecurityLevel": 0
+      },
+      "symbols": {
+        "ScalarMult": {
+          "name": "x25519",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "other/Curve25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "when provided a low-order point, ScalarMult will set dst to all zeroes, irrespective of the scalar.",
+              "source": "golang.org/x/crypto/curve25519.ScalarMult"
+            }
+          ]
+        }
+      }
+    },
+    "golang.org/x/crypto/ed25519": {
+      "name": "ed25519",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package ed25519 implements the Ed25519 signature algorithm.",
+      "default": {
+        "name": "Ed25519",
+        "family": "EdDSA",
+        "primitive": "signature",
+        "curve": "other/Ed25519",
+        "quantum": "vulnerable",
+        "nistQuantumSecurityLevel": 0
+      },
+      "symbols": {
+        "GenerateKey": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen"
+          ],
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "NewKeyFromSeed": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen"
+          ],
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "Sign": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "sign"
+          ],
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "Verify": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "verify"
+          ],
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    "golang.org/x/crypto/hkdf": {
+      "name": "hkdf",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package hkdf implements the HMAC-based Extract-and-Expand Key Derivation Function (HKDF) as defined in RFC 5869.",
+      "default": {
+        "name": "HKDF-{hash}",
+        "family": "HKDF",
+        "primitive": "kdf",
+        "functions": [
+          "keyderive"
+        ],
+        "args": {
+          "hash": 0
+        }
+      }
+    },
+    "golang.org/x/crypto/md4": {
+      "name": "md4",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package md4 implements the MD4 hash algorithm as defined in RFC 1320.",
+      "default": {
+        "name": "MD4",
+        "family": "MD4",
+        "primitive": "hash",
+        "notices": [
+          {
+            "status": "broken",
+            "text": "MD4 is cryptographically broken and should only be used where compatibility with legacy systems, not security, is the goal.",
+            "source": "golang.org/x/crypto/md4"
+          }
+        ]
+      },
+      "symbols": {
+        "New": {
+          "name": "MD4",
+          "family": "MD4",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "notices": [
+            {
+              "status": "broken",
+              "text": "MD4 is cryptographically broken and should only be used where compatibility with legacy systems, not security, is the goal.",
+              "source": "golang.org/x/crypto/md4"
+            }
+          ]
+        }
+      }
+    },
+    "golang.org/x/crypto/nacl/auth": {
+      "name": "auth",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package auth authenticates a message using a secret key.",
+      "default": {
+        "name": "HMAC-SHA-512-256",
+        "family": "HMAC",
+        "primitive": "mac"
+      },
+      "symbols": {
+        "Sum": {
+          "name": "HMAC-SHA-512-256",
+          "family": "HMAC",
+          "primitive": "mac",
+          "functions": [
+            "tag"
+          ]
+        },
+        "Verify": {
+          "name": "HMAC-SHA-512-256",
+          "family": "HMAC",
+          "primitive": "mac",
+          "functions": [
+            "verify"
+          ]
+        }
+      }
+    },
+    "golang.org/x/crypto/nacl/box": {
+      "name": "box",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package box authenticates and encrypts small messages using public-key cryptography.",
+      "default": {
+        "name": "X25519-XSalsa20-Poly1305",
+        "primitive": "pke",
+        "curve": "other/Curve25519",
+        "quantum": "vulnerable",
+        "nistQuantumSecurityLevel": 0
+      },
+      "symbols": {
+        "GenerateKey": {
+          "name": "X25519-XSalsa20-Poly1305",
+          "primitive": "pke",
+          "functions": [
+            "keygen"
+          ],
+          "curve": "other/Curve25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "Open": {
+          "name": "X25519-XSalsa20-Poly1305",
+          "primitive": "pke",
+          "functions": [
+            "decrypt"
+          ],
+          "curve": "other/Curve25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "OpenAfterPrecomputation": {
+          "name": "X25519-XSalsa20-Poly1305",
+          "primitive": "pke",
+          "functions": [
+            "decrypt"
+          ],
+          "curve": "other/Curve25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "OpenAnonymous": {
+          "name": "X25519-XSalsa20-Poly1305",
+          "primitive": "pke",
+          "functions": [
+            "decrypt"
+          ],
+          "curve": "other/Curve25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "Seal": {
+          "name": "X25519-XSalsa20-Poly1305",
+          "primitive": "pke",
+          "functions": [
+            "encrypt"
+          ],
+          "curve": "other/Curve25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SealAfterPrecomputation": {
+          "name": "X25519-XSalsa20-Poly1305",
+          "primitive": "pke",
+          "functions": [
+            "encrypt"
+          ],
+          "curve": "other/Curve25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SealAnonymous": {
+          "name": "X25519-XSalsa20-Poly1305",
+          "primitive": "pke",
+          "functions": [
+            "encrypt"
+          ],
+          "curve": "other/Curve25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    "golang.org/x/crypto/nacl/secretbox": {
+      "name": "secretbox",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package secretbox encrypts and authenticates small messages.",
+      "default": {
+        "name": "XSalsa20-Poly1305",
+        "family": "Salsa20",
+        "primitive": "ae"
+      },
+      "symbols": {
+        "Open": {
+          "name": "XSalsa20-Poly1305",
+          "family": "Salsa20",
+          "primitive": "ae",
+          "functions": [
+            "decrypt"
+          ]
+        },
+        "Seal": {
+          "name": "XSalsa20-Poly1305",
+          "family": "Salsa20",
+          "primitive": "ae",
+          "functions": [
+            "encrypt"
+          ]
+        }
+      }
+    },
+    "golang.org/x/crypto/nacl/sign": {
+      "name": "sign",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package sign signs small messages using public-key cryptography.",
+      "default": {
+        "name": "Ed25519",
+        "family": "EdDSA",
+        "primitive": "signature",
+        "curve": "other/Ed25519",
+        "quantum": "vulnerable",
+        "nistQuantumSecurityLevel": 0
+      },
+      "symbols": {
+        "GenerateKey": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen"
+          ],
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "Open": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "verify"
+          ],
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "Sign": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "sign"
+          ],
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    "golang.org/x/crypto/ocsp": {
+      "name": "ocsp",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package ocsp parses OCSP responses as specified in RFC 2560.",
+      "default": {
+        "name": "OCSP",
+        "assetType": "protocol",
+        "protocol": {
+          "type": "other"
+        }
+      }
+    },
+    "golang.org/x/crypto/otr": {
+      "name": "otr",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package otr implements the Off The Record protocol as specified in http://www.cypherpunks.ca/otr/Protocol-v2-3.1.0.html",
+      "default": {
+        "name": "OTR",
+        "assetType": "protocol",
+        "protocol": {
+          "type": "other"
+        },
+        "notices": [
+          {
+            "status": "deprecated",
+            "text": "The version of OTR implemented by this package has been deprecated",
+            "source": "golang.org/x/crypto/otr"
+          }
+        ]
+      }
+    },
+    "golang.org/x/crypto/pbkdf2": {
+      "name": "pbkdf2",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package pbkdf2 implements the key derivation function PBKDF2 as defined in RFC 8018 (PKCS #5 v2.1).",
+      "default": {
+        "name": "PBKDF2-{hash}",
+        "family": "PBKDF2",
+        "primitive": "kdf",
+        "functions": [
+          "keyderive"
+        ],
+        "args": {
+          "hash": 4
+        }
+      }
+    },
+    "golang.org/x/crypto/pkcs12": {
+      "name": "pkcs12",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package pkcs12 implements some of PKCS#12.",
+      "default": {
+        "name": "PKCS#12",
+        "primitive": "other",
+        "functions": [
+          "decrypt"
+        ]
+      }
+    },
+    "golang.org/x/crypto/poly1305": {
+      "name": "poly1305",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package poly1305 implements Poly1305 one-time message authentication code as specified in https://cr.yp.to/mac/poly1305-20050329.pdf.",
+      "default": {
+        "name": "Poly1305",
+        "family": "Poly1305",
+        "primitive": "mac",
+        "notices": [
+          {
+            "status": "deprecated",
+            "text": "Poly1305 as implemented by this package is a cryptographic building block that is not safe for general purpose use.",
+            "source": "golang.org/x/crypto/poly1305"
+          }
+        ]
+      },
+      "symbols": {
+        "New": {
+          "name": "Poly1305",
+          "family": "Poly1305",
+          "primitive": "mac",
+          "functions": [
+            "tag"
+          ],
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Poly1305 as implemented by this package is a cryptographic building block that is not safe for general purpose use.",
+              "source": "golang.org/x/crypto/poly1305"
+            }
+          ]
+        },
+        "Sum": {
+          "name": "Poly1305",
+          "family": "Poly1305",
+          "primitive": "mac",
+          "functions": [
+            "tag"
+          ],
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Poly1305 as implemented by this package is a cryptographic building block that is not safe for general purpose use.",
+              "source": "golang.org/x/crypto/poly1305"
+            }
+          ]
+        },
+        "Verify": {
+          "name": "Poly1305",
+          "family": "Poly1305",
+          "primitive": "mac",
+          "functions": [
+            "verify"
+          ],
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Poly1305 as implemented by this package is a cryptographic building block that is not safe for general purpose use.",
+              "source": "golang.org/x/crypto/poly1305"
+            }
+          ]
+        }
+      }
+    },
+    "golang.org/x/crypto/ripemd160": {
+      "name": "ripemd160",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package ripemd160 implements the RIPEMD-160 hash algorithm.",
+      "default": {
+        "name": "RIPEMD-160",
+        "family": "RIPEMD",
+        "primitive": "hash",
+        "param": "160",
+        "notices": [
+          {
+            "status": "deprecated",
+            "text": "RIPEMD-160 is a legacy hash and should not be used for new applications.",
+            "source": "golang.org/x/crypto/ripemd160"
+          }
+        ]
+      },
+      "symbols": {
+        "New": {
+          "name": "RIPEMD-160",
+          "family": "RIPEMD",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "160",
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "RIPEMD-160 is a legacy hash and should not be used for new applications.",
+              "source": "golang.org/x/crypto/ripemd160"
+            }
+          ]
+        }
+      }
+    },
+    "golang.org/x/crypto/salsa20": {
+      "name": "salsa20",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package salsa20 implements the Salsa20 stream cipher as specified in https://cr.yp.to/snuffle/spec.pdf.",
+      "default": {
+        "name": "Salsa20",
+        "family": "Salsa20",
+        "primitive": "stream-cipher",
+        "functions": [
+          "encrypt",
+          "decrypt"
+        ]
+      }
+    },
+    "golang.org/x/crypto/salsa20/salsa": {
+      "name": "salsa",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package salsa provides low-level access to functions in the Salsa family.",
+      "default": {
+        "name": "Salsa20",
+        "family": "Salsa20",
+        "primitive": "stream-cipher",
+        "notices": [
+          {
+            "status": "deprecated",
+            "text": "this package exposes unsafe low-level operations.",
+            "source": "golang.org/x/crypto/salsa20/salsa"
+          }
+        ]
+      }
+    },
+    "golang.org/x/crypto/scrypt": {
+      "name": "scrypt",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package scrypt implements the scrypt key derivation function as defined in Colin Percival's paper \"Stronger Key Derivation via Sequential Memory-Hard Functions\" (https://www.tarsnap.com/scrypt/scrypt.pdf).",
+      "default": {
+        "name": "scrypt",
+        "primitive": "kdf",
+        "functions": [
+          "keyderive"
+        ]
+      }
+    },
+    "golang.org/x/crypto/sha3": {
+      "name": "sha3",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package sha3 implements the SHA-3 hash algorithms and the SHAKE extendable output functions defined in FIPS 202.",
+      "default": {
+        "name": "SHA-3",
+        "family": "SHA-3",
+        "primitive": "hash"
+      },
+      "symbols": {
+        "New224": {
+          "name": "SHA-3-224",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "224"
+        },
+        "New256": {
+          "name": "SHA-3-256",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "New384": {
+          "name": "SHA-3-384",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "384"
+        },
+        "New512": {
+          "name": "SHA-3-512",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "512"
+        },
+        "NewCShake128": {
+          "name": "cSHAKE128",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "param": "128"
+        },
+        "NewCShake256": {
+          "name": "cSHAKE256",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "NewLegacyKeccak256": {
+          "name": "Keccak-256",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "NewLegacyKeccak512": {
+          "name": "Keccak-512",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "512"
+        },
+        "NewShake128": {
+          "name": "SHAKE128",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "param": "128"
+        },
+        "NewShake256": {
+          "name": "SHAKE256",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "ShakeHash": {
+          "name": "SHAKE",
+          "family": "SHA-3",
+          "primitive": "xof"
+        },
+        "ShakeSum128": {
+          "name": "SHAKE128",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "param": "128"
+        },
+        "ShakeSum256": {
+          "name": "SHAKE256",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "Sum224": {
+          "name": "SHA-3-224",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "224"
+        },
+        "Sum256": {
+          "name": "SHA-3-256",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "Sum384": {
+          "name": "SHA-3-384",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "384"
+        },
+        "Sum512": {
+          "name": "SHA-3-512",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "512"
+        }
+      }
+    },
+    "golang.org/x/crypto/ssh": {
+      "name": "ssh",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package ssh implements an SSH client and server.",
+      "default": {
+        "name": "SSH",
+        "assetType": "protocol",
+        "protocol": {
+          "type": "ssh"
+        }
+      },
+      "symbols": {
+        "CertAlgoDSAv01": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "identifier": "ssh-dss-cert-v01@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is no longer supported.",
+              "source": "golang.org/x/crypto/ssh.CertAlgoDSAv01"
+            }
+          ]
+        },
+        "CertAlgoECDSA256v01": {
+          "name": "ECDSA-P-256-SHA-256",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "curve": "nist/P-256",
+          "identifier": "ecdsa-sha2-nistp256-cert-v01@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "CertAlgoECDSA384v01": {
+          "name": "ECDSA-P-384-SHA-384",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "curve": "nist/P-384",
+          "identifier": "ecdsa-sha2-nistp384-cert-v01@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "CertAlgoECDSA521v01": {
+          "name": "ECDSA-P-521-SHA-512",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "curve": "nist/P-521",
+          "identifier": "ecdsa-sha2-nistp521-cert-v01@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "CertAlgoED25519v01": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "curve": "other/Ed25519",
+          "identifier": "ssh-ed25519-cert-v01@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "CertAlgoMLDSA44v01Go": {
+          "name": "ML-DSA-44",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "44",
+          "identifier": "ssh-mldsa-44-cert-v01@golang.org",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 2
+        },
+        "CertAlgoMLDSA65v01Go": {
+          "name": "ML-DSA-65",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "65",
+          "identifier": "ssh-mldsa-65-cert-v01@golang.org",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "CertAlgoMLDSA87v01Go": {
+          "name": "ML-DSA-87",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "87",
+          "identifier": "ssh-mldsa-87-cert-v01@golang.org",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "CertAlgoRSASHA256v01": {
+          "name": "RSA-PKCS1-1.5-SHA-256",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "identifier": "rsa-sha2-256-cert-v01@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "CertAlgoRSASHA512v01": {
+          "name": "RSA-PKCS1-1.5-SHA-512",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "identifier": "rsa-sha2-512-cert-v01@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "CertAlgoRSAv01": {
+          "name": "RSA",
+          "primitive": "signature",
+          "identifier": "ssh-rsa-cert-v01@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureAlgorithms returns algorithms currently implemented by this package and which have security issues.",
+              "source": "golang.org/x/crypto/ssh.InsecureAlgorithms"
+            }
+          ]
+        },
+        "CertAlgoSKECDSA256v01": {
+          "name": "ECDSA-P-256-SHA-256",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "curve": "nist/P-256",
+          "identifier": "sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "CertAlgoSKED25519v01": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "curve": "other/Ed25519",
+          "identifier": "sk-ssh-ed25519-cert-v01@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "CertSigAlgoRSASHA2256v01": {
+          "name": "RSA-PKCS1-1.5-SHA-256",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "identifier": "rsa-sha2-256-cert-v01@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "use CertAlgoRSASHA256v01.",
+              "source": "golang.org/x/crypto/ssh.CertSigAlgoRSASHA2256v01"
+            }
+          ]
+        },
+        "CertSigAlgoRSASHA2512v01": {
+          "name": "RSA-PKCS1-1.5-SHA-512",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "identifier": "rsa-sha2-512-cert-v01@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "use CertAlgoRSASHA512v01.",
+              "source": "golang.org/x/crypto/ssh.CertSigAlgoRSASHA2512v01"
+            }
+          ]
+        },
+        "CertSigAlgoRSAv01": {
+          "name": "RSA",
+          "primitive": "signature",
+          "identifier": "ssh-rsa-cert-v01@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "use CertAlgoRSAv01.",
+              "source": "golang.org/x/crypto/ssh.CertSigAlgoRSAv01"
+            },
+            {
+              "status": "insecure",
+              "text": "InsecureAlgorithms returns algorithms currently implemented by this package and which have security issues.",
+              "source": "golang.org/x/crypto/ssh.InsecureAlgorithms"
+            }
+          ]
+        },
+        "CipherAES128CTR": {
+          "name": "AES-128-CTR",
+          "family": "AES",
+          "primitive": "block-cipher",
+          "mode": "ctr",
+          "param": "128",
+          "identifier": "aes128-ctr"
+        },
+        "CipherAES128GCM": {
+          "name": "AES-128-GCM",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "gcm",
+          "param": "128",
+          "identifier": "aes128-gcm@openssh.com"
+        },
+        "CipherAES192CTR": {
+          "name": "AES-192-CTR",
+          "family": "AES",
+          "primitive": "block-cipher",
+          "mode": "ctr",
+          "param": "192",
+          "identifier": "aes192-ctr"
+        },
+        "CipherAES256CTR": {
+          "name": "AES-256-CTR",
+          "family": "AES",
+          "primitive": "block-cipher",
+          "mode": "ctr",
+          "param": "256",
+          "identifier": "aes256-ctr"
+        },
+        "CipherAES256GCM": {
+          "name": "AES-256-GCM",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "gcm",
+          "param": "256",
+          "identifier": "aes256-gcm@openssh.com"
+        },
+        "CipherChaCha20Poly1305": {
+          "name": "ChaCha20-Poly1305",
+          "family": "ChaCha20",
+          "primitive": "ae",
+          "identifier": "chacha20-poly1305@openssh.com"
+        },
+        "FingerprintLegacyMD5": {
+          "name": "MD5",
+          "family": "MD5",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "notices": [
+            {
+              "status": "broken",
+              "text": "MD5 is cryptographically broken and should not be used for secure applications.",
+              "source": "crypto/md5"
+            }
+          ]
+        },
+        "FingerprintSHA256": {
+          "name": "SHA-256",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "HMACSHA1": {
+          "name": "HMAC-SHA-1",
+          "family": "HMAC",
+          "primitive": "mac",
+          "identifier": "hmac-sha1"
+        },
+        "HMACSHA256": {
+          "name": "HMAC-SHA-256",
+          "family": "HMAC",
+          "primitive": "mac",
+          "identifier": "hmac-sha2-256"
+        },
+        "HMACSHA256ETM": {
+          "name": "HMAC-SHA-256",
+          "family": "HMAC",
+          "primitive": "mac",
+          "identifier": "hmac-sha2-256-etm@openssh.com"
+        },
+        "HMACSHA512": {
+          "name": "HMAC-SHA-512",
+          "family": "HMAC",
+          "primitive": "mac",
+          "identifier": "hmac-sha2-512"
+        },
+        "HMACSHA512ETM": {
+          "name": "HMAC-SHA-512",
+          "family": "HMAC",
+          "primitive": "mac",
+          "identifier": "hmac-sha2-512-etm@openssh.com"
+        },
+        "InsecureCertAlgoDSAv01": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "identifier": "ssh-dss-cert-v01@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is no longer supported.",
+              "source": "golang.org/x/crypto/ssh.InsecureCertAlgoDSAv01"
+            }
+          ]
+        },
+        "InsecureCipherAES128CBC": {
+          "name": "AES-128-CBC",
+          "family": "AES",
+          "primitive": "block-cipher",
+          "mode": "cbc",
+          "param": "128",
+          "identifier": "aes128-cbc",
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureAlgorithms returns algorithms currently implemented by this package and which have security issues.",
+              "source": "golang.org/x/crypto/ssh.InsecureAlgorithms"
+            }
+          ]
+        },
+        "InsecureCipherRC4": {
+          "name": "RC4",
+          "family": "RC4",
+          "primitive": "stream-cipher",
+          "identifier": "arcfour",
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureAlgorithms returns algorithms currently implemented by this package and which have security issues.",
+              "source": "golang.org/x/crypto/ssh.InsecureAlgorithms"
+            }
+          ]
+        },
+        "InsecureCipherRC4128": {
+          "name": "RC4-128",
+          "family": "RC4",
+          "primitive": "stream-cipher",
+          "param": "128",
+          "identifier": "arcfour128",
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureAlgorithms returns algorithms currently implemented by this package and which have security issues.",
+              "source": "golang.org/x/crypto/ssh.InsecureAlgorithms"
+            }
+          ]
+        },
+        "InsecureCipherRC4256": {
+          "name": "RC4-256",
+          "family": "RC4",
+          "primitive": "stream-cipher",
+          "param": "256",
+          "identifier": "arcfour256",
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureAlgorithms returns algorithms currently implemented by this package and which have security issues.",
+              "source": "golang.org/x/crypto/ssh.InsecureAlgorithms"
+            }
+          ]
+        },
+        "InsecureCipherTripleDESCBC": {
+          "name": "3DES-CBC",
+          "family": "3DES",
+          "primitive": "block-cipher",
+          "mode": "cbc",
+          "identifier": "3des-cbc",
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureAlgorithms returns algorithms currently implemented by this package and which have security issues.",
+              "source": "golang.org/x/crypto/ssh.InsecureAlgorithms"
+            }
+          ]
+        },
+        "InsecureHMACSHA196": {
+          "name": "HMAC-SHA-1-96",
+          "family": "HMAC",
+          "primitive": "mac",
+          "identifier": "hmac-sha1-96",
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureAlgorithms returns algorithms currently implemented by this package and which have security issues.",
+              "source": "golang.org/x/crypto/ssh.InsecureAlgorithms"
+            }
+          ]
+        },
+        "InsecureIgnoreHostKey": {
+          "name": "SSH without host key verification",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "ssh"
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "It should not be used for production code.",
+              "source": "golang.org/x/crypto/ssh.InsecureIgnoreHostKey"
+            }
+          ]
+        },
+        "InsecureKeyAlgoDSA": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "identifier": "ssh-dss",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is no longer supported.",
+              "source": "golang.org/x/crypto/ssh.InsecureKeyAlgoDSA"
+            }
+          ]
+        },
+        "InsecureKeyExchangeDH14SHA1": {
+          "name": "FFDH-modp2048-SHA-1",
+          "family": "FFDH",
+          "primitive": "key-agree",
+          "identifier": "diffie-hellman-group14-sha1",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureAlgorithms returns algorithms currently implemented by this package and which have security issues.",
+              "source": "golang.org/x/crypto/ssh.InsecureAlgorithms"
+            }
+          ]
+        },
+        "InsecureKeyExchangeDH1SHA1": {
+          "name": "FFDH-modp1024-SHA-1",
+          "family": "FFDH",
+          "primitive": "key-agree",
+          "identifier": "diffie-hellman-group1-sha1",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureAlgorithms returns algorithms currently implemented by this package and which have security issues.",
+              "source": "golang.org/x/crypto/ssh.InsecureAlgorithms"
+            }
+          ]
+        },
+        "InsecureKeyExchangeDHGEXSHA1": {
+          "name": "FFDH-GEX-SHA-1",
+          "family": "FFDH",
+          "primitive": "key-agree",
+          "identifier": "diffie-hellman-group-exchange-sha1",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureAlgorithms returns algorithms currently implemented by this package and which have security issues.",
+              "source": "golang.org/x/crypto/ssh.InsecureAlgorithms"
+            }
+          ]
+        },
+        "KeyAlgoDSA": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "identifier": "ssh-dss",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is no longer supported.",
+              "source": "golang.org/x/crypto/ssh.KeyAlgoDSA"
+            }
+          ]
+        },
+        "KeyAlgoECDSA256": {
+          "name": "ECDSA-P-256-SHA-256",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "curve": "nist/P-256",
+          "identifier": "ecdsa-sha2-nistp256",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyAlgoECDSA384": {
+          "name": "ECDSA-P-384-SHA-384",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "curve": "nist/P-384",
+          "identifier": "ecdsa-sha2-nistp384",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyAlgoECDSA521": {
+          "name": "ECDSA-P-521-SHA-512",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "curve": "nist/P-521",
+          "identifier": "ecdsa-sha2-nistp521",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyAlgoED25519": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "curve": "other/Ed25519",
+          "identifier": "ssh-ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyAlgoMLDSA44": {
+          "name": "ML-DSA-44",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "44",
+          "identifier": "ssh-mldsa-44",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 2
+        },
+        "KeyAlgoMLDSA65": {
+          "name": "ML-DSA-65",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "65",
+          "identifier": "ssh-mldsa-65",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "KeyAlgoMLDSA87": {
+          "name": "ML-DSA-87",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "param": "87",
+          "identifier": "ssh-mldsa-87",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "KeyAlgoRSA": {
+          "name": "RSA",
+          "primitive": "signature",
+          "identifier": "ssh-rsa",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "InsecureAlgorithms returns algorithms currently implemented by this package and which have security issues.",
+              "source": "golang.org/x/crypto/ssh.InsecureAlgorithms"
+            }
+          ]
+        },
+        "KeyAlgoRSASHA256": {
+          "name": "RSA-PKCS1-1.5-SHA-256",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "identifier": "rsa-sha2-256",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyAlgoRSASHA512": {
+          "name": "RSA-PKCS1-1.5-SHA-512",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "identifier": "rsa-sha2-512",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyAlgoSKECDSA256": {
+          "name": "ECDSA-P-256-SHA-256",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "curve": "nist/P-256",
+          "identifier": "sk-ecdsa-sha2-nistp256@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyAlgoSKED25519": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "curve": "other/Ed25519",
+          "identifier": "sk-ssh-ed25519@openssh.com",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyExchangeCurve25519": {
+          "name": "x25519",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "other/Curve25519",
+          "identifier": "curve25519-sha256",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyExchangeDH14SHA256": {
+          "name": "FFDH-modp2048-SHA-256",
+          "family": "FFDH",
+          "primitive": "key-agree",
+          "identifier": "diffie-hellman-group14-sha256",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyExchangeDH16SHA512": {
+          "name": "FFDH-modp4096-SHA-512",
+          "family": "FFDH",
+          "primitive": "key-agree",
+          "identifier": "diffie-hellman-group16-sha512",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyExchangeDHGEXSHA256": {
+          "name": "FFDH-GEX-SHA-256",
+          "family": "FFDH",
+          "primitive": "key-agree",
+          "identifier": "diffie-hellman-group-exchange-sha256",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyExchangeECDHP256": {
+          "name": "ECDH-P-256",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "nist/P-256",
+          "identifier": "ecdh-sha2-nistp256",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyExchangeECDHP384": {
+          "name": "ECDH-P-384",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "nist/P-384",
+          "identifier": "ecdh-sha2-nistp384",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyExchangeECDHP521": {
+          "name": "ECDH-P-521",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "nist/P-521",
+          "identifier": "ecdh-sha2-nistp521",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KeyExchangeMLKEM768X25519": {
+          "name": "MLKEM768-X25519",
+          "primitive": "kem",
+          "identifier": "mlkem768x25519-sha256",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 3
+        },
+        "ParseDSAPrivateKey": {
+          "name": "SSH",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "ssh"
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is no longer supported.",
+              "source": "golang.org/x/crypto/ssh.ParseDSAPrivateKey"
+            }
+          ]
+        },
+        "SigAlgoRSA": {
+          "name": "RSA",
+          "primitive": "signature",
+          "identifier": "ssh-rsa",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "use KeyAlgoRSA.",
+              "source": "golang.org/x/crypto/ssh.SigAlgoRSA"
+            },
+            {
+              "status": "insecure",
+              "text": "InsecureAlgorithms returns algorithms currently implemented by this package and which have security issues.",
+              "source": "golang.org/x/crypto/ssh.InsecureAlgorithms"
+            }
+          ]
+        },
+        "SigAlgoRSASHA2256": {
+          "name": "RSA-PKCS1-1.5-SHA-256",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "identifier": "rsa-sha2-256",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "use KeyAlgoRSASHA256.",
+              "source": "golang.org/x/crypto/ssh.SigAlgoRSASHA2256"
+            }
+          ]
+        },
+        "SigAlgoRSASHA2512": {
+          "name": "RSA-PKCS1-1.5-SHA-512",
+          "family": "RSASSA-PKCS1",
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "identifier": "rsa-sha2-512",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "use KeyAlgoRSASHA512.",
+              "source": "golang.org/x/crypto/ssh.SigAlgoRSASHA2512"
+            }
+          ]
+        }
+      }
+    },
+    "golang.org/x/crypto/ssh/agent": {
+      "name": "agent",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package agent implements the ssh-agent protocol, and provides both a client and a server.",
+      "default": {
+        "name": "SSH agent",
+        "assetType": "protocol",
+        "protocol": {
+          "type": "ssh"
+        }
+      }
+    },
+    "golang.org/x/crypto/ssh/knownhosts": {
+      "name": "knownhosts",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package knownhosts implements a parser for the OpenSSH known_hosts host key database, and provides utility functions for writing OpenSSH compliant known_hosts files.",
+      "default": {
+        "name": "SSH",
+        "assetType": "protocol",
+        "protocol": {
+          "type": "ssh"
+        }
+      }
+    },
+    "golang.org/x/crypto/tea": {
+      "name": "tea",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package tea implements the TEA algorithm, as defined in Needham and Wheeler's 1994 technical report, “TEA, a Tiny Encryption Algorithm”.",
+      "default": {
+        "name": "TEA",
+        "primitive": "block-cipher",
+        "notices": [
+          {
+            "status": "deprecated",
+            "text": "any new system should use AES (from crypto/aes, if necessary in an AEAD mode like crypto/cipher.NewGCM) or XChaCha20-Poly1305 (from golang.org/x/crypto/chacha20poly1305).",
+            "source": "golang.org/x/crypto/tea"
+          }
+        ]
+      }
+    },
+    "golang.org/x/crypto/twofish": {
+      "name": "twofish",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package twofish implements Bruce Schneier's Twofish encryption algorithm.",
+      "default": {
+        "name": "Twofish",
+        "family": "Twofish",
+        "primitive": "block-cipher",
+        "notices": [
+          {
+            "status": "deprecated",
+            "text": "Twofish is a legacy cipher and should not be used for new applications.",
+            "source": "golang.org/x/crypto/twofish"
+          }
+        ]
+      }
+    },
+    "golang.org/x/crypto/xtea": {
+      "name": "xtea",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package xtea implements XTEA encryption, as defined in Needham and Wheeler's 1997 technical report, \"Tea extensions.\"",
+      "default": {
+        "name": "XTEA",
+        "primitive": "block-cipher",
+        "notices": [
+          {
+            "status": "deprecated",
+            "text": "any new system should use AES (from crypto/aes, if necessary in an AEAD mode like crypto/cipher.NewGCM) or XChaCha20-Poly1305 (from golang.org/x/crypto/chacha20poly1305).",
+            "source": "golang.org/x/crypto/xtea"
+          }
+        ]
+      }
+    },
+    "golang.org/x/crypto/xts": {
+      "name": "xts",
+      "module": "golang.org/x/crypto",
+      "synopsis": "Package xts implements the XTS cipher mode as specified in IEEE P1619/D16.",
+      "default": {
+        "name": "{block}-XTS",
+        "family": "{block}",
+        "primitive": "block-cipher",
+        "mode": "other",
+        "functions": [
+          "encrypt",
+          "decrypt"
+        ],
+        "args": {
+          "block": 0
+        },
+        "inherit": [
+          "block"
+        ]
+      }
+    }
+  }
+}

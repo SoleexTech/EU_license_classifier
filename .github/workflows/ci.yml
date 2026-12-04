@@ -54,6 +54,25 @@ jobs:
           python -m pip install --quiet -r scripts/brand/requirements.txt
           python scripts/brand/build_brand_assets.py --check
 
+      # cryptoscan/catalog.json is generated from the documentation of a
+      # pinned Go release and golang.org/x/crypto version; the generator is
+      # a separate module whose toolchain line fetches that release.
+      - name: Check the cryptography catalogue is up to date
+        if: matrix.go == 'stable'
+        env:
+          GOTOOLCHAIN: auto
+        run: go -C scripts/cryptocatalog run . -check
+
+      # The CBOMs identify_crypto writes must validate against the official
+      # CycloneDX schemas in cryptoscan/testdata/cyclonedx.
+      - name: Check the CBOM validates against the CycloneDX schemas
+        if: matrix.go == 'stable'
+        run: |
+          python -m pip install --quiet -r scripts/cryptocatalog/requirements.txt
+          go run ./cmd/identify_crypto -quiet -cbom "$RUNNER_TEMP/cbom-1.7.json" cryptoscan/testdata/src
+          go run ./cmd/identify_crypto -quiet -cbom "$RUNNER_TEMP/cbom-1.6.json" -cbom_spec 1.6 cryptoscan/testdata/src
+          python scripts/cryptocatalog/validate_cbom.py "$RUNNER_TEMP/cbom-1.7.json" "$RUNNER_TEMP/cbom-1.6.json"
+
       # The tests log what they check (each scenario, corpus text and CLI run
       # is a subtest with its matches). The readable log is kept as an
       # artifact and the counts and any failures go to the job summary.
@@ -79,5 +98,7 @@ jobs:
           path: test-results/
           retention-days: 30
 
-      - name: Build the identify_license CLI
-        run: go build -o /dev/null ./cmd/identify_license
+      - name: Build the command-line tools
+        run: |
+          go build -o /dev/null ./cmd/identify_license
+          go build -o /dev/null ./cmd/identify_crypto

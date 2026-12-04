@@ -1,0 +1,302 @@
+// Copyright 2026 Soleex BV
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package main
+
+// End-to-end tests of the command: each test runs main() in a child process
+// on a small project tree, and checks what it prints and its exit status.
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// runMainEnv makes the test binary run main() instead of the tests, so the
+// tests exercise the real flag parsing, output and exit status.
+const runMainEnv = "IDENTIFY_CRYPTO_RUN_MAIN"
+
+func TestMain(m *testing.M) {
+	if os.Getenv(runMainEnv) == "1" {
+		main()
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
+}
+
+// identifyCrypto runs the command in dir with args and returns its output
+// and exit status.
+func identifyCrypto(t *testing.T, dir string, args ...string) (stdout, stderr string, status int) {
+	t.Helper()
+	cmd := exec.Command(os.Args[0], args...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), runMainEnv+"=1")
+	var out, errOut bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errOut
+	err := cmd.Run()
+	var exitErr *exec.ExitError
+	switch {
+	case errors.As(err, &exitErr):
+		status = exitErr.ExitCode()
+	case err != nil:
+		t.Fatalf("running identify_crypto %v: %v", args, err)
+	}
+	t.Logf("identify_crypto %s\nexit status %d\nstdout:\n%sstderr:\n%s", strings.Join(args, " "), status, out.String(), errOut.String())
+	return out.String(), errOut.String(), status
+}
+
+// project writes files (path → Go code after the package clause) under a
+// new directory named app and returns that directory.
+func project(t *testing.T, files map[string]string) string {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "app")
+	for name, body := range files {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		pkg := filepath.Base(filepath.Dir(path))
+		if err := os.WriteFile(path, []byte("package "+pkg+"\n\n"+body+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+// app is a small project with cryptography in places the command scans
+// and in places it skips.
+var app = map[string]string{
+	"main.go": `import (
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/md5"
+)
+
+func seal(plain []byte) []byte {
+	key := make([]byte, 32)
+	b, _ := aes.NewCipher(key)
+	g, _ := cipher.NewGCM(b)
+	return g.Seal(nil, make([]byte, 12), plain, nil)
+}
+
+func sum(b []byte) [16]byte { return md5.Sum(b) }`,
+	"main_test.go":              `import "crypto/sha1"` + "\n\nvar _ = sha1.New",
+	"vendor/example.com/v/v.go": `import "crypto/rc4"` + "\n\nvar _ = rc4.NewCipher",
+	"testdata/t.go":             `import "crypto/des"` + "\n\nvar _ = des.NewCipher",
+	".git/g.go":                 `import "crypto/des"` + "\n\nvar _ = des.NewCipher",
+	"_old/o.go":                 `import "crypto/des"` + "\n\nvar _ = des.NewCipher",
+	"gen/keys_gen.go":           `import "crypto/rsa"` + "\n\nvar _ = rsa.GenerateKey",
+}
+
+func TestText(t *testing.T) {
+	dir := project(t, app)
+	out, _, status := identifyCrypto(t, dir, ".")
+	if status != 0 {
+		t.Errorf("exit status %d, want 0", status)
+	}
+	for _, want := range []string{
+		"main.go:12:10 AES-256-GCM (ae, mode: gcm, symbol: crypto/cipher.NewGCM)\n",
+		"main.go:16:38 MD5 (hash, status: broken, symbol: crypto/md5.Sum)\n",
+		"vendor/example.com/v/v.go:5:9 RC4 (stream-cipher, status: broken, symbol: crypto/rc4.NewCipher)\n",
+		"gen/keys_gen.go:5:9 RSA (pke, quantum: vulnerable, symbol: crypto/rsa.GenerateKey)\n",
+		"\nNotices from the Go documentation:\n  broken: MD5\n    MD5 is cryptographically broken and should not be used for secure applications. (crypto/md5)\n",
+		"\n4 uses of 4 algorithms and 0 protocols in 3 Go files.\nAssets: 2 broken, 1 quantum-vulnerable.\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output has no %q", want)
+		}
+	}
+	for _, skipped := range []string{"main_test.go", "testdata", ".git", "_old", "DES"} {
+		if strings.Contains(out, skipped) {
+			t.Errorf("output names %q, which should be skipped", skipped)
+		}
+	}
+	if strings.Contains(out, dir) {
+		t.Error("output has absolute paths; paths inside the current directory should be relative")
+	}
+}
+
+func TestArguments(t *testing.T) {
+	dir := project(t, app)
+	for _, c := range []struct {
+		name    string
+		args    []string
+		summary string
+		has     []string
+		hasNot  []string
+	}{
+		{"go command pattern", []string{"./..."}, "4 uses of 4 algorithms and 0 protocols in 3 Go files.", nil, nil},
+		{"test files", []string{"-tests", "."}, "5 uses of 5 algorithms and 0 protocols in 4 Go files.", []string{"main_test.go:5:9 SHA-1"}, nil},
+		{"file named on the command line", []string{"testdata/t.go"}, "1 use of 1 algorithm and 0 protocols in 1 Go file.", []string{"testdata/t.go:5:9 DES"}, nil},
+		{"ignored paths", []string{"-ignore_paths_re", `vendor,.*_gen\.go`, "."}, "2 uses of 2 algorithms and 0 protocols in 1 Go file.", nil, []string{"RC4", "RSA"}},
+		{"quiet", []string{"-quiet", "."}, "4 uses of 4 algorithms and 0 protocols in 3 Go files.", nil, []string{"main.go:", "Notices"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			out, _, status := identifyCrypto(t, dir, c.args...)
+			if status != 0 {
+				t.Errorf("exit status %d, want 0", status)
+			}
+			if !strings.Contains(out, c.summary) {
+				t.Errorf("output has no %q", c.summary)
+			}
+			for _, s := range c.has {
+				if !strings.Contains(out, s) {
+					t.Errorf("output has no %q", s)
+				}
+			}
+			for _, s := range c.hasNot {
+				if strings.Contains(out, s) {
+					t.Errorf("output has %q", s)
+				}
+			}
+		})
+	}
+}
+
+func TestJSONAndCBOM(t *testing.T) {
+	dir := project(t, app)
+	out := t.TempDir()
+	assetsFile, cbom17, cbom16 := filepath.Join(out, "assets.json"), filepath.Join(out, "cbom.json"), filepath.Join(out, "cbom16.json")
+	if _, _, status := identifyCrypto(t, dir, "-quiet", "-json", assetsFile, "-cbom", cbom17, "."); status != 0 {
+		t.Fatalf("exit status %d, want 0", status)
+	}
+	if _, _, status := identifyCrypto(t, dir, "-quiet", "-cbom", cbom16, "-cbom_spec", "1.6", "-name", "Example App", "."); status != 0 {
+		t.Fatalf("exit status %d, want 0", status)
+	}
+
+	var assets struct {
+		Catalog map[string]string `json:"catalog"`
+		Assets  []struct {
+			Name        string `json:"name"`
+			Status      string `json:"status"`
+			Occurrences []struct {
+				Path string `json:"path"`
+				Line int    `json:"line"`
+			} `json:"occurrences"`
+		} `json:"assets"`
+	}
+	readJSON(t, assetsFile, &assets)
+	if assets.Catalog["go"] == "" || assets.Catalog["golang.org/x/crypto"] == "" {
+		t.Errorf("catalog sources: %v", assets.Catalog)
+	}
+	byName := map[string]int{}
+	for i, a := range assets.Assets {
+		byName[a.Name] = i
+	}
+	if i, ok := byName["MD5"]; !ok || assets.Assets[i].Status != "broken" || assets.Assets[i].Occurrences[0].Path != "main.go" || assets.Assets[i].Occurrences[0].Line != 16 {
+		t.Errorf("MD5 asset missing or wrong: %+v", assets.Assets)
+	}
+
+	type bom struct {
+		SpecVersion  string `json:"specVersion"`
+		SerialNumber string `json:"serialNumber"`
+		Metadata     struct {
+			Timestamp string `json:"timestamp"`
+			Component struct {
+				Name string `json:"name"`
+			} `json:"component"`
+			Tools struct {
+				Components []struct {
+					Name string `json:"name"`
+				} `json:"components"`
+			} `json:"tools"`
+		} `json:"metadata"`
+		Components []struct {
+			Name             string `json:"name"`
+			CryptoProperties struct {
+				AlgorithmProperties map[string]any `json:"algorithmProperties"`
+			} `json:"cryptoProperties"`
+		} `json:"components"`
+	}
+	for _, c := range []struct {
+		file, version, component string
+	}{
+		{cbom17, "1.7", "app"}, // the name of the directory given
+		{cbom16, "1.6", "Example App"},
+	} {
+		var b bom
+		readJSON(t, c.file, &b)
+		if b.SpecVersion != c.version || !strings.HasPrefix(b.SerialNumber, "urn:uuid:") || b.Metadata.Timestamp == "" {
+			t.Errorf("%s: specVersion %q, serial number %q, timestamp %q", c.file, b.SpecVersion, b.SerialNumber, b.Metadata.Timestamp)
+		}
+		if b.Metadata.Component.Name != c.component {
+			t.Errorf("%s: component %q, want %q", c.file, b.Metadata.Component.Name, c.component)
+		}
+		if len(b.Metadata.Tools.Components) != 1 || b.Metadata.Tools.Components[0].Name != "identify_crypto" {
+			t.Errorf("%s: tools %+v", c.file, b.Metadata.Tools)
+		}
+		if len(b.Components) != len(assets.Assets) {
+			t.Errorf("%s: %d components for %d assets", c.file, len(b.Components), len(assets.Assets))
+		}
+		for _, comp := range b.Components {
+			if comp.Name == "AES-256-GCM" {
+				_, family := comp.CryptoProperties.AlgorithmProperties["algorithmFamily"]
+				if family != (c.version == "1.7") {
+					t.Errorf("%s: AES-256-GCM algorithm properties %v", c.file, comp.CryptoProperties.AlgorithmProperties)
+				}
+			}
+		}
+	}
+}
+
+func readJSON(t *testing.T, path string, v any) {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(b, v); err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+}
+
+func TestExitStatus(t *testing.T) {
+	noCrypto := project(t, map[string]string{"main.go": `import "fmt"` + "\n\nfunc main() { fmt.Println() }"})
+	broken := project(t, map[string]string{
+		"main.go": `import "crypto/sha256"` + "\n\nvar _ = sha256.Sum256",
+		"bad.go":  "func {",
+	})
+	for _, c := range []struct {
+		name   string
+		dir    string
+		args   []string
+		status int
+		stderr string
+	}{
+		{"no cryptography", noCrypto, []string{"."}, 1, ""},
+		{"a file does not parse", broken, []string{"."}, 1, "cannot scan bad.go"},
+		{"missing path", noCrypto, []string{"missing"}, 1, "cannot read input"},
+		{"no arguments", noCrypto, nil, 2, "Usage"},
+		{"unknown CycloneDX version", noCrypto, []string{"-cbom_spec", "1.5", "."}, 2, "-cbom_spec must be 1.6 or 1.7"},
+		{"invalid regular expression", noCrypto, []string{"-ignore_paths_re", "(", "."}, 2, "invalid -ignore_paths_re"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			out, errOut, status := identifyCrypto(t, c.dir, c.args...)
+			if status != c.status {
+				t.Errorf("exit status %d, want %d", status, c.status)
+			}
+			if !strings.Contains(errOut, c.stderr) {
+				t.Errorf("stderr has no %q", c.stderr)
+			}
+			if c.name == "a file does not parse" && !strings.Contains(out, "SHA-256") {
+				t.Error("the files that parse were not reported")
+			}
+		})
+	}
+}

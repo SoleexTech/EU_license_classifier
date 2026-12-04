@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `identify_crypto`, a command that reports the cryptography a Go program
+  uses, and the `cryptoscan` package behind it. Each use of an algorithm or
+  protocol of the standard library's `crypto/...` packages or of
+  `golang.org/x/crypto` is reported with its CycloneDX primitive, the
+  parameters the code shows (key size, mode, padding, curve, hash; for
+  example `AES-256-GCM`, `RSA-PSS-SHA-256`, `ECDSA-P-384`), whether a quantum
+  computer could break it, and any notice the Go documentation gives it
+  (broken, insecure or deprecated), quoted with its source. TLS cipher suites
+  carry their IANA identifiers and SSH algorithms their SSH names; insecure
+  settings (`InsecureSkipVerify: true`, `ssh.InsecureIgnoreHostKey`) are
+  reported. See [docs/crypto.md](docs/crypto.md).
+- `identify_crypto -cbom` writes a CycloneDX 1.7 (or, with `-cbom_spec 1.6`,
+  1.6) cryptography bill of materials, which validates against the official
+  schemas; `-json` writes the assets in the scanner's own format.
+- `cryptoscan/catalog.json`, the catalogue of 61 official Go cryptography
+  packages (go1.27.4 and `golang.org/x/crypto` v0.59.0), generated and
+  checked by `scripts/cryptocatalog` against the Go documentation and the
+  CycloneDX 1.6.1 and 1.7 schemas and cryptography registry. CI checks that
+  the catalogue is up to date and that the CBOM validates.
+
 ## [0.1.0] - 2026-12-04
 
 First release of the Soleex BV fork of google/licenseclassifier v2, as

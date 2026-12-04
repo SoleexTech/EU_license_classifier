@@ -144,7 +144,7 @@ func hasClaim(l License, claim string) bool {
 // TestEvidenceIsInTheCorpus checks that every quotation taken from a corpus
 // text is still in that text, so a reviewed type cannot outlive the wording
 // it was based on. Quotations from SPDX texts outside the corpus are checked
-// by scripts/build_license_types.py.
+// by scripts/licensetype/build_license_types.py.
 func TestEvidenceIsInTheCorpus(t *testing.T) {
 	checked := 0
 	for _, l := range All() {

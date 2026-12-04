@@ -1,0 +1,542 @@
+// Copyright 2026 Soleex BV
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package cryptoscan
+
+import (
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+var update = flag.Bool("update", false, "rewrite testdata/expected.txt from the scanner's output")
+
+func newScanner(t *testing.T) *Scanner {
+	t.Helper()
+	s, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// scan scans one source file, given without its package clause.
+func scan(t *testing.T, src string) []Finding {
+	t.Helper()
+	fs, err := newScanner(t).ScanSource("x.go", []byte("package x\n\n"+src))
+	if err != nil {
+		t.Fatalf("scan: %v\n%s", err, src)
+	}
+	for _, f := range fs {
+		t.Logf("%d:%d %s (%s, %s) status=%q symbol=%s", f.Line, f.Column, f.Name, f.AssetType, f.Primitive, f.Status, f.Symbol)
+	}
+	return fs
+}
+
+func names(fs []Finding) []string {
+	var out []string
+	for _, f := range fs {
+		out = append(out, f.Name)
+	}
+	return out
+}
+
+func TestCatalog(t *testing.T) {
+	c, err := LoadCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"go", "golang.org/x/crypto", "cyclonedx"} {
+		if c.Sources[k] == "" {
+			t.Errorf("catalogue sources have no %q", k)
+		}
+	}
+	t.Logf("catalogue: %d packages from %v", len(c.Packages), c.Sources)
+	enums := schemaEnums(t)
+	check := func(where string, s *Spec) {
+		if s == nil {
+			return
+		}
+		if s.Name == "" {
+			t.Errorf("%s: no name", where)
+		}
+		if s.AssetType == "" || s.AssetType == "algorithm" {
+			if !enums["primitive"][s.Primitive] {
+				t.Errorf("%s: primitive %q", where, s.Primitive)
+			}
+		} else if s.Protocol == nil || !enums["protocol"][s.Protocol.Type] {
+			t.Errorf("%s: protocol %+v", where, s.Protocol)
+		}
+		if s.Mode != "" && !enums["mode"][s.Mode] {
+			t.Errorf("%s: mode %q", where, s.Mode)
+		}
+		if s.Padding != "" && !enums["padding"][s.Padding] {
+			t.Errorf("%s: padding %q", where, s.Padding)
+		}
+		for _, f := range s.Functions {
+			if !enums["function"][f] {
+				t.Errorf("%s: function %q", where, f)
+			}
+		}
+		if s.Family != "" && !strings.Contains(s.Family, "{") && !enums["family"][s.Family] {
+			t.Errorf("%s: family %q", where, s.Family)
+		}
+		if s.Curve != "" && !strings.Contains(s.Curve, "{") && !enums["curve"][s.Curve] {
+			t.Errorf("%s: curve %q", where, s.Curve)
+		}
+		for _, n := range s.Notices {
+			if statusRank[n.Status] == 0 || n.Text == "" || n.Source == "" {
+				t.Errorf("%s: notice %+v", where, n)
+			}
+		}
+		if s.Quantum == "vulnerable" && (s.NISTQuantumLevel == nil || *s.NISTQuantumLevel != 0) {
+			t.Errorf("%s: quantum-vulnerable without NIST quantum security level 0", where)
+		}
+	}
+	for path, p := range c.Packages {
+		if p.Name == "" || (p.Module != "std" && p.Module != "golang.org/x/crypto") {
+			t.Errorf("%s: name %q, module %q", path, p.Name, p.Module)
+		}
+		check(path+" default", p.Default)
+		for name, s := range p.Symbols {
+			check(path+"."+name, s)
+		}
+		for name, s := range p.Fields {
+			check(path+"."+name, s)
+		}
+	}
+}
+
+// schemaEnums reads the values the catalogue may use from the CycloneDX
+// schemas in testdata.
+func schemaEnums(t *testing.T) map[string]map[string]bool {
+	t.Helper()
+	read := func(path string) map[string]any {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var m map[string]any
+		if err := json.Unmarshal(b, &m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	enum := func(m map[string]any, path ...string) map[string]bool {
+		var cur any = m
+		for _, p := range path {
+			cur = cur.(map[string]any)[p]
+		}
+		out := map[string]bool{}
+		for _, v := range cur.(map[string]any)["enum"].([]any) {
+			out[v.(string)] = true
+		}
+		return out
+	}
+	alg := []string{"definitions", "cryptoProperties", "properties", "algorithmProperties", "properties"}
+	out := map[string]map[string]bool{}
+	for _, v := range []string{"1.6", "1.7"} {
+		s := read(filepath.Join("testdata", "cyclonedx", v, "bom-"+v+".schema.json"))
+		for name, path := range map[string][]string{
+			"primitive": append(append([]string(nil), alg...), "primitive"),
+			"mode":      append(append([]string(nil), alg...), "mode"),
+			"padding":   append(append([]string(nil), alg...), "padding"),
+			"function":  append(append([]string(nil), alg...), "cryptoFunctions", "items"),
+			"protocol":  {"definitions", "cryptoProperties", "properties", "protocolProperties", "properties", "type"},
+		} {
+			e := enum(s, path...)
+			if out[name] == nil {
+				out[name] = e
+				continue
+			}
+			for k := range out[name] {
+				if !e[k] { // keep the values both versions allow
+					delete(out[name], k)
+				}
+			}
+		}
+	}
+	defs := read(filepath.Join("testdata", "cyclonedx", "1.7", "cryptography-defs.schema.json"))
+	out["family"] = enum(defs, "definitions", "algorithmFamiliesEnum")
+	out["curve"] = enum(defs, "definitions", "ellipticCurvesEnum")
+	return out
+}
+
+// TestFixtures scans the Go files in testdata/src and compares every
+// finding with testdata/expected.txt. Run with -update to rewrite it after
+// a deliberate change, and review the difference.
+func TestFixtures(t *testing.T) {
+	s := newScanner(t)
+	files, err := filepath.Glob(filepath.Join("testdata", "src", "*.go"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no fixtures: %v", err)
+	}
+	var b strings.Builder
+	var all []Finding
+	for _, f := range files {
+		fs, err := s.ScanFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, x := range fs {
+			x.Path = filepath.ToSlash(strings.TrimPrefix(x.Path, filepath.Join("testdata", "src")+string(filepath.Separator)))
+			fmt.Fprintln(&b, describe(x))
+			all = append(all, x)
+		}
+	}
+	got := b.String()
+	t.Logf("findings:\n%s", got)
+	golden := filepath.Join("testdata", "expected.txt")
+	if *update {
+		if err := os.WriteFile(golden, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != string(want) {
+		t.Errorf("findings differ from %s (run go test ./cryptoscan -run TestFixtures -update and review the diff)", golden)
+	}
+
+	// The cases each fixture is there for, spelled out.
+	find := func(path string, line int) *Finding {
+		for i := range all {
+			if all[i].Path == path && all[i].Line == line {
+				return &all[i]
+			}
+		}
+		t.Errorf("no finding at %s:%d", path, line)
+		return nil
+	}
+	for _, c := range []struct {
+		path               string
+		line               int
+		name, status, mode string
+	}{
+		{"aead.go", 19, "AES-256-GCM", "", "gcm"},             // key := make([]byte, 32)
+		{"aead.go", 29, "AES-128-GCM", "", "gcm"},             // []byte("0123456789abcdef")
+		{"aead.go", 36, "AES-GCM", "", "gcm"},                 // key size unknown
+		{"legacy.go", 17, "MD5", "broken", ""},                // crypto/md5 package documentation
+		{"legacy.go", 23, "3DES-CBC", "broken", "cbc"},        // the mode inherits DES's notice
+		{"legacy.go", 32, "AES-192-CFB", "deprecated", "cfb"}, // var k [24]byte; k[:]
+		{"pubkey.go", 21, "RSA-2048", "", ""},                 // const rsaBits = 2048
+		{"pubkey.go", 24, "RSA-PKCS1-1.5-SHA-1", "broken", ""},
+		{"pubkey.go", 27, "ECDSA-P-256", "", ""},
+		{"pubkey.go", 32, "ML-DSA-65", "", ""},
+		{"pubkey.go", 35, "DSA-2048", "deprecated", ""},
+		{"kdf.go", 20, "HMAC-SHA-512", "", ""},     // hash returned by a function literal
+		{"kdf.go", 28, "PBKDF2-SHA-3-256", "", ""}, // golang.org/x/crypto/pbkdf2: hash is the last argument
+		{"protocols.go", 17, "TLS_RSA_WITH_RC4_128_SHA", "insecure", ""},
+		{"protocols.go", 23, "TLS without certificate verification", "insecure", ""}, // cfg.InsecureSkipVerify = true
+		{"protocols.go", 33, "SSH without host key verification", "insecure", ""},
+		{"names.go", 16, "AES", "", ""}, // import alias
+	} {
+		f := find(c.path, c.line)
+		if f == nil {
+			continue
+		}
+		if f.Name != c.name || f.Status != c.status || f.Mode != c.mode {
+			t.Errorf("%s:%d: got %s (status %q, mode %q), want %s (status %q, mode %q)", c.path, c.line, f.Name, f.Status, f.Mode, c.name, c.status, c.mode)
+		}
+	}
+	for _, f := range all {
+		if f.Path == "names.go" && strings.Contains(f.Symbol, "sha1") {
+			t.Errorf("names.go: a variable named sha1 was reported as crypto/sha1: %+v", f)
+		}
+		if strings.Contains(f.Symbol, "crypto/subtle") {
+			t.Errorf("crypto/subtle is excluded but was reported: %+v", f)
+		}
+	}
+}
+
+// describe writes a finding on one line for testdata/expected.txt.
+func describe(f Finding) string {
+	parts := []string{f.AssetType}
+	add := func(k, v string) {
+		if v != "" {
+			parts = append(parts, k+"="+v)
+		}
+	}
+	add("primitive", f.Primitive)
+	add("family", f.Family)
+	add("param", f.Param)
+	add("mode", f.Mode)
+	add("padding", f.Padding)
+	add("curve", f.Curve)
+	add("functions", strings.Join(f.Functions, "+"))
+	add("identifier", f.Identifier)
+	add("quantum", f.Quantum)
+	if f.NISTQuantumLevel != nil {
+		add("nist-level", fmt.Sprint(*f.NISTQuantumLevel))
+	}
+	if p := f.Protocol; p != nil {
+		add("protocol", p.Type)
+		add("version", p.Version)
+		if p.CipherSuite != nil {
+			add("suite", strings.Join(p.CipherSuite.Identifiers, ","))
+		}
+	}
+	add("status", f.Status)
+	var sources []string
+	for _, n := range f.Notices {
+		sources = append(sources, n.Status+"@"+n.Source)
+	}
+	add("notices", strings.Join(sources, "+"))
+	return fmt.Sprintf("%s:%d:%d %s [%s] %s", f.Path, f.Line, f.Column, f.Name, strings.Join(parts, " "), f.Symbol)
+}
+
+// TestArguments covers how the scanner reads the arguments of a call.
+func TestArguments(t *testing.T) {
+	for _, c := range []struct {
+		name, src string
+		want      []string
+	}{
+		{"key size from arithmetic", `import "crypto/rsa"
+func f() { rsa.GenerateKey(nil, 2*1024) }`, []string{"RSA-2048"}},
+		{"key size from a conversion and a variable", `import "crypto/rsa"
+func f() { bits := int(3072); rsa.GenerateKey(nil, bits) }`, []string{"RSA-3072"}},
+		{"key size the file does not show", `import "crypto/rsa"
+func f(bits int) { rsa.GenerateKey(nil, bits) }`, []string{"RSA"}},
+		{"AES key of an invalid size is ignored", `import "crypto/aes"
+func f() { aes.NewCipher(make([]byte, 20)) }`, []string{"AES"}},
+		{"AES key from a slice of an array", `import "crypto/aes"
+func f(k [64]byte) { aes.NewCipher(k[:16]) }`, []string{"AES-128"}},
+		{"AES key from an array literal", `import "crypto/aes"
+func f() { aes.NewCipher([32]byte{}[:]) }`, []string{"AES-256"}},
+		{"AES key from a composite literal", `import "crypto/aes"
+func f() { aes.NewCipher([]byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}) }`, []string{"AES-128"}},
+		{"hash as a method value of crypto.Hash", `import ("crypto"; "crypto/hmac")
+func f(k []byte) { hmac.New(crypto.SHA384.New, k) }`, []string{"HMAC-SHA-384"}},
+		{"hash from a variable", `import ("crypto/hmac"; "crypto/sha256")
+func f(k []byte) { h := sha256.New224; hmac.New(h, k) }`, []string{"HMAC-SHA-224"}},
+		{"generic instantiation", `import ("crypto/hkdf"; "crypto/sha512"; "hash")
+func f(s []byte) { hkdf.Key[func() hash.Hash](sha512.New, s, nil, "", 32) }`, []string{"HKDF-SHA-512"}},
+		{"curve of a key", `import ("crypto/ecdsa"; "crypto/elliptic"; "crypto/rand")
+func f() { ecdsa.GenerateKey(elliptic.P384(), rand.Reader) }`, []string{"ECDSA-P-384", "CSPRNG"}},
+		{"curve the file does not show", `import "crypto/ecdsa"
+func f(c any) { ecdsa.GenerateKey(c, nil) }`, []string{"ECDSA"}},
+		{"block cipher declared in another statement", `import ("crypto/cipher"; "crypto/des")
+func f(k, iv []byte) { var b, _ = des.NewCipher(k); cipher.NewCTR(b, iv) }`, []string{"DES-CTR"}},
+		{"block cipher as a function value", `import ("crypto/aes"; "golang.org/x/crypto/xts")
+func f(k []byte) { xts.NewCipher(aes.NewCipher, k) }`, []string{"AES-XTS"}},
+		{"block cipher the file does not show", `import "crypto/cipher"
+func f(b cipher.Block) { cipher.NewGCM(b) }`, []string{"GCM"}},
+		{"variant", `import "crypto/x509"
+func f() { x509.EncryptPEMBlock(nil, "", nil, nil, x509.PEMCipherAES256) }`, []string{"AES-256-CBC"}},
+		{"a variable named like a package", `import "crypto/md5"
+func f() { md5 := struct{ Sum func() }{}; md5.Sum() }
+var _ = md5.Size`, []string{"MD5"}},
+		{"dot import", `import . "crypto/sha256"
+func f() { _ = Sum256(nil) }`, []string{"SHA-256"}},
+		{"identifier that names no algorithm", `import "crypto/hmac"
+func f(a, b []byte) bool { return hmac.Equal(a, b) }`, nil},
+		{"package that is not catalogued", `import "crypto/subtle"
+func f(a, b []byte) int { return subtle.ConstantTimeCompare(a, b) }`, nil},
+		{"field set to another value", `import "crypto/tls"
+var c = tls.Config{InsecureSkipVerify: false}`, []string{"TLS"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got := names(scan(t, c.src))
+			if strings.Join(got, ",") != strings.Join(c.want, ",") {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestInheritedNotices(t *testing.T) {
+	fs := scan(t, `import ("crypto/cipher"; "crypto/des"; "crypto/hmac"; "crypto/sha1"; "crypto/rsa"; "crypto")
+func f(k, iv []byte) {
+	b, _ := des.NewTripleDESCipher(k)
+	cipher.NewOFB(b, iv)
+	hmac.New(sha1.New, k)
+	rsa.VerifyPKCS1v15(nil, crypto.SHA1, nil, nil)
+}`)
+	want := map[string][]string{
+		// The mode is deprecated in crypto/cipher and DES is broken.
+		"3DES-OFB": {"broken@crypto/des", "deprecated@crypto/cipher.NewOFB"},
+		// HMAC does not depend on the collision resistance that SHA-1
+		// lacks, so HMAC-SHA-1 does not take SHA-1's notice.
+		"HMAC-SHA-1": nil,
+		// A signature does.
+		"RSA-PKCS1-1.5-SHA-1": {"broken@crypto/sha1"},
+	}
+	if len(fs) != len(want) {
+		t.Fatalf("got %d findings, want %d", len(fs), len(want))
+	}
+	for _, f := range fs {
+		var got []string
+		for _, n := range f.Notices {
+			got = append(got, n.Status+"@"+n.Source)
+		}
+		if strings.Join(got, ",") != strings.Join(want[f.Name], ",") {
+			t.Errorf("%s: notices %q, want %q", f.Name, got, want[f.Name])
+		}
+	}
+}
+
+func TestInvalidSource(t *testing.T) {
+	if _, err := newScanner(t).ScanSource("bad.go", []byte("package x\nfunc {")); err == nil {
+		t.Error("no error for invalid Go")
+	}
+}
+
+func TestGroup(t *testing.T) {
+	fs := scan(t, `import ("crypto/aes"; "crypto/cipher"; "golang.org/x/crypto/ssh")
+func f(iv []byte) {
+	k := make([]byte, 16)
+	b, _ := aes.NewCipher(k)
+	cipher.NewCBCEncrypter(b, iv)
+	cipher.NewCBCDecrypter(b, iv)
+	_ = ssh.InsecureCipherAES128CBC
+}`)
+	assets := Group(fs)
+	if len(assets) != 2 {
+		t.Fatalf("got %d assets, want 2: %+v", len(assets), assets)
+	}
+	for _, a := range assets {
+		switch a.Identifier {
+		case "": // encrypt and decrypt are one asset
+			if a.Name != "AES-128-CBC" || strings.Join(a.Functions, ",") != "decrypt,encrypt" || len(a.Occurrences) != 2 {
+				t.Errorf("crypto/cipher asset: %+v", a)
+			}
+		case "aes128-cbc": // the same algorithm with another notice is not
+			if a.Name != "AES-128-CBC" || a.Status != "insecure" || len(a.Occurrences) != 1 {
+				t.Errorf("SSH asset: %+v", a)
+			}
+		default:
+			t.Errorf("unexpected asset %+v", a)
+		}
+	}
+}
+
+func TestCBOM(t *testing.T) {
+	s := newScanner(t)
+	var fs []Finding
+	files, _ := filepath.Glob(filepath.Join("testdata", "src", "*.go"))
+	for _, f := range files {
+		x, err := s.ScanFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fs = append(fs, x...)
+	}
+	assets := Group(fs)
+	enums := schemaEnums(t)
+	for _, version := range []string{"1.7", "1.6"} {
+		t.Run(version, func(t *testing.T) {
+			out, err := CBOM(assets, CBOMOptions{
+				SpecVersion:  version,
+				SerialNumber: "urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79",
+				Timestamp:    time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC),
+				ToolName:     "identify_crypto",
+				ToolVersion:  "test",
+				Component:    "Fixture App",
+				Catalog:      s.Catalog().Sources,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			again, _ := CBOM(assets, CBOMOptions{SpecVersion: version, SerialNumber: "urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79", Timestamp: time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC), ToolName: "identify_crypto", ToolVersion: "test", Component: "Fixture App", Catalog: s.Catalog().Sources})
+			if string(out) != string(again) {
+				t.Error("the same assets and options give different BOMs")
+			}
+			var bom struct {
+				SpecVersion string `json:"specVersion"`
+				Schema      string `json:"$schema"`
+				Metadata    struct {
+					Component struct {
+						BOMRef string `json:"bom-ref"`
+					} `json:"component"`
+				} `json:"metadata"`
+				Components []struct {
+					Type             string `json:"type"`
+					BOMRef           string `json:"bom-ref"`
+					Name             string `json:"name"`
+					CryptoProperties struct {
+						AssetType           string         `json:"assetType"`
+						AlgorithmProperties map[string]any `json:"algorithmProperties"`
+						ProtocolProperties  map[string]any `json:"protocolProperties"`
+					} `json:"cryptoProperties"`
+					Evidence struct {
+						Occurrences []map[string]any `json:"occurrences"`
+					} `json:"evidence"`
+				} `json:"components"`
+				Dependencies []struct {
+					Ref      string   `json:"ref"`
+					Provides []string `json:"provides"`
+				} `json:"dependencies"`
+			}
+			if err := json.Unmarshal(out, &bom); err != nil {
+				t.Fatal(err)
+			}
+			if bom.SpecVersion != version || !strings.HasSuffix(bom.Schema, "bom-"+version+".schema.json") {
+				t.Errorf("specVersion %q, $schema %q", bom.SpecVersion, bom.Schema)
+			}
+			if len(bom.Components) != len(assets) {
+				t.Errorf("%d components for %d assets", len(bom.Components), len(assets))
+			}
+			refs := map[string]bool{}
+			for _, c := range bom.Components {
+				if c.Type != "cryptographic-asset" || refs[c.BOMRef] || c.BOMRef == "" {
+					t.Errorf("component %s: type %q, bom-ref %q (duplicate: %v)", c.Name, c.Type, c.BOMRef, refs[c.BOMRef])
+				}
+				refs[c.BOMRef] = true
+				if len(c.Evidence.Occurrences) == 0 {
+					t.Errorf("component %s has no occurrence", c.Name)
+				}
+				ap := c.CryptoProperties.AlgorithmProperties
+				switch c.CryptoProperties.AssetType {
+				case "algorithm":
+					if p, _ := ap["primitive"].(string); !enums["primitive"][p] {
+						t.Errorf("component %s: primitive %q", c.Name, p)
+					}
+					_, family := ap["algorithmFamily"]
+					_, ellipticCurve := ap["ellipticCurve"]
+					_, curve := ap["curve"]
+					if version == "1.6" && (family || ellipticCurve) {
+						t.Errorf("component %s: 1.6 has no algorithmFamily or ellipticCurve: %v", c.Name, ap)
+					}
+					if version == "1.7" && curve {
+						t.Errorf("component %s: 1.7 uses ellipticCurve, not curve: %v", c.Name, ap)
+					}
+				case "protocol":
+					if p, _ := c.CryptoProperties.ProtocolProperties["type"].(string); !enums["protocol"][p] {
+						t.Errorf("component %s: protocol type %q", c.Name, p)
+					}
+				default:
+					t.Errorf("component %s: asset type %q", c.Name, c.CryptoProperties.AssetType)
+				}
+			}
+			if len(bom.Dependencies) != 1 || bom.Dependencies[0].Ref != bom.Metadata.Component.BOMRef || len(bom.Dependencies[0].Provides) != len(assets) {
+				t.Errorf("dependencies: %+v", bom.Dependencies)
+			}
+			for _, r := range bom.Dependencies[0].Provides {
+				if !refs[r] {
+					t.Errorf("provides unknown ref %s", r)
+				}
+			}
+		})
+	}
+	if _, err := CBOM(assets, CBOMOptions{SpecVersion: "1.5"}); err == nil {
+		t.Error("no error for CycloneDX 1.5")
+	}
+}

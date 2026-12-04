@@ -1,0 +1,60 @@
+aead.go:19:15 AES-256-GCM [algorithm primitive=ae family=AES param=256 mode=gcm functions=decrypt+encrypt] crypto/cipher.NewGCM
+aead.go:29:13 AES-128-GCM [algorithm primitive=ae family=AES param=128 mode=gcm functions=decrypt+encrypt] crypto/cipher.NewGCMWithRandomNonce
+aead.go:36:13 AES-GCM [algorithm primitive=ae family=AES mode=gcm functions=decrypt+encrypt] crypto/cipher.NewGCM
+aead.go:42:10 ChaCha20-Poly1305 [algorithm primitive=ae family=ChaCha20 functions=decrypt+encrypt] golang.org/x/crypto/chacha20poly1305.New
+aead.go:43:10 XChaCha20-Poly1305 [algorithm primitive=ae family=ChaCha20 functions=decrypt+encrypt] golang.org/x/crypto/chacha20poly1305.NewX
+aead.go:44:34 ChaCha20-Poly1305 [algorithm primitive=ae family=ChaCha20] golang.org/x/crypto/chacha20poly1305.NonceSize
+aead.go:45:28 XChaCha20-Poly1305 [algorithm primitive=ae family=ChaCha20] golang.org/x/crypto/chacha20poly1305.NonceSizeX
+kdf.go:18:7 HMAC-SHA-256 [algorithm primitive=mac family=HMAC functions=tag] crypto/hmac.New
+kdf.go:20:7 HMAC-SHA-512 [algorithm primitive=mac family=HMAC functions=tag] crypto/hmac.New
+kdf.go:27:2 HKDF-SHA-256 [algorithm primitive=kdf family=HKDF functions=keyderive] crypto/hkdf.Key
+kdf.go:28:2 PBKDF2-SHA-3-256 [algorithm primitive=kdf family=PBKDF2 functions=keyderive] golang.org/x/crypto/pbkdf2.Key
+kdf.go:29:2 Argon2id [algorithm primitive=kdf functions=keyderive] golang.org/x/crypto/argon2.IDKey
+kdf.go:30:2 bcrypt [algorithm primitive=hash family=bcrypt functions=digest] golang.org/x/crypto/bcrypt.GenerateFromPassword
+kdf.go:30:48 bcrypt [algorithm primitive=hash family=bcrypt] golang.org/x/crypto/bcrypt.DefaultCost
+legacy.go:15:7 SHA-1 [algorithm primitive=hash family=SHA-1 functions=digest status=broken notices=broken@crypto/sha1] crypto/sha1.New
+legacy.go:17:9 MD5 [algorithm primitive=hash family=MD5 functions=digest status=broken notices=broken@crypto/md5] crypto/md5.Sum
+legacy.go:23:2 3DES-CBC [algorithm primitive=block-cipher family=3DES mode=cbc functions=encrypt status=broken notices=broken@crypto/des] crypto/cipher.NewCBCEncrypter
+legacy.go:28:10 RC4 [algorithm primitive=stream-cipher family=RC4 functions=decrypt+encrypt status=broken notices=broken@crypto/rc4] crypto/rc4.NewCipher
+legacy.go:32:2 AES-192-CFB [algorithm primitive=block-cipher family=AES param=192 mode=cfb functions=encrypt status=deprecated notices=deprecated@crypto/cipher.NewCFBEncrypter] crypto/cipher.NewCFBEncrypter
+names.go:5:2 SHA-512 [algorithm primitive=hash family=SHA-2 param=512] crypto/sha512
+names.go:16:2 AES [algorithm primitive=block-cipher family=AES] crypto/aes.NewCipher
+protocols.go:12:19 TLS [protocol protocol=tls] crypto/tls.Config
+protocols.go:13:10 TLS [protocol protocol=tls] crypto/tls.Config
+protocols.go:14:15 TLS 1.0 [protocol protocol=tls version=1.0] crypto/tls.VersionTLS10
+protocols.go:15:15 TLS 1.3 [protocol protocol=tls version=1.3] crypto/tls.VersionTLS13
+protocols.go:17:4 TLS_RSA_WITH_RC4_128_SHA [protocol protocol=tls suite=0x00,0x05 status=insecure notices=insecure@crypto/tls.InsecureCipherSuites] crypto/tls.TLS_RSA_WITH_RC4_128_SHA
+protocols.go:18:4 TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 [protocol protocol=tls version=1.2 suite=0xC0,0x2F] crypto/tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+protocols.go:20:25 TLS [protocol protocol=tls] crypto/tls.CurveID
+protocols.go:20:37 X25519MLKEM768 [algorithm primitive=kem quantum=hybrid nist-level=3] crypto/tls.X25519MLKEM768
+protocols.go:20:57 x25519 [algorithm primitive=key-agree family=ECDH curve=other/Curve25519 quantum=vulnerable nist-level=0] crypto/tls.X25519
+protocols.go:21:3 TLS without certificate verification [protocol protocol=tls status=insecure notices=insecure@crypto/tls.Config.InsecureSkipVerify] crypto/tls.Config.InsecureSkipVerify
+protocols.go:23:6 TLS without certificate verification [protocol protocol=tls status=insecure notices=insecure@crypto/tls.Config.InsecureSkipVerify] crypto/tls.Config.InsecureSkipVerify
+protocols.go:28:64 RSA-PKCS1-1.5-SHA-1 [algorithm primitive=signature family=RSASSA-PKCS1 padding=pkcs1v15 quantum=vulnerable nist-level=0 status=broken notices=broken@crypto/sha1] crypto/x509.SHA1WithRSA
+protocols.go:31:19 SSH [protocol protocol=ssh] golang.org/x/crypto/ssh.ClientConfig
+protocols.go:32:10 SSH [protocol protocol=ssh] golang.org/x/crypto/ssh.ClientConfig
+protocols.go:33:20 SSH without host key verification [protocol protocol=ssh status=insecure notices=insecure@golang.org/x/crypto/ssh.InsecureIgnoreHostKey] golang.org/x/crypto/ssh.InsecureIgnoreHostKey
+protocols.go:34:11 SSH [protocol protocol=ssh] golang.org/x/crypto/ssh.Config
+protocols.go:35:27 AES-128-CBC [algorithm primitive=block-cipher family=AES param=128 mode=cbc identifier=aes128-cbc status=insecure notices=insecure@golang.org/x/crypto/ssh.InsecureAlgorithms] golang.org/x/crypto/ssh.InsecureCipherAES128CBC
+protocols.go:35:56 AES-256-GCM [algorithm primitive=ae family=AES param=256 mode=gcm identifier=aes256-gcm@openssh.com] golang.org/x/crypto/ssh.CipherAES256GCM
+protocols.go:36:27 MLKEM768-X25519 [algorithm primitive=kem identifier=mlkem768x25519-sha256 quantum=hybrid nist-level=3] golang.org/x/crypto/ssh.KeyExchangeMLKEM768X25519
+pubkey.go:21:13 RSA-2048 [algorithm primitive=pke param=2048 functions=keygen quantum=vulnerable nist-level=0] crypto/rsa.GenerateKey
+pubkey.go:21:29 CSPRNG [algorithm primitive=other functions=generate] crypto/rand.Reader
+pubkey.go:22:12 SHA-256 [algorithm primitive=hash family=SHA-2 param=256 functions=digest] crypto/sha256.Sum256
+pubkey.go:23:2 RSA-PSS-SHA-256 [algorithm primitive=signature family=RSASSA-PSS functions=sign quantum=vulnerable nist-level=0] crypto/rsa.SignPSS
+pubkey.go:23:14 CSPRNG [algorithm primitive=other functions=generate] crypto/rand.Reader
+pubkey.go:24:2 RSA-PKCS1-1.5-SHA-1 [algorithm primitive=signature family=RSASSA-PKCS1 padding=pkcs1v15 functions=sign quantum=vulnerable nist-level=0 status=broken notices=broken@crypto/sha1] crypto/rsa.SignPKCS1v15
+pubkey.go:24:19 CSPRNG [algorithm primitive=other functions=generate] crypto/rand.Reader
+pubkey.go:25:2 RSA-OAEP-SHA-256 [algorithm primitive=pke family=RSAES-OAEP padding=oaep functions=encrypt quantum=vulnerable nist-level=0] crypto/rsa.EncryptOAEP
+pubkey.go:25:32 CSPRNG [algorithm primitive=other functions=generate] crypto/rand.Reader
+pubkey.go:27:2 ECDSA-P-256 [algorithm primitive=signature family=ECDSA curve=nist/P-256 functions=keygen quantum=vulnerable nist-level=0] crypto/ecdsa.GenerateKey
+pubkey.go:27:37 CSPRNG [algorithm primitive=other functions=generate] crypto/rand.Reader
+pubkey.go:28:2 Ed25519 [algorithm primitive=signature family=EdDSA curve=other/Ed25519 functions=keygen quantum=vulnerable nist-level=0] crypto/ed25519.GenerateKey
+pubkey.go:28:22 CSPRNG [algorithm primitive=other functions=generate] crypto/rand.Reader
+pubkey.go:29:2 x25519 [algorithm primitive=key-agree family=ECDH curve=other/Curve25519 quantum=vulnerable nist-level=0] crypto/ecdh.X25519
+pubkey.go:29:28 CSPRNG [algorithm primitive=other functions=generate] crypto/rand.Reader
+pubkey.go:31:2 ML-KEM-768 [algorithm primitive=kem family=ML-KEM param=768 functions=keygen quantum=resistant nist-level=3] crypto/mlkem.GenerateKey768
+pubkey.go:32:2 ML-DSA-65 [algorithm primitive=signature family=ML-DSA param=65 functions=keygen quantum=resistant nist-level=3] crypto/mldsa.GenerateKey
+pubkey.go:34:13 DSA [algorithm primitive=signature family=DSA quantum=vulnerable nist-level=0 status=deprecated notices=deprecated@crypto/dsa] crypto/dsa.Parameters
+pubkey.go:35:2 DSA-2048 [algorithm primitive=signature family=DSA param=2048 functions=keygen quantum=vulnerable nist-level=0 status=deprecated notices=deprecated@crypto/dsa] crypto/dsa.GenerateParameters
+pubkey.go:35:34 CSPRNG [algorithm primitive=other functions=generate] crypto/rand.Reader

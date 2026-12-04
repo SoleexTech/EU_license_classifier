@@ -1,0 +1,635 @@
+{
+  "excluded": {
+    "crypto/fips140": "reports whether FIPS 140-3 mode is on; names no algorithm",
+    "crypto/mlkem/mlkemtest": "test helpers for ML-KEM (deterministic encapsulation)",
+    "crypto/subtle": "constant-time helpers; names no algorithm",
+    "crypto/x509/pkix": "ASN.1 structures for X.509 names; names no algorithm",
+    "golang.org/x/crypto/cryptobyte": "ASN.1 and length-prefixed encoding; names no algorithm",
+    "golang.org/x/crypto/cryptobyte/asn1": "ASN.1 tag constants; names no algorithm",
+    "golang.org/x/crypto/ssh/terminal": "moved to golang.org/x/term; terminal handling, not cryptography",
+    "golang.org/x/crypto/ssh/test": "tests of golang.org/x/crypto/ssh",
+    "golang.org/x/crypto/x509roots/nss": "parser for the Mozilla NSS root store, used to build x509roots/fallback"
+  },
+  "packages": {
+    "crypto": {
+      "default": null,
+      "symbols": {
+        "MD4": {"name": "MD4", "family": "MD4", "primitive": "hash", "statusFrom": ["golang.org/x/crypto/md4"]},
+        "MD5": {"name": "MD5", "family": "MD5", "primitive": "hash", "statusFrom": ["crypto/md5"]},
+        "SHA1": {"name": "SHA-1", "family": "SHA-1", "primitive": "hash", "statusFrom": ["crypto/sha1"]},
+        "SHA224": {"name": "SHA-224", "family": "SHA-2", "primitive": "hash", "param": "224"},
+        "SHA256": {"name": "SHA-256", "family": "SHA-2", "primitive": "hash", "param": "256"},
+        "SHA384": {"name": "SHA-384", "family": "SHA-2", "primitive": "hash", "param": "384"},
+        "SHA512": {"name": "SHA-512", "family": "SHA-2", "primitive": "hash", "param": "512"},
+        "SHA512_224": {"name": "SHA-512/224", "family": "SHA-2", "primitive": "hash", "param": "224"},
+        "SHA512_256": {"name": "SHA-512/256", "family": "SHA-2", "primitive": "hash", "param": "256"},
+        "MD5SHA1": {"name": "MD5-SHA-1", "primitive": "hash", "statusFrom": ["crypto/md5", "crypto/sha1"]},
+        "RIPEMD160": {"name": "RIPEMD-160", "family": "RIPEMD", "primitive": "hash", "param": "160", "statusFrom": ["golang.org/x/crypto/ripemd160"]},
+        "SHA3_224": {"name": "SHA-3-224", "family": "SHA-3", "primitive": "hash", "param": "224"},
+        "SHA3_256": {"name": "SHA-3-256", "family": "SHA-3", "primitive": "hash", "param": "256"},
+        "SHA3_384": {"name": "SHA-3-384", "family": "SHA-3", "primitive": "hash", "param": "384"},
+        "SHA3_512": {"name": "SHA-3-512", "family": "SHA-3", "primitive": "hash", "param": "512"},
+        "BLAKE2s_256": {"name": "BLAKE2s-256", "family": "BLAKE2", "primitive": "hash", "param": "256"},
+        "BLAKE2b_256": {"name": "BLAKE2b-256", "family": "BLAKE2", "primitive": "hash", "param": "256"},
+        "BLAKE2b_384": {"name": "BLAKE2b-384", "family": "BLAKE2", "primitive": "hash", "param": "384"},
+        "BLAKE2b_512": {"name": "BLAKE2b-512", "family": "BLAKE2", "primitive": "hash", "param": "512"}
+      }
+    },
+    "crypto/aes": {
+      "default": {"name": "AES", "family": "AES", "primitive": "block-cipher"},
+      "symbols": {
+        "NewCipher": {"name": "AES-{bits}", "family": "AES", "primitive": "block-cipher", "param": "{bits}", "args": {"keyBytes": 0}, "bits": [128, 192, 256]}
+      }
+    },
+    "crypto/cipher": {
+      "default": null,
+      "symbols": {
+        "NewGCM": {"name": "{block}-GCM", "family": "{block}", "primitive": "ae", "mode": "gcm", "param": "{bits}", "functions": ["encrypt", "decrypt"], "args": {"block": 0}, "inherit": ["block"]},
+        "NewGCMWithNonceSize": {"name": "{block}-GCM", "family": "{block}", "primitive": "ae", "mode": "gcm", "param": "{bits}", "functions": ["encrypt", "decrypt"], "args": {"block": 0}, "inherit": ["block"]},
+        "NewGCMWithTagSize": {"name": "{block}-GCM", "family": "{block}", "primitive": "ae", "mode": "gcm", "param": "{bits}", "functions": ["encrypt", "decrypt"], "args": {"block": 0}, "inherit": ["block"]},
+        "NewGCMWithRandomNonce": {"name": "{block}-GCM", "family": "{block}", "primitive": "ae", "mode": "gcm", "param": "{bits}", "functions": ["encrypt", "decrypt"], "args": {"block": 0}, "inherit": ["block"]},
+        "NewCBCEncrypter": {"name": "{block}-CBC", "family": "{block}", "primitive": "block-cipher", "mode": "cbc", "param": "{bits}", "functions": ["encrypt"], "args": {"block": 0}, "inherit": ["block"]},
+        "NewCBCDecrypter": {"name": "{block}-CBC", "family": "{block}", "primitive": "block-cipher", "mode": "cbc", "param": "{bits}", "functions": ["decrypt"], "args": {"block": 0}, "inherit": ["block"]},
+        "NewCTR": {"name": "{block}-CTR", "family": "{block}", "primitive": "block-cipher", "mode": "ctr", "param": "{bits}", "functions": ["encrypt", "decrypt"], "args": {"block": 0}, "inherit": ["block"]},
+        "NewCFBEncrypter": {"name": "{block}-CFB", "family": "{block}", "primitive": "block-cipher", "mode": "cfb", "param": "{bits}", "functions": ["encrypt"], "args": {"block": 0}, "inherit": ["block"]},
+        "NewCFBDecrypter": {"name": "{block}-CFB", "family": "{block}", "primitive": "block-cipher", "mode": "cfb", "param": "{bits}", "functions": ["decrypt"], "args": {"block": 0}, "inherit": ["block"]},
+        "NewOFB": {"name": "{block}-OFB", "family": "{block}", "primitive": "block-cipher", "mode": "ofb", "param": "{bits}", "functions": ["encrypt", "decrypt"], "args": {"block": 0}, "inherit": ["block"]}
+      }
+    },
+    "crypto/des": {
+      "default": {"name": "DES", "family": "DES", "primitive": "block-cipher"},
+      "symbols": {
+        "NewCipher": {"name": "DES", "family": "DES", "primitive": "block-cipher"},
+        "NewTripleDESCipher": {"name": "3DES", "family": "3DES", "primitive": "block-cipher"}
+      }
+    },
+    "crypto/dsa": {
+      "default": {"name": "DSA", "family": "DSA", "primitive": "signature", "quantum": "vulnerable"},
+      "symbols": {
+        "GenerateKey": {"name": "DSA", "family": "DSA", "primitive": "signature", "quantum": "vulnerable", "functions": ["keygen"]},
+        "GenerateParameters": {"name": "DSA", "family": "DSA", "primitive": "signature", "quantum": "vulnerable", "functions": ["keygen"], "args": {"variant": 2}},
+        "Sign": {"name": "DSA", "family": "DSA", "primitive": "signature", "quantum": "vulnerable", "functions": ["sign"]},
+        "Verify": {"name": "DSA", "family": "DSA", "primitive": "signature", "quantum": "vulnerable", "functions": ["verify"]},
+        "L1024N160": {"name": "DSA-1024", "family": "DSA", "primitive": "signature", "param": "1024", "quantum": "vulnerable"},
+        "L2048N224": {"name": "DSA-2048", "family": "DSA", "primitive": "signature", "param": "2048", "quantum": "vulnerable"},
+        "L2048N256": {"name": "DSA-2048", "family": "DSA", "primitive": "signature", "param": "2048", "quantum": "vulnerable"},
+        "L3072N256": {"name": "DSA-3072", "family": "DSA", "primitive": "signature", "param": "3072", "quantum": "vulnerable"}
+      }
+    },
+    "crypto/ecdh": {
+      "default": {"name": "ECDH", "family": "ECDH", "primitive": "key-agree", "quantum": "vulnerable"},
+      "symbols": {
+        "P256": {"name": "ECDH-P-256", "family": "ECDH", "primitive": "key-agree", "curve": "nist/P-256", "quantum": "vulnerable"},
+        "P384": {"name": "ECDH-P-384", "family": "ECDH", "primitive": "key-agree", "curve": "nist/P-384", "quantum": "vulnerable"},
+        "P521": {"name": "ECDH-P-521", "family": "ECDH", "primitive": "key-agree", "curve": "nist/P-521", "quantum": "vulnerable"},
+        "X25519": {"name": "x25519", "family": "ECDH", "primitive": "key-agree", "curve": "other/Curve25519", "quantum": "vulnerable"}
+      }
+    },
+    "crypto/ecdsa": {
+      "default": {"name": "ECDSA", "family": "ECDSA", "primitive": "signature", "quantum": "vulnerable"},
+      "symbols": {
+        "GenerateKey": {"name": "ECDSA-{curve}", "family": "ECDSA", "primitive": "signature", "curve": "{curve}", "quantum": "vulnerable", "functions": ["keygen"], "args": {"curve": 0}},
+        "ParseRawPrivateKey": {"name": "ECDSA-{curve}", "family": "ECDSA", "primitive": "signature", "curve": "{curve}", "quantum": "vulnerable", "args": {"curve": 0}},
+        "ParseUncompressedPublicKey": {"name": "ECDSA-{curve}", "family": "ECDSA", "primitive": "signature", "curve": "{curve}", "quantum": "vulnerable", "args": {"curve": 0}},
+        "Sign": {"name": "ECDSA", "family": "ECDSA", "primitive": "signature", "quantum": "vulnerable", "functions": ["sign"]},
+        "SignASN1": {"name": "ECDSA", "family": "ECDSA", "primitive": "signature", "quantum": "vulnerable", "functions": ["sign"]},
+        "Verify": {"name": "ECDSA", "family": "ECDSA", "primitive": "signature", "quantum": "vulnerable", "functions": ["verify"]},
+        "VerifyASN1": {"name": "ECDSA", "family": "ECDSA", "primitive": "signature", "quantum": "vulnerable", "functions": ["verify"]}
+      }
+    },
+    "crypto/ed25519": {
+      "default": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable"},
+      "symbols": {
+        "GenerateKey": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "functions": ["keygen"]},
+        "NewKeyFromSeed": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "functions": ["keygen"]},
+        "Sign": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "functions": ["sign"]},
+        "Verify": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "functions": ["verify"]},
+        "VerifyWithOptions": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "functions": ["verify"]}
+      }
+    },
+    "crypto/elliptic": {
+      "default": {"name": "EC", "primitive": "other", "quantum": "vulnerable"},
+      "symbols": {
+        "P224": {"name": "P-224", "primitive": "other", "curve": "nist/P-224", "quantum": "vulnerable"},
+        "P256": {"name": "P-256", "primitive": "other", "curve": "nist/P-256", "quantum": "vulnerable"},
+        "P384": {"name": "P-384", "primitive": "other", "curve": "nist/P-384", "quantum": "vulnerable"},
+        "P521": {"name": "P-521", "primitive": "other", "curve": "nist/P-521", "quantum": "vulnerable"}
+      }
+    },
+    "crypto/hkdf": {
+      "default": {"name": "HKDF-{hash}", "family": "HKDF", "primitive": "kdf", "functions": ["keyderive"], "args": {"hash": 0}}
+    },
+    "crypto/hmac": {
+      "default": {"name": "HMAC", "family": "HMAC", "primitive": "mac"},
+      "symbols": {
+        "New": {"name": "HMAC-{hash}", "family": "HMAC", "primitive": "mac", "functions": ["tag"], "args": {"hash": 0}},
+        "Equal": null
+      }
+    },
+    "crypto/hpke": {
+      "default": {"name": "HPKE", "primitive": "pke"},
+      "symbols": {
+        "Seal": {"name": "HPKE", "primitive": "pke", "functions": ["encrypt"]},
+        "Open": {"name": "HPKE", "primitive": "pke", "functions": ["decrypt"]},
+        "NewSender": {"name": "HPKE", "primitive": "pke", "functions": ["encrypt"]},
+        "NewRecipient": {"name": "HPKE", "primitive": "pke", "functions": ["decrypt"]},
+        "AES128GCM": {"name": "AES-128-GCM", "family": "AES", "primitive": "ae", "mode": "gcm", "param": "128"},
+        "AES256GCM": {"name": "AES-256-GCM", "family": "AES", "primitive": "ae", "mode": "gcm", "param": "256"},
+        "ChaCha20Poly1305": {"name": "ChaCha20-Poly1305", "family": "ChaCha20", "primitive": "ae"},
+        "ExportOnly": null,
+        "HKDFSHA256": {"name": "HKDF-SHA-256", "family": "HKDF", "primitive": "kdf"},
+        "HKDFSHA384": {"name": "HKDF-SHA-384", "family": "HKDF", "primitive": "kdf"},
+        "HKDFSHA512": {"name": "HKDF-SHA-512", "family": "HKDF", "primitive": "kdf"},
+        "SHAKE128": {"name": "SHAKE128", "family": "SHA-3", "primitive": "xof"},
+        "SHAKE256": {"name": "SHAKE256", "family": "SHA-3", "primitive": "xof"},
+        "DHKEM": {"name": "DHKEM-{curve}", "primitive": "kem", "curve": "{curve}", "quantum": "vulnerable", "args": {"curve": 0}},
+        "NewDHKEMPrivateKey": {"name": "DHKEM", "primitive": "kem", "quantum": "vulnerable"},
+        "NewDHKEMPublicKey": {"name": "DHKEM", "primitive": "kem", "quantum": "vulnerable"},
+        "MLKEM768": {"name": "ML-KEM-768", "family": "ML-KEM", "primitive": "kem", "param": "768", "quantum": "resistant", "nistQuantumSecurityLevel": 3},
+        "MLKEM1024": {"name": "ML-KEM-1024", "family": "ML-KEM", "primitive": "kem", "param": "1024", "quantum": "resistant", "nistQuantumSecurityLevel": 5},
+        "NewMLKEMPrivateKey": {"name": "ML-KEM", "family": "ML-KEM", "primitive": "kem", "quantum": "resistant"},
+        "NewMLKEMPublicKey": {"name": "ML-KEM", "family": "ML-KEM", "primitive": "kem", "quantum": "resistant"},
+        "MLKEM768X25519": {"name": "MLKEM768-X25519", "primitive": "kem", "quantum": "hybrid", "nistQuantumSecurityLevel": 3},
+        "MLKEM768P256": {"name": "MLKEM768-P256", "primitive": "kem", "quantum": "hybrid", "nistQuantumSecurityLevel": 3},
+        "MLKEM1024P384": {"name": "MLKEM1024-P384", "primitive": "kem", "quantum": "hybrid", "nistQuantumSecurityLevel": 5},
+        "NewHybridPrivateKey": {"name": "HPKE hybrid KEM", "primitive": "kem", "quantum": "hybrid"},
+        "NewHybridPublicKey": {"name": "HPKE hybrid KEM", "primitive": "kem", "quantum": "hybrid"}
+      }
+    },
+    "crypto/md5": {
+      "default": {"name": "MD5", "family": "MD5", "primitive": "hash"},
+      "symbols": {
+        "New": {"name": "MD5", "family": "MD5", "primitive": "hash", "functions": ["digest"]},
+        "Sum": {"name": "MD5", "family": "MD5", "primitive": "hash", "functions": ["digest"]}
+      }
+    },
+    "crypto/mldsa": {
+      "default": {"name": "ML-DSA", "family": "ML-DSA", "primitive": "signature", "quantum": "resistant"},
+      "symbols": {
+        "MLDSA44": {"name": "ML-DSA-44", "family": "ML-DSA", "primitive": "signature", "param": "44", "quantum": "resistant", "nistQuantumSecurityLevel": 2},
+        "MLDSA65": {"name": "ML-DSA-65", "family": "ML-DSA", "primitive": "signature", "param": "65", "quantum": "resistant", "nistQuantumSecurityLevel": 3},
+        "MLDSA87": {"name": "ML-DSA-87", "family": "ML-DSA", "primitive": "signature", "param": "87", "quantum": "resistant", "nistQuantumSecurityLevel": 5},
+        "MLDSA44PublicKeySize": {"name": "ML-DSA-44", "family": "ML-DSA", "primitive": "signature", "param": "44", "quantum": "resistant", "nistQuantumSecurityLevel": 2},
+        "MLDSA65PublicKeySize": {"name": "ML-DSA-65", "family": "ML-DSA", "primitive": "signature", "param": "65", "quantum": "resistant", "nistQuantumSecurityLevel": 3},
+        "MLDSA87PublicKeySize": {"name": "ML-DSA-87", "family": "ML-DSA", "primitive": "signature", "param": "87", "quantum": "resistant", "nistQuantumSecurityLevel": 5},
+        "MLDSA44SignatureSize": {"name": "ML-DSA-44", "family": "ML-DSA", "primitive": "signature", "param": "44", "quantum": "resistant", "nistQuantumSecurityLevel": 2},
+        "MLDSA65SignatureSize": {"name": "ML-DSA-65", "family": "ML-DSA", "primitive": "signature", "param": "65", "quantum": "resistant", "nistQuantumSecurityLevel": 3},
+        "MLDSA87SignatureSize": {"name": "ML-DSA-87", "family": "ML-DSA", "primitive": "signature", "param": "87", "quantum": "resistant", "nistQuantumSecurityLevel": 5},
+        "GenerateKey": {"name": "ML-DSA", "family": "ML-DSA", "primitive": "signature", "quantum": "resistant", "functions": ["keygen"], "args": {"variant": 0}},
+        "NewPrivateKey": {"name": "ML-DSA", "family": "ML-DSA", "primitive": "signature", "quantum": "resistant", "functions": ["keygen"], "args": {"variant": 0}},
+        "Verify": {"name": "ML-DSA", "family": "ML-DSA", "primitive": "signature", "quantum": "resistant", "functions": ["verify"]}
+      }
+    },
+    "crypto/mlkem": {
+      "default": {"name": "ML-KEM", "family": "ML-KEM", "primitive": "kem", "quantum": "resistant"},
+      "symbols": {
+        "GenerateKey768": {"name": "ML-KEM-768", "family": "ML-KEM", "primitive": "kem", "param": "768", "quantum": "resistant", "nistQuantumSecurityLevel": 3, "functions": ["keygen"]},
+        "NewDecapsulationKey768": {"name": "ML-KEM-768", "family": "ML-KEM", "primitive": "kem", "param": "768", "quantum": "resistant", "nistQuantumSecurityLevel": 3, "functions": ["decapsulate"]},
+        "NewEncapsulationKey768": {"name": "ML-KEM-768", "family": "ML-KEM", "primitive": "kem", "param": "768", "quantum": "resistant", "nistQuantumSecurityLevel": 3, "functions": ["encapsulate"]},
+        "DecapsulationKey768": {"name": "ML-KEM-768", "family": "ML-KEM", "primitive": "kem", "param": "768", "quantum": "resistant", "nistQuantumSecurityLevel": 3},
+        "EncapsulationKey768": {"name": "ML-KEM-768", "family": "ML-KEM", "primitive": "kem", "param": "768", "quantum": "resistant", "nistQuantumSecurityLevel": 3},
+        "CiphertextSize768": {"name": "ML-KEM-768", "family": "ML-KEM", "primitive": "kem", "param": "768", "quantum": "resistant", "nistQuantumSecurityLevel": 3},
+        "EncapsulationKeySize768": {"name": "ML-KEM-768", "family": "ML-KEM", "primitive": "kem", "param": "768", "quantum": "resistant", "nistQuantumSecurityLevel": 3},
+        "GenerateKey1024": {"name": "ML-KEM-1024", "family": "ML-KEM", "primitive": "kem", "param": "1024", "quantum": "resistant", "nistQuantumSecurityLevel": 5, "functions": ["keygen"]},
+        "NewDecapsulationKey1024": {"name": "ML-KEM-1024", "family": "ML-KEM", "primitive": "kem", "param": "1024", "quantum": "resistant", "nistQuantumSecurityLevel": 5, "functions": ["decapsulate"]},
+        "NewEncapsulationKey1024": {"name": "ML-KEM-1024", "family": "ML-KEM", "primitive": "kem", "param": "1024", "quantum": "resistant", "nistQuantumSecurityLevel": 5, "functions": ["encapsulate"]},
+        "DecapsulationKey1024": {"name": "ML-KEM-1024", "family": "ML-KEM", "primitive": "kem", "param": "1024", "quantum": "resistant", "nistQuantumSecurityLevel": 5},
+        "EncapsulationKey1024": {"name": "ML-KEM-1024", "family": "ML-KEM", "primitive": "kem", "param": "1024", "quantum": "resistant", "nistQuantumSecurityLevel": 5},
+        "CiphertextSize1024": {"name": "ML-KEM-1024", "family": "ML-KEM", "primitive": "kem", "param": "1024", "quantum": "resistant", "nistQuantumSecurityLevel": 5},
+        "EncapsulationKeySize1024": {"name": "ML-KEM-1024", "family": "ML-KEM", "primitive": "kem", "param": "1024", "quantum": "resistant", "nistQuantumSecurityLevel": 5}
+      }
+    },
+    "crypto/pbkdf2": {
+      "default": {"name": "PBKDF2-{hash}", "family": "PBKDF2", "primitive": "kdf", "functions": ["keyderive"], "args": {"hash": 0}}
+    },
+    "crypto/rand": {
+      "default": {"name": "CSPRNG", "primitive": "other", "functions": ["generate"]}
+    },
+    "crypto/rc4": {
+      "default": {"name": "RC4", "family": "RC4", "primitive": "stream-cipher"},
+      "symbols": {
+        "NewCipher": {"name": "RC4", "family": "RC4", "primitive": "stream-cipher", "functions": ["encrypt", "decrypt"]}
+      }
+    },
+    "crypto/rsa": {
+      "default": {"name": "RSA", "primitive": "pke", "quantum": "vulnerable"},
+      "symbols": {
+        "GenerateKey": {"name": "RSA-{bits}", "primitive": "pke", "param": "{bits}", "quantum": "vulnerable", "functions": ["keygen"], "args": {"bits": 1}},
+        "GenerateMultiPrimeKey": {"name": "RSA-{bits}", "primitive": "pke", "param": "{bits}", "quantum": "vulnerable", "functions": ["keygen"], "args": {"bits": 2}},
+        "EncryptOAEP": {"name": "RSA-OAEP-{hash}", "family": "RSAES-OAEP", "primitive": "pke", "padding": "oaep", "quantum": "vulnerable", "functions": ["encrypt"], "args": {"hash": 0}},
+        "DecryptOAEP": {"name": "RSA-OAEP-{hash}", "family": "RSAES-OAEP", "primitive": "pke", "padding": "oaep", "quantum": "vulnerable", "functions": ["decrypt"], "args": {"hash": 0}},
+        "EncryptOAEPWithOptions": {"name": "RSA-OAEP", "family": "RSAES-OAEP", "primitive": "pke", "padding": "oaep", "quantum": "vulnerable", "functions": ["encrypt"]},
+        "OAEPOptions": {"name": "RSA-OAEP", "family": "RSAES-OAEP", "primitive": "pke", "padding": "oaep", "quantum": "vulnerable"},
+        "EncryptPKCS1v15": {"name": "RSA-PKCS1-1.5", "family": "RSAES-PKCS1", "primitive": "pke", "padding": "pkcs1v15", "quantum": "vulnerable", "functions": ["encrypt"]},
+        "DecryptPKCS1v15": {"name": "RSA-PKCS1-1.5", "family": "RSAES-PKCS1", "primitive": "pke", "padding": "pkcs1v15", "quantum": "vulnerable", "functions": ["decrypt"]},
+        "DecryptPKCS1v15SessionKey": {"name": "RSA-PKCS1-1.5", "family": "RSAES-PKCS1", "primitive": "pke", "padding": "pkcs1v15", "quantum": "vulnerable", "functions": ["decrypt"]},
+        "PKCS1v15DecryptOptions": {"name": "RSA-PKCS1-1.5", "family": "RSAES-PKCS1", "primitive": "pke", "padding": "pkcs1v15", "quantum": "vulnerable"},
+        "SignPKCS1v15": {"name": "RSA-PKCS1-1.5-{hash}", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable", "functions": ["sign"], "args": {"hash": 2}, "inherit": ["hash"]},
+        "VerifyPKCS1v15": {"name": "RSA-PKCS1-1.5-{hash}", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable", "functions": ["verify"], "args": {"hash": 1}, "inherit": ["hash"]},
+        "SignPSS": {"name": "RSA-PSS-{hash}", "family": "RSASSA-PSS", "primitive": "signature", "quantum": "vulnerable", "functions": ["sign"], "args": {"hash": 2}, "inherit": ["hash"]},
+        "VerifyPSS": {"name": "RSA-PSS-{hash}", "family": "RSASSA-PSS", "primitive": "signature", "quantum": "vulnerable", "functions": ["verify"], "args": {"hash": 1}, "inherit": ["hash"]},
+        "PSSOptions": {"name": "RSA-PSS", "family": "RSASSA-PSS", "primitive": "signature", "quantum": "vulnerable"},
+        "PSSSaltLengthAuto": {"name": "RSA-PSS", "family": "RSASSA-PSS", "primitive": "signature", "quantum": "vulnerable"},
+        "PSSSaltLengthEqualsHash": {"name": "RSA-PSS", "family": "RSASSA-PSS", "primitive": "signature", "quantum": "vulnerable"}
+      }
+    },
+    "crypto/sha1": {
+      "default": {"name": "SHA-1", "family": "SHA-1", "primitive": "hash"},
+      "symbols": {
+        "New": {"name": "SHA-1", "family": "SHA-1", "primitive": "hash", "functions": ["digest"]},
+        "Sum": {"name": "SHA-1", "family": "SHA-1", "primitive": "hash", "functions": ["digest"]}
+      }
+    },
+    "crypto/sha256": {
+      "default": {"name": "SHA-256", "family": "SHA-2", "primitive": "hash", "param": "256"},
+      "symbols": {
+        "New": {"name": "SHA-256", "family": "SHA-2", "primitive": "hash", "param": "256", "functions": ["digest"]},
+        "Sum256": {"name": "SHA-256", "family": "SHA-2", "primitive": "hash", "param": "256", "functions": ["digest"]},
+        "New224": {"name": "SHA-224", "family": "SHA-2", "primitive": "hash", "param": "224", "functions": ["digest"]},
+        "Sum224": {"name": "SHA-224", "family": "SHA-2", "primitive": "hash", "param": "224", "functions": ["digest"]},
+        "Size224": {"name": "SHA-224", "family": "SHA-2", "primitive": "hash", "param": "224"}
+      }
+    },
+    "crypto/sha3": {
+      "default": {"name": "SHA-3", "family": "SHA-3", "primitive": "hash"},
+      "symbols": {
+        "New224": {"name": "SHA-3-224", "family": "SHA-3", "primitive": "hash", "param": "224", "functions": ["digest"]},
+        "New256": {"name": "SHA-3-256", "family": "SHA-3", "primitive": "hash", "param": "256", "functions": ["digest"]},
+        "New384": {"name": "SHA-3-384", "family": "SHA-3", "primitive": "hash", "param": "384", "functions": ["digest"]},
+        "New512": {"name": "SHA-3-512", "family": "SHA-3", "primitive": "hash", "param": "512", "functions": ["digest"]},
+        "Sum224": {"name": "SHA-3-224", "family": "SHA-3", "primitive": "hash", "param": "224", "functions": ["digest"]},
+        "Sum256": {"name": "SHA-3-256", "family": "SHA-3", "primitive": "hash", "param": "256", "functions": ["digest"]},
+        "Sum384": {"name": "SHA-3-384", "family": "SHA-3", "primitive": "hash", "param": "384", "functions": ["digest"]},
+        "Sum512": {"name": "SHA-3-512", "family": "SHA-3", "primitive": "hash", "param": "512", "functions": ["digest"]},
+        "SHAKE": {"name": "SHAKE", "family": "SHA-3", "primitive": "xof"},
+        "NewSHAKE128": {"name": "SHAKE128", "family": "SHA-3", "primitive": "xof", "param": "128", "functions": ["digest"]},
+        "NewSHAKE256": {"name": "SHAKE256", "family": "SHA-3", "primitive": "xof", "param": "256", "functions": ["digest"]},
+        "SumSHAKE128": {"name": "SHAKE128", "family": "SHA-3", "primitive": "xof", "param": "128", "functions": ["digest"]},
+        "SumSHAKE256": {"name": "SHAKE256", "family": "SHA-3", "primitive": "xof", "param": "256", "functions": ["digest"]},
+        "NewCSHAKE128": {"name": "cSHAKE128", "family": "SHA-3", "primitive": "xof", "param": "128", "functions": ["digest"]},
+        "NewCSHAKE256": {"name": "cSHAKE256", "family": "SHA-3", "primitive": "xof", "param": "256", "functions": ["digest"]}
+      }
+    },
+    "crypto/sha512": {
+      "default": {"name": "SHA-512", "family": "SHA-2", "primitive": "hash", "param": "512"},
+      "symbols": {
+        "New": {"name": "SHA-512", "family": "SHA-2", "primitive": "hash", "param": "512", "functions": ["digest"]},
+        "Sum512": {"name": "SHA-512", "family": "SHA-2", "primitive": "hash", "param": "512", "functions": ["digest"]},
+        "New384": {"name": "SHA-384", "family": "SHA-2", "primitive": "hash", "param": "384", "functions": ["digest"]},
+        "Sum384": {"name": "SHA-384", "family": "SHA-2", "primitive": "hash", "param": "384", "functions": ["digest"]},
+        "Size384": {"name": "SHA-384", "family": "SHA-2", "primitive": "hash", "param": "384"},
+        "New512_224": {"name": "SHA-512/224", "family": "SHA-2", "primitive": "hash", "param": "224", "functions": ["digest"]},
+        "Sum512_224": {"name": "SHA-512/224", "family": "SHA-2", "primitive": "hash", "param": "224", "functions": ["digest"]},
+        "Size224": {"name": "SHA-512/224", "family": "SHA-2", "primitive": "hash", "param": "224"},
+        "New512_256": {"name": "SHA-512/256", "family": "SHA-2", "primitive": "hash", "param": "256", "functions": ["digest"]},
+        "Sum512_256": {"name": "SHA-512/256", "family": "SHA-2", "primitive": "hash", "param": "256", "functions": ["digest"]},
+        "Size256": {"name": "SHA-512/256", "family": "SHA-2", "primitive": "hash", "param": "256"}
+      }
+    },
+    "crypto/tls": {
+      "default": {"name": "TLS", "assetType": "protocol", "protocol": {"type": "tls"}},
+      "symbols": {
+        "VersionSSL30": {"name": "SSL 3.0", "assetType": "protocol", "protocol": {"type": "tls", "version": "3.0"}},
+        "VersionTLS10": {"name": "TLS 1.0", "assetType": "protocol", "protocol": {"type": "tls", "version": "1.0"}},
+        "VersionTLS11": {"name": "TLS 1.1", "assetType": "protocol", "protocol": {"type": "tls", "version": "1.1"}},
+        "VersionTLS12": {"name": "TLS 1.2", "assetType": "protocol", "protocol": {"type": "tls", "version": "1.2"}},
+        "VersionTLS13": {"name": "TLS 1.3", "assetType": "protocol", "protocol": {"type": "tls", "version": "1.3"}},
+        "CurveP256": {"name": "ECDH-P-256", "family": "ECDH", "primitive": "key-agree", "curve": "nist/P-256", "quantum": "vulnerable"},
+        "CurveP384": {"name": "ECDH-P-384", "family": "ECDH", "primitive": "key-agree", "curve": "nist/P-384", "quantum": "vulnerable"},
+        "CurveP521": {"name": "ECDH-P-521", "family": "ECDH", "primitive": "key-agree", "curve": "nist/P-521", "quantum": "vulnerable"},
+        "X25519": {"name": "x25519", "family": "ECDH", "primitive": "key-agree", "curve": "other/Curve25519", "quantum": "vulnerable"},
+        "X25519MLKEM768": {"name": "X25519MLKEM768", "primitive": "kem", "quantum": "hybrid", "nistQuantumSecurityLevel": 3},
+        "SecP256r1MLKEM768": {"name": "SecP256r1MLKEM768", "primitive": "kem", "quantum": "hybrid", "nistQuantumSecurityLevel": 3},
+        "SecP384r1MLKEM1024": {"name": "SecP384r1MLKEM1024", "primitive": "kem", "quantum": "hybrid", "nistQuantumSecurityLevel": 5},
+        "MLKEM1024": {"name": "ML-KEM-1024", "family": "ML-KEM", "primitive": "kem", "param": "1024", "quantum": "resistant", "nistQuantumSecurityLevel": 5},
+        "PKCS1WithSHA256": {"name": "RSA-PKCS1-1.5-SHA-256", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable"},
+        "PKCS1WithSHA384": {"name": "RSA-PKCS1-1.5-SHA-384", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable"},
+        "PKCS1WithSHA512": {"name": "RSA-PKCS1-1.5-SHA-512", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable"},
+        "PKCS1WithSHA1": {"name": "RSA-PKCS1-1.5-SHA-1", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable", "statusFrom": ["crypto/sha1"]},
+        "PSSWithSHA256": {"name": "RSA-PSS-SHA-256", "family": "RSASSA-PSS", "primitive": "signature", "quantum": "vulnerable"},
+        "PSSWithSHA384": {"name": "RSA-PSS-SHA-384", "family": "RSASSA-PSS", "primitive": "signature", "quantum": "vulnerable"},
+        "PSSWithSHA512": {"name": "RSA-PSS-SHA-512", "family": "RSASSA-PSS", "primitive": "signature", "quantum": "vulnerable"},
+        "ECDSAWithP256AndSHA256": {"name": "ECDSA-P-256-SHA-256", "family": "ECDSA", "primitive": "signature", "curve": "nist/P-256", "quantum": "vulnerable"},
+        "ECDSAWithP384AndSHA384": {"name": "ECDSA-P-384-SHA-384", "family": "ECDSA", "primitive": "signature", "curve": "nist/P-384", "quantum": "vulnerable"},
+        "ECDSAWithP521AndSHA512": {"name": "ECDSA-P-521-SHA-512", "family": "ECDSA", "primitive": "signature", "curve": "nist/P-521", "quantum": "vulnerable"},
+        "ECDSAWithSHA1": {"name": "ECDSA-SHA-1", "family": "ECDSA", "primitive": "signature", "quantum": "vulnerable", "statusFrom": ["crypto/sha1"]},
+        "Ed25519": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable"},
+        "MLDSA44": {"name": "ML-DSA-44", "family": "ML-DSA", "primitive": "signature", "param": "44", "quantum": "resistant", "nistQuantumSecurityLevel": 2},
+        "MLDSA65": {"name": "ML-DSA-65", "family": "ML-DSA", "primitive": "signature", "param": "65", "quantum": "resistant", "nistQuantumSecurityLevel": 3},
+        "MLDSA87": {"name": "ML-DSA-87", "family": "ML-DSA", "primitive": "signature", "param": "87", "quantum": "resistant", "nistQuantumSecurityLevel": 5}
+      },
+      "fields": {
+        "Config.InsecureSkipVerify": {"name": "TLS without certificate verification", "assetType": "protocol", "protocol": {"type": "tls"}, "when": "true", "status": "insecure", "quote": "In this mode, TLS is susceptible to machine-in-the-middle attacks unless custom verification is used."}
+      }
+    },
+    "crypto/x509": {
+      "default": null,
+      "symbols": {
+        "MD2WithRSA": {"name": "RSA-PKCS1-1.5-MD2", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable"},
+        "MD5WithRSA": {"name": "RSA-PKCS1-1.5-MD5", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable", "statusFrom": ["crypto/md5"]},
+        "SHA1WithRSA": {"name": "RSA-PKCS1-1.5-SHA-1", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable", "statusFrom": ["crypto/sha1"]},
+        "SHA256WithRSA": {"name": "RSA-PKCS1-1.5-SHA-256", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable"},
+        "SHA384WithRSA": {"name": "RSA-PKCS1-1.5-SHA-384", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable"},
+        "SHA512WithRSA": {"name": "RSA-PKCS1-1.5-SHA-512", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable"},
+        "SHA256WithRSAPSS": {"name": "RSA-PSS-SHA-256", "family": "RSASSA-PSS", "primitive": "signature", "quantum": "vulnerable"},
+        "SHA384WithRSAPSS": {"name": "RSA-PSS-SHA-384", "family": "RSASSA-PSS", "primitive": "signature", "quantum": "vulnerable"},
+        "SHA512WithRSAPSS": {"name": "RSA-PSS-SHA-512", "family": "RSASSA-PSS", "primitive": "signature", "quantum": "vulnerable"},
+        "DSAWithSHA1": {"name": "DSA-SHA-1", "family": "DSA", "primitive": "signature", "quantum": "vulnerable", "statusFrom": ["crypto/dsa", "crypto/sha1"]},
+        "DSAWithSHA256": {"name": "DSA-SHA-256", "family": "DSA", "primitive": "signature", "quantum": "vulnerable", "statusFrom": ["crypto/dsa"]},
+        "ECDSAWithSHA1": {"name": "ECDSA-SHA-1", "family": "ECDSA", "primitive": "signature", "quantum": "vulnerable", "statusFrom": ["crypto/sha1"]},
+        "ECDSAWithSHA256": {"name": "ECDSA-SHA-256", "family": "ECDSA", "primitive": "signature", "quantum": "vulnerable"},
+        "ECDSAWithSHA384": {"name": "ECDSA-SHA-384", "family": "ECDSA", "primitive": "signature", "quantum": "vulnerable"},
+        "ECDSAWithSHA512": {"name": "ECDSA-SHA-512", "family": "ECDSA", "primitive": "signature", "quantum": "vulnerable"},
+        "PureEd25519": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable"},
+        "MLDSA44": {"name": "ML-DSA-44", "family": "ML-DSA", "primitive": "signature", "param": "44", "quantum": "resistant", "nistQuantumSecurityLevel": 2},
+        "MLDSA65": {"name": "ML-DSA-65", "family": "ML-DSA", "primitive": "signature", "param": "65", "quantum": "resistant", "nistQuantumSecurityLevel": 3},
+        "MLDSA87": {"name": "ML-DSA-87", "family": "ML-DSA", "primitive": "signature", "param": "87", "quantum": "resistant", "nistQuantumSecurityLevel": 5},
+        "RSA": {"name": "RSA", "primitive": "pke", "quantum": "vulnerable"},
+        "DSA": {"name": "DSA", "family": "DSA", "primitive": "signature", "quantum": "vulnerable", "statusFrom": ["crypto/dsa"]},
+        "ECDSA": {"name": "ECDSA", "family": "ECDSA", "primitive": "signature", "quantum": "vulnerable"},
+        "Ed25519": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable"},
+        "MLDSA": {"name": "ML-DSA", "family": "ML-DSA", "primitive": "signature", "quantum": "resistant"},
+        "MarshalPKCS1PrivateKey": {"name": "RSA", "primitive": "pke", "quantum": "vulnerable"},
+        "MarshalPKCS1PublicKey": {"name": "RSA", "primitive": "pke", "quantum": "vulnerable"},
+        "ParsePKCS1PrivateKey": {"name": "RSA", "primitive": "pke", "quantum": "vulnerable"},
+        "ParsePKCS1PublicKey": {"name": "RSA", "primitive": "pke", "quantum": "vulnerable"},
+        "PEMCipherDES": {"name": "DES-CBC", "family": "DES", "primitive": "block-cipher", "mode": "cbc", "statusFrom": ["crypto/des", "crypto/x509.EncryptPEMBlock"]},
+        "PEMCipher3DES": {"name": "3DES-CBC", "family": "3DES", "primitive": "block-cipher", "mode": "cbc", "statusFrom": ["crypto/des", "crypto/x509.EncryptPEMBlock"]},
+        "PEMCipherAES128": {"name": "AES-128-CBC", "family": "AES", "primitive": "block-cipher", "mode": "cbc", "param": "128", "statusFrom": ["crypto/x509.EncryptPEMBlock"]},
+        "PEMCipherAES192": {"name": "AES-192-CBC", "family": "AES", "primitive": "block-cipher", "mode": "cbc", "param": "192", "statusFrom": ["crypto/x509.EncryptPEMBlock"]},
+        "PEMCipherAES256": {"name": "AES-256-CBC", "family": "AES", "primitive": "block-cipher", "mode": "cbc", "param": "256", "statusFrom": ["crypto/x509.EncryptPEMBlock"]},
+        "EncryptPEMBlock": {"name": "PEM encryption (RFC 1423)", "primitive": "block-cipher", "mode": "cbc", "functions": ["encrypt"], "args": {"variant": 4}},
+        "DecryptPEMBlock": {"name": "PEM encryption (RFC 1423)", "primitive": "block-cipher", "mode": "cbc", "functions": ["decrypt"]},
+        "IsEncryptedPEMBlock": {"name": "PEM encryption (RFC 1423)", "primitive": "block-cipher", "mode": "cbc"}
+      }
+    },
+    "golang.org/x/crypto/acme": {
+      "default": {"name": "ACME", "assetType": "protocol", "protocol": {"type": "other"}}
+    },
+    "golang.org/x/crypto/acme/autocert": {
+      "default": {"name": "ACME", "assetType": "protocol", "protocol": {"type": "other"}}
+    },
+    "golang.org/x/crypto/argon2": {
+      "default": {"name": "Argon2", "primitive": "kdf"},
+      "symbols": {
+        "Key": {"name": "Argon2i", "primitive": "kdf", "functions": ["keyderive"]},
+        "IDKey": {"name": "Argon2id", "primitive": "kdf", "functions": ["keyderive"]}
+      }
+    },
+    "golang.org/x/crypto/bcrypt": {
+      "default": {"name": "bcrypt", "family": "bcrypt", "primitive": "hash"},
+      "symbols": {
+        "GenerateFromPassword": {"name": "bcrypt", "family": "bcrypt", "primitive": "hash", "functions": ["digest"]},
+        "CompareHashAndPassword": {"name": "bcrypt", "family": "bcrypt", "primitive": "hash", "functions": ["verify"]}
+      }
+    },
+    "golang.org/x/crypto/blake2b": {
+      "default": {"name": "BLAKE2b", "family": "BLAKE2", "primitive": "hash"},
+      "symbols": {
+        "New": {"name": "BLAKE2b", "family": "BLAKE2", "primitive": "hash", "functions": ["digest"]},
+        "New256": {"name": "BLAKE2b-256", "family": "BLAKE2", "primitive": "hash", "param": "256", "functions": ["digest"]},
+        "New384": {"name": "BLAKE2b-384", "family": "BLAKE2", "primitive": "hash", "param": "384", "functions": ["digest"]},
+        "New512": {"name": "BLAKE2b-512", "family": "BLAKE2", "primitive": "hash", "param": "512", "functions": ["digest"]},
+        "Sum256": {"name": "BLAKE2b-256", "family": "BLAKE2", "primitive": "hash", "param": "256", "functions": ["digest"]},
+        "Sum384": {"name": "BLAKE2b-384", "family": "BLAKE2", "primitive": "hash", "param": "384", "functions": ["digest"]},
+        "Sum512": {"name": "BLAKE2b-512", "family": "BLAKE2", "primitive": "hash", "param": "512", "functions": ["digest"]},
+        "NewXOF": {"name": "BLAKE2Xb", "family": "BLAKE2", "primitive": "xof", "functions": ["digest"]},
+        "XOF": {"name": "BLAKE2Xb", "family": "BLAKE2", "primitive": "xof"}
+      }
+    },
+    "golang.org/x/crypto/blake2s": {
+      "default": {"name": "BLAKE2s", "family": "BLAKE2", "primitive": "hash"},
+      "symbols": {
+        "New128": {"name": "BLAKE2s-128", "family": "BLAKE2", "primitive": "mac", "param": "128", "functions": ["tag"]},
+        "New256": {"name": "BLAKE2s-256", "family": "BLAKE2", "primitive": "hash", "param": "256", "functions": ["digest"]},
+        "Sum256": {"name": "BLAKE2s-256", "family": "BLAKE2", "primitive": "hash", "param": "256", "functions": ["digest"]},
+        "NewXOF": {"name": "BLAKE2Xs", "family": "BLAKE2", "primitive": "xof", "functions": ["digest"]},
+        "XOF": {"name": "BLAKE2Xs", "family": "BLAKE2", "primitive": "xof"}
+      }
+    },
+    "golang.org/x/crypto/blowfish": {
+      "default": {"name": "Blowfish", "family": "Blowfish", "primitive": "block-cipher"}
+    },
+    "golang.org/x/crypto/bn256": {
+      "default": {"name": "BN256 pairing", "primitive": "other", "quantum": "vulnerable"}
+    },
+    "golang.org/x/crypto/cast5": {
+      "default": {"name": "CAST5", "family": "CAST5", "primitive": "block-cipher"}
+    },
+    "golang.org/x/crypto/chacha20": {
+      "default": {"name": "ChaCha20", "family": "ChaCha20", "primitive": "stream-cipher"},
+      "symbols": {
+        "NewUnauthenticatedCipher": {"name": "ChaCha20", "family": "ChaCha20", "primitive": "stream-cipher", "functions": ["encrypt", "decrypt"]},
+        "HChaCha20": {"name": "HChaCha20", "family": "ChaCha20", "primitive": "other"}
+      }
+    },
+    "golang.org/x/crypto/chacha20poly1305": {
+      "default": {"name": "ChaCha20-Poly1305", "family": "ChaCha20", "primitive": "ae"},
+      "symbols": {
+        "New": {"name": "ChaCha20-Poly1305", "family": "ChaCha20", "primitive": "ae", "functions": ["encrypt", "decrypt"]},
+        "NewX": {"name": "XChaCha20-Poly1305", "family": "ChaCha20", "primitive": "ae", "functions": ["encrypt", "decrypt"]},
+        "NonceSizeX": {"name": "XChaCha20-Poly1305", "family": "ChaCha20", "primitive": "ae"}
+      }
+    },
+    "golang.org/x/crypto/curve25519": {
+      "default": {"name": "x25519", "family": "ECDH", "primitive": "key-agree", "curve": "other/Curve25519", "quantum": "vulnerable"}
+    },
+    "golang.org/x/crypto/ed25519": {
+      "default": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable"},
+      "symbols": {
+        "GenerateKey": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "functions": ["keygen"]},
+        "NewKeyFromSeed": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "functions": ["keygen"]},
+        "Sign": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "functions": ["sign"]},
+        "Verify": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "functions": ["verify"]}
+      }
+    },
+    "golang.org/x/crypto/hkdf": {
+      "default": {"name": "HKDF-{hash}", "family": "HKDF", "primitive": "kdf", "functions": ["keyderive"], "args": {"hash": 0}}
+    },
+    "golang.org/x/crypto/md4": {
+      "default": {"name": "MD4", "family": "MD4", "primitive": "hash"},
+      "symbols": {
+        "New": {"name": "MD4", "family": "MD4", "primitive": "hash", "functions": ["digest"]}
+      }
+    },
+    "golang.org/x/crypto/nacl/auth": {
+      "default": {"name": "HMAC-SHA-512-256", "family": "HMAC", "primitive": "mac"},
+      "symbols": {
+        "Sum": {"name": "HMAC-SHA-512-256", "family": "HMAC", "primitive": "mac", "functions": ["tag"]},
+        "Verify": {"name": "HMAC-SHA-512-256", "family": "HMAC", "primitive": "mac", "functions": ["verify"]}
+      }
+    },
+    "golang.org/x/crypto/nacl/box": {
+      "default": {"name": "X25519-XSalsa20-Poly1305", "primitive": "pke", "curve": "other/Curve25519", "quantum": "vulnerable"},
+      "symbols": {
+        "GenerateKey": {"name": "X25519-XSalsa20-Poly1305", "primitive": "pke", "curve": "other/Curve25519", "quantum": "vulnerable", "functions": ["keygen"]},
+        "Seal": {"name": "X25519-XSalsa20-Poly1305", "primitive": "pke", "curve": "other/Curve25519", "quantum": "vulnerable", "functions": ["encrypt"]},
+        "SealAnonymous": {"name": "X25519-XSalsa20-Poly1305", "primitive": "pke", "curve": "other/Curve25519", "quantum": "vulnerable", "functions": ["encrypt"]},
+        "SealAfterPrecomputation": {"name": "X25519-XSalsa20-Poly1305", "primitive": "pke", "curve": "other/Curve25519", "quantum": "vulnerable", "functions": ["encrypt"]},
+        "Open": {"name": "X25519-XSalsa20-Poly1305", "primitive": "pke", "curve": "other/Curve25519", "quantum": "vulnerable", "functions": ["decrypt"]},
+        "OpenAnonymous": {"name": "X25519-XSalsa20-Poly1305", "primitive": "pke", "curve": "other/Curve25519", "quantum": "vulnerable", "functions": ["decrypt"]},
+        "OpenAfterPrecomputation": {"name": "X25519-XSalsa20-Poly1305", "primitive": "pke", "curve": "other/Curve25519", "quantum": "vulnerable", "functions": ["decrypt"]}
+      }
+    },
+    "golang.org/x/crypto/nacl/secretbox": {
+      "default": {"name": "XSalsa20-Poly1305", "family": "Salsa20", "primitive": "ae"},
+      "symbols": {
+        "Seal": {"name": "XSalsa20-Poly1305", "family": "Salsa20", "primitive": "ae", "functions": ["encrypt"]},
+        "Open": {"name": "XSalsa20-Poly1305", "family": "Salsa20", "primitive": "ae", "functions": ["decrypt"]}
+      }
+    },
+    "golang.org/x/crypto/nacl/sign": {
+      "default": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable"},
+      "symbols": {
+        "GenerateKey": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "functions": ["keygen"]},
+        "Sign": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "functions": ["sign"]},
+        "Open": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "functions": ["verify"]}
+      }
+    },
+    "golang.org/x/crypto/ocsp": {
+      "default": {"name": "OCSP", "assetType": "protocol", "protocol": {"type": "other"}}
+    },
+    "golang.org/x/crypto/otr": {
+      "default": {"name": "OTR", "assetType": "protocol", "protocol": {"type": "other"}, "status": "deprecated", "quote": "The version of OTR implemented by this package has been deprecated"}
+    },
+    "golang.org/x/crypto/pbkdf2": {
+      "default": {"name": "PBKDF2-{hash}", "family": "PBKDF2", "primitive": "kdf", "functions": ["keyderive"], "args": {"hash": 4}}
+    },
+    "golang.org/x/crypto/pkcs12": {
+      "default": {"name": "PKCS#12", "primitive": "other", "functions": ["decrypt"]}
+    },
+    "golang.org/x/crypto/poly1305": {
+      "default": {"name": "Poly1305", "family": "Poly1305", "primitive": "mac"},
+      "symbols": {
+        "Sum": {"name": "Poly1305", "family": "Poly1305", "primitive": "mac", "functions": ["tag"]},
+        "Verify": {"name": "Poly1305", "family": "Poly1305", "primitive": "mac", "functions": ["verify"]},
+        "New": {"name": "Poly1305", "family": "Poly1305", "primitive": "mac", "functions": ["tag"]}
+      }
+    },
+    "golang.org/x/crypto/ripemd160": {
+      "default": {"name": "RIPEMD-160", "family": "RIPEMD", "primitive": "hash", "param": "160"},
+      "symbols": {
+        "New": {"name": "RIPEMD-160", "family": "RIPEMD", "primitive": "hash", "param": "160", "functions": ["digest"]}
+      }
+    },
+    "golang.org/x/crypto/salsa20": {
+      "default": {"name": "Salsa20", "family": "Salsa20", "primitive": "stream-cipher", "functions": ["encrypt", "decrypt"]}
+    },
+    "golang.org/x/crypto/salsa20/salsa": {
+      "default": {"name": "Salsa20", "family": "Salsa20", "primitive": "stream-cipher"}
+    },
+    "golang.org/x/crypto/scrypt": {
+      "default": {"name": "scrypt", "primitive": "kdf", "functions": ["keyderive"]}
+    },
+    "golang.org/x/crypto/sha3": {
+      "default": {"name": "SHA-3", "family": "SHA-3", "primitive": "hash"},
+      "symbols": {
+        "New224": {"name": "SHA-3-224", "family": "SHA-3", "primitive": "hash", "param": "224", "functions": ["digest"]},
+        "New256": {"name": "SHA-3-256", "family": "SHA-3", "primitive": "hash", "param": "256", "functions": ["digest"]},
+        "New384": {"name": "SHA-3-384", "family": "SHA-3", "primitive": "hash", "param": "384", "functions": ["digest"]},
+        "New512": {"name": "SHA-3-512", "family": "SHA-3", "primitive": "hash", "param": "512", "functions": ["digest"]},
+        "Sum224": {"name": "SHA-3-224", "family": "SHA-3", "primitive": "hash", "param": "224", "functions": ["digest"]},
+        "Sum256": {"name": "SHA-3-256", "family": "SHA-3", "primitive": "hash", "param": "256", "functions": ["digest"]},
+        "Sum384": {"name": "SHA-3-384", "family": "SHA-3", "primitive": "hash", "param": "384", "functions": ["digest"]},
+        "Sum512": {"name": "SHA-3-512", "family": "SHA-3", "primitive": "hash", "param": "512", "functions": ["digest"]},
+        "NewLegacyKeccak256": {"name": "Keccak-256", "primitive": "hash", "param": "256", "functions": ["digest"]},
+        "NewLegacyKeccak512": {"name": "Keccak-512", "primitive": "hash", "param": "512", "functions": ["digest"]},
+        "ShakeHash": {"name": "SHAKE", "family": "SHA-3", "primitive": "xof"},
+        "NewShake128": {"name": "SHAKE128", "family": "SHA-3", "primitive": "xof", "param": "128", "functions": ["digest"]},
+        "NewShake256": {"name": "SHAKE256", "family": "SHA-3", "primitive": "xof", "param": "256", "functions": ["digest"]},
+        "ShakeSum128": {"name": "SHAKE128", "family": "SHA-3", "primitive": "xof", "param": "128", "functions": ["digest"]},
+        "ShakeSum256": {"name": "SHAKE256", "family": "SHA-3", "primitive": "xof", "param": "256", "functions": ["digest"]},
+        "NewCShake128": {"name": "cSHAKE128", "family": "SHA-3", "primitive": "xof", "param": "128", "functions": ["digest"]},
+        "NewCShake256": {"name": "cSHAKE256", "family": "SHA-3", "primitive": "xof", "param": "256", "functions": ["digest"]}
+      }
+    },
+    "golang.org/x/crypto/ssh": {
+      "default": {"name": "SSH", "assetType": "protocol", "protocol": {"type": "ssh"}},
+      "symbols": {
+        "InsecureIgnoreHostKey": {"name": "SSH without host key verification", "assetType": "protocol", "protocol": {"type": "ssh"}, "status": "insecure", "quote": "It should not be used for production code."},
+        "FingerprintLegacyMD5": {"name": "MD5", "family": "MD5", "primitive": "hash", "functions": ["digest"], "statusFrom": ["crypto/md5"]},
+        "FingerprintSHA256": {"name": "SHA-256", "family": "SHA-2", "primitive": "hash", "param": "256", "functions": ["digest"]},
+        "KeyAlgoRSA": {"name": "RSA", "primitive": "signature", "quantum": "vulnerable", "identifier": "ssh-rsa"},
+        "SigAlgoRSA": {"name": "RSA", "primitive": "signature", "quantum": "vulnerable", "identifier": "ssh-rsa"},
+        "CertAlgoRSAv01": {"name": "RSA", "primitive": "signature", "quantum": "vulnerable", "identifier": "ssh-rsa-cert-v01@openssh.com"},
+        "CertSigAlgoRSAv01": {"name": "RSA", "primitive": "signature", "quantum": "vulnerable", "identifier": "ssh-rsa-cert-v01@openssh.com"},
+        "KeyAlgoRSASHA256": {"name": "RSA-PKCS1-1.5-SHA-256", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable", "identifier": "rsa-sha2-256"},
+        "SigAlgoRSASHA2256": {"name": "RSA-PKCS1-1.5-SHA-256", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable", "identifier": "rsa-sha2-256"},
+        "CertAlgoRSASHA256v01": {"name": "RSA-PKCS1-1.5-SHA-256", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable", "identifier": "rsa-sha2-256-cert-v01@openssh.com"},
+        "CertSigAlgoRSASHA2256v01": {"name": "RSA-PKCS1-1.5-SHA-256", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable", "identifier": "rsa-sha2-256-cert-v01@openssh.com"},
+        "KeyAlgoRSASHA512": {"name": "RSA-PKCS1-1.5-SHA-512", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable", "identifier": "rsa-sha2-512"},
+        "SigAlgoRSASHA2512": {"name": "RSA-PKCS1-1.5-SHA-512", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable", "identifier": "rsa-sha2-512"},
+        "CertAlgoRSASHA512v01": {"name": "RSA-PKCS1-1.5-SHA-512", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable", "identifier": "rsa-sha2-512-cert-v01@openssh.com"},
+        "CertSigAlgoRSASHA2512v01": {"name": "RSA-PKCS1-1.5-SHA-512", "family": "RSASSA-PKCS1", "primitive": "signature", "padding": "pkcs1v15", "quantum": "vulnerable", "identifier": "rsa-sha2-512-cert-v01@openssh.com"},
+        "KeyAlgoDSA": {"name": "DSA", "family": "DSA", "primitive": "signature", "quantum": "vulnerable", "identifier": "ssh-dss"},
+        "InsecureKeyAlgoDSA": {"name": "DSA", "family": "DSA", "primitive": "signature", "quantum": "vulnerable", "identifier": "ssh-dss"},
+        "CertAlgoDSAv01": {"name": "DSA", "family": "DSA", "primitive": "signature", "quantum": "vulnerable", "identifier": "ssh-dss-cert-v01@openssh.com"},
+        "InsecureCertAlgoDSAv01": {"name": "DSA", "family": "DSA", "primitive": "signature", "quantum": "vulnerable", "identifier": "ssh-dss-cert-v01@openssh.com"},
+        "KeyAlgoECDSA256": {"name": "ECDSA-P-256-SHA-256", "family": "ECDSA", "primitive": "signature", "curve": "nist/P-256", "quantum": "vulnerable", "identifier": "ecdsa-sha2-nistp256"},
+        "KeyAlgoSKECDSA256": {"name": "ECDSA-P-256-SHA-256", "family": "ECDSA", "primitive": "signature", "curve": "nist/P-256", "quantum": "vulnerable", "identifier": "sk-ecdsa-sha2-nistp256@openssh.com"},
+        "KeyAlgoECDSA384": {"name": "ECDSA-P-384-SHA-384", "family": "ECDSA", "primitive": "signature", "curve": "nist/P-384", "quantum": "vulnerable", "identifier": "ecdsa-sha2-nistp384"},
+        "KeyAlgoECDSA521": {"name": "ECDSA-P-521-SHA-512", "family": "ECDSA", "primitive": "signature", "curve": "nist/P-521", "quantum": "vulnerable", "identifier": "ecdsa-sha2-nistp521"},
+        "CertAlgoECDSA256v01": {"name": "ECDSA-P-256-SHA-256", "family": "ECDSA", "primitive": "signature", "curve": "nist/P-256", "quantum": "vulnerable", "identifier": "ecdsa-sha2-nistp256-cert-v01@openssh.com"},
+        "CertAlgoSKECDSA256v01": {"name": "ECDSA-P-256-SHA-256", "family": "ECDSA", "primitive": "signature", "curve": "nist/P-256", "quantum": "vulnerable", "identifier": "sk-ecdsa-sha2-nistp256-cert-v01@openssh.com"},
+        "CertAlgoECDSA384v01": {"name": "ECDSA-P-384-SHA-384", "family": "ECDSA", "primitive": "signature", "curve": "nist/P-384", "quantum": "vulnerable", "identifier": "ecdsa-sha2-nistp384-cert-v01@openssh.com"},
+        "CertAlgoECDSA521v01": {"name": "ECDSA-P-521-SHA-512", "family": "ECDSA", "primitive": "signature", "curve": "nist/P-521", "quantum": "vulnerable", "identifier": "ecdsa-sha2-nistp521-cert-v01@openssh.com"},
+        "KeyAlgoED25519": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "identifier": "ssh-ed25519"},
+        "KeyAlgoSKED25519": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "identifier": "sk-ssh-ed25519@openssh.com"},
+        "CertAlgoED25519v01": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "identifier": "ssh-ed25519-cert-v01@openssh.com"},
+        "CertAlgoSKED25519v01": {"name": "Ed25519", "family": "EdDSA", "primitive": "signature", "curve": "other/Ed25519", "quantum": "vulnerable", "identifier": "sk-ssh-ed25519-cert-v01@openssh.com"},
+        "KeyAlgoMLDSA44": {"name": "ML-DSA-44", "family": "ML-DSA", "primitive": "signature", "param": "44", "quantum": "resistant", "nistQuantumSecurityLevel": 2, "identifier": "ssh-mldsa-44"},
+        "KeyAlgoMLDSA65": {"name": "ML-DSA-65", "family": "ML-DSA", "primitive": "signature", "param": "65", "quantum": "resistant", "nistQuantumSecurityLevel": 3, "identifier": "ssh-mldsa-65"},
+        "KeyAlgoMLDSA87": {"name": "ML-DSA-87", "family": "ML-DSA", "primitive": "signature", "param": "87", "quantum": "resistant", "nistQuantumSecurityLevel": 5, "identifier": "ssh-mldsa-87"},
+        "CertAlgoMLDSA44v01Go": {"name": "ML-DSA-44", "family": "ML-DSA", "primitive": "signature", "param": "44", "quantum": "resistant", "nistQuantumSecurityLevel": 2, "identifier": "ssh-mldsa-44-cert-v01@golang.org"},
+        "CertAlgoMLDSA65v01Go": {"name": "ML-DSA-65", "family": "ML-DSA", "primitive": "signature", "param": "65", "quantum": "resistant", "nistQuantumSecurityLevel": 3, "identifier": "ssh-mldsa-65-cert-v01@golang.org"},
+        "CertAlgoMLDSA87v01Go": {"name": "ML-DSA-87", "family": "ML-DSA", "primitive": "signature", "param": "87", "quantum": "resistant", "nistQuantumSecurityLevel": 5, "identifier": "ssh-mldsa-87-cert-v01@golang.org"},
+        "CipherAES128GCM": {"name": "AES-128-GCM", "family": "AES", "primitive": "ae", "mode": "gcm", "param": "128", "identifier": "aes128-gcm@openssh.com"},
+        "CipherAES256GCM": {"name": "AES-256-GCM", "family": "AES", "primitive": "ae", "mode": "gcm", "param": "256", "identifier": "aes256-gcm@openssh.com"},
+        "CipherChaCha20Poly1305": {"name": "ChaCha20-Poly1305", "family": "ChaCha20", "primitive": "ae", "identifier": "chacha20-poly1305@openssh.com"},
+        "CipherAES128CTR": {"name": "AES-128-CTR", "family": "AES", "primitive": "block-cipher", "mode": "ctr", "param": "128", "identifier": "aes128-ctr"},
+        "CipherAES192CTR": {"name": "AES-192-CTR", "family": "AES", "primitive": "block-cipher", "mode": "ctr", "param": "192", "identifier": "aes192-ctr"},
+        "CipherAES256CTR": {"name": "AES-256-CTR", "family": "AES", "primitive": "block-cipher", "mode": "ctr", "param": "256", "identifier": "aes256-ctr"},
+        "InsecureCipherAES128CBC": {"name": "AES-128-CBC", "family": "AES", "primitive": "block-cipher", "mode": "cbc", "param": "128", "identifier": "aes128-cbc"},
+        "InsecureCipherTripleDESCBC": {"name": "3DES-CBC", "family": "3DES", "primitive": "block-cipher", "mode": "cbc", "identifier": "3des-cbc"},
+        "InsecureCipherRC4": {"name": "RC4", "family": "RC4", "primitive": "stream-cipher", "identifier": "arcfour"},
+        "InsecureCipherRC4128": {"name": "RC4-128", "family": "RC4", "primitive": "stream-cipher", "param": "128", "identifier": "arcfour128"},
+        "InsecureCipherRC4256": {"name": "RC4-256", "family": "RC4", "primitive": "stream-cipher", "param": "256", "identifier": "arcfour256"},
+        "InsecureKeyExchangeDH1SHA1": {"name": "FFDH-modp1024-SHA-1", "family": "FFDH", "primitive": "key-agree", "quantum": "vulnerable", "identifier": "diffie-hellman-group1-sha1"},
+        "InsecureKeyExchangeDH14SHA1": {"name": "FFDH-modp2048-SHA-1", "family": "FFDH", "primitive": "key-agree", "quantum": "vulnerable", "identifier": "diffie-hellman-group14-sha1"},
+        "KeyExchangeDH14SHA256": {"name": "FFDH-modp2048-SHA-256", "family": "FFDH", "primitive": "key-agree", "quantum": "vulnerable", "identifier": "diffie-hellman-group14-sha256"},
+        "KeyExchangeDH16SHA512": {"name": "FFDH-modp4096-SHA-512", "family": "FFDH", "primitive": "key-agree", "quantum": "vulnerable", "identifier": "diffie-hellman-group16-sha512"},
+        "InsecureKeyExchangeDHGEXSHA1": {"name": "FFDH-GEX-SHA-1", "family": "FFDH", "primitive": "key-agree", "quantum": "vulnerable", "identifier": "diffie-hellman-group-exchange-sha1"},
+        "KeyExchangeDHGEXSHA256": {"name": "FFDH-GEX-SHA-256", "family": "FFDH", "primitive": "key-agree", "quantum": "vulnerable", "identifier": "diffie-hellman-group-exchange-sha256"},
+        "KeyExchangeECDHP256": {"name": "ECDH-P-256", "family": "ECDH", "primitive": "key-agree", "curve": "nist/P-256", "quantum": "vulnerable", "identifier": "ecdh-sha2-nistp256"},
+        "KeyExchangeECDHP384": {"name": "ECDH-P-384", "family": "ECDH", "primitive": "key-agree", "curve": "nist/P-384", "quantum": "vulnerable", "identifier": "ecdh-sha2-nistp384"},
+        "KeyExchangeECDHP521": {"name": "ECDH-P-521", "family": "ECDH", "primitive": "key-agree", "curve": "nist/P-521", "quantum": "vulnerable", "identifier": "ecdh-sha2-nistp521"},
+        "KeyExchangeCurve25519": {"name": "x25519", "family": "ECDH", "primitive": "key-agree", "curve": "other/Curve25519", "quantum": "vulnerable", "identifier": "curve25519-sha256"},
+        "KeyExchangeMLKEM768X25519": {"name": "MLKEM768-X25519", "primitive": "kem", "quantum": "hybrid", "nistQuantumSecurityLevel": 3, "identifier": "mlkem768x25519-sha256"},
+        "HMACSHA256ETM": {"name": "HMAC-SHA-256", "family": "HMAC", "primitive": "mac", "identifier": "hmac-sha2-256-etm@openssh.com"},
+        "HMACSHA512ETM": {"name": "HMAC-SHA-512", "family": "HMAC", "primitive": "mac", "identifier": "hmac-sha2-512-etm@openssh.com"},
+        "HMACSHA256": {"name": "HMAC-SHA-256", "family": "HMAC", "primitive": "mac", "identifier": "hmac-sha2-256"},
+        "HMACSHA512": {"name": "HMAC-SHA-512", "family": "HMAC", "primitive": "mac", "identifier": "hmac-sha2-512"},
+        "HMACSHA1": {"name": "HMAC-SHA-1", "family": "HMAC", "primitive": "mac", "identifier": "hmac-sha1"},
+        "InsecureHMACSHA196": {"name": "HMAC-SHA-1-96", "family": "HMAC", "primitive": "mac", "identifier": "hmac-sha1-96"}
+      }
+    },
+    "golang.org/x/crypto/ssh/agent": {
+      "default": {"name": "SSH agent", "assetType": "protocol", "protocol": {"type": "ssh"}}
+    },
+    "golang.org/x/crypto/ssh/knownhosts": {
+      "default": {"name": "SSH", "assetType": "protocol", "protocol": {"type": "ssh"}}
+    },
+    "golang.org/x/crypto/tea": {
+      "default": {"name": "TEA", "primitive": "block-cipher"}
+    },
+    "golang.org/x/crypto/twofish": {
+      "default": {"name": "Twofish", "family": "Twofish", "primitive": "block-cipher"}
+    },
+    "golang.org/x/crypto/xtea": {
+      "default": {"name": "XTEA", "primitive": "block-cipher"}
+    },
+    "golang.org/x/crypto/xts": {
+      "default": {"name": "{block}-XTS", "family": "{block}", "primitive": "block-cipher", "mode": "other", "functions": ["encrypt", "decrypt"], "args": {"block": 0}, "inherit": ["block"]}
+    }
+  }
+}

@@ -18,6 +18,7 @@ quoted so it can become a scenario.
 | [M3 · Curation](#m3-curation-pipeline-stage-3) | pipeline stage 3 | 📋 Planned |
 | [M4 · EU compatibility and policy](#m4-eu-compatibility-and-policy-pipeline-stage-4) | pipeline stage 4 | 📋 Planned |
 | [M5 · Reporting](#m5-reporting-pipeline-stage-5) | pipeline stage 5 | 📋 Planned |
+| [C1 · Cryptography inventory](#c1-cryptography-inventory) | this repository | 🚧 v1 done |
 
 ## M0: Fork and EU corpus
 
@@ -158,3 +159,27 @@ quoted so it can become a scenario.
 - [ ] Audit trail; CC-BY-4.0 attribution for OSADL data (ScanCode's is in
   [NOTICE](../NOTICE) already); a
   "not legal advice" statement on every report.
+
+## C1: Cryptography inventory
+
+What a program encrypts with, next to what it is licensed under: both end up
+in a product's bill of materials. See [crypto.md](crypto.md).
+
+- [x] `identify_crypto` and the `cryptoscan` package: every use of the
+  official Go cryptography packages (`crypto/...`, `golang.org/x/crypto`)
+  with its primitive, parameters, quantum risk and the notices of the Go
+  documentation; CycloneDX 1.6 and 1.7 CBOM that validates against the
+  official schemas.
+- [x] A catalogue generated from the Go documentation and checked against
+  the CycloneDX schemas and registry, with a CI check that it is current.
+- [ ] Follow parameters across functions and files with type information
+  (`go/types`), so that a key size or hash passed in from elsewhere is
+  resolved. Verify: the jwt and go-jose signatures in
+  [crypto.md](crypto.md#tried-on-real-code) are reported with their hash.
+- [ ] Report Go's defaults where the code leaves them (TLS versions, cipher
+  suites and groups of a `tls.Config` without them), for the Go version in
+  `go.mod`.
+- [ ] Certificates and keys in files (PEM, DER): algorithm, key size,
+  signature algorithm and validity, as CycloneDX `certificate` and
+  `related-crypto-material` assets.
+- [ ] Merge the CBOM into the license SBOM of [M5](#m5-reporting-pipeline-stage-5).
