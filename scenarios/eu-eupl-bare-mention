@@ -1,0 +1,7 @@
+A bare 'Licensed under the EUPL' statement is too short for text matching and is
+intentionally NOT detected here. Detecting it (it means EUPL-1.2-or-later) is the job of
+the tag/statement stage of the pipeline. See docs/roadmap.md.
+EXPECTED:
+# Example project
+
+Licensed under the EUPL.

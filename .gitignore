@@ -1,1 +1,16 @@
-licenses/licenses.db
+# Build output
+/identify_license
+/bin/
+/dist/
+
+# Local scan output
+*.scan.json
+
+# Python bytecode from scripts/
+__pycache__/
+
+# Output of scripts/test_report.py, as written by CI
+test-results/
+
+# Binary built in scripts/lcref (see scripts/evaluate_aggregate.py)
+scripts/lcref/lcref

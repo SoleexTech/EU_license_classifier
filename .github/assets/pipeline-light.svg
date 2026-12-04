@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="284" viewBox="0 0 1200 284" role="img" aria-labelledby="title desc">
+<title id="title">The license-compliance pipeline</title>
+<desc id="desc">Five stages: tags and REUSE, text matching, curation, EU policy, SBOM and reports. license_classifier covers SPDX tags in stage 1 and all of stage 2.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f8fafc"/>
+    <stop offset="1" stop-color="#eef2ff"/>
+  </linearGradient>
+  <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1e1b4b" flood-opacity="0.08"/>
+  </filter>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 Z" fill="#64748b"/>
+  </marker>
+  <marker id="arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 Z" fill="#d97706"/>
+  </marker>
+</defs>
+<rect x="1" y="1" width="1198" height="282" rx="20" fill="url(#bg)" stroke="#d5dcf0" stroke-width="2"/>
+<path d="M22 30 L242 30 L262 99 L242 168 L22 168 Z" fill="#e0e7ff" stroke="#1e3a8a" stroke-width="2" stroke-linejoin="round" filter="url(#shadow)"/>
+<circle cx="54" cy="66" r="15" fill="#d97706"/>
+<text x="54" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1e1b4b">1</text>
+<text x="78" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#1e1b4b">Tags &amp; REUSE</text>
+<text x="40" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" text-anchor="start" fill="#334155">SPDX tags: done</text>
+<text x="40" y="137" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" text-anchor="start" fill="#334155">REUSE.toml: planned</text>
+<path d="M251 30 L471 30 L491 99 L471 168 L251 168 L271 99 Z" fill="#e0e7ff" stroke="#1e3a8a" stroke-width="2" stroke-linejoin="round" filter="url(#shadow)"/>
+<circle cx="303" cy="66" r="15" fill="#d97706"/>
+<text x="303" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1e1b4b">2</text>
+<text x="327" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#1e1b4b">Text matching</text>
+<text x="289" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" text-anchor="start" fill="#334155">license texts, notices,</text>
+<text x="289" y="137" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" text-anchor="start" fill="#334155">copyright lines</text>
+<path d="M480 30 L700 30 L720 99 L700 168 L480 168 L500 99 Z" fill="#ffffff" stroke="#d5dcec" stroke-width="1.5" stroke-dasharray="6 5" stroke-linejoin="round"/>
+<circle cx="532" cy="66" r="15" fill="#64748b"/>
+<text x="532" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#ffffff">3</text>
+<text x="556" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#334155">Curation</text>
+<text x="518" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" text-anchor="start" fill="#64748b">SHA-256 result cache,</text>
+<text x="518" y="137" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" text-anchor="start" fill="#64748b">human overrides</text>
+<path d="M709 30 L929 30 L949 99 L929 168 L709 168 L729 99 Z" fill="#ffffff" stroke="#d5dcec" stroke-width="1.5" stroke-dasharray="6 5" stroke-linejoin="round"/>
+<circle cx="761" cy="66" r="15" fill="#64748b"/>
+<text x="761" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#ffffff">4</text>
+<text x="785" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#334155">EU policy</text>
+<text x="747" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" text-anchor="start" fill="#64748b">EUPL compatibility,</text>
+<text x="747" y="137" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" text-anchor="start" fill="#64748b">network clauses</text>
+<path d="M938 30 L1158 30 L1178 99 L1158 168 L938 168 L958 99 Z" fill="#ffffff" stroke="#d5dcec" stroke-width="1.5" stroke-dasharray="6 5" stroke-linejoin="round"/>
+<circle cx="990" cy="66" r="15" fill="#64748b"/>
+<text x="990" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#ffffff">5</text>
+<text x="1014" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#334155">SBOM &amp; reports</text>
+<text x="976" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" text-anchor="start" fill="#64748b">SPDX, CycloneDX,</text>
+<text x="976" y="137" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" text-anchor="start" fill="#64748b">NOTICE, audit trail</text>
+<path d="M28 184 V194 H465 V184" fill="none" stroke="#d97706" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="76" y="208" width="340" height="38" rx="19" fill="#d97706"/>
+<text x="246" y="233" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="16.5" font-weight="700" text-anchor="middle" fill="#1e1b4b">license_classifier · this repository</text>
+<path d="M506 184 V194 H1172 V184" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round"/>
+<text x="839" y="233" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle" fill="#64748b">other stages of the pipeline · planned</text>
+</svg>

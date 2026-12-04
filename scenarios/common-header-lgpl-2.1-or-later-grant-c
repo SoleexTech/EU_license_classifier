@@ -1,0 +1,11 @@
+The first paragraph of the LGPL-2.1-or-later notice on its own. It must not be
+reported as GPL-2.0, whose notice differs by a few words.
+EXPECTED:Copyright,LGPL-2.1
+/*
+ * Copyright (C) 2021 Example Org
+ *
+ * This library is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation; either version 2.1 of the License, or (at
+ * your option) any later version.
+ */

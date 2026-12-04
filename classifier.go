@@ -1,4 +1,4 @@
-// Copyright 2017 Google Inc.
+// Copyright 2020 Google Inc.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -12,461 +12,360 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package licenseclassifier provides methods to identify the open source
-// license that most closely matches an unknown license.
-package licenseclassifier
+package classifier
 
 import (
-	"archive/tar"
 	"bytes"
-	"compress/gzip"
 	"fmt"
-	"html"
 	"io"
-	"math"
-	"regexp"
+	"io/ioutil"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
-	"sync"
-	"unicode"
-
-	"github.com/google/licenseclassifier/stringclassifier"
-	"github.com/google/licenseclassifier/stringclassifier/searchset"
 )
 
-// DefaultConfidenceThreshold is the minimum confidence percentage we're willing to accept in order
-// to say that a match is good.
-const DefaultConfidenceThreshold = 0.80
-
-var (
-	// Normalizers is a list of functions that get applied to the strings
-	// before they are registered with the string classifier.
-	Normalizers = []stringclassifier.NormalizeFunc{
-		html.UnescapeString,
-		removeShebangLine,
-		RemoveNonWords,
-		NormalizeEquivalentWords,
-		NormalizePunctuation,
-		strings.ToLower,
-		removeIgnorableTexts,
-		stringclassifier.FlattenWhitespace,
-		strings.TrimSpace,
-	}
-
-	// commonLicenseWords are words that are common to all known licenses.
-	// If an unknown text doesn't have at least one of these, then we can
-	// ignore it.
-	commonLicenseWords = []*regexp.Regexp{
-		regexp.MustCompile(`(?i)\bcode\b`),
-		regexp.MustCompile(`(?i)\blicense\b`),
-		regexp.MustCompile(`(?i)\boriginal\b`),
-		regexp.MustCompile(`(?i)\brights\b`),
-		regexp.MustCompile(`(?i)\bsoftware\b`),
-		regexp.MustCompile(`(?i)\bterms\b`),
-		regexp.MustCompile(`(?i)\bversion\b`),
-		regexp.MustCompile(`(?i)\bwork\b`),
-	}
-)
-
-// License is a classifier pre-loaded with known open source licenses.
-type License struct {
-	c *stringclassifier.Classifier
-
-	// Threshold is the lowest confidence percentage acceptable for the
-	// classifier.
-	Threshold float64
-
-	// archive is a function that must return the contents of the license archive.
-	// When archive is nil, ReadLicenseFile(LicenseFile) is used to retrieve the
-	// contents.
-	archive func() ([]byte, error)
+// Match is the information about a single instance of a detected match.
+type Match struct {
+	Name            string
+	Confidence      float64
+	MatchType       string
+	Variant         string
+	StartLine       int
+	EndLine         int
+	StartTokenIndex int
+	EndTokenIndex   int
 }
 
-// OptionFunc set options on a License struct.
-type OptionFunc func(l *License) error
+// Results captures the summary information and matches detected by the
+// classifier.
+type Results struct {
+	Matches         Matches
+	TotalInputLines int
+}
 
-// Archive is an OptionFunc to specify the location of the license archive file.
-func Archive(f string) OptionFunc {
-	return func(l *License) error {
-		l.archive = func() ([]byte, error) { return ReadLicenseFile(f) }
+// Matches is a sortable slice of Match.
+type Matches []*Match
+
+// Swap two elements of Matches.
+func (d Matches) Swap(i, j int) { d[i], d[j] = d[j], d[i] }
+func (d Matches) Len() int      { return len(d) }
+func (d Matches) Less(i, j int) bool {
+	di, dj := d[i], d[j]
+	// Return matches ordered by confidence
+	if di.Confidence != dj.Confidence {
+		return di.Confidence > dj.Confidence
+	}
+	// Licenses of same confidence are ordered by their appearance
+	if di.StartTokenIndex != dj.StartTokenIndex {
+		return di.StartTokenIndex < dj.StartTokenIndex
+	}
+	// Should never get here, but tiebreak based on the larger license.
+	return di.EndTokenIndex > dj.EndTokenIndex
+}
+
+// Match reports instances of the supplied content in the corpus.
+func (c *Classifier) match(in io.Reader) (Results, error) {
+	id, err := tokenizeStream(in, true, c.dict, false)
+	if err != nil {
+		return Results{}, err
+	}
+
+	firstPass := make(map[string]*indexedDocument)
+	for l, d := range c.docs {
+		sim := id.tokenSimilarity(d)
+
+		if c.tc.traceTokenize(l) {
+			c.tc.trace("Token similarity for %s: %.2f", l, sim)
+		}
+
+		if sim >= c.threshold {
+			firstPass[l] = d
+		}
+	}
+
+	if len(firstPass) == 0 {
+		// No license comes close, but copyright notices found while
+		// tokenizing are still worth reporting: a file can carry a copyright
+		// line and only an SPDX tag, or a license this corpus does not know.
+		var lines int
+		if len(id.Tokens) > 0 {
+			lines = id.Tokens[len(id.Tokens)-1].Line
+		}
+		return Results{
+			Matches:         id.Matches,
+			TotalInputLines: lines,
+		}, nil
+	}
+
+	// Perform the expensive work of generating a searchset to look for token runs.
+	id.generateSearchSet(c.q)
+
+	var candidates Matches
+	candidates = append(candidates, id.Matches...)
+
+	for l, d := range firstPass {
+		matches := c.findPotentialMatches(d.s, id.s, c.threshold)
+		for _, m := range matches {
+			startIndex := m.TargetStart
+			endIndex := m.TargetEnd
+			conf, startOffset, endOffset := c.score(l, id, d, startIndex, endIndex)
+			if conf >= c.threshold && (endIndex-startIndex-startOffset-endOffset) > 0 {
+				candidates = append(candidates, &Match{
+					Name:            LicenseName(l),
+					Variant:         variantName(l),
+					MatchType:       detectionType(l),
+					Confidence:      conf,
+					StartLine:       id.Tokens[startIndex+startOffset].Line,
+					EndLine:         id.Tokens[endIndex-endOffset-1].Line,
+					StartTokenIndex: startIndex + startOffset,
+					EndTokenIndex:   endIndex - endOffset - 1,
+				})
+			}
+
+		}
+	}
+	sort.Sort(candidates)
+	retain := make([]bool, len(candidates))
+	for i, c := range candidates {
+		// Filter out overlapping licenses based primarily on confidence. Since
+		// the candidates slice is ordered by confidence, we look for overlaps and
+		// decide if we retain the record c.
+
+		// For each candidate, only add it to the report unless we have a
+		// higher-quality hit that contains these lines. In the case of two
+		// licenses having overlap, we consider 'token density' to break ties. If a
+		// less confident match of a larger license has more matching tokens than a
+		// perfect match of a smaller license, we want to keep that. This handles
+		// licenses that include another license as a subtext. NPL contains MPL
+		// as a concrete example.
+
+		keep := true
+		proposals := make(map[int]bool)
+		for j, o := range candidates {
+			if j == i {
+				break
+			}
+			// Make sure to only check containment on licenses that are still in consideration at this point.
+			if contains(c, o) && retain[j] {
+				// The license here can override a previous detection, but that isn't sufficient to be kept
+				// on its own. Consider the licenses Xnet, MPL-1.1 and NPL-1.1 in a file that just has MPL-1.1.
+				// The confidence rating on NPL-1.1 will cause Xnet to not be retained, which is correct, but it
+				// shouldn't be retained if the token confidence for MPL is higher than NPL since the NPL-specific
+				// bits are missing.
+
+				ctoks := float64(c.EndTokenIndex - c.StartTokenIndex)
+				otoks := float64(o.EndTokenIndex - o.StartTokenIndex)
+				cconf := ctoks * c.Confidence
+				oconf := otoks * o.Confidence
+
+				// If the two licenses are exactly the same confidence, that means we
+				// have an ambiguous detect and should retain both, so the caller can
+				// see and resolve the situation.
+				if cconf > oconf {
+					proposals[j] = false
+				} else if oconf > cconf {
+					keep = false
+				}
+			} else if overlaps(c, o) && retain[j] {
+				// if the ending and start lines exactly overlap, it's OK to keep both
+				if c.StartLine != o.EndLine {
+					keep = false
+				}
+			}
+
+			if !keep {
+				break
+			}
+		}
+		if keep {
+			retain[i] = true
+			for p, v := range proposals {
+				retain[p] = v
+			}
+		}
+	}
+
+	var out Matches
+	for i, keep := range retain {
+		if keep {
+			out = append(out, candidates[i])
+		}
+	}
+	return Results{
+		Matches:         out,
+		TotalInputLines: id.Tokens[len(id.Tokens)-1].Line,
+	}, nil
+}
+
+// Classifier provides methods for identifying open source licenses in text
+// content.
+type Classifier struct {
+	tc        *TraceConfiguration
+	dict      *dictionary
+	docs      map[string]*indexedDocument
+	threshold float64
+	q         int // The value of q for q-grams in this corpus
+}
+
+// NewClassifier creates a classifier with an empty corpus.
+func NewClassifier(threshold float64) *Classifier {
+	classifier := &Classifier{
+		tc:        new(TraceConfiguration),
+		dict:      newDictionary(),
+		docs:      make(map[string]*indexedDocument),
+		threshold: threshold,
+		q:         computeQ(threshold),
+	}
+	return classifier
+}
+
+// Normalize takes input content and applies the following transforms to aid in
+// identifying license content. The return value of this function is
+// line-separated text which is the basis for position values returned by the
+// classifier.
+//
+// 1. Breaks up long lines of text. This helps with detecting licenses like in
+// TODO(wcn):URL reference
+//
+// 2. Certain ignorable texts are removed to aid matching blocks of text.
+// Introductory lines such as "The MIT License" are removed. Copyright notices
+// are removed since the parties are variable and shouldn't impact matching.
+//
+// It is NOT necessary to call this function to simply identify licenses in a
+// file. It should only be called to aid presenting this information to the user
+// in context (for example, creating diffs of differences to canonical
+// licenses).
+//
+// It is an invariant of the classifier that calling Match(Normalize(in)) will
+// return the same results as Match(in).
+func (c *Classifier) Normalize(in []byte) []byte {
+	doc, err := tokenizeStream(bytes.NewReader(in), false, c.dict, true)
+	if err != nil {
+		panic("should not be reachable, since bytes.NewReader().Read() should never fail")
+	}
+
+	var buf bytes.Buffer
+
+	switch len(doc.Tokens) {
+	case 0:
 		return nil
+	case 1:
+		buf.WriteString(c.dict.getWord(doc.Tokens[0].ID))
+		return buf.Bytes()
 	}
+
+	prevLine := 1
+	buf.WriteString(c.dict.getWord(doc.Tokens[0].ID))
+	for _, t := range doc.Tokens[1:] {
+		// Only write out an EOL token that incremented the line
+		if t.Line == prevLine+1 {
+			buf.WriteString(eol)
+		}
+
+		// Only write tokens that aren't EOL
+		txt := c.dict.getWord(t.ID)
+
+		if txt != eol {
+			// Only put a space between tokens if the previous token was on the same
+			// line. This prevents spaces after an EOL
+			if t.Line == prevLine {
+				buf.WriteString(" ")
+			}
+			buf.WriteString(txt)
+		}
+
+		prevLine = t.Line
+	}
+	return buf.Bytes()
 }
 
-// ArchiveBytes is an OptionFunc that provides the contents of the license archive file.
-// The caller must not overwrite the contents of b as it is not copied.
-func ArchiveBytes(b []byte) OptionFunc {
-	return func(l *License) error {
-		l.archive = func() ([]byte, error) { return b, nil }
-		return nil
-	}
-}
-
-// ArchiveFunc is an OptionFunc that provides a function that must return the contents
-// of the license archive file.
-func ArchiveFunc(f func() ([]byte, error)) OptionFunc {
-	return func(l *License) error {
-		l.archive = f
-		return nil
-	}
-}
-
-// New creates a license classifier and pre-loads it with known open source licenses.
-func New(threshold float64, options ...OptionFunc) (*License, error) {
-	classifier := &License{
-		c:         stringclassifier.New(threshold, Normalizers...),
-		Threshold: threshold,
-	}
-
-	for _, o := range options {
-		err := o(classifier)
+// LoadLicenses adds the contents of the supplied directory to the corpus of the
+// classifier.
+func (c *Classifier) LoadLicenses(dir string) error {
+	var files []string
+	err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
-			return nil, fmt.Errorf("error setting option %v: %v", o, err)
+			return nil
 		}
-	}
-
-	if err := classifier.registerLicenses(); err != nil {
-		return nil, fmt.Errorf("cannot register licenses from archive: %v", err)
-	}
-	return classifier, nil
-}
-
-// NewWithForbiddenLicenses creates a license classifier and pre-loads it with
-// known open source licenses which are forbidden.
-func NewWithForbiddenLicenses(threshold float64, options ...OptionFunc) (*License, error) {
-	opts := []OptionFunc{Archive(ForbiddenLicenseArchive)}
-	opts = append(opts, options...)
-	return New(threshold, opts...)
-}
-
-// WithinConfidenceThreshold returns true if the confidence value is above or
-// equal to the confidence threshold.
-func (c *License) WithinConfidenceThreshold(conf float64) bool {
-	return conf > c.Threshold || math.Abs(conf-c.Threshold) < math.SmallestNonzeroFloat64
-}
-
-// NearestMatch returns the "nearest" match to the given set of known licenses.
-// Returned are the name of the license, and a confidence percentage indicating
-// how confident the classifier is in the result.
-func (c *License) NearestMatch(contents string) *stringclassifier.Match {
-	if !c.hasCommonLicenseWords(contents) {
+		if !strings.HasSuffix(path, "txt") {
+			return nil
+		}
+		files = append(files, path)
 		return nil
-	}
-	m := c.c.NearestMatch(contents)
-	m.Name = strings.TrimSuffix(m.Name, ".header")
-	return m
-}
-
-// MultipleMatch matches all licenses within an unknown text.
-func (c *License) MultipleMatch(contents string, includeHeaders bool) stringclassifier.Matches {
-	norm := normalizeText(contents)
-	if !c.hasCommonLicenseWords(norm) {
-		return nil
-	}
-
-	m := make(map[stringclassifier.Match]bool)
-	var matches stringclassifier.Matches
-	for _, v := range c.c.MultipleMatch(norm) {
-		if !c.WithinConfidenceThreshold(v.Confidence) {
-			continue
-		}
-
-		if !includeHeaders && strings.HasSuffix(v.Name, ".header") {
-			continue
-		}
-
-		v.Name = strings.TrimSuffix(v.Name, ".header")
-		if re, ok := forbiddenRegexps[v.Name]; ok && !re.MatchString(norm) {
-			continue
-		}
-		if _, ok := m[*v]; !ok {
-			m[*v] = true
-			matches = append(matches, v)
-		}
-	}
-	sort.Sort(matches)
-	return matches
-}
-
-func normalizeText(s string) string {
-	for _, n := range Normalizers {
-		s = n(s)
-	}
-	return s
-}
-
-// hasCommonLicenseWords returns true if the unknown text has at least one word
-// that's common to all licenses.
-func (c *License) hasCommonLicenseWords(s string) bool {
-	for _, re := range commonLicenseWords {
-		if re.MatchString(s) {
-			return true
-		}
-	}
-	return false
-}
-
-type archivedValue struct {
-	name       string
-	normalized string
-	set        *searchset.SearchSet
-}
-
-// registerLicenses loads all known licenses and adds them to c as known values
-// for comparison. The allocated space after ingesting the 'licenses.db'
-// archive is ~167M.
-func (c *License) registerLicenses() error {
-	var contents []byte
-	var err error
-	if c.archive == nil {
-		contents, err = ReadLicenseFile(LicenseArchive)
-	} else {
-		contents, err = c.archive()
-	}
+	})
 	if err != nil {
 		return err
 	}
 
-	reader := bytes.NewReader(contents)
-	gr, err := gzip.NewReader(reader)
-	if err != nil {
-		return err
-	}
-	defer gr.Close()
-
-	tr := tar.NewReader(gr)
-
-	var muVals sync.Mutex
-	var vals []archivedValue
-	for i := 0; ; i++ {
-		hdr, err := tr.Next()
-		if err == io.EOF {
-			break
+	for _, f := range files {
+		relativePath := strings.Replace(f, dir, "", 1)
+		sep := fmt.Sprintf("%c", os.PathSeparator)
+		segments := strings.Split(relativePath, sep)
+		if len(segments) < 3 {
+			c.tc.trace("Insufficient segment count for path: %s", relativePath)
+			continue
 		}
+		category, name, variant := segments[1], segments[2], segments[3]
+		b, err := ioutil.ReadFile(f)
 		if err != nil {
 			return err
 		}
 
-		name := strings.TrimSuffix(hdr.Name, ".txt")
-
-		// Read normalized value.
-		var b bytes.Buffer
-		if _, err := io.Copy(&b, tr); err != nil {
-			return err
-		}
-		normalized := b.String()
-		b.Reset()
-
-		// Read precomputed hashes.
-		hdr, err = tr.Next()
-		if err != nil {
-			return err
-		}
-
-		if _, err := io.Copy(&b, tr); err != nil {
-			return err
-		}
-
-		var set searchset.SearchSet
-		searchset.Deserialize(&b, &set)
-
-		muVals.Lock()
-		vals = append(vals, archivedValue{name, normalized, &set})
-		muVals.Unlock()
-	}
-
-	for _, v := range vals {
-		if err = c.c.AddPrecomputedValue(v.name, v.normalized, v.set); err != nil {
-			return err
-		}
+		c.AddContent(category, name, variant, []byte(string(b)))
 	}
 	return nil
 }
 
-// endOfLicenseText is text commonly associated with the end of a license. We
-// can remove text that occurs after it.
-var endOfLicenseText = []string{
-	"END OF TERMS AND CONDITIONS",
+// SetTraceConfiguration installs a tracing configuration for the classifier.
+func (c *Classifier) SetTraceConfiguration(in *TraceConfiguration) {
+	c.tc = in
+	c.tc.init()
 }
 
-// TrimExtraneousTrailingText removes text after an obvious end of the license
-// and does not include substantive text of the license.
-func TrimExtraneousTrailingText(s string) string {
-	for _, e := range endOfLicenseText {
-		if i := strings.LastIndex(s, e); i != -1 {
-			return s[:i+len(e)]
-		}
-	}
-	return s
+// Match finds matches within an unknown text. This will not modify the contents
+// of the supplied byte slice.
+func (c *Classifier) Match(in []byte) Results {
+	// Since bytes.NewReader().Read() will never return an error, tokenizeStream
+	// will never return an error so it's okay to ignore the return value in this
+	// case.
+	res, _ := c.MatchFrom(bytes.NewReader(in))
+	return res
 }
 
-var copyrightRE = regexp.MustCompile(`(?m)(?i:Copyright)\s+(?i:©\s+|\(c\)\s+)?(?:\d{2,4})(?:[-,]\s*\d{2,4})*,?\s*(?i:by)?\s*(.*?(?i:\s+Inc\.)?)[.,]?\s*(?i:All rights reserved\.?)?\s*$`)
-
-// CopyrightHolder finds a copyright notification, if it exists, and returns
-// the copyright holder.
-func CopyrightHolder(contents string) string {
-	matches := copyrightRE.FindStringSubmatch(contents)
-	if len(matches) == 2 {
-		return matches[1]
-	}
-	return ""
+// MatchFrom finds matches within the read content.
+func (c *Classifier) MatchFrom(in io.Reader) (Results, error) {
+	return c.match(in)
 }
 
-var publicDomainRE = regexp.MustCompile("(?i)(this file )?is( in the)? public domain")
-
-// HasPublicDomainNotice performs a simple regex over the contents to see if a
-// public domain notice is in there. As you can imagine, this isn't 100%
-// definitive, but can be useful if a license match isn't found.
-func (c *License) HasPublicDomainNotice(contents string) bool {
-	return publicDomainRE.FindString(contents) != ""
+func detectionType(in string) string {
+	splits := strings.Split(in, fmt.Sprintf("%c", os.PathSeparator))
+	return splits[0]
 }
 
-// ignorableTexts is a list of lines at the start of the string we can remove
-// to get a cleaner match.
-var ignorableTexts = []*regexp.Regexp{
-	regexp.MustCompile(`(?i)^(?:the )?mit license(?: \(mit\))?$`),
-	regexp.MustCompile(`(?i)^(?:new )?bsd license$`),
-	regexp.MustCompile(`(?i)^copyright and permission notice$`),
-	regexp.MustCompile(`(?i)^copyright (\(c\) )?(\[yyyy\]|\d{4})[,.]? .*$`),
-	regexp.MustCompile(`(?i)^(all|some) rights reserved\.?$`),
-	regexp.MustCompile(`(?i)^@license$`),
-	regexp.MustCompile(`^\s*$`),
+func variantName(in string) string {
+	splits := strings.Split(in, fmt.Sprintf("%c", os.PathSeparator))
+	return splits[2]
 }
 
-// removeIgnorableTexts removes common text, which is not important for
-// classification, that shows up before the body of the license.
-func removeIgnorableTexts(s string) string {
-	lines := strings.Split(strings.TrimRight(s, "\n"), "\n")
-	var start int
-	for ; start < len(lines); start++ {
-		line := strings.TrimSpace(lines[start])
-		var matches bool
-		for _, re := range ignorableTexts {
-			if re.MatchString(line) {
-				matches = true
-				break
-			}
-		}
-		if !matches {
-			break
-		}
-	}
-	end := len(lines)
-	if start > end {
-		return "\n"
-	}
-	return strings.Join(lines[start:end], "\n") + "\n"
+// LicenseName produces the output name for a license, removing the internal structure
+// of the filename in use.
+func LicenseName(in string) string {
+	splits := strings.Split(in, fmt.Sprintf("%c", os.PathSeparator))
+	return splits[1]
 }
 
-// removeShebangLine removes the '#!...' line if it's the first line in the
-// file. Note that if it's the only line in a comment, it won't be removed.
-func removeShebangLine(s string) string {
-	lines := strings.Split(s, "\n")
-	if len(lines) <= 1 || !strings.HasPrefix(lines[0], "#!") {
-		return s
-	}
-
-	return strings.Join(lines[1:], "\n")
+// contains returns true iff b is completely inside a
+func contains(a, b *Match) bool {
+	return a.StartLine <= b.StartLine && a.EndLine >= b.EndLine
 }
 
-// isDecorative returns true if the line is made up purely of non-letter and
-// non-digit characters.
-func isDecorative(s string) bool {
-	for _, c := range s {
-		if unicode.IsLetter(c) || unicode.IsDigit(c) {
-			return false
-		}
-	}
-	return true
+// returns true iff b <= a <= c
+func between(a, b, c int) bool {
+	return b <= a && a <= c
 }
 
-var nonWords = regexp.MustCompile("[[:punct:]]+")
-
-// RemoveNonWords removes non-words from the string.
-func RemoveNonWords(s string) string {
-	return nonWords.ReplaceAllString(s, " ")
-}
-
-// interchangeablePunctutation is punctuation that can be normalized.
-var interchangeablePunctuation = []struct {
-	interchangeable *regexp.Regexp
-	substitute      string
-}{
-	// Hyphen, Dash, En Dash, and Em Dash.
-	{regexp.MustCompile(`[-‒–—]`), "-"},
-	// Single, Double, Curly Single, and Curly Double.
-	{regexp.MustCompile("['\"`‘’“”]"), "'"},
-	// Copyright.
-	{regexp.MustCompile("©"), "(c)"},
-	// Hyphen-separated words.
-	{regexp.MustCompile(`(\S)-\s+(\S)`), "${1}-${2}"},
-	// Currency and Section. (Different copies of the CDDL use each marker.)
-	{regexp.MustCompile("[§¤]"), "(s)"},
-	// Middle Dot
-	{regexp.MustCompile("·"), "*"},
-}
-
-// NormalizePunctuation takes all hyphens and quotes and normalizes them.
-func NormalizePunctuation(s string) string {
-	for _, iw := range interchangeablePunctuation {
-		s = iw.interchangeable.ReplaceAllString(s, iw.substitute)
-	}
-	return s
-}
-
-// interchangeableWords are words we can substitute for a normalized form
-// without changing the meaning of the license. See
-// https://spdx.org/spdx-license-list/matching-guidelines for the list.
-var interchangeableWords = []struct {
-	interchangeable *regexp.Regexp
-	substitute      string
-}{
-	{regexp.MustCompile("(?i)Acknowledgment"), "Acknowledgement"},
-	{regexp.MustCompile("(?i)Analogue"), "Analog"},
-	{regexp.MustCompile("(?i)Analyse"), "Analyze"},
-	{regexp.MustCompile("(?i)Artefact"), "Artifact"},
-	{regexp.MustCompile("(?i)Authorisation"), "Authorization"},
-	{regexp.MustCompile("(?i)Authorised"), "Authorized"},
-	{regexp.MustCompile("(?i)Calibre"), "Caliber"},
-	{regexp.MustCompile("(?i)Cancelled"), "Canceled"},
-	{regexp.MustCompile("(?i)Capitalisations"), "Capitalizations"},
-	{regexp.MustCompile("(?i)Catalogue"), "Catalog"},
-	{regexp.MustCompile("(?i)Categorise"), "Categorize"},
-	{regexp.MustCompile("(?i)Centre"), "Center"},
-	{regexp.MustCompile("(?i)Emphasised"), "Emphasized"},
-	{regexp.MustCompile("(?i)Favour"), "Favor"},
-	{regexp.MustCompile("(?i)Favourite"), "Favorite"},
-	{regexp.MustCompile("(?i)Fulfil"), "Fulfill"},
-	{regexp.MustCompile("(?i)Fulfilment"), "Fulfillment"},
-	{regexp.MustCompile("(?i)Initialise"), "Initialize"},
-	{regexp.MustCompile("(?i)Judgment"), "Judgement"},
-	{regexp.MustCompile("(?i)Labelling"), "Labeling"},
-	{regexp.MustCompile("(?i)Labour"), "Labor"},
-	{regexp.MustCompile("(?i)Licence"), "License"},
-	{regexp.MustCompile("(?i)Maximise"), "Maximize"},
-	{regexp.MustCompile("(?i)Modelled"), "Modeled"},
-	{regexp.MustCompile("(?i)Modelling"), "Modeling"},
-	{regexp.MustCompile("(?i)Offence"), "Offense"},
-	{regexp.MustCompile("(?i)Optimise"), "Optimize"},
-	{regexp.MustCompile("(?i)Organisation"), "Organization"},
-	{regexp.MustCompile("(?i)Organise"), "Organize"},
-	{regexp.MustCompile("(?i)Practise"), "Practice"},
-	{regexp.MustCompile("(?i)Programme"), "Program"},
-	{regexp.MustCompile("(?i)Realise"), "Realize"},
-	{regexp.MustCompile("(?i)Recognise"), "Recognize"},
-	{regexp.MustCompile("(?i)Signalling"), "Signaling"},
-	{regexp.MustCompile("(?i)Sub[- ]license"), "Sublicense"},
-	{regexp.MustCompile("(?i)Utilisation"), "Utilization"},
-	{regexp.MustCompile("(?i)Whilst"), "While"},
-	{regexp.MustCompile("(?i)Wilful"), "Wilfull"},
-	{regexp.MustCompile("(?i)Non-commercial"), "Noncommercial"},
-	{regexp.MustCompile("(?i)Per cent"), "Percent"},
-}
-
-// NormalizeEquivalentWords normalizes equivalent words that are interchangeable.
-func NormalizeEquivalentWords(s string) string {
-	for _, iw := range interchangeableWords {
-		s = iw.interchangeable.ReplaceAllString(s, iw.substitute)
-	}
-	return s
+// returns true iff the ranges covered by a and b overlap.
+func overlaps(a, b *Match) bool {
+	return between(a.StartLine, b.StartLine, b.EndLine) || between(a.EndLine, b.StartLine, b.EndLine)
 }
