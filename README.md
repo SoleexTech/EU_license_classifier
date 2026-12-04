@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
-    <img alt="license_classifier by Soleex BV: EU-aware license classifier with SPDX tag reading, a Go library and command-line tool" src=".github/assets/banner-light.svg" width="100%">
+    <img alt="license_classifier by SoleexTech: EU-aware license classifier with SPDX tag reading, a Go library and command-line tool" src=".github/assets/banner-light.svg" width="100%">
   </picture>
 </p>
 
@@ -484,5 +484,5 @@ and others, CC-BY-4.0) and [choosealicense.com](https://choosealicense.com/)
 ---
 
 <p align="center">
-  <sub>Maintained by <b>Soleex BV</b> · <a href="docs/README.md">Documentation</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="SECURITY.md">Security</a> · <a href="CHANGELOG.md">Changelog</a></sub>
+  <sub>Maintained by <b>SoleexTech</b> · <a href="docs/README.md">Documentation</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="SECURITY.md">Security</a> · <a href="CHANGELOG.md">Changelog</a></sub>
 </p>

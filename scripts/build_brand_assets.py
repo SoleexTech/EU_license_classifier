@@ -33,7 +33,7 @@ OUT = ROOT / ".github" / "assets"
 SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
 MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
 
-OWNER = "Soleex BV"
+OWNER = "SoleexTech"  # as in NOTICE
 
 # --- brand ------------------------------------------------------------------
 #
@@ -204,14 +204,14 @@ def chips(p, labels, x, y, size, limit):
 
 
 def owner_mark(p, x, y, size=13):
-    """'by Soleex BV', right-aligned at x: a typographic credit, not a logo."""
+    """'by SoleexTech', right-aligned at x: a typographic credit, not a logo."""
     # textLength spreads the letters over exactly w pixels, whatever the font,
     # so "by" and the underline line up everywhere
-    w = round(text_width(OWNER.upper(), size, bold=True) * 1.22)
+    w = round(text_width(OWNER, size, bold=True) * 1.12)
     return "\n".join([
         text(x - w - 8, y, "by", size, p["muted"], anchor="end"),
         f'<text x="{x - w:.0f}" y="{y:.0f}" font-family="{SANS}" font-size="{size}" font-weight="700" '
-        f'textLength="{w}" lengthAdjust="spacing" fill="{p["ink"]}">{esc(OWNER.upper())}</text>',
+        f'textLength="{w}" lengthAdjust="spacing" fill="{p["ink"]}">{esc(OWNER)}</text>',
         f'<rect x="{x - w:.0f}" y="{y + 7}" width="{w}" height="3" rx="1.5" fill="{p["accent"]}"/>',
     ])
 

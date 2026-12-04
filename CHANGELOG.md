@@ -100,7 +100,7 @@ First release of the SoleexTech fork of google/licenseclassifier v2.
   weekly drift check of the corpus and of the license-type data, issue and
   pull request templates, and an `.editorconfig` that leaves corpus texts
   untouched.
-- README visuals in the Soleex BV style, each in a light and a dark variant
+- README visuals in the SoleexTech style, each in a light and a dark variant
   that follows the reader's GitHub theme: the banner, a mind map of the
   project, a diagram of how a scan works and one of the five-stage pipeline.
   `scripts/build_brand_assets.py` generates them from one palette and checks
