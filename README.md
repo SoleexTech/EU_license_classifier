@@ -1,16 +1,16 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
-    <img alt="license_classifier by SoleexTech: EU-aware license classifier with SPDX tag reading, a Go library and command-line tool" src=".github/assets/banner-light.svg" width="100%">
+    <img alt="EU_license_classifier by Soleex BV: EU-aware license classifier with SPDX tag reading, a Go library and command-line tool" src=".github/assets/banner-light.svg" width="100%">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/SoleexTech/license_classifier/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SoleexTech/license_classifier/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://pkg.go.dev/github.com/SoleexTech/license_classifier"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/SoleexTech/license_classifier.svg"></a>
+  <a href="https://github.com/SoleexTech/EU_license_classifier/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SoleexTech/EU_license_classifier/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://pkg.go.dev/github.com/SoleexTech/EU_license_classifier"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/SoleexTech/EU_license_classifier.svg"></a>
   <img alt="Go 1.22 or newer" src="https://img.shields.io/badge/go-1.22%2B-00ADD8?logo=go&logoColor=white">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
-  <a href="CHANGELOG.md"><img alt="Status: pre-release" src="https://img.shields.io/badge/status-pre--release-orange"></a>
+  <a href="CHANGELOG.md"><img alt="Release: v0.1.0" src="https://img.shields.io/badge/release-v0.1.0-2ecc71"></a>
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
   <a href="docs/roadmap.md"><b>Roadmap</b></a>
 </p>
 
-**license_classifier** reads a file (a `LICENSE`, a source file with a license
+**EU_license_classifier** reads a file (a `LICENSE`, a source file with a license
 header, a README) and tells you **which license texts it contains, where, and
 how confident the match is**, and which licenses its
 `SPDX-License-Identifier` tags declare. It is a Go library and a command-line
@@ -34,7 +34,7 @@ It is a maintained fork of the v2 engine of
 Google has archived, extended with the license texts that matter in Europe.
 
 > [!IMPORTANT]
-> **Not legal advice.** license_classifier reports which license *texts*
+> **Not legal advice.** EU_license_classifier reports which license *texts*
 > appear in a file. It does not decide whether you may use, combine or
 > distribute the software. Treat its output as input for a human review.
 
@@ -43,7 +43,7 @@ Google has archived, extended with the license texts that matter in Europe.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mindmap-dark.svg">
-    <img alt="Mind map of license_classifier. Detect: license texts with a confidence of 0.8 to 1.0, license notices in source files, copyright notices, SPDX-License-Identifier tags. Corpus: 324 licenses, 404 texts and 85 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Use: Go library, identify_license command line, text or JSON output, embedded corpus. Understand: license type from permissive to network copyleft, network clauses, 86 SPDX exceptions, typed expressions. Trust: 123 regression scenarios, 489 corpus self-matches, fuzz-tested SPDX parser, measured on 700 real components. Pipeline: covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
+    <img alt="Mind map of EU_license_classifier. Detect: license texts with a confidence of 0.8 to 1.0, license notices in source files, copyright notices, SPDX-License-Identifier tags. Corpus: 324 licenses, 404 texts and 85 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Use: Go library, identify_license command line, text or JSON output, embedded corpus. Understand: license type from permissive to network copyleft, network clauses, 86 SPDX exceptions, typed expressions. Trust: 123 regression scenarios, 489 corpus self-matches, fuzz-tested SPDX parser, measured on 700 real components. Pipeline: covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
   </picture>
 </p>
 
@@ -95,7 +95,7 @@ texts in the corpus is recognised as itself.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/flow-dark.svg">
-    <img alt="How a scan works: 1, your files and directories are read; 2, binary files are skipped; 3, SPDX-License-Identifier tags are parsed, checked and typed (stage 1), and license texts are matched: tokenise, frequency filter, q-gram search, score, resolve overlaps (stage 2); 4, results: SPDX ID, type, confidence and line range of every match, printed as text or written as JSON, for the next stages: curation, EU policy, SBOM." src=".github/assets/flow-light.svg" width="100%">
+    <img alt="How a scan works: your files and directories are read and binary files skipped; then SPDX-License-Identifier tags are parsed, checked and typed (stage 1), and license texts are matched: tokenise, frequency filter, q-gram search, score, resolve overlaps (stage 2). The results give the SPDX ID, type, confidence and line range of every match, printed as text or written as JSON, for the next stages: curation, EU policy, SBOM." src=".github/assets/flow-light.svg" width="100%">
   </picture>
 </p>
 
@@ -118,11 +118,11 @@ out. [docs/engine.md](docs/engine.md) explains each step of the matching.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/pipeline-dark.svg">
-    <img alt="The five-stage license-compliance pipeline: 1, tags and REUSE; 2, text matching; 3, curation; 4, EU policy; 5, SBOM and reports. license_classifier covers the SPDX tags of stage 1 and all of stage 2; the other stages are planned." src=".github/assets/pipeline-light.svg" width="100%">
+    <img alt="The five-stage license-compliance pipeline: 1, tags and REUSE; 2, text matching; 3, curation; 4, EU policy; 5, SBOM and reports. EU_license_classifier covers the SPDX tags of stage 1 and all of stage 2; the other stages are planned." src=".github/assets/pipeline-light.svg" width="100%">
   </picture>
 </p>
 
-license_classifier is the **detection** part of a five-stage
+EU_license_classifier is the **detection** part of a five-stage
 license-compliance pipeline. It does not read package manifests, evaluate
 license compatibility or write SBOMs; those are other stages, and
 [docs/architecture.md](docs/architecture.md) describes each of them and the
@@ -155,7 +155,7 @@ Requires Go 1.22 or newer.
 ### Command line
 
 ```bash
-go install github.com/SoleexTech/license_classifier/tools/identify_license@latest
+go install github.com/SoleexTech/EU_license_classifier/tools/identify_license@latest
 ```
 
 ```bash
@@ -209,7 +209,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/SoleexTech/license_classifier/assets"
+	"github.com/SoleexTech/EU_license_classifier/assets"
 )
 
 func main() {
@@ -245,7 +245,7 @@ To know what kind of license a match is, look its name up in the
 `licensetype` package:
 
 ```go
-import "github.com/SoleexTech/license_classifier/licensetype"
+import "github.com/SoleexTech/EU_license_classifier/licensetype"
 
 l, _ := licensetype.Lookup(m.Name)
 fmt.Println(l.Type, l.Network) // for EUPL-1.2: weak-copyleft true
@@ -255,7 +255,7 @@ To read the `SPDX-License-Identifier` tags of a file, and to parse, check
 and type an SPDX expression, use the `spdx` package:
 
 ```go
-import "github.com/SoleexTech/license_classifier/spdx"
+import "github.com/SoleexTech/EU_license_classifier/spdx"
 
 tags, err := spdx.ScanTags(f) // one Tag per tag line, REUSE-IgnoreStart/End honoured
 for _, t := range tags {
@@ -409,11 +409,13 @@ python3 scripts/fetch_corpus.py --check
 python3 scripts/build_license_types.py --check
 ```
 
-The banner and the diagrams in this README are SVGs generated from one
-palette and the numbers above; after changing either, rebuild them (CI checks
-that they are up to date):
+The banner and the diagrams in this README are SVGs generated in the
+Soleex BV style from the numbers above; after changing them, rebuild the
+images (CI checks that they are up to date). The script needs two Python
+packages, and the fonts it uses are in [scripts/brand](scripts/brand/README.md):
 
 ```bash
+pip install -r scripts/brand/requirements.txt
 python3 scripts/build_brand_assets.py
 ```
 
@@ -484,5 +486,5 @@ and others, CC-BY-4.0) and [choosealicense.com](https://choosealicense.com/)
 ---
 
 <p align="center">
-  <sub>Maintained by <b>SoleexTech</b> · <a href="docs/README.md">Documentation</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="SECURITY.md">Security</a> · <a href="CHANGELOG.md">Changelog</a></sub>
+  <sub>Maintained by <b>Soleex BV</b> · <a href="docs/README.md">Documentation</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="SECURITY.md">Security</a> · <a href="CHANGELOG.md">Changelog</a></sub>
 </p>

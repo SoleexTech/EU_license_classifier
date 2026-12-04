@@ -1,14 +1,14 @@
-license_classifier
-Copyright 2026 SoleexTech
+EU_license_classifier
+Copyright 2026 Soleex BV
 
 This product is a fork of the v2 classifier of google/licenseclassifier
 (https://github.com/google/licenseclassifier),
 Copyright 2017, 2020, 2022 Google Inc., licensed under the Apache License,
 Version 2.0. It is not affiliated with or endorsed by Google.
 
-Changes made by SoleexTech (details in CHANGELOG.md and the git history):
+Changes made by Soleex BV (details in CHANGELOG.md and the git history):
   - The v2 classifier was moved to the repository root under the module path
-    github.com/SoleexTech/license_classifier. The v1 classifier, the
+    github.com/SoleexTech/EU_license_classifier. The v1 classifier, the
     stringclassifier, the serializer and their tooling were removed.
   - License texts and header templates were added to assets/; each is
     listed with its source and SHA-256 in assets/provenance.json.
@@ -60,3 +60,14 @@ Third-party data in licensetype/licenses.json
   choosealicense.com (https://github.com/github/choosealicense.com),
   Copyright (c) GitHub, Inc. and contributors, licensed under the MIT
   License.
+
+Brand files in scripts/brand/ (used only to draw the README images)
+
+  The fonts Orbitron (Copyright 2018 The Orbitron Project Authors), Space
+  Grotesk (Copyright 2020 The Space Grotesk Project Authors) and Space Mono
+  (Copyright 2016 The Space Mono Project Authors) are licensed under the SIL
+  Open Font License, Version 1.1; the license is next to each font.
+
+  The Soleex mark (scripts/brand/soleex-mark.svg, also drawn in the images
+  in .github/assets/) is a trademark of Soleex BV and is not licensed under
+  the Apache License.

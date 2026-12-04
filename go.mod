@@ -1,4 +1,4 @@
-module github.com/SoleexTech/license_classifier
+module github.com/SoleexTech/EU_license_classifier
 
 go 1.22
 

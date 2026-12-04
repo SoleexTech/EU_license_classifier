@@ -1,4 +1,4 @@
-<sub>[license_classifier](../README.md) › [Documentation](README.md) › Corpus guide</sub>
+<sub>[EU_license_classifier](../README.md) › [Documentation](README.md) › Corpus guide</sub>
 
 # The license corpus
 

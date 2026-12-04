@@ -1,4 +1,4 @@
-<sub>[license_classifier](../README.md) › [Documentation](README.md) › Reliability</sub>
+<sub>[EU_license_classifier](../README.md) › [Documentation](README.md) › Reliability</sub>
 
 # Reliability on an aggregated product
 

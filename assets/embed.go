@@ -18,7 +18,7 @@ import (
 	"io/fs"
 	"strings"
 
-	classifier "github.com/SoleexTech/license_classifier"
+	classifier "github.com/SoleexTech/EU_license_classifier"
 )
 
 //go:embed */*/*

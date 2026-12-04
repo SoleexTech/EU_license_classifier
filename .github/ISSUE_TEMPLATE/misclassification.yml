@@ -46,6 +46,6 @@ body:
     id: version
     attributes:
       label: Version
-      description: Release tag or commit SHA of license_classifier.
+      description: Release tag or commit SHA of EU_license_classifier.
     validations:
       required: true

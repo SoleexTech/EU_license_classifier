@@ -1,4 +1,4 @@
-<sub>[license_classifier](../README.md) › [Documentation](README.md) › EU licensing notes</sub>
+<sub>[EU_license_classifier](../README.md) › [Documentation](README.md) › EU licensing notes</sub>
 
 # EU licensing notes
 

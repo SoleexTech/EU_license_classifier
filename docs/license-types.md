@@ -1,4 +1,4 @@
-<sub>[license_classifier](../README.md) › [Documentation](README.md) › License types</sub>
+<sub>[EU_license_classifier](../README.md) › [Documentation](README.md) › License types</sub>
 
 # License types
 
@@ -9,7 +9,7 @@ when the software is offered over a network. Every SPDX identifier and every
 name in the corpus has an entry, so any `Match.Name` can be looked up.
 
 ```go
-import "github.com/SoleexTech/license_classifier/licensetype"
+import "github.com/SoleexTech/EU_license_classifier/licensetype"
 
 l, _ := licensetype.Lookup("EUPL-1.2")
 fmt.Println(l.Type, l.Network) // weak-copyleft true

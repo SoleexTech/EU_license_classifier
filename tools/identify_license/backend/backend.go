@@ -24,11 +24,11 @@ import (
 	"sync"
 	"time"
 
-	classifier "github.com/SoleexTech/license_classifier"
-	"github.com/SoleexTech/license_classifier/assets"
-	"github.com/SoleexTech/license_classifier/licensetype"
-	"github.com/SoleexTech/license_classifier/spdx"
-	"github.com/SoleexTech/license_classifier/tools/identify_license/results"
+	classifier "github.com/SoleexTech/EU_license_classifier"
+	"github.com/SoleexTech/EU_license_classifier/assets"
+	"github.com/SoleexTech/EU_license_classifier/licensetype"
+	"github.com/SoleexTech/EU_license_classifier/spdx"
+	"github.com/SoleexTech/EU_license_classifier/tools/identify_license/results"
 )
 
 // ClassifierInterface is the interface each backend must implement.

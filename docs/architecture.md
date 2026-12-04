@@ -1,9 +1,9 @@
-<sub>[license_classifier](../README.md) › [Documentation](README.md) › Architecture</sub>
+<sub>[EU_license_classifier](../README.md) › [Documentation](README.md) › Architecture</sub>
 
 # Architecture
 
 This document describes the license-compliance pipeline that
-`license_classifier` is part of, what this repository is responsible for, and
+`EU_license_classifier` is part of, what this repository is responsible for, and
 the rules for integrating it with other components.
 
 ## Goals of the pipeline
@@ -24,7 +24,7 @@ the rules for integrating it with other components.
 flowchart TD
     input[/"Repository, archive, lockfiles"/]
     s1["<b>1. Tags & REUSE lint</b><br/>SPDX-License-Identifier tags: this repository<br/>REUSE.toml, .reuse/dep5: planned"]
-    s2["<b>2. Text matching</b><br/>license_classifier (this repository): fast path<br/>deep scanner, e.g. ScanCode: second opinion"]
+    s2["<b>2. Text matching</b><br/>EU_license_classifier (this repository): fast path<br/>deep scanner, e.g. ScanCode: second opinion"]
     s3["<b>3. Hash cache & curation</b><br/>SHA-256 keyed results, human overrides"]
     s4["<b>4. EU compatibility & policy</b><br/>directed rules, EUPL appendix,<br/>deployment context, OSADL data"]
     s5["<b>5. Reporting</b><br/>SPDX JSON, CycloneDX JSON,<br/>NOTICE bundle, audit trail"]
@@ -66,7 +66,7 @@ Finds license texts, license headers and copyright lines in the content of a
 file and reports, for each, the SPDX identifier, the line range and a
 confidence between 0.8 and 1.0.
 
-`license_classifier` is the fast path: it is in-process, has no runtime
+`EU_license_classifier` is the fast path: it is in-process, has no runtime
 dependencies, loads its corpus in under a second (about 0.8 s) and classifies a typical
 file in milliseconds. It is tuned for precision: it reports a license only
 when a substantial part of its text is present, so a variable called
@@ -130,7 +130,7 @@ statement that the output is a technical indicator, not legal advice.
   `reuse-tool`, `flict`, FOSSology) are run as separate processes or services
   and spoken to through their command-line JSON output or HTTP APIs. They are
   never linked or imported into code distributed under a permissive licence or
-  the EUPL. `license_classifier` itself is Apache-2.0 and may be linked
+  the EUPL. `EU_license_classifier` itself is Apache-2.0 and may be linked
   directly.
 - **Source over metadata.** Package manifests (`package.json`,
   `pyproject.toml`, `pom.xml`, `Cargo.toml`) are a hint, not the truth.
@@ -153,7 +153,7 @@ statement that the output is a technical indicator, not legal advice.
 The mapping from this repository's results to the pipeline's file-level
 record:
 
-| File-level record field | Source in `license_classifier` |
+| File-level record field | Source in `EU_license_classifier` |
 | --- | --- |
 | `detection_method` | A text match. The draft schema calls this `scancode_text`; a neutral name such as `text_match` covers both scanners. A tag: `spdx_tag` |
 | `raw_spdx_expression` | `Match.Name` (one identifier per match; combine matches with `AND`); for a tag, `Tag.Expression.String()` after `Check()` |

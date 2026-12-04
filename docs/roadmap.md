@@ -1,4 +1,4 @@
-<sub>[license_classifier](../README.md) › [Documentation](README.md) › Roadmap</sub>
+<sub>[EU_license_classifier](../README.md) › [Documentation](README.md) › Roadmap</sub>
 
 # Roadmap
 
@@ -100,8 +100,10 @@ quoted so it can become a scenario.
   slash.** `c.LoadLicenses("assets/")` indexes past the end of the path
   segments (pre-existing upstream bug). Use `filepath.Rel` and check the
   segment count. *Good first issue.*
-- [ ] **Housekeeping.** Replace deprecated `io/ioutil`, update dependencies,
-  tag `v0.1.0` so the module can be installed with a version.
+- [x] **First release.** `v0.1.0` is tagged, so the module can be installed
+  with a version.
+- [ ] **Housekeeping.** Replace deprecated `io/ioutil` and update
+  dependencies.
 
 ## M2: Statements and tags (pipeline stage 1)
 

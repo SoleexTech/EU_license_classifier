@@ -1,4 +1,4 @@
-// Copyright 2026 SoleexTech
+// Copyright 2026 Soleex BV
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -28,7 +28,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/SoleexTech/license_classifier/licensetype"
+	"github.com/SoleexTech/EU_license_classifier/licensetype"
 )
 
 // Expression is a parsed SPDX license expression (SPDX specification,

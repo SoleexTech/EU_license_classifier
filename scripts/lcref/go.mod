@@ -1,4 +1,4 @@
-module github.com/SoleexTech/license_classifier/scripts/lcref
+module github.com/SoleexTech/EU_license_classifier/scripts/lcref
 
 go 1.22
 

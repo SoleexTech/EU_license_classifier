@@ -245,7 +245,7 @@ def http_get(url: str) -> bytes:
     cached = CACHE / url.split("://", 1)[1] if CACHE else None
     if cached and cached.is_file():
         return cached.read_bytes()
-    req = urllib.request.Request(url, headers={"User-Agent": "license_classifier-build"})
+    req = urllib.request.Request(url, headers={"User-Agent": "EU_license_classifier-build"})
     for attempt in range(6):
         try:
             with urllib.request.urlopen(req, timeout=60) as r:

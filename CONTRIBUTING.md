@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve `license_classifier`. The most valuable
+Thanks for helping improve `EU_license_classifier`. The most valuable
 contributions are usually not code but **evidence**: a real file the
 classifier gets wrong, or an authoritative licence text it is missing.
 
@@ -19,11 +19,11 @@ You need Go 1.22 or newer. Python 3.9+ is only needed for the scripts in
 `scripts/`.
 
 ```bash
-git clone https://github.com/SoleexTech/license_classifier.git
+git clone https://github.com/SoleexTech/EU_license_classifier.git
 ```
 
 ```bash
-cd license_classifier && go test ./...
+cd EU_license_classifier && go test ./...
 ```
 
 Before opening a pull request, run:
@@ -47,8 +47,10 @@ go test -json ./... | python3 scripts/test_report.py - --log test.log --summary 
 
 The banner and diagrams in `.github/assets/` are generated: change
 `scripts/build_brand_assets.py` (colours, labels, numbers) and run it, rather
-than editing the SVGs. It stops with an error if a label would not fit its
-box, and CI runs it with `--check`.
+than editing the SVGs. It needs `pip install -r scripts/brand/requirements.txt`,
+stops with an error if a label would not fit its box, and CI runs it with
+`--check`. The Soleex mark in `scripts/brand/` belongs to Soleex BV and is not
+under the Apache-2.0 license; see [scripts/brand](scripts/brand/README.md).
 
 ## Pull requests
 
