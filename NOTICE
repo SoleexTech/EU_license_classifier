@@ -86,3 +86,8 @@ Brand files in scripts/brand/ (used only to draw the README images)
   The Soleex mark (scripts/brand/soleex-mark.svg, also drawn in the images
   in .github/assets/) is a trademark of Soleex BV and is not licensed under
   the Apache License.
+
+  The 3D pictures (.github/assets/overview-*.webp, footer-*.webp and
+  scripts/brand/renders/) show the robots and objects of the Soleex 3D kit,
+  the artwork of the Soleex BV website. They are (c) Soleex BV and are not
+  licensed under the Apache License.

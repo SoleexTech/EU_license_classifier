@@ -42,8 +42,15 @@ Google has archived, extended with the license texts that matter in Europe.
 
 <p align="center">
   <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/overview-dark.webp">
+    <img alt="A 3D island with four stations on lit green rings, with robots at work. 1, License texts: a robot holds up a license text (full texts, notices, SPDX tags). 2, License types: a shield with a check (permissive to network copyleft). 3, Cryptography: a padlock with a key (algorithms, quantum risk). 4, Reports: a robot arm loads an approved parcel (JSON, CycloneDX CBOM)." src=".github/assets/overview-light.webp" width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mindmap-dark.svg">
-    <img alt="Mind map of EU_license_classifier. Detect: license texts with a confidence of 0.8 to 1.0, license notices in source files, copyright notices, SPDX-License-Identifier tags. Corpus: 324 licenses, 404 texts and 85 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Use: Go library, identify_license command line, text or JSON output, embedded corpus. Understand: license type from permissive to network copyleft, network clauses, 86 SPDX exceptions, typed expressions. Trust: 123 regression scenarios, 489 corpus self-matches, fuzz-tested SPDX parser, measured on 700 real components. Pipeline: covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
+    <img alt="Mind map of EU_license_classifier. Detect: license texts with a confidence of 0.8 to 1.0, license notices in source files, copyright notices, SPDX-License-Identifier tags. Cryptography: algorithms and protocols in Go code, broken, insecure and deprecated ones quoted from the Go documentation, quantum risk (vulnerable, hybrid, resistant), 61 official Go packages catalogued. Corpus: 324 licenses, 404 texts and 85 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Use: Go library, identify_license and identify_cryptography command lines, embedded corpus. Understand: license type from permissive to network copyleft, network clauses, 86 SPDX exceptions, typed expressions. Output: SPDX ID, type, confidence and lines; text or JSON; CycloneDX 1.6 and 1.7 CBOM; exit status for CI. Trust: 123 regression scenarios, 489 corpus self-matches, fuzz-tested SPDX parser, measured on 700 real components. Pipeline: covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
   </picture>
 </p>
 
@@ -545,6 +552,6 @@ and others, CC-BY-4.0) and [choosealicense.com](https://choosealicense.com/)
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/footer-dark.svg">
-  <img alt="Soleex BV wordmark: SOLEEX written in zeros and ones, a few digits scattered in green. © 2026 Soleex BV, Apache-2.0, open source." src=".github/assets/footer-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/footer-dark.webp">
+  <img alt="Nine Soleex robots in a row on a dark platform with lit green rings: a robot arm, a robot dog, a one-wheeled robot, a round floor robot, a humanoid, a hovering cube robot, a robot on tracks, a delivery robot and a drone. © 2026 Soleex BV, Apache-2.0, open source." src=".github/assets/footer-light.webp" width="100%">
 </picture>

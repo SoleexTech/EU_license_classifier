@@ -5,7 +5,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../.github/assets/mindmap-dark.svg">
-    <img alt="Mind map of EU_license_classifier: what it detects, what its corpus contains, how to use it, what a match means, how it is tested, and where it fits in the compliance pipeline." src="../.github/assets/mindmap-light.svg" width="100%">
+    <img alt="Mind map of EU_license_classifier: what it detects, what it finds about cryptography, what its corpus contains, how to use it, what a match means, what it outputs, how it is tested, and where it fits in the compliance pipeline." src="../.github/assets/mindmap-light.svg" width="100%">
   </picture>
 </p>
 

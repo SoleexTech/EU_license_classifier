@@ -27,6 +27,16 @@ All notable changes to this project are documented here. The format follows
   checked by `scripts/cryptography` against the Go documentation and the
   CycloneDX 1.6.1 and 1.7 schemas and cryptography registry. CI checks that
   the catalogue is up to date and that the CBOM validates.
+- `CLAUDE.md`: the rules for working on the repository (privacy, commit
+  messages, sources, checks before pushing), for people and AI assistants.
+
+### Changed
+
+- The README's overview and footer are 3D pictures at 4K: the four stations
+  (license texts, license types, cryptography, reports) on a lit island, and
+  the Soleex robots in a row. They are drawn by `scripts/brand/scene3d.py`
+  with the Soleex 3D kit; the binary-wordmark footer is gone.
+- The mind map has two new cards, Cryptography and Output.
 
 ## [0.1.0] - 2026-12-04
 

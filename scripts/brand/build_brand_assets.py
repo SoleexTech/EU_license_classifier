@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""Build the README banner, diagrams and footer in the Soleex BV brand.
+"""Build the README banner and diagrams in the Soleex BV brand.
 
     pip install -r scripts/brand/requirements.txt
     scripts/brand/build_brand_assets.py            write .github/assets/*.svg
     scripts/brand/build_brand_assets.py --check    exit 1 if a committed file differs
 
 The look follows the Soleex BV website: Geist for titles and text, Geist
-Mono for labels, Orbitron for the SOLEEX wordmark and big numbers; titles
+Mono for labels, Orbitron for the big numbers; titles
 that end on a full stop in signal green; the hero's chrome title over a
 green bar inside a frame of green corners; matte "clay" pills with a raised
-disc; the ecosystem's sphere hub, round nodes and circuit traces; and the
-footer wordmark written in 0s and 1s, a few of them scattered in green.
+disc; and the ecosystem's sphere hub, round nodes and circuit traces.
 Every README image comes in the site's dark theme and its light one; the
 README shows the one that matches the reader's GitHub theme with <picture>
 and prefers-color-scheme:
@@ -19,7 +18,6 @@ and prefers-color-scheme:
     mindmap-{light,dark}.svg    the project at a glance
     flow-{light,dark}.svg       how a scan works, from files to results
     pipeline-{light,dark}.svg   the five-stage pipeline and what this repository covers
-    footer-{light,dark}.svg     the closing SOLEEX wordmark in binary
     social-preview.svg          1280 x 640 social card (export it to PNG for GitHub)
 
 GitHub shows README images without web fonts, so the text is drawn as
@@ -27,9 +25,8 @@ glyph outlines: the fonts in scripts/brand/fonts are shaped with HarfBuzz,
 kerning included, and each glyph is defined once per image and reused.
 The images look the same on every system, and every label is measured
 exactly against its box: one that does not fit stops the build. The
-binary wordmark and the halftone mark are sampled from the glyph and mark
-outlines, and the scattered digits come from a fixed simulation of the
-site's particles, so every build gives the same bytes.
+halftone mark is sampled from the mark's outline, so every build gives the
+same bytes. The 3D overview and footer are rendered by scene3d.py.
 
 The colours are in PALETTE, the labels and numbers in the content tables
 below; change them and rebuild. Fonts: Geist, Geist Mono and Orbitron,
@@ -222,7 +219,7 @@ def esc(s: str) -> str:
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-# --- outlines as areas (for the binary wordmark and the halftone mark) --------------
+# --- outlines as areas (for the halftone mark) -------------------------------------------
 
 
 class _FlattenPen(BasePen):
@@ -494,6 +491,7 @@ ICONS = {
     "filter": '<path d="M22 3 H2 L10 12.5 V19 L14 21 V12.5 Z"/>',
     "doc": '<path d="M15 2 H6 A2 2 0 0 0 4 4 V20 A2 2 0 0 0 6 22 H18 A2 2 0 0 0 20 20 V7 Z"/><path d="M14 2 V6 A2 2 0 0 0 16 8 H20"/><path d="M8 13 H16 M8 17 H16"/>',
     "list": '<path d="M8 6 H21 M8 12 H21 M8 18 H21"/><path d="M3 6 H3.01 M3 12 H3.01 M3 18 H3.01"/>',
+    "lock": '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11 V7 A4 4 0 0 1 16 7 V11"/><path d="M12 15 V17"/>',
 }
 
 
@@ -661,6 +659,12 @@ MINDMAP = [
         "Copyright notices",
         "SPDX-License-Identifier tags",
     ], set()),
+    ("left", "lock", "Cryptography", "how the code encrypts", [
+        "Algorithms and protocols in Go code",
+        "Broken, insecure, deprecated: quoted",
+        "Quantum: vulnerable, hybrid, resistant",
+        "61 official Go packages catalogued",
+    ], set()),
     ("left", "book", "Corpus", "what it knows", [
         "324 licenses, 404 texts, 85 notices",
         "EUPL-1.2 in all 23 EU languages",
@@ -670,7 +674,7 @@ MINDMAP = [
     ("left", "terminal", "Use", "how to run it", [
         "Go library: classifier, spdx, types",
         "identify_license command line",
-        "Text or JSON output, exit status",
+        "identify_cryptography command line",
         "Corpus embedded, works offline",
     ], set()),
     ("right", "tag", "Understand", "what a match means", [
@@ -678,6 +682,12 @@ MINDMAP = [
         "Network clause (AGPL, EUPL, OSL)",
         "86 SPDX exceptions, typed",
         "Typed expressions: AND, OR, WITH",
+    ], set()),
+    ("right", "doc", "Output", "what you get", [
+        "SPDX ID, type, confidence, lines",
+        "Text, or JSON for other tools",
+        "CycloneDX 1.6 and 1.7 CBOM",
+        "Exit status for CI checks",
     ], set()),
     ("right", "shield", "Trust", "how it is checked", [
         "123 regression scenarios",
@@ -793,14 +803,15 @@ def mindmap(p):
             y += card_height(b[4]) + gap
 
     # traces first, so the hub and the cards sit on top of them
-    for i, (b, x, y) in enumerate(positions):
+    for b, x, y in positions:
         side = -1 if b[0] == "left" else 1
-        row = i % 3
+        col = cols[0 if side < 0 else 1]
+        row, n = col.index(b), len(col)
         ty = y + 42
-        sy = cy + (row - 1) * 34
+        sy = cy + (row - (n - 1) / 2) * 30
         sx = cx + side * math.sqrt(max(0.0, (hub_d / 2) ** 2 - (sy - cy) ** 2))
-        # the top trace turns nearest the hub, the others further out, so none cross
-        bus = cx + side * (hub_d / 2 + (30 if row == 0 else 60))
+        # the outermost traces turn nearest the hub, the inner ones further out, so none cross
+        bus = cx + side * (hub_d / 2 + 26 + 28 * min(row, n - 1 - row))
         port = x + CARD_W if side < 0 else x
         trace(c, [(sx, sy), (bus, sy), (bus, ty), (port, ty)], data_at=((bus + port) / 2, ty))
 
@@ -832,8 +843,9 @@ def mindmap(p):
             if i in marked:
                 live(c, x + CARD_W - 20 - 66, iy - 1, "here", 10)
     return svg(c, W, int(H), f"{PROJECT} at a glance",
-               f"Mind map: what {PROJECT} detects, what its corpus contains, how to use it, what a match "
-               "means, how it is tested, and where it fits in the compliance pipeline.")
+               f"Mind map: what {PROJECT} detects, what it finds about cryptography, what its corpus "
+               "contains, how to use it, what a match means, what it outputs, how it is tested, and "
+               "where it fits in the compliance pipeline.")
 
 
 # --- scan flow ------------------------------------------------------------------------
@@ -976,142 +988,6 @@ def pipeline(p):
                f"{PROJECT} covers SPDX tags in stage 1 and all of stage 2.")
 
 
-# --- footer: the SOLEEX wordmark in binary -------------------------------------------------
-
-WORD = "SOLEEX"
-
-
-def _seeded(seed: int):
-    """The website's noise (FooterWordmark.tsx): the same digits on every build."""
-    s = seed
-
-    def rnd():
-        nonlocal s
-        s = (s * 16807) % 2147483647
-        return s / 2147483647
-    return rnd
-
-
-def wordmark_points(W, H, font_px):
-    """The site's footer layout: the word in Orbitron 700, tracking -0.025em,
-    centred and resting on the bottom edge; a grid sampled inside it, rows
-    counted up from the bottom. Returns the points and the grid step."""
-    f = font("orbitron")
-    run = f.shape(WORD)
-    extra = -0.025 * f.upem
-    k = font_px / f.upem
-    bounds = _FlattenPen()
-    width = f.draw_run(run, extra, bounds) - extra
-    bottom = min(y for poly in bounds.polys for _, y in poly)
-    pen = _FlattenPen((k, 0, 0, -k, W / 2 - width * k / 2, H + bottom * k))
-    f.draw_run(run, extra, pen)
-    area = Area(pen.polys)
-    step = max(6, font_px / 30)
-    x0 = ((W % step) + step) / 2
-    pts = []
-    y = H - step / 2
-    while y > 0:
-        spans = area.spans(y)
-        x = x0
-        while x < W:
-            if any(a <= x < b for a, b in spans):
-                pts.append((x, y))
-            x += step
-        y -= step
-    return pts, step
-
-
-def scatter(pts, font_px, path, frames):
-    """Run the site's particle step (FooterWordmark.tsx) with a pointer along path.
-
-    path: (frame, x, y, on) keys, the pointer between them moved in a line.
-    Returns the particles' positions after the given number of frames.
-    """
-    n = len(pts)
-    x = [p[0] for p in pts]
-    y = [p[1] for p in pts]
-    tx, ty = x[:], y[:]
-    vx, vy = [0.0] * n, [0.0] * n
-    R = max(48, font_px * 0.35)
-    mx = my = mf = 0.0
-    seen = False
-    for frame in range(frames):
-        on, px, py = False, 0.0, 0.0
-        for (f0, x0, y0, o0), (f1, x1, y1, _) in zip(path, path[1:]):
-            if f0 <= frame < f1:
-                t = (frame - f0) / (f1 - f0)
-                on, px, py = o0, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-        if on and not seen:
-            mx, my, seen = px, py, True
-        if on:
-            mx += (px - mx) * 0.3
-            my += (py - my) * 0.3
-        mf += ((1 if on else 0) - mf) * 0.12
-        for i in range(n):
-            ax = (tx[i] - x[i]) * 0.045
-            ay = (ty[i] - y[i]) * 0.045
-            if mf > 0.01:
-                dx, dy = x[i] - mx, y[i] - my
-                if abs(dx) < R and abs(dy) < R:
-                    dd = math.sqrt(dx * dx + dy * dy) or 1
-                    if dd < R:
-                        f = (1 - dd / R) ** 2 * mf * 2.4
-                        ax += dx / dd * f
-                        ay += dy / dd * f
-            vx[i] = (vx[i] + ax) * 0.84
-            vy[i] = (vy[i] + ay) * 0.84
-            x[i] += vx[i]
-            y[i] += vy[i]
-    return list(zip(x, y)), list(zip(tx, ty))
-
-
-FOOTER_LEFT = f"© 2026 {OWNER} — Apache-2.0"
-FOOTER_RIGHT = "License texts · SPDX tags · License types"
-
-
-def footer(p):
-    c = Canvas(p)
-    W, top, word_h = 1200, 92, 196
-    H = top + word_h + 26
-    c.add(f'<rect x="40" y="28" width="{W - 80}" height="1" fill="{p["ink"]}" fill-opacity="0.1"/>')
-    lw = c.label(40, 60, FOOTER_LEFT, 10.5, tint(p, 0.5))
-    live(c, 40 + lw + 26, 60, "open source", 10.5, colour=tint(p, 0.5))
-    c.label(W - 40, 60, FOOTER_RIGHT, 10.5, tint(p, 0.5), anchor="end")
-
-    font_px = 0.17 * W * 1.05
-    pts, step = wordmark_points(W, word_h, font_px)
-    rnd = _seeded(11)
-    bits = [0 if rnd() < 0.5 else 1 for _ in pts]
-    # A pointer crosses the foot of the E and the X and leaves; the digits it
-    # pushed are caught drifting back, green, as on the site.
-    path = [(0, 760, 150, True), (26, 1010, 128, True), (34, 1050, 150, False), (60, 1050, 150, False)]
-    now, home = scatter(pts, font_px, path, 44)
-    size = step * 1.15
-    f = font("mono-bold")
-    digit = {}
-    for b in (0, 1):
-        gid = f.shape(str(b))[0][0]
-        ref = c.glyph(f, gid)
-        adv = f.shape(str(b))[0][1]
-        # centred on the point: the site draws each digit centred, its middle at 0.54 of the sprite
-        digit[b] = (ref, adv)
-    k = size / f.upem
-    cap = 0.71 * f.upem  # Geist Mono's figure height, near enough for centring
-    ink, green = [], []
-    for (x, y), (hx, hy), b in zip(now, home, bits):
-        ref, adv = digit[b]
-        off = abs(x - hx) + abs(y - hy) > 4
-        gx = x - adv * k / 2
-        gy = y + 0.04 * size + cap * k / 2
-        (green if off else ink).append(f'<use href="#{ref}" x="{gx / k:.0f}" y="{-gy / k:.0f}"/>')
-    group = f'<g transform="translate(0 {top}) scale({k:.5f} {-k:.5f})"'
-    c.add(f'{group} fill="{p["ink"]}" fill-opacity="{p["wordmark"]}">{"".join(ink)}</g>',
-          f'{group} fill="{p["signal"]}" fill-opacity="0.9">{"".join(green)}</g>')
-    return svg(c, W, H, f"{OWNER}",
-               f"The {OWNER} wordmark, SOLEEX, written in zeros and ones; a few digits scattered in green. "
-               f"{FOOTER_LEFT}.")
-
-
 # --- main -------------------------------------------------------------------------------
 
 
@@ -1122,7 +998,6 @@ def build() -> dict[str, str]:
         files[f"mindmap-{theme}.svg"] = mindmap(p)
         files[f"flow-{theme}.svg"] = flow(p)
         files[f"pipeline-{theme}.svg"] = pipeline(p)
-        files[f"footer-{theme}.svg"] = footer(p)
     files["social-preview.svg"] = social(PALETTE["dark"])
     return files
 

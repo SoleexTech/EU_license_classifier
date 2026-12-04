@@ -45,7 +45,7 @@ artifact:
 go test -json ./... | python3 scripts/ci/test_report.py - --log test.log --summary summary.md
 ```
 
-The banner, diagrams and footer in `.github/assets/` are generated: change
+The banner and diagrams in `.github/assets/` are generated: change
 `scripts/brand/build_brand_assets.py` (colours, labels, numbers) and run it, rather
 than editing the SVGs. It needs `pip install -r scripts/brand/requirements.txt`,
 stops with an error if a label would not fit its box, and CI runs it with
@@ -76,6 +76,11 @@ under the Apache-2.0 license; see [scripts/brand](scripts/brand/README.md).
 Write a short imperative subject line ("Add CeCILL French originals"),
 then a body that explains why, especially for corpus changes: what was
 misclassified before and what is reported now.
+
+Keep commit messages and pull requests to a summary of the change. Session
+links, chat transcripts, prompts and personal data stay out of them; see the
+privacy rules in [CLAUDE.md](CLAUDE.md), which also apply to AI coding
+assistants.
 
 ## Licensing of contributions
 
