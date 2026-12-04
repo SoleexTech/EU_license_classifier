@@ -45,7 +45,7 @@ artifact:
 go test -json ./... | python3 scripts/ci/test_report.py - --log test.log --summary summary.md
 ```
 
-The banner and diagrams in `.github/assets/` are generated: change
+The banner, diagrams and footer in `.github/assets/` are generated: change
 `scripts/brand/build_brand_assets.py` (colours, labels, numbers) and run it, rather
 than editing the SVGs. It needs `pip install -r scripts/brand/requirements.txt`,
 stops with an error if a label would not fit its box, and CI runs it with

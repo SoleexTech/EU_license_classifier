@@ -416,10 +416,10 @@ python3 scripts/corpus/fetch_corpus.py --check
 python3 scripts/licensetype/build_license_types.py --check
 ```
 
-The banner and the diagrams in this README are SVGs generated in the
-Soleex BV style from the numbers above; after changing them, rebuild the
-images (CI checks that they are up to date). The script needs two Python
-packages, and the fonts it uses are in [scripts/brand](scripts/brand/README.md):
+The banner, the diagrams and the footer of this README are SVGs generated
+in the Soleex BV style from the numbers above; after changing them, rebuild
+the images (CI checks that they are up to date). The script needs three
+Python packages, and the fonts it uses are in [scripts/brand](scripts/brand/README.md):
 
 ```bash
 pip install -r scripts/brand/requirements.txt
@@ -495,3 +495,8 @@ and others, CC-BY-4.0) and [choosealicense.com](https://choosealicense.com/)
 <p align="center">
   <sub>Maintained by <b>Soleex BV</b> · <a href="docs/README.md">Documentation</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="SECURITY.md">Security</a> · <a href="CHANGELOG.md">Changelog</a></sub>
 </p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/footer-dark.svg">
+  <img alt="Soleex BV wordmark: SOLEEX written in zeros and ones, a few digits scattered in green. © 2026 Soleex BV, Apache-2.0, open source." src=".github/assets/footer-light.svg" width="100%">
+</picture>

@@ -111,11 +111,14 @@ First release of the Soleex BV fork of google/licenseclassifier v2, as
   weekly drift check of the corpus and of the license-type data, issue and
   pull request templates, and an `.editorconfig` that leaves corpus texts
   untouched.
-- README visuals in the Soleex BV brand (the charcoal, white and green of
-  its website, the Orbitron, Space Grotesk and Space Mono typefaces and the
-  Soleex mark), each in a dark and a light variant that follows the reader's
-  GitHub theme: the banner, a mind map of the project, a diagram of how a
-  scan works, one of the five-stage pipeline, and a social card.
+- README visuals in the Soleex BV brand, following its website: Geist and
+  Geist Mono type, titles ending on a green full stop, the hero's chrome
+  title over a green bar, clay pills, the ecosystem's sphere hub and circuit
+  traces, and the SOLEEX wordmark in Orbitron written in 0s and 1s, a few
+  of them scattered in green. Each image has a dark and a light variant
+  that follows the reader's GitHub theme: the banner, a mind map of the
+  project, a diagram of how a scan works, one of the five-stage pipeline,
+  the footer, and a social card.
   `scripts/brand/build_brand_assets.py` draws the text as glyph outlines, so the
   images look the same everywhere, checks that every label fits its box, and
   CI fails when the images are out of date.

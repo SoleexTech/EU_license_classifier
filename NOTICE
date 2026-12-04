@@ -63,10 +63,10 @@ Third-party data in licensetype/licenses.json
 
 Brand files in scripts/brand/ (used only to draw the README images)
 
-  The fonts Orbitron (Copyright 2018 The Orbitron Project Authors), Space
-  Grotesk (Copyright 2020 The Space Grotesk Project Authors) and Space Mono
-  (Copyright 2016 The Space Mono Project Authors) are licensed under the SIL
-  Open Font License, Version 1.1; the license is next to each font.
+  The fonts Geist and Geist Mono (Copyright (c) 2023 Vercel, in
+  collaboration with basement.studio) and Orbitron (Copyright 2018 The
+  Orbitron Project Authors) are licensed under the SIL Open Font License,
+  Version 1.1; the license is next to each font.
 
   The Soleex mark (scripts/brand/soleex-mark.svg, also drawn in the images
   in .github/assets/) is a trademark of Soleex BV and is not licensed under
