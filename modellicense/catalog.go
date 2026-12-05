@@ -44,12 +44,14 @@ type Catalog struct {
 	// identifies, one entry per version of a text, kept as fingerprints.
 	Entries []Entry `json:"entries"`
 
-	hubByLabel   map[string]*HubLabel
-	byKey        map[string]*Entry
-	bySHA256     map[string]*Entry
-	byNormalized map[string]*Entry
-	byLicense    map[string]*Entry
-	templates    []*Entry
+	hubByLabel    map[string]*HubLabel
+	byKey         map[string]*Entry
+	bySHA256      map[string]*Entry
+	byNormalized  map[string]*Entry
+	byLicense     map[string]*Entry
+	byLicenseName map[string][]*Entry
+	byRepository  map[string][]*Entry
+	templates     []*Entry
 }
 
 // The roles of an entry.
@@ -76,6 +78,10 @@ type Entry struct {
 	Role string `json:"role"`
 	// HubLabels are the Hugging Face Hub labels that name this license.
 	HubLabels []string `json:"hub_labels,omitempty"`
+	// LicenseNames are the license_name values that published model cards
+	// use for this text. One name may stand for several entries
+	// ("modified-mit").
+	LicenseNames []string `json:"license_names,omitempty"`
 	// Models names the model families the text was published with, for
 	// the report only.
 	Models []string `json:"models,omitempty"`
@@ -99,6 +105,9 @@ type Entry struct {
 	// ScanCode is the ScanCode LicenseDB entry License names, if any, and
 	// how much of its text this text shares.
 	ScanCode *ScanCodeRef `json:"scancode,omitempty"`
+	// Conditions are the terms of the text that may concern a company,
+	// read by hand. A license's use policies (Companions) add theirs.
+	Conditions []Condition `json:"conditions,omitempty"`
 }
 
 // Copy is one published copy of an entry's text.
@@ -140,6 +149,8 @@ func (c *Catalog) prepare() error {
 	c.bySHA256 = map[string]*Entry{}
 	c.byNormalized = map[string]*Entry{}
 	c.byLicense = map[string]*Entry{}
+	c.byLicenseName = map[string][]*Entry{}
+	c.byRepository = map[string][]*Entry{}
 	c.templates = nil
 	for i := range c.Entries {
 		e := &c.Entries[i]
@@ -159,7 +170,25 @@ func (c *Catalog) prepare() error {
 		if c.byLicense[strings.ToLower(e.License)] == nil {
 			c.byLicense[strings.ToLower(e.License)] = e
 		}
+		for _, n := range e.LicenseNames {
+			n = strings.ToLower(n)
+			if c.hubByLabel[n] != nil {
+				return fmt.Errorf("entry %s: the license name %s is a Hub label", e.Key, n)
+			}
+			c.byLicenseName[n] = append(c.byLicenseName[n], e)
+		}
+		for i := range e.Conditions {
+			if err := e.Conditions[i].Check(); err != nil {
+				return fmt.Errorf("entry %s: condition %d: %v", e.Key, i, err)
+			}
+		}
 		for _, cp := range e.Copies {
+			if repo := hubRepository(cp.URL); repo != "" {
+				rs := c.byRepository[repo]
+				if len(rs) == 0 || rs[len(rs)-1] != e {
+					c.byRepository[repo] = append(rs, e)
+				}
+			}
 			for h, m := range map[string]map[string]*Entry{cp.SHA256: c.bySHA256, cp.NormalizedSHA256: c.byNormalized} {
 				if o := m[h]; o != nil && o != e {
 					return fmt.Errorf("entries %s and %s share the hash %s", o.Key, e.Key, h)
@@ -176,12 +205,40 @@ func (c *Catalog) prepare() error {
 	}
 	for _, e := range c.Entries {
 		for _, k := range e.Companions {
-			if c.byKey[k] == nil {
-				return fmt.Errorf("entry %s: companion %s is not an entry", e.Key, k)
+			if c.byKey[k] == nil || c.byKey[k].Role != RoleUsePolicy {
+				return fmt.Errorf("entry %s: companion %s is not a use policy of the catalogue", e.Key, k)
+			}
+		}
+		for _, cd := range e.Conditions {
+			if cd.Policy != "" && c.byKey[cd.Policy] == nil {
+				return fmt.Errorf("entry %s: the policy %s is not an entry", e.Key, cd.Policy)
 			}
 		}
 	}
 	return nil
+}
+
+// hubRepository returns the Hugging Face repository ("org/name", lower
+// case) of a copy's URL on huggingface.co, or "" when it is not one.
+func hubRepository(url string) string {
+	rest, ok := strings.CutPrefix(url, "https://huggingface.co/")
+	if !ok {
+		return ""
+	}
+	parts := strings.SplitN(rest, "/", 5)
+	if len(parts) < 5 || (parts[2] != "raw" && parts[2] != "resolve" && parts[2] != "blob") {
+		return ""
+	}
+	return strings.ToLower(parts[0] + "/" + parts[1])
+}
+
+// EntriesOfRepository returns the entries whose published copies come from
+// a Hugging Face repository ("org/name", or its URL), in catalogue order.
+func (c *Catalog) EntriesOfRepository(repo string) []*Entry {
+	repo = strings.ToLower(strings.TrimSpace(repo))
+	repo = strings.TrimPrefix(repo, "https://huggingface.co/")
+	repo = strings.TrimSuffix(repo, "/")
+	return c.byRepository[repo]
 }
 
 // Source is a file the catalogue was made from.
@@ -206,6 +263,10 @@ const (
 	LabelOther = "other"
 	// LabelUnknown is "unknown".
 	LabelUnknown = "unknown"
+	// LabelLicenseName is a license_name value that is not a Hub label,
+	// but that published model cards use for texts of the catalogue
+	// ("qwen", "modified-mit").
+	LabelLicenseName = "license-name"
 )
 
 // HubLabel is one license identifier from the Hugging Face Hub's list.
@@ -281,6 +342,9 @@ type Meaning struct {
 	// Title is the title of the catalogue entry License names, for a
 	// custom model license.
 	Title string `json:"title,omitempty"`
+	// Entries are the keys of the catalogue entries a license name stands
+	// for (LabelLicenseName).
+	Entries []string `json:"entries,omitempty"`
 }
 
 // Resolve says what a license value from a model card or a GGUF header
@@ -324,4 +388,29 @@ func (c *Catalog) Resolve(value string) Meaning {
 	}
 	t, _ := checked.Type()
 	return Meaning{Kind: LabelExpression, License: checked.String(), Type: t, Deprecated: len(problems) > 0}
+}
+
+// ResolveName says what a license name from a model card (license_name)
+// or a GGUF header (general.license.name) names: a Hub label, a name the
+// catalogue knows from model cards, or nothing (LabelNotListed).
+func (c *Catalog) ResolveName(value string) Meaning {
+	v := strings.ToLower(strings.TrimSpace(value))
+	if _, ok := c.hubByLabel[v]; ok {
+		return c.Resolve(value)
+	}
+	es := c.byLicenseName[v]
+	if len(es) == 0 {
+		return Meaning{Kind: LabelNotListed}
+	}
+	m := Meaning{Kind: LabelLicenseName, License: es[0].License, Title: es[0].Title}
+	for _, e := range es {
+		m.Entries = append(m.Entries, e.Key)
+		if e.License != m.License {
+			m.License = ""
+		}
+		if e.Title != m.Title {
+			m.Title = ""
+		}
+	}
+	return m
 }

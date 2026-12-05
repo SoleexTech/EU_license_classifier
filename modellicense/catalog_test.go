@@ -97,6 +97,56 @@ func TestCatalog(t *testing.T) {
 			t.Errorf("entry %s: ScanCode %+v", e.Key, sc)
 		}
 	}
+
+	// Conditions: each is valid, and the catalogue holds summaries and
+	// anchors, not clauses.
+	conditions := 0
+	for _, e := range c.Entries {
+		if e.Role == RoleLicense && len(e.Conditions) == 0 {
+			t.Errorf("license %s has no conditions", e.Key)
+		}
+		for _, cond := range e.Conditions {
+			conditions++
+			if err := cond.Check(); err != nil {
+				t.Errorf("entry %s: %v", e.Key, err)
+			}
+			if len(cond.Summary) > 300 {
+				t.Errorf("entry %s: the %s summary is %d bytes; summarise, do not quote", e.Key, cond.Type, len(cond.Summary))
+			}
+		}
+	}
+	if conditions < 200 {
+		t.Errorf("only %d conditions", conditions)
+	}
+	aup := c.Entry("meta-llama-4-aup")
+	if aup == nil || len(aup.Conditions) != 1 || aup.Conditions[0].Type != CondTerritory || strings.Join(aup.Conditions[0].Regions, " ") != "EU" {
+		t.Errorf("the Llama 4 policy: %+v", aup)
+	}
+}
+
+func TestResolveName(t *testing.T) {
+	c, err := LoadCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		value, kind string
+		entries     int
+	}{
+		{"modified-mit", LabelLicenseName, 3},
+		{"Kimi-K3", LabelLicenseName, 1},
+		{"tencent-hunyuan-community", LabelLicenseName, 0},
+		{"llama4", LabelLicense, 0},
+		{"my own license", LabelNotListed, 0},
+	} {
+		got := c.ResolveName(tc.value)
+		if got.Kind != tc.kind || (tc.entries > 0 && len(got.Entries) != tc.entries) {
+			t.Errorf("ResolveName(%q) = %+v; want kind %s with %d entries", tc.value, got, tc.kind, tc.entries)
+		}
+	}
+	if got := c.ResolveName("tencent-hunyuan-community"); len(got.Entries) < 5 {
+		t.Errorf("tencent-hunyuan-community names %d entries", len(got.Entries))
+	}
 }
 
 func TestResolve(t *testing.T) {

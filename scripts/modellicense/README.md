@@ -9,7 +9,9 @@ the scanner uses it is explained in
 | --- | --- |
 | `main.go` | The generator. It downloads each source in `sources.json` (with TLS certificate checks), checks its SHA-256, builds the catalogue and writes it |
 | `entries.go` | Builds the entries: the fingerprint of each text, the ScanCode comparison, the Hub labels, and the checks that each copy is identified as its own entry and that changed copies need review |
+| `conditions.go` | Adds the conditions of `conditions.json` to the entries, and checks each anchor against every copy |
 | `sources.json` | Written by hand: every source, pinned to a URL at a fixed commit and its SHA-256; the aliases for labels that are not SPDX identifiers, each with its reason; and the entries, one per version of a model license text |
+| `conditions.json` | Written by hand: the conditions each entry's text sets, with notes for the reviewer |
 | `go.mod` | A module of its own, so that the generator is not part of the Go build |
 
 Run from the repository root:
@@ -40,7 +42,9 @@ date. `-cache DIR` keeps the downloads between runs while you work on
 - a copy is not identified as its own entry, as an exact copy;
 - a changed copy of an entry (one word changed, one sentence left out, one
   sentence added) is identified as the entry, or as anything that does not
-  need review.
+  need review;
+- an entry is not listed in `conditions.json`, a condition is not valid, or
+  its anchor is not found exactly once, inside one sentence, in every copy.
 
 ## What the catalogue holds
 
@@ -72,7 +76,33 @@ An entry in `sources.json` gives:
 | `scancode` or `license` | The ScanCode LicenseDB key of the same terms, or a `LicenseRef-` name when ScanCode has none or holds another version |
 | `title`, `version`, `publisher`, `role` | The text's own title, its version or date, its publisher, and `license` or `use-policy` |
 | `hub_labels`, `models`, `companions` | The Hub labels that name it, the model families it came with, the keys of the use policies it incorporates |
+| `license_names` | The `license_name` values model cards use for it when they are not Hub labels (`kimi-k3`); a name may stand for several entries (`modified-mit`) |
 | `copies` | Each published copy: its URL at a fixed commit, its SHA-256, and for a template the value of each slot (`name`, `value`, and `max_words` when a value may be longer than 8 words) |
+
+**Conditions.** `conditions.json` lists every entry, by key, with either its
+own `conditions` or `conditions_from`, the key of an entry whose text sets
+the same ones. `notes` are for the reviewer and stay out of the catalogue.
+A condition is:
+
+```json
+{
+  "type": "user-threshold",
+  "anchor": "greater than 700 million monthly active users",
+  "summary": "If the licensee's products had more than 700 million monthly active users in the month before the Llama 4 release, it needs a license from Meta and has no rights until Meta grants one.",
+  "when": "always",
+  "users": 700000000,
+  "users_measure": "monthly active users of the licensee's and its affiliates' products, in the calendar month before the version release date",
+  "consequence": "request a license from Meta; no rights until granted"
+}
+```
+
+The types and their fields are explained in
+[docs/model-licenses.md](../../docs/model-licenses.md#conditions-and-the-company-profile).
+The anchor is 3 to 12 words of the sentence that sets the condition, as
+written or in lower case: the generator turns it into words and checks that
+it is found exactly once, inside one sentence, in every copy. Pick words that
+do not change between versions or slots. The summary is in our own words;
+the catalogue never holds the clause itself.
 
 ## Updating a source
 
@@ -83,5 +113,7 @@ An entry in `sources.json` gives:
    `go -C scripts/modellicense run .`. A new version of a model license is a
    new entry: keep the old one, since a cached snapshot holds the text of
    its commit.
-4. Run `go test ./modellicense ./cmd/identify_model_license`, review the
+4. Read the conditions of a new entry from its text and add them to
+   `conditions.json` (or `conditions_from` an entry with the same terms).
+5. Run `go test ./modellicense ./cmd/identify_model_license`, review the
    change in `catalog.json`, and note it in the changelog.

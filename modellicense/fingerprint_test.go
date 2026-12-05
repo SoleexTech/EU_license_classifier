@@ -65,6 +65,9 @@ kind.
 You may not use the Example models to write spam, to break the law, to
 deceive people about whether a text was written by a model, or to make
 decisions about people without a human review.
+
+With respect to the multimodal Example models, no rights are granted to a
+company with its principal place of business in the European Union.
 `
 	// exampleTerm is added to MIT to make a template whose slot is the
 	// model name.
@@ -73,6 +76,20 @@ decisions about people without a human review.
 	exampleDerivedHead = "EXAMPLE DERIVED LICENSE (written for tests)\n\n" +
 		"This License is not the Apache License, Version 2.0, although it reuses\nmost of its text.\n\n"
 )
+
+// exampleConditions are the conditions of exampleLicense.
+var exampleConditions = []Condition{
+	{Type: CondUserThreshold, Anchor: "monthly active users in the month before the model was released", When: WhenAlways,
+		Summary: "Above 50 million monthly active users, ask Example Org for a license.", Users: 50_000_000},
+	{Type: CondOutputUse, Anchor: "outputs to train a model that competes with the model", When: WhenTrainingOnOutputs,
+		Summary: "Outputs may not train a competing model."},
+	{Type: CondUsePolicy, Anchor: "must follow the example acceptable use policy", When: WhenAlways,
+		Summary: "Use must follow the Example Acceptable Use Policy.", Policy: "example-aup"},
+	{Type: CondAttribution, Anchor: "must display the words built with example", When: WhenRedistOrAccess,
+		Summary: `Products built with the model must show "Built with Example".`, Notice: "Built with Example"},
+	{Type: CondGoverningLaw, Anchor: "this license is governed by the laws of exampleland", When: WhenAlways,
+		Summary: "The laws of Exampleland govern the license.", Law: "Exampleland"},
+}
 
 func withTerm(t *testing.T, name string) []byte {
 	return append(fx.Text(t, "License/MIT/pristine.txt"), strings.ReplaceAll(exampleTerm, "%s", name)...)
@@ -101,11 +118,15 @@ func testCatalog(t *testing.T) *Catalog {
 	}{
 		{Entry{Key: "example-open-1.0", License: "LicenseRef-Example-Open-1.0", Title: "Example Open Model License", Version: "Version 1.0",
 			Publisher: "Example Org", Role: RoleLicense, HubLabels: []string{"example-open"}, Companions: []string{"example-aup"},
-			Copies: []Copy{{URL: "https://example.org/license"}}}, [][]byte{[]byte(exampleLicense)}},
+			Copies:     []Copy{{URL: "https://huggingface.co/example-org/base/resolve/0123456789abcdef0123456789abcdef01234567/LICENSE"}},
+			Conditions: exampleConditions}, [][]byte{[]byte(exampleLicense)}},
 		{Entry{Key: "example-aup", License: "LicenseRef-Example-AUP", Title: "Example Acceptable Use Policy",
-			Publisher: "Example Org", Role: RoleUsePolicy, Copies: []Copy{{URL: "https://example.org/policy"}}}, [][]byte{[]byte(examplePolicy)}},
+			Publisher: "Example Org", Role: RoleUsePolicy, Copies: []Copy{{URL: "https://example.org/policy"}},
+			Conditions: []Condition{{Type: CondTerritory, Anchor: "principal place of business in the european union", When: WhenAlways,
+				Summary: "No rights to the multimodal models for a company based in the EU.", Regions: []string{"EU"}, Test: TestPlaceOfBusiness, Scope: "multimodal"}}},
+			[][]byte{[]byte(examplePolicy)}},
 		{Entry{Key: "example-modified-mit", License: "LicenseRef-Example-Modified-MIT", Title: "Example Modified MIT License",
-			Publisher: "Example Org", Role: RoleLicense, Copies: []Copy{
+			Publisher: "Example Org", Role: RoleLicense, LicenseNames: []string{"modified-mit"}, Copies: []Copy{
 				{URL: "https://example.org/model-1/LICENSE", Slots: []SlotValue{{Name: "model", Value: "Example Model 1"}}},
 				{URL: "https://example.org/model-2/LICENSE", Slots: []SlotValue{{Name: "model", Value: "Example Model 2"}}},
 			}}, [][]byte{withTerm(t, "Example Model 1"), withTerm(t, "Example Model 2")}},

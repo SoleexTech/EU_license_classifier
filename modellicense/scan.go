@@ -63,8 +63,16 @@ type Model struct {
 	Card *Card `json:"card,omitempty"`
 	// Missing lists the files that huggingface_hub recorded as absent from
 	// the repository at this revision (.no_exist).
-	Missing  []string  `json:"missing,omitempty"`
-	Findings []Finding `json:"findings"`
+	Missing []string `json:"missing,omitempty"`
+	// Lineage holds what is known of the licenses of the base models.
+	Lineage []BaseLicense `json:"lineage,omitempty"`
+	// Conditions are the conditions of the custom licenses the model
+	// ships, declares or inherits, evaluated against the profile if one
+	// was given.
+	Conditions []ModelCondition `json:"conditions,omitempty"`
+	// AIAct reads the license against the AI Act's open-source exemption.
+	AIAct    *AIActFlag `json:"ai_act"`
+	Findings []Finding  `json:"findings"`
 	// NeedsReview is true when a finding needs a person's review.
 	NeedsReview bool `json:"needs_review"`
 }
@@ -99,6 +107,11 @@ type ModelFile struct {
 // Report is the result of a scan.
 type Report struct {
 	Models []*Model `json:"models"`
+	// Profile is the company profile the conditions were evaluated
+	// against, if any.
+	Profile *Profile `json:"profile,omitempty"`
+	// AIActReminders go with every AI Act flag.
+	AIActReminders []string `json:"ai_act_reminders"`
 	// Errors are problems that do not belong to one model: a path that
 	// cannot be read, a manifest that cannot be parsed.
 	Errors []string `json:"errors,omitempty"`
@@ -113,6 +126,9 @@ type Options struct {
 	// Catalog is the catalogue to identify texts and labels with; nil
 	// means the embedded one.
 	Catalog *Catalog
+	// Profile holds the facts about the company that the conditions are
+	// evaluated against; nil lists the conditions without results.
+	Profile *Profile
 }
 
 // Scanner finds models and reads their license evidence.
@@ -187,6 +203,9 @@ func (s *Scanner) Scan(paths ...string) *Report {
 	for _, m := range r.Models {
 		check(m, s.catalog)
 	}
+	assess(r, s.catalog, s.opts.Profile)
+	r.Profile = s.opts.Profile
+	r.AIActReminders = AIActReminders
 	sort.SliceStable(r.Models, func(i, j int) bool {
 		a, b := r.Models[i], r.Models[j]
 		if a.Path != b.Path {
@@ -488,12 +507,17 @@ func (sc *scan) addGGUF(m *Model, file string, g *GGUF) {
 }
 
 // meaningOf resolves a declared value. A license name (license_name,
-// general.license.name) is kept only when it is a Hub label.
+// general.license.name) is kept only when it is a Hub label or a name the
+// catalogue knows from model cards.
 func (sc *scan) meaningOf(v string, isLicense bool) *Meaning {
-	mn := sc.s.catalog.Resolve(v)
-	if !isLicense && (mn.Kind == LabelNotListed || mn.Kind == LabelExpression) {
-		return nil
+	if !isLicense {
+		mn := sc.s.catalog.ResolveName(v)
+		if mn.Kind == LabelNotListed {
+			return nil
+		}
+		return &mn
 	}
+	mn := sc.s.catalog.Resolve(v)
 	return &mn
 }
 

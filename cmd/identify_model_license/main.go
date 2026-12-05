@@ -27,10 +27,17 @@
 //	  files      model.safetensors
 //	  result     identified
 //
+// For a custom model license of its catalogue it lists the conditions,
+// each with the clause quoted from the model's own file. Given a company
+// profile (-profile), it says for each condition whether it applies, does
+// not apply or needs review. Each model also gets a flag for the license
+// condition of the EU AI Act's open-source exemption.
+//
 // A model needs review when a label has no text, a label and a text
 // disagree, a text is a custom license or a standard text with changes,
-// or a file could not be read. The result is input for a human review,
-// not legal advice.
+// a model is more permissive than its base model, a condition that limits
+// the license applies or needs review, or a file could not be read. The
+// result is input for a human review, not legal advice.
 //
 // The exit status is 0 when models were found and none needs review, 3
 // when at least one needs review, 1 when no model was found or a path
@@ -57,6 +64,7 @@ var (
 	ollama      = flag.Bool("ollama", false, "also scan the Ollama model store ($OLLAMA_MODELS or the default for this system)")
 	verifyBlobs = flag.Bool("verify_blobs", false, "check the SHA-256 of every Ollama model layer read (slow: layers are gigabytes); license layers are always checked")
 	quiet       = flag.Bool("quiet", false, "print only models that need review, and the summary")
+	profileFile = flag.String("profile", "", "read the company profile from this JSON file, and say which conditions apply")
 )
 
 // Exit statuses.
@@ -113,7 +121,19 @@ func main() {
 		os.Exit(exitUsage)
 	}
 
-	s, err := modellicense.New(modellicense.Options{VerifyAllBlobs: *verifyBlobs})
+	var profile *modellicense.Profile
+	if *profileFile != "" {
+		b, err := os.ReadFile(*profileFile)
+		if err == nil {
+			profile, err = modellicense.ParseProfile(b)
+		}
+		if err != nil {
+			log.Printf("%s: %v", *profileFile, err)
+			os.Exit(exitUsage)
+		}
+	}
+
+	s, err := modellicense.New(modellicense.Options{VerifyAllBlobs: *verifyBlobs, Profile: profile})
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -193,6 +213,16 @@ func writeText(w io.Writer, r *modellicense.Report, quiet bool) {
 		fmt.Fprintf(w, "error: %s\n", e)
 	}
 	fmt.Fprintf(w, "%d model(s): %d identified, %d need review. %s\n", len(r.Models), len(r.Models)-review, review, disclaimer)
+	if len(r.Models) == 0 {
+		return
+	}
+	if r.Profile == nil {
+		fmt.Fprintln(w, "No company profile: conditions are listed, not evaluated (-profile FILE).")
+	}
+	fmt.Fprintln(w, "The AI Act flag reads the license only:")
+	for _, s := range r.AIActReminders {
+		fmt.Fprintf(w, "- %s\n", s)
+	}
 }
 
 func writeModel(w io.Writer, m *modellicense.Model) {
@@ -221,6 +251,18 @@ func writeModel(w io.Writer, m *modellicense.Model) {
 	if len(m.Files) > 0 {
 		line("files", "%s", describeFiles(m.Files))
 	}
+	for _, b := range m.Lineage {
+		if b.Source != "" {
+			line("base", "%s", describeBase(b))
+		}
+	}
+	writeConditions(w, m.Conditions)
+	if f := m.AIAct; f != nil {
+		line("AI Act", "license condition %s", strings.ReplaceAll(f.Flag, "-", " "))
+		for _, r := range f.Reasons {
+			more(w, "%s: %s; %s", strings.ReplaceAll(r.Flag, "-", " "), r.Reason, r.Basis)
+		}
+	}
 	for _, f := range m.Findings {
 		label := "note"
 		if f.Review {
@@ -233,6 +275,58 @@ func writeModel(w io.Writer, m *modellicense.Model) {
 	} else {
 		line("result", "identified")
 	}
+}
+
+// more continues the previous line of a model.
+func more(w io.Writer, format string, args ...any) {
+	fmt.Fprintf(w, "  %-10s %s\n", "", fmt.Sprintf(format, args...))
+}
+
+func describeBase(b modellicense.BaseLicense) string {
+	where := "found in this scan"
+	if b.Source == "catalogue" {
+		where = "its published license file"
+	}
+	return fmt.Sprintf("%s: %s (%s)", b.Model, strings.Join(b.Licenses, ", "), where)
+}
+
+// writeConditions lists the conditions, with a heading line for each
+// license that sets them.
+func writeConditions(w io.Writer, cs []modellicense.ModelCondition) {
+	entry := ""
+	for _, c := range cs {
+		if c.Entry != entry {
+			entry = c.Entry
+			fmt.Fprintf(w, "  %-10s %s [%s], %s\n", "terms", c.Title, c.License, describeSource(c))
+		}
+		s := c.Type
+		if c.Result != "" {
+			s += ", " + strings.ReplaceAll(c.Result, "-", " ")
+		}
+		fmt.Fprintf(w, "  %-10s %s: %s\n", "condition", s, c.Summary)
+		if c.Reason != "" {
+			more(w, "why: %s", c.Reason)
+		}
+		if c.Quote != "" {
+			more(w, "quote: \u201c%s\u201d", c.Quote)
+		}
+	}
+}
+
+func describeSource(c modellicense.ModelCondition) string {
+	switch c.Source {
+	case modellicense.SourceText:
+		return "from " + c.From
+	case modellicense.SourceSimilarText:
+		return "from " + c.From + ", a text similar to it"
+	case modellicense.SourcePolicy:
+		return c.From + "; this copy has no file with it"
+	case modellicense.SourceLabel:
+		return "named by " + c.From + "; this copy has no text"
+	case modellicense.SourceInherited:
+		return "from the " + c.From + ": inherited, unconfirmed"
+	}
+	return c.From
 }
 
 // groupDeclared describes the declared values, one line per field and
@@ -286,6 +380,11 @@ func describeMeaning(mn modellicense.Meaning) string {
 		return s
 	case modellicense.LabelFamily:
 		return fmt.Sprintf("%q, a family of licenses, not one license", mn.HubName)
+	case modellicense.LabelLicenseName:
+		if len(mn.Entries) == 1 && mn.Title != "" {
+			return fmt.Sprintf("%s (%s, a custom license in the catalogue)", mn.License, mn.Title)
+		}
+		return fmt.Sprintf("a name model cards use for %d texts in the catalogue", len(mn.Entries))
 	case modellicense.LabelOther:
 		return "other: see license_name, license_link and the license file"
 	case modellicense.LabelUnknown:

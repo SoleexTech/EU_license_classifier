@@ -77,13 +77,17 @@ Google has archived, extended with the license texts that matter in Europe.
   (`AES-256-GCM`, `RSA-PSS-SHA-256`, TLS suites, SSH algorithms), what the Go
   documentation says about each (broken, insecure, deprecated), which a
   quantum computer could break, and writes a CycloneDX CBOM.
-- **Model license evidence.** `identify_model_license` finds open-weight AI
-  models on disk (Hugging Face cache, model folders, GGUF, safetensors,
-  Ollama) and reports every license they declare and every license text they
-  ship. It identifies SPDX and OpenMDW texts and 72 custom model license and
-  use policy texts (Llama, Gemma, Qwen, Tencent, Kimi, MiniMax and more, kept
-  as hashes, never as text), and flags what a person must review: a custom
-  license, a changed copy, a label with no text, labels that disagree.
+- **Model licenses.** `identify_model_license` finds open-weight AI models
+  on disk (Hugging Face cache, model folders, GGUF, safetensors, Ollama) and
+  reports every license they declare and every license text they ship. It
+  identifies SPDX and OpenMDW texts and 72 custom model license and use
+  policy texts (Llama, Gemma, Qwen, Tencent, Kimi, MiniMax and more, kept as
+  hashes, never as text). It lists their conditions (user and revenue
+  thresholds, hosting gates, EU exclusions, use policies), says which apply
+  to your company, and flags each license for the EU AI Act's open-source
+  exemption. It flags what a person must review: a custom license, a changed
+  copy, a label with no text, labels that disagree, a fine-tune more
+  permissive than its base.
 - **A traceable corpus.** Every text this fork added has its source URL and
   SHA-256 in [`corpus/provenance.json`](corpus/provenance.json), and a weekly
   job checks the sources for changes.
@@ -252,6 +256,7 @@ go install github.com/SoleexTech/EU_license_classifier/cmd/identify_model_licens
 
 ```bash
 identify_model_license -huggingface -ollama ~/models
+identify_model_license -profile company.json ~/models
 ```
 
 ```text
@@ -259,16 +264,18 @@ llama-3.2-3b
   declared   license: llama3.2 → LicenseRef-scancode-llama-3.2-license-2024 (Llama 3.2 Community License Agreement, a custom license in the catalogue) (README.md)
   text       LICENSE.txt: Llama 3.2 Community License Agreement (2024-09-25, Hugging Face copy) [LicenseRef-scancode-llama-3.2-license-2024], exact copy
   text       USE_POLICY.md [use-policy]: Llama 3.2 Acceptable Use Policy [LicenseRef-Meta-Llama-3.2-AUP], exact copy
+  terms      Llama 3.2 Community License Agreement [LicenseRef-scancode-llama-3.2-license-2024], from LICENSE.txt
+  condition  user-threshold, does not apply: If the licensee's products had more than 700 million monthly active users in the month before the Llama 3.2 release, ...
+             why: 50,000 monthly active users, threshold 700,000,000
+  ...
+  terms      Llama 3.2 Acceptable Use Policy [LicenseRef-Meta-Llama-3.2-AUP], from USE_POLICY.md
+  condition  territory, needs review: Meta grants no rights to the multimodal Llama 3.2 models to individuals domiciled in, or companies with their principal place of business in, the EU; ...
+             why: principal place of business NL is in EU; only for multimodal models or rights: check whether this model is one
+  AI Act     license condition likely not met
+             likely not met: a user threshold (Llama 3.2 Community License Agreement); Guidelines para 83
+             ...
   review     custom-license: LICENSE.txt is the Llama 3.2 Community License Agreement (2024-09-25, Hugging Face copy), an exact copy: ...
-  result     needs review
-
-example-org/tiny-model-GGUF @ 89abcdef0123 (main)
-  declared   license: other → other: see license_name, license_link and the license file (README.md)
-  declared   general.license: mit → MIT, permissive (tiny-model-Q4_K_M.gguf)
-  text       LICENSE: MIT, permissive, with changes
-  files      tiny-model-Q4_K_M.gguf
-  review     labels-disagree: the declared licenses differ: "other" (README.md), "mit" (tiny-model-Q4_K_M.gguf)
-  review     changed-text: LICENSE is MIT text with changes (best match 1.00) and 26 words the match does not explain, ...
+  review     conditions-apply: with the profile, conditions that limit the license: territory needs review (Llama 3.2 Acceptable Use Policy)
   result     needs review
 ```
 
@@ -277,10 +284,14 @@ store; any path may be a cache, a model folder or a GGUF or safetensors
 file. Weights are never loaded and nothing is fetched. A custom model
 license is identified as an exact copy, the same text in another layout, a
 template with its model name filled in, or a text similar to one (a changed
-copy); every one of them needs review until the conditions are read. The
-exit status is 3 when a model needs review. Usage, every finding, the
-catalogue, and the design of the next steps (conditions such as user and
-revenue thresholds, EU exclusions, the AI Act flag):
+copy). The report lists its conditions, each with a summary and the clause
+quoted from the model's own file. `-profile` reads a small JSON file with
+your company's facts (place of business, users, revenue, whether you host
+or redistribute models); each condition then applies, does not apply or
+needs review. Each model also gets a flag for the license condition of the
+EU AI Act's open-source exemption, with reminders of the other conditions.
+The exit status is 3 when a model needs review. Usage, every finding, the
+catalogue, the conditions and the AI Act flag:
 [docs/model-licenses.md](docs/model-licenses.md).
 
 ### Library
@@ -509,10 +520,11 @@ schema:
 go -C scripts/cryptography run . -check
 ```
 
-The model license catalogue (the Hugging Face Hub's license labels and the
-fingerprints of 72 custom model license texts) is built the same way, from
-copies pinned by commit and SHA-256. It also checks that each copy is
-identified as its own entry and that changed copies need review:
+The model license catalogue (the Hugging Face Hub's license labels, and the
+fingerprints and conditions of 72 custom model license texts) is built the
+same way, from copies pinned by commit and SHA-256. It also checks that each
+copy is identified as its own entry, that changed copies need review, and
+that the clause of every condition is in every copy:
 
 ```bash
 go -C scripts/modellicense run . -check
@@ -551,7 +563,7 @@ in [docs/corpus.md](docs/corpus.md); the pull request rules are in
 ├── spdx/                     SPDX expressions and SPDX-License-Identifier tags (package spdx)
 ├── licensetype/              license types, data in licenses.json (package licensetype)
 ├── cryptography/             cryptography in Go code and the CBOM; catalogue in catalog.json (package cryptography)
-├── modellicense/             license evidence of AI models on disk; Hub labels and model license fingerprints in catalog.json (package modellicense)
+├── modellicense/             license evidence and conditions of AI models on disk; Hub labels, model license fingerprints and conditions in catalog.json (package modellicense)
 ├── cmd/identify_license/     the license command-line tool
 ├── cmd/identify_cryptography/  the cryptography command-line tool
 ├── cmd/identify_model_license/ the model license command-line tool
@@ -580,7 +592,7 @@ the Go build in `scripts/`, one folder per job.
 | 📚 | [Corpus guide](docs/corpus.md) | Corpus layout, naming, provenance, adding licenses and scenarios |
 | 🏷️ | [License types](docs/license-types.md) | Permissive, copyleft and other types; the most common licenses; where sources disagree |
 | 🔐 | [Cryptography](docs/cryptography.md) | `identify_cryptography`: algorithms and protocols in Go code, statuses from the Go documentation, quantum risk, CycloneDX CBOM |
-| 🤖 | [Model licenses](docs/model-licenses.md) | `identify_model_license`: license evidence of AI models on disk, the catalogue of custom model licenses; the design of conditions, the company profile and the AI Act flag |
+| 🤖 | [Model licenses](docs/model-licenses.md) | `identify_model_license`: license evidence of AI models on disk, the catalogue of custom model licenses, their conditions, the company profile and the AI Act flag |
 | 📊 | [Reliability](docs/reliability.md) | How reliable detection is across a whole product: 700 npm packages and Go modules, every disagreement explained |
 | 🇪🇺 | [EU licensing notes](docs/eu-licensing-notes.md) | EUPL versions, the official compatibility appendix, CeCILL variants |
 | 🗺️ | [Roadmap](docs/roadmap.md) | Known gaps and planned work |

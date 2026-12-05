@@ -15,7 +15,7 @@
 | 📚 | [Corpus guide](corpus.md) | add a license, a language version or a regression scenario |
 | 🏷️ | [License types](license-types.md) | know whether a license is permissive, weak, strong or network copyleft, which common licenses are detected, and where the sources disagree |
 | 🔐 | [Cryptography](cryptography.md) | know which algorithms and protocols a Go program uses, which the Go documentation calls broken or insecure, which a quantum computer could break, and how to write a CycloneDX CBOM |
-| 🤖 | [Model licenses](model-licenses.md) | find the license evidence of open-weight AI models on disk (Hugging Face cache, GGUF, safetensors, Ollama) with `identify_model_license`, identify 72 custom model license texts from their fingerprints, and see the design of what comes next: conditions such as user and revenue thresholds, hosting gates and EU exclusions, and the AI Act open-source flag |
+| 🤖 | [Model licenses](model-licenses.md) | find the license evidence of open-weight AI models on disk (Hugging Face cache, GGUF, safetensors, Ollama) with `identify_model_license`, identify 72 custom model license texts from their fingerprints, list their conditions (user and revenue thresholds, hosting gates, EU exclusions), see which apply to your company, and read the AI Act open-source flag |
 | 📊 | [Reliability](reliability.md) | know how far the results can be trusted across a whole product: 700 npm packages and Go modules compared with their metadata and a second detector, every disagreement explained, and what to automate and what to review |
 | 🇪🇺 | [EU licensing notes](eu-licensing-notes.md) | know which EUPL text is authoritative, what "or later" means, and what the official compatibility appendix says |
 | 🗺️ | [Roadmap](roadmap.md) | see the known gaps and what is planned next |
@@ -37,8 +37,8 @@
   [cryptography.md](cryptography.md) and the `identify_cryptography` command.
 - **Which license is this AI model under, and what does it require?**
   [model-licenses.md](model-licenses.md) and the `identify_model_license`
-  command (the evidence and the catalogue are built; conditions are
-  designed).
+  command (the evidence, the catalogue and the conditions are built; the
+  CycloneDX output is designed).
 - **Building the policy or reporting stage**:
   [architecture.md](architecture.md), then
   [license-types.md](license-types.md) for the type of each license and

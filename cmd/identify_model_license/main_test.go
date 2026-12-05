@@ -126,3 +126,81 @@ func TestCommand(t *testing.T) {
 		t.Errorf("no path: exit status %d, want %d", status, exitUsage)
 	}
 }
+
+func TestProfile(t *testing.T) {
+	cache := filepath.Join(t.TempDir(), "hub")
+	fx.HFSnapshot(t, cache, "example-org/llama-4-finetune", commit, map[string][]byte{
+		"README.md": fx.Card("license: llama4"),
+	}, "main")
+	dir := t.TempDir()
+	profile := filepath.Join(dir, "profile.json")
+	fx.WriteFiles(t, dir, map[string][]byte{
+		"profile.json": []byte(`{"principal_place_of_business": "NL", "monthly_active_users": 50000, "commercial_use": true,
+			"redistributes_models": false, "offers_model_access_to_third_parties": "unknown"}`),
+		"bad.json": []byte(`{"principal_place_of_business": "Netherlands"}`),
+	})
+
+	// Without a profile the conditions are listed, with no result.
+	out, _, status := run(t, nil, cache)
+	if status != exitReview {
+		t.Errorf("exit status %d, want %d", status, exitReview)
+	}
+	for _, want := range []string{
+		"terms      Llama 4 Community License Agreement [LicenseRef-scancode-llama-4-cla-2025], named by license: llama4 (README.md); this copy has no text",
+		"condition  user-threshold: ",
+		"terms      Llama 4 Acceptable Use Policy",
+		"condition  territory: ",
+		"AI Act     license condition likely not met",
+		"No company profile: conditions are listed, not evaluated (-profile FILE).",
+		"- The license is one of four conditions",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q", want)
+		}
+	}
+
+	// With a profile, each condition gets a result and its reasons.
+	jsonFile := filepath.Join(dir, "report.json")
+	out, _, status = run(t, nil, "-profile", profile, "-json", jsonFile, cache)
+	if status != exitReview {
+		t.Errorf("exit status %d, want %d", status, exitReview)
+	}
+	for _, want := range []string{
+		"condition  user-threshold, does not apply: ",
+		"why: 50,000 monthly active users, threshold 700,000,000",
+		"condition  territory, needs review: ",
+		"why: principal place of business NL is in EU; only for multimodal models or rights: check whether this model is one",
+		"condition  attribution, needs review: ",
+		"why: redistributes models or offers access to them: unknown",
+		"review     conditions-apply: with the profile, conditions that limit the license: territory needs review",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q", want)
+		}
+	}
+	if strings.Contains(out, "No company profile") {
+		t.Error("the output says there is no profile")
+	}
+	b, err := os.ReadFile(jsonFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Report modellicense.Report `json:"report"`
+	}
+	if err := json.Unmarshal(b, &got); err != nil {
+		t.Fatal(err)
+	}
+	if p := got.Report.Profile; p == nil || *p.PrincipalPlaceOfBusiness != "NL" || p.OffersModelAccess != nil ||
+		len(got.Report.AIActReminders) == 0 || got.Report.Models[0].AIAct.Flag != modellicense.AIActLikelyNotMet {
+		t.Errorf("JSON report: %s", b)
+	}
+
+	// A profile that cannot be read is a usage error.
+	if _, stderr, status := run(t, nil, "-profile", filepath.Join(dir, "bad.json"), cache); status != exitUsage || !strings.Contains(stderr, "not a two-letter country code") {
+		t.Errorf("bad profile: exit status %d, want %d", status, exitUsage)
+	}
+	if _, _, status := run(t, nil, "-profile", filepath.Join(dir, "missing.json"), cache); status != exitUsage {
+		t.Errorf("missing profile: exit status %d, want %d", status, exitUsage)
+	}
+}

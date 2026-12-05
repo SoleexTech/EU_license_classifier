@@ -18,12 +18,20 @@
 // and the models they were derived from. It reads Hugging Face caches and
 // model folders, GGUF and safetensors files, and the Ollama model store.
 //
-// Every text is classified with this module's corpus. A text that is an
-// SPDX license or OpenMDW is identified; a text with changes or additional
-// terms, a custom model license, a missing text and a label that disagrees
-// with the text are findings that need a person's review. Custom model
-// licenses are not in the corpus: most of them only allow passing their
-// text on with the model (see docs/model-licenses.md).
+// Every text is classified with this module's corpus and the catalogue. A
+// text that is an SPDX license or OpenMDW is identified; a text with
+// changes or additional terms, a custom model license, a missing text and a
+// label that disagrees with the text are findings that need a person's
+// review. Custom model licenses are not in the corpus: most of them only
+// allow passing their text on with the model, so the catalogue holds their
+// fingerprints (see docs/model-licenses.md).
+//
+// For each custom license the report lists its conditions, each with the
+// clause quoted from the model's own file. Given a Profile of the company,
+// each condition applies, does not apply or needs review. A model with no
+// license of its own reports its base model's license as inherited, and
+// each model gets a flag for the license condition of the EU AI Act's
+// open-source exemption.
 //
 // The readers treat model files as untrusted input. They read headers and
 // small text files only, never tensor data; they never open PyTorch files,

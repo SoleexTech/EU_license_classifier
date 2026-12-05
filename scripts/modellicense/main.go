@@ -26,10 +26,12 @@
 //     and every other label maps to nothing;
 //   - the entries: one per version of a custom model license or use
 //     policy, kept as a fingerprint (hashes, never the text), with its
-//     ScanCode LicenseDB key where ScanCode holds the same terms.
+//     ScanCode LicenseDB key where ScanCode holds the same terms, and the
+//     conditions its text sets, from conditions.json.
 //
 // Before writing, it checks that each published copy is identified as its
-// own entry and that changed copies need review. A changed source fails
+// own entry, that changed copies need review, and that the anchor of every
+// condition is found once, inside one sentence, in every copy. A changed source fails
 // the run: review the new file, then update its URL and SHA-256 in
 // sources.json.
 //
@@ -61,11 +63,12 @@ import (
 )
 
 var (
-	sourcesPath = flag.String("sources", "sources.json", "hand-written list of sources")
-	outPath     = flag.String("out", "../../modellicense/catalog.json", "catalogue to write")
-	corpusDir   = flag.String("corpus", "../../corpus", "the corpus, whose SPDX sentences a custom license may share")
-	check       = flag.Bool("check", false, "compare the catalogue with -out instead of writing it")
-	cacheDir    = flag.String("cache", "", "keep downloads in this folder between runs (for development; -check ignores it)")
+	sourcesPath    = flag.String("sources", "sources.json", "hand-written list of sources")
+	conditionsPath = flag.String("conditions", "conditions.json", "hand-written conditions of each entry")
+	outPath        = flag.String("out", "../../modellicense/catalog.json", "catalogue to write")
+	corpusDir      = flag.String("corpus", "../../corpus", "the corpus, whose SPDX sentences a custom license may share")
+	check          = flag.Bool("check", false, "compare the catalogue with -out instead of writing it")
+	cacheDir       = flag.String("cache", "", "keep downloads in this folder between runs (for development; -check ignores it)")
 )
 
 type alias struct {
@@ -120,6 +123,9 @@ func run() error {
 		return err
 	}
 	if err := linkLabels(labels, entries); err != nil {
+		return err
+	}
+	if err := addConditions(*conditionsPath, entries, texts); err != nil {
 		return err
 	}
 	cat := modellicense.Catalog{

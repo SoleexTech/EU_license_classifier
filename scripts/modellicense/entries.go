@@ -46,17 +46,20 @@ type sourceEntry struct {
 	// ScanCode is the ScanCode LicenseDB key of the same terms; the
 	// license is then LicenseRef-scancode-<key>. Otherwise License names
 	// it.
-	ScanCode   string       `json:"scancode,omitempty"`
-	License    string       `json:"license,omitempty"`
-	Title      string       `json:"title"`
-	Version    string       `json:"version,omitempty"`
-	Publisher  string       `json:"publisher"`
-	Role       string       `json:"role"`
-	HubLabels  []string     `json:"hub_labels,omitempty"`
-	Models     []string     `json:"models,omitempty"`
-	Companions []string     `json:"companions,omitempty"`
-	Basis      string       `json:"basis,omitempty"`
-	Copies     []sourceCopy `json:"copies"`
+	ScanCode  string   `json:"scancode,omitempty"`
+	License   string   `json:"license,omitempty"`
+	Title     string   `json:"title"`
+	Version   string   `json:"version,omitempty"`
+	Publisher string   `json:"publisher"`
+	Role      string   `json:"role"`
+	HubLabels []string `json:"hub_labels,omitempty"`
+	// LicenseNames are the license_name values published model cards use
+	// for this text.
+	LicenseNames []string     `json:"license_names,omitempty"`
+	Models       []string     `json:"models,omitempty"`
+	Companions   []string     `json:"companions,omitempty"`
+	Basis        string       `json:"basis,omitempty"`
+	Copies       []sourceCopy `json:"copies"`
 }
 
 type sourceCopy struct {
@@ -90,7 +93,7 @@ func buildEntries(src []sourceEntry, sc scanCodeSource, corpusDir string) ([]mod
 		keys[s.Key] = true
 		e := modellicense.Entry{
 			Key: s.Key, Title: s.Title, Version: s.Version, Publisher: s.Publisher, Role: s.Role,
-			HubLabels: s.HubLabels, Models: s.Models, Companions: s.Companions,
+			HubLabels: s.HubLabels, LicenseNames: s.LicenseNames, Models: s.Models, Companions: s.Companions,
 			Embed: "fingerprint", Basis: s.Basis,
 		}
 		if e.Basis == "" {

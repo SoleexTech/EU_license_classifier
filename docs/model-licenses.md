@@ -2,21 +2,22 @@
 
 # Model licenses
 
-> **Status: steps 1 and 2 of 4 built.** `identify_model_license` finds the
+> **Status: steps 1 to 3 of 4 built.** `identify_model_license` finds the
 > models on disk and reports the evidence of their license: every declared
 > value, every license file, the SPDX and OpenMDW texts it identifies, and
-> the 72 custom model license and use policy texts of its catalogue. The
-> conditions, the company profile, the AI Act flag and the CycloneDX output
-> are still design; see the [plan](#plan) and
+> the 72 custom model license and use policy texts of its catalogue. It lists
+> the conditions of each custom text, says which apply to a company profile,
+> and flags each license for the EU AI Act. The CycloneDX output is still
+> design; see the [plan](#plan) and
 > [roadmap L1](roadmap.md#l1-model-licenses). The terms quoted here were read
 > from the publishers' own pages on 2026-12-04.
 
 `identify_model_license` reads **open-weight AI models stored on disk**: Hugging
 Face caches and model folders, GGUF and safetensors files, and the Ollama
-store. It works offline and never loads the weights. Today it says which
-license each model declares, which license texts it ships, and which version
-of which custom model license each text is. The next steps add what that
-license requires, and which of its conditions apply to your company.
+store. It works offline and never loads the weights. It says which license
+each model declares, which license texts it ships, which version of which
+custom model license each text is, what that license requires, and which of
+its conditions apply to your company.
 
 Its output is input for a human review, not legal advice. A file cannot show
 how many users you have, what you earn, or whether you host the model for
@@ -46,6 +47,7 @@ go install github.com/SoleexTech/EU_license_classifier/cmd/identify_model_licens
 
 ```bash
 identify_model_license -huggingface -ollama ~/models
+identify_model_license -profile company.json -huggingface
 ```
 
 `-huggingface` adds the Hugging Face cache (`$HF_HUB_CACHE`, `$HF_HOME/hub`,
@@ -60,6 +62,17 @@ models (paths left out):
 example-org/llama-finetune @ fedcba987654 (main)
   declared   license: llama3.1 → LicenseRef-scancode-llama-3.1-license-2024 (Llama 3.1 Community License Agreement, a custom license in the catalogue) (README.md)
   files      model-00001-of-00002.safetensors, model-00002-of-00002.safetensors
+  base       meta-llama/Llama-3.1-8B-Instruct: LicenseRef-scancode-llama-3.1-license-2024 (its published license file)
+  terms      Llama 3.1 Community License Agreement [LicenseRef-scancode-llama-3.1-license-2024], named by license: llama3.1 (README.md); this copy has no text
+  condition  user-threshold: If the licensee's products had more than 700 million monthly active users in the month before the Llama 3.1 release, it needs a license from Meta and has no rights until Meta grants one.
+  condition  use-policy: Use must follow the Llama 3.1 Acceptable Use Policy, which the license incorporates by reference.
+  condition  attribution: Whoever distributes or makes available the model, a derivative, or a product or service that contains them must show "Built with Llama" on a related website, interface or documentation.
+  condition  naming: An AI model created, trained or improved with Llama 3.1 or its outputs, and then distributed or made available, must have a name that begins with "Llama".
+  condition  governing-law: California law governs the license, and California courts have exclusive jurisdiction.
+  AI Act     license condition likely not met
+             likely not met: a user threshold (Llama 3.1 Community License Agreement); Guidelines para 83
+             needs review: a use policy (Llama 3.1 Community License Agreement); Guidelines para 84 allows proportionate, objective safety-oriented terms
+             needs review: a naming duty (Llama 3.1 Community License Agreement); not named in the Guidelines
   review     label-without-text: README.md declares "llama3.1" (README.md), but this copy has no license file; a label does not show the terms
   note       base-model: derived from meta-llama/Llama-3.1-8B-Instruct; its license may also apply
   result     needs review
@@ -70,6 +83,9 @@ example-org/tiny-model-GGUF @ 89abcdef0123 (main)
   declared   general.license: mit → MIT, permissive (tiny-model-Q4_K_M.gguf)
   text       LICENSE: MIT, permissive, with changes
   files      tiny-model-Q4_K_M.gguf
+  base       example-org/tiny-model: Apache-2.0 (found in this scan)
+  AI Act     license condition needs review
+             needs review: a license text that is not identified in full; not named in the Guidelines
   review     labels-disagree: the declared licenses differ: "other" (README.md), "mit" (tiny-model-Q4_K_M.gguf)
   review     changed-text: LICENSE is MIT text with changes (best match 1.00) and 26 words the match does not explain, from "Our only change: if the Software is used in a product with more than 1,000": additional terms need review
   note       base-model: derived from example-org/tiny-model; its license may also apply
@@ -79,48 +95,73 @@ example-org/tiny-model @ 0123456789ab (main)
   declared   license: apache-2.0 → Apache-2.0, permissive (README.md)
   text       LICENSE: Apache-2.0, permissive, standard text
   files      model.safetensors
+  AI Act     license condition likely met
+             likely met: Apache-2.0, a permissive license; Art. 53(2); recital 102; Guidelines paras 78, 80 and 82
   result     identified
 
 3 model(s): 1 identified, 2 need review. The result is input for a human review, not legal advice.
+No company profile: conditions are listed, not evaluated (-profile FILE).
+The AI Act flag reads the license only:
+- The license is one of four conditions of the AI Act's open-source exemption (Art. 53(2) and 54(6)). […]
 ```
 
-Models that ship a custom model license, with the real texts from the
-publishers (paths left out; the Qwen text has one changed number):
+The report ends with the four reminders of the [AI Act flag](#the-eu-ai-act-flag),
+shortened here. `-profile FILE` reads the facts about your company
+([below](#conditions-and-the-company-profile)) and gives each condition a
+result. Two models that ship a custom model license, with the real texts
+from the publishers and the example profile of a company in the Netherlands
+(paths left out, and the quotes but one; the Qwen text has one changed
+number):
 
 ```text
-gemma-3-4b
-  declared   license: gemma → LicenseRef-Google-Gemma-Terms-of-Use (Gemma Terms of Use, a custom license in the catalogue) (README.md)
-  text       LICENSE: Gemma Terms of Use (2026-04-01) [LicenseRef-Google-Gemma-Terms-of-Use], exact copy
-  review     custom-license: LICENSE is the Gemma Terms of Use (2026-04-01), an exact copy: a custom model license; its conditions need review
-  note       use-policy-not-included: the Gemma Terms of Use incorporates the Gemma Prohibited Use Policy, which this copy does not include
-  result     needs review
-
-kimi-k2.9
-  declared   license: other → other: see license_name, license_link and the license file (README.md)
-  declared   license_name: modified-mit (README.md)
-  text       LICENSE: Modified MIT License [LicenseRef-scancode-moonshot-ai-modified-mit-2025], template with year "2027", model "K2.9"
-  review     custom-license: LICENSE is the Modified MIT License, from its template with year "2027", model "K2.9": a custom model license; its conditions need review
-  result     needs review
-
 llama-3.2-3b
   declared   license: llama3.2 → LicenseRef-scancode-llama-3.2-license-2024 (Llama 3.2 Community License Agreement, a custom license in the catalogue) (README.md)
   text       LICENSE.txt: Llama 3.2 Community License Agreement (2024-09-25, Hugging Face copy) [LicenseRef-scancode-llama-3.2-license-2024], exact copy
   text       USE_POLICY.md [use-policy]: Llama 3.2 Acceptable Use Policy [LicenseRef-Meta-Llama-3.2-AUP], exact copy
+  terms      Llama 3.2 Community License Agreement [LicenseRef-scancode-llama-3.2-license-2024], from LICENSE.txt
+  condition  user-threshold, does not apply: If the licensee's products had more than 700 million monthly active users in the month before the Llama 3.2 release, it needs a license from Meta and has no rights until Meta grants one.
+             why: 50,000 monthly active users, threshold 700,000,000
+  condition  use-policy, applies: Use must follow the Llama 3.2 Acceptable Use Policy, which the license incorporates by reference.
+  condition  attribution, does not apply: Whoever distributes or makes available the model, a derivative, or a product or service that contains them must show "Built with Llama" on a related website, interface or documentation.
+             why: redistributes models or offers access to them: no
+  condition  naming, does not apply: An AI model created, trained or improved with Llama 3.2 or its outputs, and then distributed or made available, must have a name that begins with "Llama".
+             why: redistributes models or offers access to them: no
+  condition  governing-law, applies: California law governs the license, and California courts have exclusive jurisdiction.
+  terms      Llama 3.2 Acceptable Use Policy [LicenseRef-Meta-Llama-3.2-AUP], from USE_POLICY.md
+  condition  territory, needs review: Meta grants no rights to the multimodal Llama 3.2 models to individuals domiciled in, or companies with their principal place of business in, the EU; end users of a product built on them are not affected.
+             why: principal place of business NL is in EU; only for multimodal models or rights: check whether this model is one
+             quote: “With respect to any multimodal models included in Llama 3.2, the rights granted under Section 1(a) of the Llama 3.2 Community License Agreement are not being granted to you if you are an individual domiciled in, or a company with a principal place of business in, the European Union”
+  AI Act     license condition likely not met
+             likely not met: a user threshold (Llama 3.2 Community License Agreement); Guidelines para 83
+             needs review: a use policy (Llama 3.2 Community License Agreement); Guidelines para 84 allows proportionate, objective safety-oriented terms
+             needs review: a naming duty (Llama 3.2 Community License Agreement); not named in the Guidelines
+             likely not met: a territorial exclusion (Llama 3.2 Acceptable Use Policy); Guidelines para 79 (access for "anyone"); a reading
   review     custom-license: LICENSE.txt is the Llama 3.2 Community License Agreement (2024-09-25, Hugging Face copy), an exact copy: a custom model license; its conditions need review
+  review     conditions-apply: with the profile, conditions that limit the license: territory needs review (Llama 3.2 Acceptable Use Policy)
   result     needs review
 
 qwen-fork
   declared   license: other → other: see license_name, license_link and the license file (README.md)
   text       LICENSE: similar to Qwen License Agreement [LicenseRef-scancode-qwen-2024], 42 of 43 sentences
+  terms      Qwen License Agreement [LicenseRef-scancode-qwen-2024], from LICENSE, a text similar to it
+  condition  user-threshold, needs review: A licensee that uses the materials commercially in a product or service with more than 100 million monthly active users must request a license from Alibaba Cloud and has no rights until it is granted.
+             why: the clause is not in this copy as published; it may have changed; commercial use: yes; 50,000 monthly active users, threshold 100,000,000
+  condition  attribution, does not apply: Anyone who builds, trains, fine-tunes or improves an AI model with the materials or their outputs and then distributes or offers that model must name Qwen ("Built with Qwen" or "Improved using Qwen") in its documentation.
+             why: redistributes models or offers access to them: no
+  condition  governing-law, applies: Chinese law governs the agreement, and the People's Courts in Hangzhou City have exclusive jurisdiction.
+  AI Act     license condition likely not met
+             likely not met: a user threshold (Qwen License Agreement); Guidelines para 83
   review     similar-text: LICENSE is similar to the Qwen License Agreement (42 of its 43 sentences) but is not a published copy; 1 sentence(s) differ, from "4. Restrictions If you are commercially using the Materials, and your product or service has more than 10 million monthly active users, you shall request a license from us": the changes need review
+  review     conditions-apply: with the profile, conditions that limit the license: user-threshold needs review (Qwen License Agreement)
   result     needs review
 
-4 model(s): 0 identified, 4 need review. The result is input for a human review, not legal advice.
+2 model(s): 0 identified, 2 need review. The result is input for a human review, not legal advice.
 ```
 
-The Kimi text is a published Kimi text with another year and model name in
-its slots. Until the conditions are built ([plan](#plan) step 3), a custom
-license always needs review.
+The Llama 3.2 model is text-only, but a file does not say so; the EU clause
+covers multimodal models, so it needs review. In the Qwen text the threshold
+sentence is not the published one, so its condition needs review whatever
+the profile says.
 
 Each model lists:
 
@@ -136,6 +177,14 @@ Each model lists:
 - **files**: the weight files, with the GGUF and safetensors headers in the
   JSON report. PyTorch files (`.bin`, `.pt`, `.pth`, `.ckpt`, `.pkl`) are
   listed and never opened.
+- **base**: each base model whose license is known, from this scan or from
+  the catalogue ([lineage](#lineage)).
+- **terms** and **condition**: each custom license or policy, where it comes
+  from, and its conditions: the type, the result for the profile, a summary,
+  why (the facts the result rests on) and the clause quoted from the model's
+  own file.
+- **AI Act**: the flag for the license condition of the open-source
+  exemption, with its reasons ([below](#the-eu-ai-act-flag)).
 - **review** and **note**: the findings. A model is **identified** only when
   no finding needs review.
 
@@ -144,8 +193,10 @@ Each model lists:
 | `no-license` | yes | No license value and no license file |
 | `label-without-text` | yes | A license value, but no license file in this copy |
 | `labels-disagree` | yes | The model card and the GGUF headers declare different licenses |
-| `label-text-mismatch` | yes | The value names one license, the files hold another |
-| `custom-license` | yes | A license file is a custom model license of the catalogue; its conditions need review |
+| `label-text-mismatch` | yes | The value names one license, the files hold another; or a `license_name` that model cards use for other texts (`modified-mit` on a MiniMax Model License) |
+| `custom-license` | yes | A license file is a custom model license of the catalogue; its conditions are listed and need review |
+| `more-permissive-than-base` | yes | The model declares only permissive licenses, but its base model's license is a custom license or sets more conditions |
+| `conditions-apply` | yes | With a profile: a condition that limits the license (commercial use, a threshold, hosting, a territory) applies or needs review |
 | `similar-text` | yes | A text holds most of a catalogue entry's sentences but is not a published copy: a changed text, or a version the catalogue does not hold |
 | `unidentified-text` | yes | A license or policy file that is neither in the catalogue nor a standard text (a `NOTICE` file is only a note) |
 | `changed-text` | yes | A standard text with changes or additional terms, such as a "modified MIT" license that is not in the catalogue |
@@ -158,13 +209,16 @@ Each model lists:
 | `gated` | no | Access on the Hub needs details or consent |
 | `pickle-files` | no | PyTorch files are present; they were not opened |
 | `base-model` | no | The model names the models it was derived from |
+| `inherited-license` | no | The model has no license of its own; its base model's license and conditions are reported, unconfirmed |
 
 `-json FILE` writes the whole report: every value, text (with its SHA-256,
-matches and line numbers), file header and finding, and the catalogue
-sources. `-quiet` prints only the models that need review. The exit status
-is 0 when models were found and none needs review, 3 when at least one needs
-review, 1 when no model was found or a path could not be read, and 2 for a
-usage error.
+matches and line numbers), file header and finding, the lineage, the
+conditions with their quotes and results, the AI Act flag with its reasons,
+the profile, the reminders and the catalogue sources. `-quiet` prints only
+the models that need review. The exit status is 0 when models were found
+and none needs review, 3 when at least one needs review, 1 when no model was
+found or a path could not be read, and 2 for a usage error or a profile that
+cannot be read.
 
 ## Why the text, not the label
 
@@ -203,7 +257,7 @@ The rest are custom texts. They share a small set of conditions:
 | Use policy | An acceptable-use policy, incorporated by reference or passed on to every downstream user "as an enforceable provision" (Gemma, Falcon, DeepSeek License 1.0, Tencent) |
 | Attribution | "Built with Llama", "Built with Qwen", "Powered by ERNIE"; display the model name in the product above a threshold (Kimi K2, MiniMax M2) |
 | Naming | Derived models must start with "Llama", "EXAONE", "K-EXAONE" or "HyperCLOVA X" |
-| Use of outputs | No using outputs to train or improve other models (xAI, Stability, Tencent); Llama 3.0 only: no improving other large language models |
+| Use of outputs | No using outputs to train or improve other models (xAI, Stability, Tencent); Llama 2 and 3 only: no improving other large language models |
 | Remote restriction or update | The publisher may restrict use "remotely or otherwise" (Gemma, DeepSeek License 1.0) or update the terms (NVIDIA Open Model License, Stability and Falcon policies) |
 
 ## What it reads
@@ -312,18 +366,27 @@ basis), never the text:
 
 The cost: a copy that differs in more than its slots is only "similar"
 (step 5), never identified. The full text is always in the user's own model
-folder, and the report quotes it from there. From step 3 the catalogue adds
-short quotes of the clauses that set conditions, one sentence each.
+folder, and the report quotes each clause from there. For each condition the
+catalogue holds only an anchor of 3 to 12 words, to find the clause, and a
+summary in our own words.
 
 ### Lineage
 
 A fine-tune, a merge or a quantised file often has no license of its own. The
 scanner reads `base_model` from the card and `general.base_model.*` from GGUF
-files, and today notes that the base model's license may also apply. From
-step 3, when a model has no license text, it reports the base model's license
-as **inherited (unconfirmed)**. When a model declares a more permissive
-license than its base (for example MIT on a Llama fine-tune), it flags the
-pair for review.
+files, and looks for the base model's license:
+
+- in the same scan, when the base model is a Hugging Face model or a model
+  folder of that name;
+- else in the catalogue, when it holds the published license file of the base
+  model's Hugging Face repository (`meta-llama/Llama-3.1-8B-Instruct`, for
+  example).
+
+When a model has no license of its own, known or not, the report gives the
+base model's license and conditions as **inherited (unconfirmed)**. When a
+model declares only permissive licenses and its base model's license is a
+custom license or sets more conditions (MIT on a Llama fine-tune), the
+finding `more-permissive-than-base` asks for review.
 
 ## The catalogue
 
@@ -351,6 +414,7 @@ It holds two things:
 | `title`, `version` | "Llama 4 Community License Agreement", "2025-04-05" |
 | `publisher`, `role` | Meta, `license` or `use-policy` |
 | `hub_labels` | `llama4`: the Hub labels that name this license |
+| `license_names` | `kimi-k3`: the `license_name` values model cards use for this text, when they are not Hub labels |
 | `models` | the families it was published with, for the report only |
 | `companions` | the use policies it incorporates, each an entry of its own |
 | `embed`, `basis` | `fingerprint`, and why the text is not held |
@@ -358,7 +422,7 @@ It holds two things:
 | `template` | the fixed parts (number of words and SHA-256) and the slots (name and longest value) |
 | `sentences`, `shared_sentences` | the sentence hashes: those in no SPDX text, and those that are (a "modified MIT" shares most of MIT's) |
 | `scancode` | the ScanCode LicenseDB text compared, its category and the share of words both ways |
-| `conditions` | from step 3; see [below](#conditions-and-the-company-profile) |
+| `conditions` | the conditions the text sets; see [below](#conditions-and-the-company-profile) |
 
 **Identifiers.** Where ScanCode's LicenseDB has a key for the same terms, the
 entry uses `LicenseRef-scancode-<key>`, so results line up with ScanCode-based
@@ -386,13 +450,17 @@ when:
 - a near copy of an entry is identified as the entry, or as anything that
   does not need review. For each entry it changes one word, leaves out one
   sentence and adds one sentence, in memory only: 216 near copies, all
-  "needs review".
+  "needs review";
+- an entry is not in `conditions.json`, a condition is not valid, or its
+  anchor is not found exactly once, within one sentence, in every published
+  copy.
 
 **Checks.** In every CI run, `go -C scripts/modellicense run . -check`
 downloads every source again and compares the result with `catalog.json`,
 and a Go test checks the catalogue's structure: unique keys and hashes,
 `LicenseRef-` identifiers, a pinned copy with a SHA-256 for every entry, Hub
-labels that map to a license entry, and the ScanCode shares. The weekly
+labels that map to a license entry, the ScanCode shares, and a valid list of
+conditions for every license. The weekly
 drift job runs the same check. All copies but four are pinned to a commit on
 GitHub or Hugging Face; Google (`gemma.ai`) and Mistral (`mistral.ai`) serve
 their texts at a URL without a version. A changed hash fails the job; the
@@ -432,25 +500,59 @@ Not in the catalogue yet:
 
 ## Conditions and the company profile
 
-Each condition in the catalogue has a type, its values and a quote:
+Each entry of the catalogue lists its **conditions**: the terms that limit
+who may use the model, or for what, and the duties that come with it. They
+are read by hand from the published text and written in
+`scripts/modellicense/conditions.json`: 321 conditions for the 72 texts.
 
-| Type | Values |
+| Type | What it records |
 | --- | --- |
-| `commercial-use` | allowed, non-commercial, research-only, evaluation-only |
-| `user-threshold` | number, what counts (licensee and affiliates), when it is measured (the month before release, at any time), consequence (ask for a license, no rights) |
-| `revenue-threshold` | amount, currency, whose revenue (group, product, employer), window (a year, any 12 months, the last month, at any time), consequence (terminates, separate license, authorisation) |
-| `hosting-gate` | trigger (model as a service with "meaningful control", AI work assistant, hosting use, any API access), threshold if any, window, consequence (separate agreement, notify and sign, security review), exemptions (internal use, built-in product features) |
-| `territory` | regions, test (domicile or place of business; place of use), scope (all models, multimodal only, outputs, derivatives), end-user exemption |
-| `use-policy` | the policy entry, whether it is incorporated, how it passes downstream |
-| `attribution` | the notice or display text, where it goes, when it applies |
-| `naming` | the prefix, what it covers |
-| `output-use` | what the outputs may not be used for |
-| `remote-restriction`, `update` | the clause |
-| `governing-law` | the law and the courts or arbitration |
+| `commercial-use` | Only non-commercial use, research or evaluation (`use`) |
+| `user-threshold` | A number of monthly active users (`users`), above which another license is needed or no rights are granted |
+| `revenue-threshold` | An amount (`revenue`), its `currency` and its `window` (`year` or `month`) |
+| `hosting-gate` | A separate agreement to offer the model to others as a service, with a threshold if any, and the exemptions (internal use, built-in product features) |
+| `territory` | The `regions` (`EU`, `UK` or country codes), the `test` (`place-of-business` or `place-of-use`) and the `scope` (`all`, `multimodal`) |
+| `use-policy` | The policy (an entry, or the license's own list) and whether it must be passed on |
+| `output-use` | Limits on using outputs, such as training other models |
+| `distribution` | Duties or limits for passing the model on, or for offering it to others |
+| `attribution` | A notice or display duty (`notice`), with a threshold if any |
+| `naming` | The name prefix of derived models (`prefix`) |
+| `remote-restriction`, `update` | The publisher may restrict use remotely, or change the terms |
+| `governing-law` | The law, and the courts or arbitration |
 
-A text that contradicts itself gets both quotes. xAI's license bans some uses
-of outputs and says it imposes no restrictions on outputs. The scanner shows
-both and does not choose.
+Each condition also has:
+
+- `when`: the activity it concerns: `always`, `commercial-use`,
+  `redistribution`, `third-party-access`, `redistribution-or-access` or
+  `training-on-outputs`;
+- `summary`: what it requires, in our own words;
+- `anchor`: 3 to 12 words of the sentence that sets it. The generator checks
+  that the anchor is found exactly once, within one sentence, in every
+  published copy.
+
+The catalogue holds the anchors and summaries, never the clauses. The scanner
+finds the anchor in the model's own file and quotes the whole sentence from
+there. In a text that is only similar to an entry, a condition needs review
+when its sentence is not the published one, or when its anchor is not found.
+
+A text that contradicts itself gets both conditions. xAI's license bans some
+uses of outputs and says it imposes no restrictions on outputs. The scanner
+shows both and does not choose.
+
+**Where the conditions come from**, in this order:
+
+1. a license or policy file of the model;
+2. a use policy that the license incorporates, when this copy has no file
+   with it;
+3. a declared value (`license: llama4`, `general.license: llama3.1`, or a
+   `license_name` such as `kimi-k3`), only when the model has no license
+   text: a label never wins over a text;
+4. the base model, when the model has no license of its own
+   ([lineage](#lineage)).
+
+A `license_name` gives conditions only when model cards use it for one text.
+`modified-mit` names three texts (Moonshot AI's and two of MiniMax's), so it
+gives none on its own.
 
 **The company profile** is an optional JSON file with the facts a file cannot
 show. Any field can be left out or set to `"unknown"`:
@@ -468,11 +570,22 @@ show. Any field can be left out or set to `"unknown"`:
 }
 ```
 
-Numbers count the company and its affiliates, as most licenses do. Each
-condition then gets one of three results: **applies**, **does not apply**, or
-**needs review** (a field is unknown, or the clause depends on facts the
-profile does not hold). There is no "compliant" result. Without a profile,
-the report lists the conditions without results.
+Numbers count the company and its affiliates, as most licenses do. Country
+codes are ISO 3166 codes (`GB` and `UK` are the same); `EU` covers the 27
+member states. Each condition then gets one of three results:
+
+- **applies**: the profile has the activity, a threshold is reached (users
+  or revenue: either is enough), and the company is in the region;
+- **does not apply**: the profile shows that one of these is not the case;
+- **needs review**: a fact is unknown, or the clause depends on facts the
+  profile does not hold: a monthly revenue threshold when the annual revenue
+  is above it, a threshold in another currency, a territory clause that
+  covers only some models.
+
+There is no "compliant" result. Without a profile, the report lists the
+conditions without results. With one, a model gets the `conditions-apply`
+finding when a condition that limits the license (commercial use, a
+threshold, hosting, a territory) applies or needs review.
 
 Most hosting gates turn on one question: does the company give third parties
 access to the model? The profile asks it directly.
@@ -489,13 +602,20 @@ the Guidelines are not binding either (para 9)
 
 | License feature | Flag | Basis |
 | --- | --- | --- |
-| Apache-2.0, MIT, BSD or OpenMDW on the weights; attribution or same-terms conditions | likely met | Art. 53(2); recital 102; paras 78, 80, 82 |
-| Non-commercial, research-only, evaluation-only; ban on distribution; user threshold | likely not met | Para 83 |
-| Revenue threshold, hosting gate, separate commercial license | likely not met | Paras 83 ("separate commercial licences for specific use cases") and 86; applying them to these gates is a reading |
-| Fee, dual licensing, paid-only hosting; personal data beyond model security | likely not met | Recital 103; paras 85 to 87 |
+| Apache-2.0, MIT, BSD or OpenMDW on the weights; any permissive, public-domain or copyleft SPDX license | likely met | Art. 53(2); recital 102; paras 78, 80, 82 |
+| Non-commercial, research-only, evaluation-only; user threshold | likely not met | Para 83 |
+| Revenue threshold, hosting gate | likely not met | Paras 83 ("separate commercial licences for specific use cases") and 86; applying them to these gates is a reading |
 | Territorial exclusion | likely not met | Para 79 (access for "anyone", no discrimination "on the basis of their country of origin"); a reading |
-| Use policy limited to unlawful or high-risk uses | needs review | Para 84 allows proportionate, objective "safety-oriented terms" |
-| Other use restrictions (outputs, competitors); display duty; remote restriction or update; unknown text | needs review | Not named in the Guidelines |
+| Use policy | needs review | Para 84 allows proportionate, objective "safety-oriented terms" |
+| Limits on outputs or on distribution; naming duty; display duty above a threshold; remote restriction or update | needs review | Not named in the Guidelines; para 83 where distribution is banned |
+| A custom license with none of the above; a text not identified in full; a license name used for several texts; a base model under other terms; no license | needs review | Paras 78 to 82 |
+| Plain attribution; governing law | no effect | Recital 102 for attribution; a choice of law limits no use, a reading |
+
+Any "likely not met" wins, then "needs review"; otherwise the flag is
+"likely met". Inherited conditions count, marked as unconfirmed. A fee, dual
+licensing, paid-only hosting or personal data beyond model security also
+point to monetisation (recital 103; paras 85 to 87); a license file rarely
+shows them, so the reminders ask the reviewer to check.
 
 Every report repeats:
 
@@ -508,28 +628,13 @@ Every report repeats:
   significant change. The Guidelines' indicator is more than a third of the
   original training compute (paras 62 to 64), and the duties then cover only
   the change (para 68).
+- The flags are readings of the Guidelines for a human review, not legal
+  conclusions.
 
 ## Output
 
-Text by default and JSON with `-json` ([built](#using-it)); conditions from
-step 3 and CycloneDX with `-bom FILE` from step 4. A text report for one model
-once conditions are in (layout only, not real output):
-
-```text
-models--meta-llama--Llama-4-Scout-17B-16E-Instruct @ <commit>
-  declared   license: other, license_name: llama4 (README.md)
-  identified Llama 4 Community License Agreement, exact copy (LICENSE)
-  policy     Llama 4 Acceptable Use Policy, exact copy (USE_POLICY.md)
-  conditions
-    territory    applies: no rights to multimodal models for a company with
-                 its principal place of business in the EU (profile: NL)
-                 "...are not being granted to you if you are ... a company with
-                 a principal place of business in, the European Union"
-    users        does not apply: above 700M monthly active users (profile: 50,000)
-    naming       derived model names must begin with "Llama"
-    attribution  display "Built with Llama"
-  AI Act license flag: likely not met (user threshold, territory)
-```
+Text by default and JSON with `-json` ([examples](#using-it)); CycloneDX with
+`-bom FILE` from step 4.
 
 The CycloneDX output (1.7, or 1.6 with `-bom_spec 1.6`) has one
 `machine-learning-model` component per model. Its licenses list the declared
@@ -576,10 +681,26 @@ Model files are untrusted input.
   own entry, and that 216 near copies (a word changed, a sentence left out,
   a sentence added, for every entry) all need review. The changed texts
   exist only in memory.
-- **Failure cases from the research.** A label with no text, a label that
-  disagrees with the text (MiniMax-M2.5, Xiaomi MiMo), a derivative more
-  permissive than its base, Hub values in `general.license`, an EU-excluding
-  model without the `extra_gated_eu_disallowed` flag (Llama 4).
+- **Conditions.** `TestConditionCheck`, `TestEvaluate` and
+  `TestParseProfile` cover each rule; `TestClauses` covers anchors, quotes
+  and clauses changed in a near copy. `TestCatalog` checks that every
+  license entry has valid conditions, and the generator checks every anchor
+  against every published copy.
+- **Failure cases from the research.** `TestFailureCases` (synthetic texts)
+  and `TestFailureCasesRealCatalogue` (labels and SPDX texts only) give the
+  expected results:
+  - a label with no text gets the label's conditions, without quotes, and
+    needs review;
+  - a `license_name` that model cards use for other texts (`modified-mit` on
+    a MiniMax Model License) and an MIT label on an Apache-2.0 text (Xiaomi
+    MiMo) get `label-text-mismatch`;
+  - an MIT fine-tune of Llama 3.1 gets `more-permissive-than-base`, from the
+    catalogue's copy of the base model's license;
+  - `general.license: llama3.1` in a GGUF header gives the Llama 3.1
+    conditions;
+  - a Llama 4 card without `extra_gated_eu_disallowed` still gets the EU
+    clause of the Llama 4 policy: for a company in the Netherlands it needs
+    review, and the AI Act flag is "likely not met".
 
 ## Language and dependencies
 
@@ -600,8 +721,13 @@ teams ask for `pip install`, a Python package can ship the same binary.
   catalogue, or a copy changed beyond its slots, is "similar" or
   "unidentified", and needs review. The catalogue grows by hand, one pinned
   text at a time.
-- **Conditions are not read yet.** Until step 3, a custom license is
-  identified but its conditions are not listed, so the model needs review.
+- **Conditions are summaries.** Each condition is read by hand from the
+  published text and summarised in our words; the clause quoted from the
+  model's own file is what counts. A text that is not in the catalogue has
+  no conditions.
+- **What a file does not show.** Whether a model is multimodal (Llama's EU
+  clause), whose revenue a clause counts (the company, the group, the
+  product), and a month's revenue: these give "needs review".
 - **Facts outside the files.** Users, revenue, hosting and place of use come
   from the profile. Without it, the scanner can only list conditions.
 - **Policies change at a URL.** Llama's and Gemma's policies live on web
@@ -620,5 +746,5 @@ teams ask for `pip install`, a Python package can ship the same binary.
 | --- | --- | --- |
 | ✅ 1 · Evidence | Readers for the Hugging Face cache, folders, GGUF, safetensors, Ollama; Hub label map; SPDX and OpenMDW identification; text and JSON output | A scan of a test cache lists every label and file, and identifies Apache-2.0, MIT and OpenMDW texts |
 | ✅ 2 · Catalogue | `scripts/modellicense`, the hash, template and sentence matcher, 72 first entries, the per-push and weekly check | Each real text is identified as its own entry, and every near-copy test case is "needs review" |
-| 3 · Conditions | Condition types, the company profile, lineage, the AI Act flag | The failure cases in [Tests](#tests) give the expected results |
+| ✅ 3 · Conditions | Condition types, the company profile, lineage, the AI Act flag | The failure cases in [Tests](#tests) give the expected results |
 | 4 · CycloneDX | `machine-learning-model` components, declared and concluded licenses | The BOM validates against the CycloneDX 1.6 and 1.7 schemas |

@@ -19,7 +19,7 @@ quoted so it can become a scenario.
 | [M4 · EU compatibility and policy](#m4-eu-compatibility-and-policy-pipeline-stage-4) | pipeline stage 4 | 📋 Planned |
 | [M5 · Reporting](#m5-reporting-pipeline-stage-5) | pipeline stage 5 | 📋 Planned |
 | [C1 · Cryptography inventory](#c1-cryptography-inventory) | this repository | 🚧 v1 done |
-| [L1 · Model licenses](#l1-model-licenses) | this repository | 🚧 Evidence and catalogue done |
+| [L1 · Model licenses](#l1-model-licenses) | this repository | 🚧 Evidence, catalogue and conditions done |
 
 ## M0: Fork and EU corpus
 
@@ -205,9 +205,12 @@ design in [model-licenses.md](model-licenses.md).
   *Done when:* each real text is identified as its own entry, and every
   near-copy test case is "needs review" (the generator's self-check and its
   216 near copies).
-- [ ] Conditions: condition types, the company profile, lineage and the AI Act
-  flag. *Done when:* the failure cases in
-  [model-licenses.md](model-licenses.md#tests) give the expected results.
+- [x] Conditions: 321 conditions of 13 types for the 72 texts, in
+  `scripts/modellicense/conditions.json`, each found in every published
+  copy; the company profile (`-profile`); lineage (inherited licenses, a
+  fine-tune more permissive than its base); the AI Act flag. *Done when:*
+  the failure cases in [model-licenses.md](model-licenses.md#tests) give the
+  expected results (`TestFailureCases`, `TestFailureCasesRealCatalogue`).
 - [ ] CycloneDX: `machine-learning-model` components with declared and
   concluded licenses. *Done when:* the BOM validates against the CycloneDX 1.6
   and 1.7 schemas.

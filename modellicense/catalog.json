@@ -650,7 +650,41 @@
         "category": "Proprietary Free",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 700 million monthly active users",
+          "summary": "If the licensee's products had more than 700 million monthly active users in the month before the Llama 2 release, it needs a license from Meta and has no rights until Meta grants one.",
+          "when": "always",
+          "users": 700000000,
+          "users_measure": "monthly active users of the licensee's and its affiliates' products, in the calendar month before the version release date",
+          "consequence": "request a license from Meta; no rights until granted",
+          "exemptions": "those who receive the model from a licensee as part of an integrated end user product"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other large language model",
+          "summary": "The licensee must not use Llama 2, or its outputs or results, to improve any other large language model; improving Llama 2 or its derivatives is allowed.",
+          "when": "training-on-outputs",
+          "exemptions": "Llama 2 and its derivative works"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "adhere to the acceptable use policy for the llama materials",
+          "summary": "Use must follow the Llama 2 Acceptable Use Policy, which the license incorporates by reference.",
+          "when": "always",
+          "policy": "meta-llama-2-aup"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed and construed under the laws of the state of california",
+          "summary": "California law governs the license, and California courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "California, USA",
+          "forum": "the courts of California"
+        }
+      ]
     },
     {
       "key": "meta-llama-2-hf",
@@ -726,7 +760,41 @@
         "category": "Proprietary Free",
         "shared": 0.996,
         "shared_reverse": 0.995
-      }
+      },
+      "conditions": [
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 700 million monthly active users",
+          "summary": "If the licensee's products had more than 700 million monthly active users in the month before the Llama 2 release, it needs a license from Meta and has no rights until Meta grants one.",
+          "when": "always",
+          "users": 700000000,
+          "users_measure": "monthly active users of the licensee's and its affiliates' products, in the calendar month before the version release date",
+          "consequence": "request a license from Meta; no rights until granted",
+          "exemptions": "those who receive the model from a licensee as part of an integrated end user product"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other large language model",
+          "summary": "The licensee must not use Llama 2, or its outputs or results, to improve any other large language model; improving Llama 2 or its derivatives is allowed.",
+          "when": "training-on-outputs",
+          "exemptions": "Llama 2 and its derivative works"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "adhere to the acceptable use policy for the llama materials",
+          "summary": "Use must follow the Llama 2 Acceptable Use Policy, which the license incorporates by reference.",
+          "when": "always",
+          "policy": "meta-llama-2-aup"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed and construed under the laws of the state of california",
+          "summary": "California law governs the license, and California courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "California, USA",
+          "forum": "the courts of California"
+        }
+      ]
     },
     {
       "key": "meta-llama-2-aup",
@@ -900,6 +968,54 @@
         "f463e85ac6f27827",
         "f853df09b39ea860",
         "fc7b425022546b97"
+      ],
+      "conditions": [
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 700 million monthly active users",
+          "summary": "If the licensee's products had more than 700 million monthly active users in the month before the Meta Llama 3 release, it needs a license from Meta and has no rights until Meta grants one.",
+          "when": "always",
+          "users": 700000000,
+          "users_measure": "monthly active users of the licensee's and its affiliates' products, in the calendar month before the version release date",
+          "consequence": "request a license from Meta; no rights until granted",
+          "exemptions": "those who receive the model from a licensee as part of an integrated end user product"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display built with meta llama 3",
+          "summary": "Whoever distributes or makes available the model, a derivative, or a product or service that uses them must show \"Built with Meta Llama 3\" on a related website, interface or documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Built with Meta Llama 3"
+        },
+        {
+          "type": "naming",
+          "anchor": "include llama 3 at the beginning of any such ai model name",
+          "summary": "An AI model created, trained or improved with the Llama Materials and then distributed or made available must have a name that begins with \"Llama 3\".",
+          "when": "redistribution-or-access",
+          "prefix": "Llama 3"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other large language model",
+          "summary": "The licensee must not use Meta Llama 3, or its outputs or results, to improve any other large language model; improving Llama 3 or its derivatives is allowed.",
+          "when": "training-on-outputs",
+          "exemptions": "Meta Llama 3 and its derivative works"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "adhere to the acceptable use policy for the llama materials",
+          "summary": "Use must follow the Meta Llama 3 Acceptable Use Policy, which the license incorporates by reference.",
+          "when": "always",
+          "policy": "meta-llama-3-aup"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed and construed under the laws of the state of california",
+          "summary": "California law governs the license, and California courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "California, USA",
+          "forum": "the courts of California"
+        }
       ]
     },
     {
@@ -973,6 +1089,54 @@
         "f2306b98dba569e7",
         "f463e85ac6f27827",
         "fc7b425022546b97"
+      ],
+      "conditions": [
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 700 million monthly active users",
+          "summary": "If the licensee's products had more than 700 million monthly active users in the month before the Meta Llama 3 release, it needs a license from Meta and has no rights until Meta grants one.",
+          "when": "always",
+          "users": 700000000,
+          "users_measure": "monthly active users of the licensee's and its affiliates' products, in the calendar month before the version release date",
+          "consequence": "request a license from Meta; no rights until granted",
+          "exemptions": "those who receive the model from a licensee as part of an integrated end user product"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display built with meta llama 3",
+          "summary": "Whoever distributes or makes available the model, a derivative, or a product or service that uses them must show \"Built with Meta Llama 3\" on a related website, interface or documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Built with Meta Llama 3"
+        },
+        {
+          "type": "naming",
+          "anchor": "include llama 3 at the beginning of any such ai model name",
+          "summary": "An AI model created, trained or improved with the Llama Materials and then distributed or made available must have a name that begins with \"Llama 3\".",
+          "when": "redistribution-or-access",
+          "prefix": "Llama 3"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other large language model",
+          "summary": "The licensee must not use Meta Llama 3, or its outputs or results, to improve any other large language model; improving Llama 3 or its derivatives is allowed.",
+          "when": "training-on-outputs",
+          "exemptions": "Meta Llama 3 and its derivative works"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "adhere to the acceptable use policy for the llama materials",
+          "summary": "Use must follow the Meta Llama 3 Acceptable Use Policy, which the license incorporates by reference.",
+          "when": "always",
+          "policy": "meta-llama-3-aup"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed and construed under the laws of the state of california",
+          "summary": "California law governs the license, and California courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "California, USA",
+          "forum": "the courts of California"
+        }
       ]
     },
     {
@@ -1121,7 +1285,48 @@
         "category": "Proprietary Free",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 700 million monthly active users",
+          "summary": "If the licensee's products had more than 700 million monthly active users in the month before the Llama 3.1 release, it needs a license from Meta and has no rights until Meta grants one.",
+          "when": "always",
+          "users": 700000000,
+          "users_measure": "monthly active users of the licensee's and its affiliates' products, in the calendar month before the version release date",
+          "consequence": "request a license from Meta; no rights until granted",
+          "exemptions": "those who receive the model from a licensee as part of an integrated end user product"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display built with llama",
+          "summary": "Whoever distributes or makes available the model, a derivative, or a product or service that contains them must show \"Built with Llama\" on a related website, interface or documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Built with Llama"
+        },
+        {
+          "type": "naming",
+          "anchor": "include llama at the beginning of any such ai model name",
+          "summary": "An AI model created, trained or improved with Llama 3.1 or its outputs, and then distributed or made available, must have a name that begins with \"Llama\".",
+          "when": "redistribution-or-access",
+          "prefix": "Llama"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "adhere to the acceptable use policy for the llama materials",
+          "summary": "Use must follow the Llama 3.1 Acceptable Use Policy, which the license incorporates by reference.",
+          "when": "always",
+          "policy": "meta-llama-3.1-aup"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed and construed under the laws of the state of california",
+          "summary": "California law governs the license, and California courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "California, USA",
+          "forum": "the courts of California"
+        }
+      ]
     },
     {
       "key": "meta-llama-3.1-aup",
@@ -1240,7 +1445,48 @@
         "category": "Proprietary Free",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 700 million monthly active users",
+          "summary": "If the licensee's products had more than 700 million monthly active users in the month before the Llama 3.2 release, it needs a license from Meta and has no rights until Meta grants one.",
+          "when": "always",
+          "users": 700000000,
+          "users_measure": "monthly active users of the licensee's and its affiliates' products, in the calendar month before the version release date",
+          "consequence": "request a license from Meta; no rights until granted",
+          "exemptions": "those who receive the model from a licensee as part of an integrated end user product"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display built with llama",
+          "summary": "Whoever distributes or makes available the model, a derivative, or a product or service that contains them must show \"Built with Llama\" on a related website, interface or documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Built with Llama"
+        },
+        {
+          "type": "naming",
+          "anchor": "include llama at the beginning of any such ai model name",
+          "summary": "An AI model created, trained or improved with Llama 3.2 or its outputs, and then distributed or made available, must have a name that begins with \"Llama\".",
+          "when": "redistribution-or-access",
+          "prefix": "Llama"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "adhere to the acceptable use policy for the llama materials",
+          "summary": "Use must follow the Llama 3.2 Acceptable Use Policy, which the license incorporates by reference.",
+          "when": "always",
+          "policy": "meta-llama-3.2-aup"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed and construed under the laws of the state of california",
+          "summary": "California law governs the license, and California courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "California, USA",
+          "forum": "the courts of California"
+        }
+      ]
     },
     {
       "key": "meta-llama-3.2-hf",
@@ -1320,7 +1566,48 @@
         "category": "Proprietary Free",
         "shared": 0.993,
         "shared_reverse": 0.996
-      }
+      },
+      "conditions": [
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 700 million monthly active users",
+          "summary": "If the licensee's products had more than 700 million monthly active users in the month before the Llama 3.2 release, it needs a license from Meta and has no rights until Meta grants one.",
+          "when": "always",
+          "users": 700000000,
+          "users_measure": "monthly active users of the licensee's and its affiliates' products, in the calendar month before the version release date",
+          "consequence": "request a license from Meta; no rights until granted",
+          "exemptions": "those who receive the model from a licensee as part of an integrated end user product"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display built with llama",
+          "summary": "Whoever distributes or makes available the model, a derivative, or a product or service that contains them must show \"Built with Llama\" on a related website, interface or documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Built with Llama"
+        },
+        {
+          "type": "naming",
+          "anchor": "include llama at the beginning of any such ai model name",
+          "summary": "An AI model created, trained or improved with Llama 3.2 or its outputs, and then distributed or made available, must have a name that begins with \"Llama\".",
+          "when": "redistribution-or-access",
+          "prefix": "Llama"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "adhere to the acceptable use policy for the llama materials",
+          "summary": "Use must follow the Llama 3.2 Acceptable Use Policy, which the license incorporates by reference.",
+          "when": "always",
+          "policy": "meta-llama-3.2-aup"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed and construed under the laws of the state of california",
+          "summary": "California law governs the license, and California courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "California, USA",
+          "forum": "the courts of California"
+        }
+      ]
     },
     {
       "key": "meta-llama-3.2-aup",
@@ -1386,6 +1673,20 @@
         "e1a727c49c2a44cd",
         "f34eb5b61aec3018",
         "f960806ff48b485c"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "company with a principal place of business in the european union",
+          "summary": "Meta grants no rights to the multimodal Llama 3.2 models to individuals domiciled in, or companies with their principal place of business in, the EU; end users of a product built on them are not affected.",
+          "when": "always",
+          "regions": [
+            "EU"
+          ],
+          "test": "place-of-business",
+          "scope": "multimodal",
+          "exemptions": "end users of a product or service that incorporates the multimodal models"
+        }
       ]
     },
     {
@@ -1472,7 +1773,48 @@
         "category": "Proprietary Free",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 700 million monthly active users",
+          "summary": "If the licensee's products had more than 700 million monthly active users in the month before the Llama 3.3 release, it needs a license from Meta and has no rights until Meta grants one.",
+          "when": "always",
+          "users": 700000000,
+          "users_measure": "monthly active users of the licensee's and its affiliates' products, in the calendar month before the version release date",
+          "consequence": "request a license from Meta; no rights until granted",
+          "exemptions": "those who receive the model from a licensee as part of an integrated end user product"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display built with llama",
+          "summary": "Whoever distributes or makes available the model, a derivative, or a product or service that contains them must show \"Built with Llama\" on a related website, interface or documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Built with Llama"
+        },
+        {
+          "type": "naming",
+          "anchor": "include llama at the beginning of any such ai model name",
+          "summary": "An AI model created, trained or improved with Llama 3.3 or its outputs, and then distributed or made available, must have a name that begins with \"Llama\".",
+          "when": "redistribution-or-access",
+          "prefix": "Llama"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "adhere to the acceptable use policy for the llama materials",
+          "summary": "Use must follow the Llama 3.3 Acceptable Use Policy, which the license incorporates by reference.",
+          "when": "always",
+          "policy": "meta-llama-3.3-aup"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed and construed under the laws of the state of california",
+          "summary": "California law governs the license, and California courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "California, USA",
+          "forum": "the courts of California"
+        }
+      ]
     },
     {
       "key": "meta-llama-3.3-aup",
@@ -1538,6 +1880,20 @@
         "f0889289278ed0e7",
         "f34eb5b61aec3018",
         "fd7246ab973879bd"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "company with a principal place of business in the european union",
+          "summary": "Meta grants no rights to any multimodal models in Llama 3.3 to individuals domiciled in, or companies with their principal place of business in, the EU; end users of a product built on them are not affected.",
+          "when": "always",
+          "regions": [
+            "EU"
+          ],
+          "test": "place-of-business",
+          "scope": "multimodal",
+          "exemptions": "end users of a product or service that incorporates the multimodal models"
+        }
       ]
     },
     {
@@ -1619,7 +1975,47 @@
         "category": "Proprietary Free",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 700 million monthly active users",
+          "summary": "If the licensee's products had more than 700 million monthly active users in the month before the Llama 4 release, it needs a license from Meta and has no rights until Meta grants one.",
+          "when": "always",
+          "users": 700000000,
+          "users_measure": "monthly active users of the licensee's and its affiliates' products, in the calendar month before the version release date",
+          "consequence": "request a license from Meta; no rights until granted"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display built with llama",
+          "summary": "Whoever distributes or makes available the model, a derivative, or a product or service that contains them must show \"Built with Llama\" on a related website, interface or documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Built with Llama"
+        },
+        {
+          "type": "naming",
+          "anchor": "include llama at the beginning of any such ai model name",
+          "summary": "An AI model trained or improved with Llama, or with its outputs, that is distributed or made available must have a name that begins with \"Llama\".",
+          "when": "redistribution-or-access",
+          "prefix": "Llama"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "adhere to the acceptable use policy for the llama materials",
+          "summary": "Use must follow the Llama 4 Acceptable Use Policy, which the license incorporates by reference.",
+          "when": "always",
+          "policy": "meta-llama-4-aup"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed and construed under the laws of the state of california",
+          "summary": "California law governs the license, and California courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "California, USA",
+          "forum": "the courts of California"
+        }
+      ]
     },
     {
       "key": "meta-llama-4-hf",
@@ -1705,7 +2101,47 @@
         "category": "Proprietary Free",
         "shared": 0.979,
         "shared_reverse": 0.996
-      }
+      },
+      "conditions": [
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 700 million monthly active users",
+          "summary": "If the licensee's products had more than 700 million monthly active users in the month before the Llama 4 release, it needs a license from Meta and has no rights until Meta grants one.",
+          "when": "always",
+          "users": 700000000,
+          "users_measure": "monthly active users of the licensee's and its affiliates' products, in the calendar month before the version release date",
+          "consequence": "request a license from Meta; no rights until granted"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display built with llama",
+          "summary": "Whoever distributes or makes available the model, a derivative, or a product or service that contains them must show \"Built with Llama\" on a related website, interface or documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Built with Llama"
+        },
+        {
+          "type": "naming",
+          "anchor": "include llama at the beginning of any such ai model name",
+          "summary": "An AI model trained or improved with Llama, or with its outputs, that is distributed or made available must have a name that begins with \"Llama\".",
+          "when": "redistribution-or-access",
+          "prefix": "Llama"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "adhere to the acceptable use policy for the llama materials",
+          "summary": "Use must follow the Llama 4 Acceptable Use Policy, which the license incorporates by reference.",
+          "when": "always",
+          "policy": "meta-llama-4-aup"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed and construed under the laws of the state of california",
+          "summary": "California law governs the license, and California courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "California, USA",
+          "forum": "the courts of California"
+        }
+      ]
     },
     {
       "key": "meta-llama-4-aup",
@@ -1779,7 +2215,21 @@
         "category": "Proprietary Free",
         "shared": 0.98,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "company with a principal place of business in the european union",
+          "summary": "Meta grants no rights to the multimodal Llama 4 models to individuals domiciled in, or companies with their principal place of business in, the EU; end users of a product built on them are not affected.",
+          "when": "always",
+          "regions": [
+            "EU"
+          ],
+          "test": "place-of-business",
+          "scope": "multimodal",
+          "exemptions": "end users of a product or service that incorporates the multimodal models"
+        }
+      ]
     },
     {
       "key": "meta-muse-spark-open",
@@ -1857,6 +2307,38 @@
         "eadd3b77843b9030",
         "f1b5c4839b39045c",
         "fd56271b5d3b7f00"
+      ],
+      "conditions": [
+        {
+          "type": "use-policy",
+          "anchor": "use of the software shall comply with the usage policy",
+          "summary": "Use must follow the Muse Spark Open Usage Policy attached as Exhibit A, which also covers Derivatives and must be included in all copies of the model and of Derivatives.",
+          "when": "always"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display built with muse spark open",
+          "summary": "Each product or service that uses the model or a Derivative must prominently show \"Built with Muse Spark Open\" in its user interface, documentation, website or settings menu.",
+          "when": "redistribution-or-access",
+          "notice": "Built with Muse Spark Open"
+        },
+        {
+          "type": "output-use",
+          "anchor": "otherwise improved using the software or any outputs or results thereof",
+          "summary": "Any AI model trained, fine-tuned, distilled or improved with the model or its outputs counts as a Derivative, so the Usage Policy, the display duty and the hosting gate apply to it.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "hosting-gate",
+          "anchor": "exceeds twenty 20 million us dollars",
+          "summary": "A licensee group with over US$20 million gross revenue in any 12 months must notify Meta and sign a separate agreement before offering this model or Derivatives as Model as a Service via API.",
+          "when": "third-party-access",
+          "revenue": 20000000,
+          "currency": "USD",
+          "window": "year",
+          "consequence": "notify Meta and enter into a separate written agreement before offering the model or Derivatives as Model as a Service",
+          "exemptions": "internal use, research, commercial activity that is not Model as a Service, and use as a component of the licensee's own product or service that is not Model as a Service"
+        }
       ]
     },
     {
@@ -2014,6 +2496,42 @@
         "f48f113d4ada8cce",
         "fcd4cb1432e2eb44",
         "fd1e1217c6ac4ec3"
+      ],
+      "conditions": [
+        {
+          "type": "use-policy",
+          "anchor": "restricted uses set forth in the gemma prohibited use policy",
+          "summary": "Gemma and Model Derivatives must not be used for the uses banned by the Gemma Prohibited Use Policy, which the terms incorporate.",
+          "when": "always",
+          "policy": "google-gemma-prohibited-use",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "use restrictions referenced in section 3 2 as an enforceable provision",
+          "summary": "Whoever distributes or hosts Gemma or a Model Derivative must make the Section 3.2 use restrictions an enforceable term of its agreements with users and tell recipients that they apply.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "generation of synthetic data outputs by gemma for training that model",
+          "summary": "A model made to perform like Gemma by transferring its weights or outputs, including distillation or training on Gemma-generated synthetic data, is a Model Derivative, so these terms apply to it.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "remote-restriction",
+          "anchor": "google reserves the right to restrict remotely or otherwise",
+          "summary": "Google may restrict, remotely or otherwise, any use of Gemma or Model Derivatives that it reasonably believes breaches the terms, as far as the law allows.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by the laws of the state of california",
+          "summary": "California law governs the terms, and the state and federal courts of Santa Clara County, California have exclusive jurisdiction.",
+          "when": "always",
+          "law": "California, USA",
+          "forum": "the state and federal courts of Santa Clara County, California"
+        }
       ]
     },
     {
@@ -2080,7 +2598,15 @@
         "category": "Proprietary Free",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this gemma prohibited use policy",
+          "summary": "Google may revise the Prohibited Use Policy from time to time, so the restrictions that apply to Gemma and Model Derivatives can change.",
+          "when": "always"
+        }
+      ]
     },
     {
       "key": "nvidia-open-model-2025-10-24",
@@ -2167,6 +2693,37 @@
         "3ba957a8b9b18028",
         "d236c665e8785539",
         "f2bc7eb7bf74c03d"
+      ],
+      "conditions": [
+        {
+          "type": "attribution",
+          "anchor": "you will include built on nvidia cosmos on a related website",
+          "summary": "Distributing or offering a Cosmos model or a product using one, deriving a model from it, or training a model with it or its outputs requires showing \"Built on NVIDIA Cosmos\" on a related page.",
+          "when": "redistribution-or-access",
+          "notice": "Built on NVIDIA Cosmos",
+          "exemptions": "NVIDIA models that are not NVIDIA Cosmos (multimodal) models"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "must be consistent with nvidia s trustworthy ai terms",
+          "summary": "The models must be used in line with NVIDIA's Trustworthy AI terms, which the license references by URL.",
+          "when": "always"
+        },
+        {
+          "type": "update",
+          "anchor": "nvidia may update this agreement to comply with legal and regulatory requirements",
+          "summary": "NVIDIA may update the license at any time to meet legal or regulatory requirements, and the licensee must then follow the new terms or stop copying, using and distributing the model and its derivatives.",
+          "when": "always",
+          "consequence": "comply with the updated license or stop using and distributing the model and derivatives"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed in all respects by the laws of the united states",
+          "summary": "US federal law and Delaware law govern the license, and the state and federal courts in Santa Clara County, California, have exclusive jurisdiction, though either party may seek urgent injunctive relief anywhere.",
+          "when": "always",
+          "law": "Delaware, USA (and US federal law)",
+          "forum": "the state and federal courts in Santa Clara County, California"
+        }
       ]
     },
     {
@@ -2270,7 +2827,54 @@
         "category": "Non-Commercial",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "revenue-threshold",
+          "anchor": "generate more than usd 1 000 000 in annual revenue",
+          "summary": "If the licensee and its affiliates together earn over US$1,000,000 a year, from any source, the licenses under the agreement end and an enterprise license must be requested from Stability AI.",
+          "when": "always",
+          "revenue": 1000000,
+          "currency": "USD",
+          "window": "year",
+          "consequence": "the licenses terminate; request an enterprise license, which Stability AI may grant at its discretion",
+          "exemptions": "those who receive the materials from a licensee as part of an integrated end-user product (Section III does not apply to them)"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display powered by stability ai",
+          "summary": "Whoever distributes or makes available the materials, a derivative, or a product or service using them must prominently show \"Powered by Stability AI\" in related web pages, interfaces or documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Powered by Stability AI"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "adhere to the documentation and stability ai s aup",
+          "summary": "Use of the materials, derivatives and their outputs must follow the Documentation and the Stability AI Acceptable Use Policy, which the agreement incorporates by reference.",
+          "when": "always"
+        },
+        {
+          "type": "update",
+          "anchor": "means the stability ai acceptable use policy available at",
+          "summary": "The Acceptable Use Policy is defined as the one on Stability AI's web page as updated from time to time, so Stability AI can change the policy that binds the licensee.",
+          "when": "always"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to create or improve any foundational generative ai model",
+          "summary": "The materials, derivatives and their outputs must not be used to build or improve another foundational generative AI model; Stability AI's own models and derivatives of them are excepted.",
+          "when": "training-on-outputs",
+          "exemptions": "the Stability AI Models and Derivative Works of them"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "constructed in accordance with the laws of the united states",
+          "summary": "US law and California law govern the agreement, without regard to choice-of-law rules and excluding the UN sales convention; the agreement names no forum.",
+          "when": "always",
+          "law": "California, USA (and US law)",
+          "forum": "not stated"
+        }
+      ]
     },
     {
       "key": "stability-community-2024-roman",
@@ -2371,7 +2975,54 @@
         "category": "Non-Commercial",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "revenue-threshold",
+          "anchor": "generate more than usd 1 000 000 in annual revenue",
+          "summary": "If the licensee and its affiliates together earn over US$1,000,000 a year, from any source, the licenses under the agreement end and an enterprise license must be requested from Stability AI.",
+          "when": "always",
+          "revenue": 1000000,
+          "currency": "USD",
+          "window": "year",
+          "consequence": "the licenses terminate; request an enterprise license, which Stability AI may grant at its discretion",
+          "exemptions": "those who receive the materials from a licensee as part of an integrated end-user product (Section III does not apply to them)"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display powered by stability ai",
+          "summary": "Whoever distributes or makes available the materials, a derivative, or a product or service using them must prominently show \"Powered by Stability AI\" in related web pages, interfaces or documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Powered by Stability AI"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "adhere to the documentation and stability ai s aup",
+          "summary": "Use of the materials, derivatives and their outputs must follow the Documentation and the Stability AI Acceptable Use Policy, which the agreement incorporates by reference.",
+          "when": "always"
+        },
+        {
+          "type": "update",
+          "anchor": "means the stability ai acceptable use policy available at",
+          "summary": "The Acceptable Use Policy is defined as the one on Stability AI's web page as updated from time to time, so Stability AI can change the policy that binds the licensee.",
+          "when": "always"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to create or improve any foundational generative ai model",
+          "summary": "The materials, derivatives and their outputs must not be used to build or improve another foundational generative AI model; Stability AI's own models and derivatives of them are excepted.",
+          "when": "training-on-outputs",
+          "exemptions": "the Stability AI Models and Derivative Works of them"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "constructed in accordance with the laws of the united states",
+          "summary": "US law and California law govern the agreement, without regard to choice-of-law rules and excluding the UN sales convention; the agreement names no forum.",
+          "when": "always",
+          "law": "California, USA (and US law)",
+          "forum": "not stated"
+        }
+      ]
     },
     {
       "key": "xai-grok-2-community-revenue-cap",
@@ -2447,6 +3098,52 @@
       ],
       "shared_sentences": [
         "420e612835eef019"
+      ],
+      "conditions": [
+        {
+          "type": "revenue-threshold",
+          "anchor": "affiliates generate less than one million",
+          "summary": "Commercial use is licensed only while the licensee and its affiliates earn under US$1,000,000 a year; above that it needs a separate xAI license, and Section 7 ends the license.",
+          "when": "commercial-use",
+          "revenue": 1000000,
+          "currency": "USD",
+          "window": "year",
+          "consequence": "a separate license from xAI is required for commercial use; Section 7 says the license terminates if the threshold is exceeded"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to train create or improve any foundational large language",
+          "summary": "Outputs, generated data, the materials and derivatives must not be used to build or train another foundation, LLM or general-purpose AI model; fine-tuning Grok 2 itself within the agreement is allowed.",
+          "when": "training-on-outputs",
+          "exemptions": "modifications or fine-tuning of Grok 2 permitted by the agreement"
+        },
+        {
+          "type": "output-use",
+          "anchor": "does not impose any restrictions or obligations with respect to",
+          "summary": "Section 4 says the agreement imposes no restrictions or obligations on using, modifying or sharing outputs, which conflicts with the Section 2(b) ban on using outputs to train models.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display powered by xai",
+          "summary": "Whoever distributes the materials, derivatives, or products or services that incorporate them must prominently show \"Powered by xAI\" in materials or interfaces that relate to them.",
+          "when": "redistribution-or-access",
+          "notice": "Powered by xAI"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "you must comply with xai s acceptable use policy",
+          "summary": "The licensee must follow xAI's Acceptable Use Policy and the law, and must keep the materials away from illegal, harmful or abusive activity.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "the laws of texas govern this agreement",
+          "summary": "Texas law governs the agreement, and disputes go exclusively to the courts in Tarrant County, Texas.",
+          "when": "always",
+          "law": "Texas, USA",
+          "forum": "the courts in Tarrant County, Texas"
+        }
       ]
     },
     {
@@ -2519,6 +3216,48 @@
       ],
       "shared_sentences": [
         "420e612835eef019"
+      ],
+      "conditions": [
+        {
+          "type": "use-policy",
+          "anchor": "abide by all of the guardrails provided in xai s",
+          "summary": "Commercial use is licensed only if the licensee and its affiliates follow all guardrails in xAI's Acceptable Use Policy, such as obeying the law, not harming people or property, and not misleading.",
+          "when": "commercial-use"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "you must comply with xai s acceptable use policy",
+          "summary": "The licensee must follow xAI's Acceptable Use Policy and the law, and must keep the materials away from illegal, harmful or abusive activity.",
+          "when": "always"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to train create or improve any foundational large language",
+          "summary": "Outputs, generated data, the materials and derivatives must not be used to build or train another foundation, LLM or general-purpose AI model; fine-tuning the licensed xAI materials within the agreement is allowed.",
+          "when": "training-on-outputs",
+          "exemptions": "modifications or fine-tuning of the licensed xAI materials permitted by the agreement"
+        },
+        {
+          "type": "output-use",
+          "anchor": "does not impose any restrictions or obligations with respect to",
+          "summary": "Section 4 says the agreement imposes no restrictions or obligations on using, modifying or sharing outputs, which conflicts with the Section 2(b) ban on using outputs to train models.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display powered by xai",
+          "summary": "Whoever distributes the materials, derivatives, or products or services that incorporate them must prominently show \"Powered by xAI\" in materials or interfaces that relate to them.",
+          "when": "redistribution-or-access",
+          "notice": "Powered by xAI"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "the laws of texas govern this agreement",
+          "summary": "Texas law governs the agreement, and disputes go exclusively to the courts in Tarrant County, Texas.",
+          "when": "always",
+          "law": "Texas, USA",
+          "forum": "the courts in Tarrant County, Texas"
+        }
       ]
     },
     {
@@ -2596,7 +3335,49 @@
         "category": "Proprietary Free",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "use-policy",
+          "anchor": "abide by all of the guardrails provided in xai s",
+          "summary": "Commercial use is licensed only if the licensee and its affiliates follow all guardrails in xAI's Acceptable Use Policy, such as obeying the law, not harming people or property, and not misleading.",
+          "when": "commercial-use"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "you must comply with xai s acceptable use policy",
+          "summary": "The licensee must follow xAI's Acceptable Use Policy and the law, and must keep the materials away from illegal, harmful or abusive activity.",
+          "when": "always"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to train create or improve any foundational large language",
+          "summary": "Outputs, generated data, the materials and derivatives must not be used to build or train another foundation, LLM or general-purpose AI model; fine-tuning the licensed xAI materials within the agreement is allowed.",
+          "when": "training-on-outputs",
+          "exemptions": "modifications or fine-tuning of the licensed xAI materials permitted by the agreement"
+        },
+        {
+          "type": "output-use",
+          "anchor": "does not impose any restrictions or obligations with respect to",
+          "summary": "Section 4 says the agreement imposes no restrictions or obligations on using, modifying or sharing outputs, which conflicts with the Section 2(b) ban on using outputs to train models.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display powered by xai",
+          "summary": "Whoever distributes the materials, derivatives, or products or services that incorporate them must prominently show \"Powered by xAI\" in materials or interfaces that relate to them.",
+          "when": "redistribution-or-access",
+          "notice": "Powered by xAI"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "the laws of texas govern this agreement",
+          "summary": "Texas law governs the agreement, and disputes go exclusively to the courts in Tarrant County, Texas.",
+          "when": "always",
+          "law": "Texas, USA",
+          "forum": "the courts in Tarrant County, Texas"
+        }
+      ]
     },
     {
       "key": "mistral-mnpl-0.1",
@@ -2687,6 +3468,31 @@
         "fa172367ae667c5d",
         "fb1bdf5ce83ab459",
         "fcf5a252c42c78d1"
+      ],
+      "conditions": [
+        {
+          "type": "commercial-use",
+          "anchor": "for testing research personal or evaluation purposes in non production environments",
+          "summary": "The models and any derivatives may be used only for testing, research, personal or evaluation purposes outside production, which excludes commercial operations, revenue-generating activity and employees' everyday business use.",
+          "when": "commercial-use",
+          "use": "non-commercial",
+          "consequence": "request a license from Mistral AI, which it may grant at its discretion"
+        },
+        {
+          "type": "distribution",
+          "anchor": "not supply the mistral models or derivatives in the course",
+          "summary": "The licensee may not provide the models or derivatives as part of any commercial activity, whether paid or free, including as a hosted or managed service or behind a software layer.",
+          "when": "redistribution-or-access",
+          "consequence": "request a license from Mistral AI, which it may grant at its discretion"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "will be governed by the laws of france",
+          "summary": "French law governs the agreement, and the courts of Paris have exclusive jurisdiction.",
+          "when": "always",
+          "law": "France",
+          "forum": "the courts of Paris"
+        }
       ]
     },
     {
@@ -2776,6 +3582,31 @@
         "f5397171601ca6fb",
         "f770d4b43abd764a",
         "fa172367ae667c5d"
+      ],
+      "conditions": [
+        {
+          "type": "commercial-use",
+          "anchor": "created by mistral ai and outputs for research purposes",
+          "summary": "The models, derivatives and outputs may be used only for personal, scientific or academic research that is non-profit and not connected to any commercial activity or business operations.",
+          "when": "commercial-use",
+          "use": "research-only",
+          "consequence": "request a license from Mistral AI, which it may grant at its discretion"
+        },
+        {
+          "type": "distribution",
+          "anchor": "any distribution by a commercial entity of the mistral",
+          "summary": "Research Purposes exclude any distribution of the model, derivatives or outputs by a commercial entity, paid or free, including through a hosted or managed service or behind a software layer.",
+          "when": "redistribution-or-access",
+          "consequence": "request a license from Mistral AI, which it may grant at its discretion"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "will be governed by the laws of france",
+          "summary": "French law governs the agreement, and the courts of Paris have exclusive jurisdiction.",
+          "when": "always",
+          "law": "France",
+          "forum": "the courts of Paris"
+        }
       ]
     },
     {
@@ -2840,6 +3671,18 @@
         "a3005bf69298dd06",
         "f10b3e864dc49d61",
         "f39c4564df721118"
+      ],
+      "conditions": [
+        {
+          "type": "revenue-threshold",
+          "anchor": "global consolidated monthly revenue of your company",
+          "summary": "The licensee has no rights if its company's (or employer's) global consolidated revenue exceeded US$20 million in the preceding month; this covers the model and any derivatives, from Mistral AI or others.",
+          "when": "always",
+          "revenue": 20000000,
+          "currency": "USD",
+          "window": "month",
+          "consequence": "no rights under the license; request a commercial license from Mistral AI or use the model on Mistral AI's hosted services"
+        }
       ]
     },
     {
@@ -2880,6 +3723,16 @@
         "ed327aaed6b8359a",
         "f5397171601ca6fb",
         "ff408515d9a8534b"
+      ],
+      "conditions": [
+        {
+          "type": "hosting-gate",
+          "anchor": "operates a model as a service business",
+          "summary": "If the licensee or an affiliate runs a Model as a Service business, giving third parties controllable inference or post-training access, it needs a separate commercial license from Mistral before any commercial use.",
+          "when": "third-party-access",
+          "consequence": "a separate commercial license from Mistral is required before any commercial use",
+          "exemptions": "internal use that does not make the model available to third parties; use through Mistral's official products; end-user products with model capabilities embedded in specific features; relaying requests to models hosted by others"
+        }
       ]
     },
     {
@@ -2954,7 +3807,33 @@
         "category": "Proprietary Free",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "user-threshold",
+          "anchor": "has more than 100 million monthly active users",
+          "summary": "A licensee that uses the materials commercially in a product or service with more than 100 million monthly active users must request a license from Alibaba Cloud and has no rights until it is granted.",
+          "when": "commercial-use",
+          "users": 100000000,
+          "users_measure": "monthly active users of the licensee's product or service that uses the materials commercially",
+          "consequence": "request a license from Alibaba Cloud; no rights until granted"
+        },
+        {
+          "type": "output-use",
+          "anchor": "improve any other large language model",
+          "summary": "The licensee may not use the materials or their outputs to improve a different large language model; Tongyi Qianwen and works derived from it are excepted.",
+          "when": "training-on-outputs",
+          "exemptions": "Tongyi Qianwen and its derivative works"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "will be governed by the laws of china",
+          "summary": "Chinese law governs the agreement, and the People's Courts in Hangzhou City have exclusive jurisdiction.",
+          "when": "always",
+          "law": "China",
+          "forum": "the People's Courts in Hangzhou City"
+        }
+      ]
     },
     {
       "key": "alibaba-tongyi-qianwen-research-2023",
@@ -3027,6 +3906,31 @@
       ],
       "shared_sentences": [
         "4bdfd992e1162285"
+      ],
+      "conditions": [
+        {
+          "type": "commercial-use",
+          "anchor": "materials for non commercial purposes only",
+          "summary": "The license covers only non-commercial use, defined as research or evaluation; a licensee that uses the materials commercially must request a license from Alibaba Cloud.",
+          "when": "commercial-use",
+          "use": "research-only",
+          "consequence": "request a license from Alibaba Cloud"
+        },
+        {
+          "type": "output-use",
+          "anchor": "improve any other large language model",
+          "summary": "The licensee may not use the materials or their outputs to improve a different large language model; Tongyi Qianwen and works derived from it are excepted.",
+          "when": "training-on-outputs",
+          "exemptions": "Tongyi Qianwen and its derivative works"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "will be governed by the laws of china",
+          "summary": "Chinese law governs the agreement, and the People's Courts in Hangzhou City have exclusive jurisdiction.",
+          "when": "always",
+          "law": "China",
+          "forum": "the People's Courts in Hangzhou City"
+        }
       ]
     },
     {
@@ -3036,6 +3940,9 @@
       "version": "2024-09-19",
       "publisher": "Alibaba Cloud",
       "role": "license",
+      "license_names": [
+        "qwen"
+      ],
       "models": [
         "Qwen2.5"
       ],
@@ -3100,7 +4007,33 @@
         "category": "Proprietary Free",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "user-threshold",
+          "anchor": "has more than 100 million monthly active users",
+          "summary": "A licensee that uses the materials commercially in a product or service with more than 100 million monthly active users must request a license from Alibaba Cloud and has no rights until it is granted.",
+          "when": "commercial-use",
+          "users": 100000000,
+          "users_measure": "monthly active users of the licensee's product or service that uses the materials commercially",
+          "consequence": "request a license from Alibaba Cloud; no rights until granted"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display built with qwen or improved using qwen",
+          "summary": "Anyone who builds, trains, fine-tunes or improves an AI model with the materials or their outputs and then distributes or offers that model must name Qwen (\"Built with Qwen\" or \"Improved using Qwen\") in its documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Built with Qwen or Improved using Qwen"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "will be governed by the laws of china",
+          "summary": "Chinese law governs the agreement, and the People's Courts in Hangzhou City have exclusive jurisdiction.",
+          "when": "always",
+          "law": "China",
+          "forum": "the People's Courts in Hangzhou City"
+        }
+      ]
     },
     {
       "key": "alibaba-qwen-research-2024",
@@ -3109,6 +4042,9 @@
       "version": "2024-09-19",
       "publisher": "Alibaba Cloud",
       "role": "license",
+      "license_names": [
+        "qwen-research"
+      ],
       "models": [
         "Qwen2.5"
       ],
@@ -3173,6 +4109,31 @@
       ],
       "shared_sentences": [
         "4bdfd992e1162285"
+      ],
+      "conditions": [
+        {
+          "type": "commercial-use",
+          "anchor": "materials for non commercial purposes only",
+          "summary": "The license covers only non-commercial use, defined as research or evaluation; a licensee that uses the materials commercially must request a license from Alibaba Cloud.",
+          "when": "commercial-use",
+          "use": "research-only",
+          "consequence": "request a license from Alibaba Cloud"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display built with qwen or improved using qwen",
+          "summary": "Anyone who builds, trains, fine-tunes or improves an AI model with the materials or their outputs and then distributes or offers that model must name Qwen (\"Built with Qwen\" or \"Improved using Qwen\") in its documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Built with Qwen or Improved using Qwen"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "will be governed by the laws of china",
+          "summary": "Chinese law governs the agreement, and the People's Courts in Hangzhou City have exclusive jurisdiction.",
+          "when": "always",
+          "law": "China",
+          "forum": "the People's Courts in Hangzhou City"
+        }
       ]
     },
     {
@@ -3181,6 +4142,9 @@
       "title": "Qwen3.8-Max License",
       "publisher": "Alibaba Cloud",
       "role": "license",
+      "license_names": [
+        "qwen3.8-max"
+      ],
       "models": [
         "Qwen3.8"
       ],
@@ -3219,6 +4183,38 @@
         "e651c5a92f42068b",
         "f3f735e7700473e3",
         "fb17697b44f97e98"
+      ],
+      "conditions": [
+        {
+          "type": "attribution",
+          "anchor": "more than 100 000 000 monthly active users",
+          "summary": "If the model or a derivative is used in a commercial product or service of the licensee with more than 100 million monthly active users, its user interface must prominently show the model name.",
+          "when": "commercial-use",
+          "users": 100000000,
+          "users_measure": "monthly active users of the licensee's commercial product or service that uses the model",
+          "notice": "the model name, prominently on the product's or service's user interface"
+        },
+        {
+          "type": "attribution",
+          "anchor": "us 20 000 000 or equivalent in other currencies monthly revenue",
+          "summary": "If the model or a derivative is used in a commercial product or service of the licensee with more than US$20 million monthly revenue, its user interface must prominently show the model name.",
+          "when": "commercial-use",
+          "revenue": 20000000,
+          "currency": "USD",
+          "window": "month",
+          "notice": "the model name, prominently on the product's or service's user interface"
+        },
+        {
+          "type": "hosting-gate",
+          "anchor": "and its affiliates exceeds us 50 000 000",
+          "summary": "If the licensee or an affiliate runs a Model as a Service or AI Work Assistant business and their combined revenue tops US$50 million in any 12 consecutive months, commercial use requires a separate Qwen license.",
+          "when": "third-party-access",
+          "revenue": 50000000,
+          "currency": "USD",
+          "window": "year",
+          "consequence": "a separate license from Qwen is required before any commercial use",
+          "exemptions": "internal use that does not make the software, its outputs or its capabilities available to third parties; mere relaying of requests to models hosted by others; single-purpose AI tools and assistants outside coding or office productivity"
+        }
       ]
     },
     {
@@ -3228,6 +4224,9 @@
       "version": "1.0",
       "publisher": "Alibaba Cloud",
       "role": "license",
+      "license_names": [
+        "qwen-community-1.0"
+      ],
       "models": [
         "Qwen3.8"
       ],
@@ -3261,6 +4260,35 @@
         "e651c5a92f42068b",
         "f3f735e7700473e3",
         "fb17697b44f97e98"
+      ],
+      "conditions": [
+        {
+          "type": "attribution",
+          "anchor": "more than 100 000 000 monthly active users",
+          "summary": "If the model or a derivative is used in a commercial product or service of the licensee with more than 100 million monthly active users, its user interface must prominently show the model name.",
+          "when": "commercial-use",
+          "users": 100000000,
+          "users_measure": "monthly active users of the licensee's commercial product or service that uses the model",
+          "notice": "the model name, prominently on the product's or service's user interface"
+        },
+        {
+          "type": "attribution",
+          "anchor": "us 20 000 000 or equivalent in other currencies monthly revenue",
+          "summary": "If the model or a derivative is used in a commercial product or service of the licensee with more than US$20 million monthly revenue, its user interface must prominently show the model name.",
+          "when": "commercial-use",
+          "revenue": 20000000,
+          "currency": "USD",
+          "window": "month",
+          "notice": "the model name, prominently on the product's or service's user interface"
+        },
+        {
+          "type": "hosting-gate",
+          "anchor": "conducts a model as a service or ai work assistant business",
+          "summary": "If the licensee or an affiliate runs a Model as a Service or AI Work Assistant business, at any revenue, it needs a separate license from Qwen before any commercial use of the software.",
+          "when": "third-party-access",
+          "consequence": "a separate license from Qwen is required before any commercial use",
+          "exemptions": "internal use that does not make the software, its outputs or its capabilities available to third parties; mere relaying of requests to models hosted by others; single-purpose AI tools and assistants outside coding or office productivity"
+        }
       ]
     },
     {
@@ -3270,6 +4298,9 @@
       "version": "1.0, 2023-10-23",
       "publisher": "DeepSeek",
       "role": "license",
+      "license_names": [
+        "deepseek"
+      ],
       "models": [
         "DeepSeek V2",
         "DeepSeek V3"
@@ -3395,7 +4426,42 @@
         "category": "Source-available",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "use-policy",
+          "anchor": "restrictions set forth in attachment a are considered use based restrictions",
+          "summary": "The model and its derivatives may not be used for the restricted uses listed in Attachment A, and the licensee must make all its users comply with these restrictions.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "must be included as an enforceable provision by you",
+          "summary": "Whoever distributes or hosts the model or a derivative must put the Attachment A use restrictions into its own license or agreement as enforceable terms and tell recipients that they apply.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "generation of synthetic data by the model for training",
+          "summary": "A model trained on the model's outputs or synthetic data, or by distillation, to perform like it counts as a Derivative of the Model and so carries this license's use restrictions.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "remote-restriction",
+          "anchor": "reserves the right to restrict remotely or otherwise usage",
+          "summary": "DeepSeek keeps the right to restrict, remotely or by other means, any use of the model that breaches the license, as far as the law allows.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed and construed under prc laws",
+          "summary": "The law of the People's Republic of China governs the agreement, and the courts at the domicile of Hangzhou DeepSeek have exclusive jurisdiction.",
+          "when": "always",
+          "law": "People's Republic of China",
+          "forum": "the courts at the domicile of Hangzhou DeepSeek Artificial Intelligence Fundamental Technology Research Co., Ltd."
+        }
+      ]
     },
     {
       "key": "tencent-hunyuan-community-2024-11",
@@ -3404,6 +4470,9 @@
       "version": "Tencent-Hunyuan-Large, 2024-11-05",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "Hunyuan-Large"
       ],
@@ -3518,6 +4587,61 @@
       ],
       "shared_sentences": [
         "fd90b1f19c3c0ff5"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "this license agreement does not apply in the european union",
+          "summary": "The license grants rights only outside the EU; using, copying, changing, distributing or displaying the model, derivatives or their outputs in the EU is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU"
+          ],
+          "test": "place-of-use",
+          "scope": "all"
+        },
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 100 million monthly active users",
+          "summary": "If the licensee's products or services had more than 100 million monthly active users in the month before the version release date, it must ask Tencent for a license and has no rights until granted.",
+          "when": "always",
+          "users": 100000000,
+          "users_measure": "monthly active users of all products or services made available by or for the licensee, in the calendar month before the version release date",
+          "consequence": "request a license from Tencent; no rights until granted"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is hereby incorporated by reference into this agreement",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, which the license incorporates by reference.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "as an enforceable provision in any agreement",
+          "summary": "Any agreement under which the licensee lets others use or receive the works must contain the Section 5(a) and 5(b) use restrictions as enforceable terms, and recipients must be told of them.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other large language model",
+          "summary": "The licensee may not use the works, or their outputs or results, to improve any large language model other than Tencent Hunyuan and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "Tencent may change the Acceptable Use Policy from time to time; the text names no notice or consent step.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by the laws of the hong kong special",
+          "summary": "Hong Kong law governs the license, without the UN sales convention, and the Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong SAR (exclusive)"
+        }
       ]
     },
     {
@@ -3527,6 +4651,9 @@
       "version": "HunyuanVideo, 2024-12-03",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "HunyuanVideo"
       ],
@@ -3641,6 +4768,63 @@
       ],
       "shared_sentences": [
         "fd90b1f19c3c0ff5"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "does not apply in the european union united kingdom and south korea",
+          "summary": "The license grants rights only outside the EU, the UK and South Korea; using, distributing or displaying the model, derivatives or their outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "test": "place-of-use",
+          "scope": "all"
+        },
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 100 million monthly active users",
+          "summary": "If the licensee's products or services had more than 100 million monthly active users in the month before the version release date, it must ask Tencent for a license and has no rights until granted.",
+          "when": "always",
+          "users": 100000000,
+          "users_measure": "monthly active users of all products or services made available by or for the licensee, in the calendar month before the version release date",
+          "consequence": "request a license from Tencent; no rights until granted"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is hereby incorporated by reference into this agreement",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, which the license incorporates by reference.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "as an enforceable provision in any agreement",
+          "summary": "Any agreement under which the licensee lets others use or receive the works must contain the Section 5(a) and 5(b) use restrictions as enforceable terms, and recipients must be told of them.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other ai model",
+          "summary": "The licensee may not use the works, or their outputs or results, to improve any AI model other than the licensed Tencent model and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "Tencent may change the Acceptable Use Policy from time to time; the text names no notice or consent step.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by the laws of the hong kong special",
+          "summary": "Hong Kong law governs the license, without the UN sales convention, and the Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong SAR (exclusive)"
+        }
       ]
     },
     {
@@ -3650,6 +4834,10 @@
       "version": "2025 text, with the model name, date and links",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community",
+        "tencent-hunyuan-a13b"
+      ],
       "models": [
         "Hunyuan 7B",
         "Hunyuan A13B"
@@ -3834,6 +5022,63 @@
       ],
       "shared_sentences": [
         "fd90b1f19c3c0ff5"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "does not apply in the european union united kingdom and south korea",
+          "summary": "The license grants rights only outside the EU, the UK and South Korea; using, distributing or displaying the model, derivatives or their outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "test": "place-of-use",
+          "scope": "all"
+        },
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 100 million monthly active users",
+          "summary": "If the licensee's products or services had more than 100 million monthly active users in the month before the version release date, it must ask Tencent for a license and has no rights until granted.",
+          "when": "always",
+          "users": 100000000,
+          "users_measure": "monthly active users of all products or services made available by or for the licensee, in the calendar month before the version release date",
+          "consequence": "request a license from Tencent; no rights until granted"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is hereby incorporated by reference into this agreement",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, which the license incorporates by reference.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "as an enforceable provision in any agreement",
+          "summary": "Any agreement under which the licensee lets others use or receive the works must contain the Section 5(a) and 5(b) use restrictions as enforceable terms, and recipients must be told of them.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other ai model",
+          "summary": "The licensee may not use the works, or their outputs or results, to improve any AI model other than the licensed Tencent model and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "Tencent may change the Acceptable Use Policy from time to time; the text names no notice or consent step.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by the laws of the hong kong special",
+          "summary": "Hong Kong law governs the license, without the UN sales convention, and the Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong SAR (exclusive)"
+        }
       ]
     },
     {
@@ -3843,6 +5088,9 @@
       "version": "Hunyuan-MT, 2025-09-01",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "Hunyuan-MT"
       ],
@@ -3952,6 +5200,63 @@
       ],
       "shared_sentences": [
         "fd90b1f19c3c0ff5"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "does not apply in the european union united kingdom and south korea",
+          "summary": "The license grants rights only outside the EU, the UK and South Korea; using, distributing or displaying the model, derivatives or their outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "test": "place-of-use",
+          "scope": "all"
+        },
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 100 million monthly active users",
+          "summary": "If the licensee's products or services had more than 100 million monthly active users in the month before the version release date, it must ask Tencent for a license and has no rights until granted.",
+          "when": "always",
+          "users": 100000000,
+          "users_measure": "monthly active users of all products or services made available by or for the licensee, in the calendar month before the version release date",
+          "consequence": "request a license from Tencent; no rights until granted"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is hereby incorporated by reference into this agreement",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, which the license incorporates by reference.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "as an enforceable provision in any agreement",
+          "summary": "Any agreement under which the licensee lets others use or receive the works must contain the Section 5(a) and 5(b) use restrictions as enforceable terms, and recipients must be told of them.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other ai model",
+          "summary": "The licensee may not use the works, or their outputs or results, to improve any AI model other than the licensed Tencent model and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "Tencent may change the Acceptable Use Policy from time to time; the text names no notice or consent step.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by the laws of the hong kong special",
+          "summary": "Hong Kong law governs the license, without the UN sales convention, and the Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong SAR (exclusive)"
+        }
       ]
     },
     {
@@ -3961,6 +5266,9 @@
       "version": "2025 text with the end-user disclosure, with the model name, date and links",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "HunyuanImage 2.1",
         "HunyuanOCR",
@@ -4169,6 +5477,77 @@
       ],
       "shared_sentences": [
         "fd90b1f19c3c0ff5"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "does not apply in the european union united kingdom and south korea",
+          "summary": "The license grants rights only outside the EU, the UK and South Korea; using, distributing or displaying the model, derivatives or their outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "test": "place-of-use",
+          "scope": "all"
+        },
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 100 million monthly active users",
+          "summary": "If the licensee's products or services had more than 100 million monthly active users in the month before the version release date, it must ask Tencent for a license and has no rights until granted.",
+          "when": "always",
+          "users": 100000000,
+          "users_measure": "monthly active users of all products or services made available by or for the licensee, in the calendar month before the version release date",
+          "consequence": "request a license from Tencent; no rights until granted"
+        },
+        {
+          "type": "attribution",
+          "anchor": "disclose to all end users the full legal name",
+          "summary": "A licensee that uses the works to provide a product, service or feature to third parties must clearly tell all end users the full legal name of the actual provider.",
+          "when": "redistribution-or-access",
+          "notice": "the full legal name and entity of the actual provider of the product or service, shown to all end users"
+        },
+        {
+          "type": "attribution",
+          "anchor": "state that tencent is not affiliated with",
+          "summary": "Such a licensee must also tell end users, expressly and conspicuously, that Tencent is not affiliated with, sponsoring or endorsing its product or service.",
+          "when": "redistribution-or-access",
+          "notice": "a statement that Tencent is not affiliated with, sponsoring or endorsing the product or service"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is hereby incorporated by reference into this agreement",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, which the license incorporates by reference.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "as an enforceable provision in any agreement",
+          "summary": "Any agreement under which the licensee lets others use or receive the works must contain the Section 5(a) and 5(b) use restrictions as enforceable terms, and recipients must be told of them.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other ai model",
+          "summary": "The licensee may not use the works, or their outputs or results, to improve any AI model other than the licensed Tencent model and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "Tencent may change the Acceptable Use Policy from time to time; the text names no notice or consent step.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by the laws of the hong kong special",
+          "summary": "Hong Kong law governs the license, without the UN sales convention, and the Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong SAR (exclusive)"
+        }
       ]
     },
     {
@@ -4178,6 +5557,9 @@
       "version": "Hunyuan Image 3.0, 2025-09-28",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "HunyuanImage 3.0"
       ],
@@ -4303,7 +5685,78 @@
         "category": "Source-available",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "does not apply in the european union united kingdom and south korea",
+          "summary": "The license grants rights only outside the EU, the UK and South Korea; using, distributing or displaying the model, derivatives or their outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "test": "place-of-use",
+          "scope": "all"
+        },
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 100 million monthly active users",
+          "summary": "If the licensee's products or services had more than 100 million monthly active users in the month before the version release date, it must ask Tencent for a license and has no rights until granted.",
+          "when": "always",
+          "users": 100000000,
+          "users_measure": "monthly active users of all products or services made available by or for the licensee, in the calendar month before the version release date",
+          "consequence": "request a license from Tencent; no rights until granted"
+        },
+        {
+          "type": "attribution",
+          "anchor": "disclose to all end users the full legal name",
+          "summary": "A licensee that uses the works to provide a product, service or feature to third parties must clearly tell all end users the full legal name of the actual provider.",
+          "when": "redistribution-or-access",
+          "notice": "the full legal name and entity of the actual provider of the product or service, shown to all end users"
+        },
+        {
+          "type": "attribution",
+          "anchor": "state that tencent is not affiliated with",
+          "summary": "Such a licensee must also tell end users, expressly and conspicuously, that Tencent is not affiliated with, sponsoring or endorsing its product or service.",
+          "when": "redistribution-or-access",
+          "notice": "a statement that Tencent is not affiliated with, sponsoring or endorsing the product or service"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is hereby incorporated by reference into this agreement",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, which the license incorporates by reference.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "as an enforceable provision in any agreement",
+          "summary": "Any agreement under which the licensee lets others use or receive the works must contain the Section 5(a) and 5(b) use restrictions as enforceable terms, and recipients must be told of them.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other ai model",
+          "summary": "The licensee may not use the works, or their outputs or results, to improve any AI model other than the licensed Tencent model and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "Tencent may change the Acceptable Use Policy from time to time; the text names no notice or consent step.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by the laws of the hong kong special",
+          "summary": "Hong Kong law governs the license, without the UN sales convention, and the Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong SAR (exclusive)"
+        }
+      ]
     },
     {
       "key": "tencent-hunyuan-3d-2.0",
@@ -4312,6 +5765,9 @@
       "version": "2025-01-21, revised: adds the end-user disclosure; ScanCode holds the first text",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "Hunyuan3D 2.0"
       ],
@@ -4436,6 +5892,77 @@
       ],
       "shared_sentences": [
         "fd90b1f19c3c0ff5"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "does not apply in the european union united kingdom and south korea",
+          "summary": "The license grants rights only outside the EU, the UK and South Korea; using, distributing or displaying the model, derivatives or their outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "test": "place-of-use",
+          "scope": "all"
+        },
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 1 million monthly active users",
+          "summary": "If the licensee's products or services had more than 1 million monthly active users in the month before the version release date, it must ask Tencent for a license and has no rights until granted.",
+          "when": "always",
+          "users": 1000000,
+          "users_measure": "monthly active users of all products or services made available by or for the licensee, in the calendar month before the version release date",
+          "consequence": "request a license from Tencent by e-mail with company and use-case details; no rights until granted"
+        },
+        {
+          "type": "attribution",
+          "anchor": "disclose to all end users the full legal name",
+          "summary": "A licensee that uses the works to provide a product, service or feature to third parties must clearly tell all end users the full legal name of the actual provider.",
+          "when": "redistribution-or-access",
+          "notice": "the full legal name and entity of the actual provider of the product or service, shown to all end users"
+        },
+        {
+          "type": "attribution",
+          "anchor": "state that tencent is not affiliated with",
+          "summary": "Such a licensee must also tell end users, expressly and conspicuously, that Tencent is not affiliated with, sponsoring or endorsing its product or service.",
+          "when": "redistribution-or-access",
+          "notice": "a statement that Tencent is not affiliated with, sponsoring or endorsing the product or service"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is hereby incorporated by reference into this agreement",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, which the license incorporates by reference.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "as an enforceable provision in any agreement",
+          "summary": "Any agreement under which the licensee lets others use or receive the works must contain the Section 5(a) and 5(b) use restrictions as enforceable terms, and recipients must be told of them.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other ai model",
+          "summary": "The licensee may not use the works, or their outputs or results, to improve any AI model other than the licensed Tencent model and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "Tencent may change the Acceptable Use Policy from time to time; the text names no notice or consent step.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by the laws of the hong kong special",
+          "summary": "Hong Kong law governs the license, without the UN sales convention, and the Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong SAR (exclusive)"
+        }
       ]
     },
     {
@@ -4445,6 +5972,9 @@
       "version": "2025-06-13",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "Hunyuan3D 2.1"
       ],
@@ -4570,6 +6100,77 @@
       ],
       "shared_sentences": [
         "fd90b1f19c3c0ff5"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "does not apply in the european union united kingdom and south korea",
+          "summary": "The license grants rights only outside the EU, the UK and South Korea; using, distributing or displaying the model, derivatives or their outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "test": "place-of-use",
+          "scope": "all"
+        },
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 1 million monthly active users",
+          "summary": "If the licensee's products or services had more than 1 million monthly active users in the month before the version release date, it must ask Tencent for a license and has no rights until granted.",
+          "when": "always",
+          "users": 1000000,
+          "users_measure": "monthly active users of all products or services made available by or for the licensee, in the calendar month before the version release date",
+          "consequence": "request a license from Tencent by e-mail with company and use-case details; no rights until granted"
+        },
+        {
+          "type": "attribution",
+          "anchor": "disclose to all end users the full legal name",
+          "summary": "A licensee that uses the works to provide a product, service or feature to third parties must clearly tell all end users the full legal name of the actual provider.",
+          "when": "redistribution-or-access",
+          "notice": "the full legal name and entity of the actual provider of the product or service, shown to all end users"
+        },
+        {
+          "type": "attribution",
+          "anchor": "state that tencent is not affiliated with",
+          "summary": "Such a licensee must also tell end users, expressly and conspicuously, that Tencent is not affiliated with, sponsoring or endorsing its product or service.",
+          "when": "redistribution-or-access",
+          "notice": "a statement that Tencent is not affiliated with, sponsoring or endorsing the product or service"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is hereby incorporated by reference into this agreement",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, which the license incorporates by reference.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "as an enforceable provision in any agreement",
+          "summary": "Any agreement under which the licensee lets others use or receive the works must contain the Section 5(a) and 5(b) use restrictions as enforceable terms, and recipients must be told of them.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other ai model",
+          "summary": "The licensee may not use the works, or their outputs or results, to improve any AI model other than the licensed Tencent model and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "Tencent may change the Acceptable Use Policy from time to time; the text names no notice or consent step.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by the laws of the hong kong special",
+          "summary": "Hong Kong law governs the license, without the UN sales convention, and the Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong SAR (exclusive)"
+        }
       ]
     },
     {
@@ -4579,6 +6180,9 @@
       "version": "with the model name, date and link",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "Hunyuan3D Omni",
         "HunyuanWorld 1.0"
@@ -5158,6 +6762,77 @@
       ],
       "shared_sentences": [
         "fd90b1f19c3c0ff5"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "does not apply in the european union united kingdom and south korea",
+          "summary": "The license grants rights only outside the EU, the UK and South Korea; using, distributing or displaying the model, derivatives or their outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "test": "place-of-use",
+          "scope": "all"
+        },
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 1 million monthly active users",
+          "summary": "If the licensee's products or services had more than 1 million monthly active users in the month before the version release date, it must ask Tencent for a license and has no rights until granted.",
+          "when": "always",
+          "users": 1000000,
+          "users_measure": "monthly active users of all products or services made available by or for the licensee, in the calendar month before the version release date",
+          "consequence": "request a license from Tencent by e-mail with company and use-case details; no rights until granted"
+        },
+        {
+          "type": "attribution",
+          "anchor": "disclose to all end users the full legal name",
+          "summary": "A licensee that uses the works to provide a product, service or feature to third parties must clearly tell all end users the full legal name of the actual provider.",
+          "when": "redistribution-or-access",
+          "notice": "the full legal name and entity of the actual provider of the product or service, shown to all end users"
+        },
+        {
+          "type": "attribution",
+          "anchor": "state that tencent is not affiliated with",
+          "summary": "Such a licensee must also tell end users, expressly and conspicuously, that Tencent is not affiliated with, sponsoring or endorsing its product or service.",
+          "when": "redistribution-or-access",
+          "notice": "a statement that Tencent is not affiliated with, sponsoring or endorsing the product or service"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is hereby incorporated by reference into this agreement",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, which the license incorporates by reference.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "as an enforceable provision in any agreement",
+          "summary": "Any agreement under which the licensee lets others use or receive the works must contain the Section 5(a) and 5(b) use restrictions as enforceable terms, and recipients must be told of them.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other ai model",
+          "summary": "The licensee may not use the works, or their outputs or results, to improve any AI model other than the licensed Tencent model and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "Tencent may change the Acceptable Use Policy from time to time; the text names no notice or consent step.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by the laws of the hong kong special",
+          "summary": "Hong Kong law governs the license, without the UN sales convention, and the Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong SAR (exclusive)"
+        }
       ]
     },
     {
@@ -5167,6 +6842,9 @@
       "version": "HY-MT1.5, 2025-12-30, with the links",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "HY-MT1.5"
       ],
@@ -5315,6 +6993,77 @@
       ],
       "shared_sentences": [
         "fd90b1f19c3c0ff5"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "does not apply in the european union united kingdom and south korea",
+          "summary": "The license grants rights only outside the EU, the UK and South Korea; using, distributing or displaying the model, derivatives or their outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "test": "place-of-use",
+          "scope": "all"
+        },
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 100 million monthly active users",
+          "summary": "If the licensee's products or services had more than 100 million monthly active users in the month before the version release date, it must ask Tencent for a license and has no rights until granted.",
+          "when": "always",
+          "users": 100000000,
+          "users_measure": "monthly active users of all products or services made available by or for the licensee, in the calendar month before the version release date",
+          "consequence": "request a license from Tencent; no rights until granted"
+        },
+        {
+          "type": "attribution",
+          "anchor": "disclose to all end users the full legal name",
+          "summary": "A licensee that uses the works to provide a product, service or feature to third parties must clearly tell all end users the full legal name of the actual provider.",
+          "when": "redistribution-or-access",
+          "notice": "the full legal name and entity of the actual provider of the product or service, shown to all end users"
+        },
+        {
+          "type": "attribution",
+          "anchor": "state that tencent is not affiliated with",
+          "summary": "Such a licensee must also tell end users, expressly and conspicuously, that Tencent is not affiliated with, sponsoring or endorsing its product or service.",
+          "when": "redistribution-or-access",
+          "notice": "a statement that Tencent is not affiliated with, sponsoring or endorsing the product or service"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is hereby incorporated by reference into this agreement",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, which the license incorporates by reference.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "as an enforceable provision in any agreement",
+          "summary": "Any agreement under which the licensee lets others use or receive the works must contain the Section 5(a) and 5(b) use restrictions as enforceable terms, and recipients must be told of them.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other ai model",
+          "summary": "The licensee may not use the works, or their outputs or results, to improve any AI model other than the licensed Tencent model and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "Tencent may change the Acceptable Use Policy from time to time; the text names no notice or consent step.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by the laws of the hong kong special",
+          "summary": "Hong Kong law governs the license, without the UN sales convention, and the Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong SAR (exclusive)"
+        }
       ]
     },
     {
@@ -5324,6 +7073,9 @@
       "version": "Hy3 preview, 2026-04-23",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "Hy3 preview"
       ],
@@ -5437,6 +7189,77 @@
       ],
       "shared_sentences": [
         "fd90b1f19c3c0ff5"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "does not apply in the european union united kingdom and south korea",
+          "summary": "The license grants rights only outside the EU, the UK and South Korea; using, distributing or displaying the model, derivatives or their outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "test": "place-of-use",
+          "scope": "all"
+        },
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 100 million monthly active users",
+          "summary": "If the licensee's products or services had more than 100 million monthly active users in the month before the version release date, it must ask Tencent for a license and has no rights until granted.",
+          "when": "always",
+          "users": 100000000,
+          "users_measure": "monthly active users of all products or services made available by or for the licensee, in the calendar month before the version release date",
+          "consequence": "request a license from Tencent; no rights until granted"
+        },
+        {
+          "type": "attribution",
+          "anchor": "disclose to all end users the full legal name",
+          "summary": "A licensee that uses the works to provide a product, service or feature to third parties must clearly tell all end users the full legal name of the actual provider.",
+          "when": "redistribution-or-access",
+          "notice": "the full legal name and entity of the actual provider of the product or service, shown to all end users"
+        },
+        {
+          "type": "attribution",
+          "anchor": "state that tencent is not affiliated with",
+          "summary": "Such a licensee must also tell end users, expressly and conspicuously, that Tencent is not affiliated with, sponsoring or endorsing its product or service.",
+          "when": "redistribution-or-access",
+          "notice": "a statement that Tencent is not affiliated with, sponsoring or endorsing the product or service"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is hereby incorporated by reference into this agreement",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, which the license incorporates by reference.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "as an enforceable provision in any agreement",
+          "summary": "Any agreement under which the licensee lets others use or receive the works must contain the Section 5(a) and 5(b) use restrictions as enforceable terms, and recipients must be told of them.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other ai model",
+          "summary": "The licensee may not use the works, or their outputs or results, to improve any AI model other than the licensed Tencent model and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "Tencent may change the Acceptable Use Policy from time to time; the text names no notice or consent step.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by the laws of the hong kong special",
+          "summary": "Hong Kong law governs the license, without the UN sales convention, and the Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong SAR (exclusive)"
+        }
       ]
     },
     {
@@ -5446,6 +7269,9 @@
       "version": "2025-12-30",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "HY-Motion 1.0"
       ],
@@ -5559,6 +7385,63 @@
       ],
       "shared_sentences": [
         "fd90b1f19c3c0ff5"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "does not apply in the european union united kingdom and south korea",
+          "summary": "The license grants rights only outside the EU, the UK and South Korea; using, distributing or displaying the model, derivatives or their outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "test": "place-of-use",
+          "scope": "all"
+        },
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 1 million monthly active users",
+          "summary": "If the licensee's products or services had more than 1 million monthly active users in the month before the version release date, it must ask Tencent for a license and has no rights until granted.",
+          "when": "always",
+          "users": 1000000,
+          "users_measure": "monthly active users of all products or services made available by or for the licensee, in the calendar month before the version release date",
+          "consequence": "request a license from Tencent by e-mail with company and use-case details; no rights until granted"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is hereby incorporated by reference into this agreement",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, which the license incorporates by reference.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "as an enforceable provision in any agreement",
+          "summary": "Any agreement under which the licensee lets others use or receive the works must contain the Section 5(a) and 5(b) use restrictions as enforceable terms, and recipients must be told of them.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other ai model",
+          "summary": "The licensee may not use the works, or their outputs or results, to improve any AI model other than the licensed Tencent model and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "Tencent may change the Acceptable Use Policy from time to time; the text names no notice or consent step.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by the laws of the hong kong special",
+          "summary": "Hong Kong law governs the license, without the UN sales convention, and the Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong SAR (exclusive)"
+        }
       ]
     },
     {
@@ -5568,6 +7451,9 @@
       "version": "2026-04-15",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "HY-World 2.0"
       ],
@@ -5684,6 +7570,77 @@
       ],
       "shared_sentences": [
         "fd90b1f19c3c0ff5"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "does not apply in the european union united kingdom and south korea",
+          "summary": "The license grants rights only outside the EU, the UK and South Korea; using, distributing or displaying the model, derivatives or their outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "test": "place-of-use",
+          "scope": "all"
+        },
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 1 million monthly active users",
+          "summary": "If the licensee's products or services had more than 1 million monthly active users in the month before the version release date, it must ask Tencent for a license and has no rights until granted.",
+          "when": "always",
+          "users": 1000000,
+          "users_measure": "monthly active users of all products or services made available by or for the licensee, in the calendar month before the version release date",
+          "consequence": "request a license from Tencent by e-mail with company and use-case details; no rights until granted"
+        },
+        {
+          "type": "attribution",
+          "anchor": "disclose to all end users the full legal name",
+          "summary": "A licensee that uses the works to provide a product, service or feature to third parties must clearly tell all end users the full legal name of the actual provider.",
+          "when": "redistribution-or-access",
+          "notice": "the full legal name and entity of the actual provider of the product or service, shown to all end users"
+        },
+        {
+          "type": "attribution",
+          "anchor": "state that tencent is not affiliated with",
+          "summary": "Such a licensee must also tell end users, expressly and conspicuously, that Tencent is not affiliated with, sponsoring or endorsing its product or service.",
+          "when": "redistribution-or-access",
+          "notice": "a statement that Tencent is not affiliated with, sponsoring or endorsing the product or service"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is hereby incorporated by reference into this agreement",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, which the license incorporates by reference.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "distribution",
+          "anchor": "as an enforceable provision in any agreement",
+          "summary": "Any agreement under which the licensee lets others use or receive the works must contain the Section 5(a) and 5(b) use restrictions as enforceable terms, and recipients must be told of them.",
+          "when": "redistribution-or-access"
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other ai model",
+          "summary": "The licensee may not use the works, or their outputs or results, to improve any AI model other than the licensed Tencent model and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "Tencent may change the Acceptable Use Policy from time to time; the text names no notice or consent step.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by the laws of the hong kong special",
+          "summary": "Hong Kong law governs the license, without the UN sales convention, and the Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong SAR (exclusive)"
+        }
       ]
     },
     {
@@ -5693,6 +7650,9 @@
       "version": "1.0, derived from Apache-2.0",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hy-license"
+      ],
       "models": [
         "Hy4"
       ],
@@ -5782,6 +7742,35 @@
         "f61320e3fcd6155a",
         "f8f6c4aa34469084",
         "fe564364cd228db3"
+      ],
+      "conditions": [
+        {
+          "type": "hosting-gate",
+          "anchor": "aggregate worldwide gross revenue exceeds us 50 million",
+          "summary": "A licensee that runs a model-as-a-service business needs a separate written license from Tencent if its total worldwide revenue, from any source, exceeds US$50 million in any 12 consecutive months.",
+          "when": "third-party-access",
+          "revenue": 50000000,
+          "currency": "USD",
+          "window": "year",
+          "consequence": "a separate written license from Tencent is required before use or continued use",
+          "exemptions": "internal use only, with no model, derivative or output made available to third parties; end-user products with feature-bound model capabilities; merely relaying requests to an independent third-party model service"
+        },
+        {
+          "type": "hosting-gate",
+          "anchor": "has more than 100 million monthly active users",
+          "summary": "A licensee that runs a model-as-a-service business needs a separate written license before using the model in or for any of its products or services with over 100 million monthly active users.",
+          "when": "third-party-access",
+          "users": 100000000,
+          "users_measure": "monthly active users of the licensee's product or service in which the model is used, in any calendar month",
+          "consequence": "a separate written license from Tencent is required before use",
+          "exemptions": "internal use only, with no model, derivative or output made available to third parties; end-user products with feature-bound model capabilities; merely relaying requests to an independent third-party model service"
+        },
+        {
+          "type": "distribution",
+          "anchor": "must not remove limit or conflict with section 10",
+          "summary": "Terms the licensee sets for the model or its derivatives may not weaken Section 10, which keeps applying to every recipient.",
+          "when": "redistribution"
+        }
       ]
     },
     {
@@ -5790,6 +7779,9 @@
       "title": "Modified MIT License",
       "publisher": "Moonshot AI",
       "role": "license",
+      "license_names": [
+        "modified-mit"
+      ],
       "models": [
         "Kimi K2",
         "Kimi K2.5",
@@ -5900,7 +7892,21 @@
         "category": "Permissive",
         "shared": 0.969,
         "shared_reverse": 0.986
-      }
+      },
+      "conditions": [
+        {
+          "type": "attribution",
+          "anchor": "more than 100 million monthly active users",
+          "summary": "A commercial product or service using the model with over 100 million monthly active users or over US$20 million monthly revenue must show the model name prominently in its user interface.",
+          "when": "commercial-use",
+          "users": 100000000,
+          "users_measure": "monthly active users of the commercial product or service that uses the model",
+          "revenue": 20000000,
+          "currency": "USD",
+          "window": "month",
+          "notice": "the model name (for example \"Kimi K2\") on the product's or service's user interface"
+        }
+      ]
     },
     {
       "key": "moonshot-kimi-k3",
@@ -5908,6 +7914,10 @@
       "title": "Kimi K3 License",
       "publisher": "Moonshot AI",
       "role": "license",
+      "license_names": [
+        "kimi-k3",
+        "kimi-k3.1-pro"
+      ],
       "models": [
         "Kimi K3",
         "Kimi K3.1-Pro"
@@ -5981,6 +7991,32 @@
         "cc4607e50f913492",
         "e809c0d4d78a034f",
         "eadd3b77843b9030"
+      ],
+      "conditions": [
+        {
+          "type": "hosting-gate",
+          "anchor": "exceeds 20 million us dollars",
+          "summary": "A licensee group that runs a Model as a Service business and earns over US$20 million in total in any 12 months needs a separate agreement with Moonshot AI before any commercial use.",
+          "when": "third-party-access",
+          "revenue": 20000000,
+          "currency": "USD",
+          "window": "year",
+          "consequence": "a separate agreement with Moonshot AI is required before any commercial use",
+          "exemptions": "internal use (nothing made available to third parties); use through Moonshot AI's official products or certified inference partners; end-user products with the model embedded in specific features, and mere relaying of requests, are not Model as a Service"
+        },
+        {
+          "type": "attribution",
+          "anchor": "more than 100 million monthly active users",
+          "summary": "A commercial product or service using the model with over 100 million monthly active users or over US$20 million monthly revenue must show the model name prominently in its user interface.",
+          "when": "commercial-use",
+          "users": 100000000,
+          "users_measure": "monthly active users of the commercial product or service that uses the model",
+          "revenue": 20000000,
+          "currency": "USD",
+          "window": "month",
+          "notice": "the model name (for example \"Kimi K3\") on the product's or service's user interface",
+          "exemptions": "internal use (nothing made available to third parties); use through Moonshot AI's official products or certified inference partners"
+        }
       ]
     },
     {
@@ -5990,6 +8026,9 @@
       "version": "MiniMax-M2: the display term applies above 100 million monthly active users or US$30 million annual recurring revenue",
       "publisher": "MiniMax",
       "role": "license",
+      "license_names": [
+        "modified-mit"
+      ],
       "models": [
         "MiniMax-M2"
       ],
@@ -6011,6 +8050,20 @@
         "3f45def1376d8af2",
         "410ca823eec6d686",
         "5b8309427775abd8"
+      ],
+      "conditions": [
+        {
+          "type": "attribution",
+          "anchor": "more than 100 million monthly active users",
+          "summary": "A commercial product or service using the model with over 100 million monthly active users or over US$30 million annual recurring revenue must show \"MiniMax M2\" prominently in its user interface.",
+          "when": "commercial-use",
+          "users": 100000000,
+          "users_measure": "monthly active users of the commercial product or service that uses the model",
+          "revenue": 30000000,
+          "currency": "USD",
+          "window": "year",
+          "notice": "MiniMax M2"
+        }
       ]
     },
     {
@@ -6019,6 +8072,9 @@
       "title": "MIT License, with a MiniMax display term",
       "publisher": "MiniMax",
       "role": "license",
+      "license_names": [
+        "modified-mit"
+      ],
       "models": [
         "MiniMax-M2.1",
         "MiniMax-M2.5"
@@ -6075,6 +8131,15 @@
         "3f45def1376d8af2",
         "410ca823eec6d686",
         "5b8309427775abd8"
+      ],
+      "conditions": [
+        {
+          "type": "attribution",
+          "anchor": "used for any of your commercial products or services",
+          "summary": "Every commercial product or service that uses the model or a derivative must show the model name prominently in its user interface.",
+          "when": "commercial-use",
+          "notice": "the model name (for example \"MiniMax M2.1\") on the product's or service's user interface"
+        }
       ]
     },
     {
@@ -6150,7 +8215,23 @@
         "category": "Proprietary Free",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "use-policy",
+          "anchor": "adhere to the prohibited uses policy for the model materials",
+          "summary": "Use must follow the Prohibited Uses Policy appended to the license, which among other things bans any military use and fully automated decisions that adversely affect a person's legal rights.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed and construed under the laws of singapore",
+          "summary": "Singapore law governs the license, and disputes are settled by arbitration under the SIAC Rules.",
+          "when": "always",
+          "law": "Singapore",
+          "forum": "arbitration administered by the Singapore International Arbitration Centre (SIAC)"
+        }
+      ]
     },
     {
       "key": "minimax-model-2025-01-15",
@@ -6216,6 +8297,22 @@
         "d78a4dc339375093",
         "e4bff59d6a84dbdd",
         "f463e85ac6f27827"
+      ],
+      "conditions": [
+        {
+          "type": "use-policy",
+          "anchor": "adhere to the prohibited uses policy for the model materials",
+          "summary": "Use must follow the Prohibited Uses Policy appended to the license, which among other things bans any military use and fully automated decisions that adversely affect a person's legal rights.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed and construed under the laws of singapore",
+          "summary": "Singapore law governs the license, and disputes are settled by arbitration under the SIAC Rules.",
+          "when": "always",
+          "law": "Singapore",
+          "forum": "arbitration administered by the Singapore International Arbitration Centre (SIAC)"
+        }
       ]
     },
     {
@@ -6267,6 +8364,29 @@
       "shared_sentences": [
         "026e60f59e3f0764",
         "410ca823eec6d686"
+      ],
+      "conditions": [
+        {
+          "type": "commercial-use",
+          "anchor": "is prohibited without obtaining a separate prior written authorization",
+          "summary": "Commercial use of the model or a derivative, including paid products, commercial API use and commercial deployment of modified versions, is banned without MiniMax's prior written authorization.",
+          "when": "commercial-use",
+          "use": "non-commercial",
+          "consequence": "a separate prior written authorization from MiniMax is required"
+        },
+        {
+          "type": "attribution",
+          "anchor": "used for any commercial use you shall prominently display",
+          "summary": "Any commercial use of the model or a derivative must show \"Built with MiniMax M2.7\" on a related website, user interface, blog post, about page or product documentation.",
+          "when": "commercial-use",
+          "notice": "Built with MiniMax M2.7"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "you will not use or allow others to use the software",
+          "summary": "Use must follow the Prohibited Uses appendix, which among other things bans any military use and content prohibited by law.",
+          "when": "always"
+        }
       ]
     },
     {
@@ -6313,6 +8433,29 @@
       "shared_sentences": [
         "026e60f59e3f0764",
         "410ca823eec6d686"
+      ],
+      "conditions": [
+        {
+          "type": "commercial-use",
+          "anchor": "is prohibited without obtaining a separate prior written authorization",
+          "summary": "Commercial use of the model or a derivative, including paid products, commercial API use and commercial deployment of modified versions, is banned without MiniMax's prior written authorization.",
+          "when": "commercial-use",
+          "use": "non-commercial",
+          "consequence": "a separate prior written authorization from MiniMax is required"
+        },
+        {
+          "type": "attribution",
+          "anchor": "used for any commercial use you shall prominently display",
+          "summary": "Any commercial use of the model or a derivative must show \"Built with MiniMax M2.7\" on a related website, user interface, blog post, about page or product documentation.",
+          "when": "commercial-use",
+          "notice": "Built with MiniMax M2.7"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "you will not use or allow others to use the software",
+          "summary": "Use must follow the Prohibited Uses appendix, which among other things bans any military use and content prohibited by law.",
+          "when": "always"
+        }
       ]
     },
     {
@@ -6321,6 +8464,9 @@
       "title": "MiniMax Community License",
       "publisher": "MiniMax",
       "role": "license",
+      "license_names": [
+        "minimax-community"
+      ],
       "models": [
         "MiniMax-M3",
         "MiniMax-M3.1-Flash"
@@ -6401,6 +8547,31 @@
       "shared_sentences": [
         "026e60f59e3f0764",
         "410ca823eec6d686"
+      ],
+      "conditions": [
+        {
+          "type": "revenue-threshold",
+          "anchor": "generate more than 20 million us dollars",
+          "summary": "Commercial products or services using the model that earn over US$20 million a year need MiniMax's prior written authorization; below that, a one-time notice to MiniMax is required instead.",
+          "when": "commercial-use",
+          "revenue": 20000000,
+          "currency": "USD",
+          "window": "year",
+          "consequence": "a separate prior written authorization from MiniMax is required"
+        },
+        {
+          "type": "attribution",
+          "anchor": "on a related website user interface blogpost about page or product documentation",
+          "summary": "Commercial use of the model or a derivative in products or services must show \"Built with MiniMax\" and the model name on a related website, interface, blog post, about page or documentation.",
+          "when": "commercial-use",
+          "notice": "\"Built with MiniMax\" followed by the model name (for example \"Built with MiniMax M3\")"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "you will not use or allow others to use the software",
+          "summary": "Use must follow the Prohibited Uses appendix, which among other things bans any military use and content prohibited by law.",
+          "when": "always"
+        }
       ]
     },
     {
@@ -6410,6 +8581,9 @@
       "version": "2026-08-02",
       "publisher": "MiniMax",
       "role": "license",
+      "license_names": [
+        "minimax-h3-community-license-agreement"
+      ],
       "models": [
         "MiniMax H3"
       ],
@@ -6530,6 +8704,73 @@
         "fd3e561b7fcb5ff7",
         "fe59b482aabea5b3",
         "fff8fa91a089eadc"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "means the european union the united kingdom the republic of korea",
+          "summary": "The license grants rights only outside the EU, the UK, South Korea and the USA; using, distributing or displaying the model, derivatives or outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR",
+            "US"
+          ],
+          "test": "place-of-use",
+          "scope": "all",
+          "consequence": "no rights in the excluded regions; MiniMax invites requests for a separate license"
+        },
+        {
+          "type": "revenue-threshold",
+          "anchor": "generate more than 20 million us dollars",
+          "summary": "A licensee whose commercial products and services earn over US$20 million a year needs MiniMax's prior written authorization.",
+          "when": "commercial-use",
+          "revenue": 20000000,
+          "currency": "USD",
+          "window": "year",
+          "consequence": "a separate prior written authorization from MiniMax is required"
+        },
+        {
+          "type": "attribution",
+          "anchor": "on the user interface of commercial product or service",
+          "summary": "Every commercial product or service that uses the model or its works must show \"MiniMax H3\" prominently in its user interface.",
+          "when": "commercial-use",
+          "notice": "MiniMax H3"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is incorporated into this agreement by reference",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, and anyone given access or a copy must first be bound to its restrictions by enforceable terms and told they apply.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other artificial intelligence model",
+          "summary": "The model, its derivatives and their outputs must not be used to improve any AI model other than MiniMax H3 and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "distribution",
+          "anchor": "implement maintain test and periodically review reasonable and proportionate",
+          "summary": "Before offering third parties a product or hosted service that generates outputs with the model, the licensee must set up and keep safeguards against misuse and a channel for reporting violations.",
+          "when": "third-party-access"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "MiniMax may update the Acceptable Use Policy from time to time.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "shall be governed by the laws of the hong kong",
+          "summary": "Hong Kong law governs the license, and Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong (exclusive)"
+        }
       ]
     },
     {
@@ -6660,6 +8901,80 @@
         "f8daf1bc32843c40",
         "fa4ac573b6fb2ab2",
         "fd3e561b7fcb5ff7"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "means the european union the united kingdom the republic of korea",
+          "summary": "The license grants rights only outside the EU, the UK, South Korea and the USA; using, distributing or displaying the model, derivatives or outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR",
+            "US"
+          ],
+          "test": "place-of-use",
+          "scope": "all",
+          "consequence": "no rights in the excluded regions; MiniMax invites requests for a separate license"
+        },
+        {
+          "type": "revenue-threshold",
+          "anchor": "annualized revenue of you and or your affiliates exceeds 1 million usd",
+          "summary": "If the annualized revenue of the licensee and its affiliates exceeds US$1 million, the licensee needs MiniMax's prior written authorization.",
+          "when": "always",
+          "revenue": 1000000,
+          "currency": "USD",
+          "window": "year",
+          "consequence": "a separate prior written authorization from MiniMax is required"
+        },
+        {
+          "type": "hosting-gate",
+          "anchor": "you provide hosted service s to any third parties",
+          "summary": "Offering the model as a hosted service (API, web or other remote access) to any third party needs MiniMax's prior written authorization, whatever the licensee's revenue.",
+          "when": "third-party-access",
+          "consequence": "a separate prior written authorization from MiniMax is required"
+        },
+        {
+          "type": "attribution",
+          "anchor": "on the user interface of commercial product or service",
+          "summary": "Every commercial product or service that uses the model or its works must show \"MiniMax-H3-Image\" prominently in its user interface.",
+          "when": "commercial-use",
+          "notice": "MiniMax-H3-Image"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "which is incorporated into this agreement by reference",
+          "summary": "Use must follow the Acceptable Use Policy in Exhibit A, and anyone given access or a copy must first be bound to its restrictions by enforceable terms and told they apply.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other artificial intelligence model",
+          "summary": "The model, its derivatives and their outputs must not be used to improve any AI model other than MiniMax-H3-Image and its derivatives.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "distribution",
+          "anchor": "implement maintain test and periodically review reasonable and proportionate",
+          "summary": "Before offering third parties a product or hosted service that generates outputs with the model, the licensee must set up and keep safeguards against misuse and a channel for reporting violations.",
+          "when": "third-party-access"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to update this acceptable use policy",
+          "summary": "MiniMax may update the Acceptable Use Policy from time to time.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "shall be governed by the laws of the hong kong",
+          "summary": "Hong Kong law governs the license, and Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong (exclusive)"
+        }
       ]
     },
     {
@@ -6668,6 +8983,9 @@
       "title": "The glm-4-9b License",
       "publisher": "Z.ai",
       "role": "license",
+      "license_names": [
+        "glm-4"
+      ],
       "models": [
         "GLM-4"
       ],
@@ -6735,6 +9053,44 @@
       "shared_sentences": [
         "026e60f59e3f0764",
         "f1242ae2c28d5311"
+      ],
+      "conditions": [
+        {
+          "type": "commercial-use",
+          "anchor": "who wish to use the models for commercial purposes",
+          "summary": "Without registration the models may be used free only for academic research; commercial use requires completing Zhipu AI's registration form first, after which it is free.",
+          "when": "commercial-use",
+          "use": "research-only",
+          "consequence": "register with Zhipu AI (free) before commercial use"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display built with glm 4",
+          "summary": "Whoever distributes the glm-4 materials or a derivative, or offers a product or service using them, must show \"Built with glm-4\" on a related website, interface, blog post or documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Built with glm-4"
+        },
+        {
+          "type": "naming",
+          "anchor": "to the beginning of any such ai model name",
+          "summary": "An AI model created, trained or improved with the glm-4 materials that is distributed or made available must have a name that begins with \"glm-4\".",
+          "when": "redistribution",
+          "prefix": "glm-4"
+        },
+        {
+          "type": "update",
+          "anchor": "subject to update to a more comprehensive version",
+          "summary": "The licensor states that the license may be updated to a more comprehensive version.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "in accordance with the laws of people s republic of china",
+          "summary": "Chinese (PRC) law governs the license, and disputes go to the Haidian District People's Court in Beijing.",
+          "when": "always",
+          "law": "People's Republic of China",
+          "forum": "Haidian District People's Court, Beijing"
+        }
       ]
     },
     {
@@ -6743,6 +9099,9 @@
       "title": "GLM-5.3 License",
       "publisher": "Z.ai",
       "role": "license",
+      "license_names": [
+        "glm-5.3"
+      ],
       "models": [
         "GLM-5.3"
       ],
@@ -6785,6 +9144,19 @@
         "e0c0fcaf9bb3b224",
         "e3ef407388262ccd",
         "fea7006e8e4685e2"
+      ],
+      "conditions": [
+        {
+          "type": "hosting-gate",
+          "anchor": "exceeds 10 billion us dollars",
+          "summary": "A licensee that, with its affiliates, runs a Model as a Service business and has over US$10 billion total revenue in any 12 months must pass Z.AI's security review before any commercial use.",
+          "when": "third-party-access",
+          "revenue": 10000000000,
+          "currency": "USD",
+          "window": "year",
+          "consequence": "pass Z.AI's security review before any commercial use",
+          "exemptions": "end-user products with the model embedded in specific features, and mere relaying of requests to models hosted by others, are not Model as a Service"
+        }
       ]
     },
     {
@@ -6794,6 +9166,9 @@
       "version": "first text, without the title",
       "publisher": "Z.ai",
       "role": "license",
+      "license_names": [
+        "glm-5.3"
+      ],
       "models": [
         "GLM-5.3"
       ],
@@ -6835,6 +9210,19 @@
         "da898803cd369fc7",
         "e0c0fcaf9bb3b224",
         "e3ef407388262ccd"
+      ],
+      "conditions": [
+        {
+          "type": "hosting-gate",
+          "anchor": "exceeds 10 billion us dollars",
+          "summary": "A licensee that, with its affiliates, runs a Model as a Service business and has over US$10 billion total revenue in any 12 months must pass Z.AI's security review before any commercial use.",
+          "when": "third-party-access",
+          "revenue": 10000000000,
+          "currency": "USD",
+          "window": "year",
+          "consequence": "pass Z.AI's security review before any commercial use",
+          "exemptions": "end-user products with the model embedded in specific features, and mere relaying of requests to models hosted by others, are not Model as a Service"
+        }
       ]
     },
     {
@@ -6844,6 +9232,9 @@
       "version": "1.1 - NC",
       "publisher": "LG AI Research",
       "role": "license",
+      "license_names": [
+        "exaone"
+      ],
       "models": [
         "EXAONE 3.5"
       ],
@@ -6957,7 +9348,58 @@
         "category": "Non-Commercial",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "commercial-use",
+          "anchor": "prohibited from using the model derivatives or output for any commercial purposes",
+          "summary": "The model, derivatives and outputs may be used only for research; any commercial use, including products or services that earn revenue directly or indirectly, needs a separate commercial license from LG.",
+          "when": "commercial-use",
+          "use": "research-only",
+          "consequence": "a separate commercial license agreement with LG is required"
+        },
+        {
+          "type": "output-use",
+          "anchor": "output to develop or improve other models",
+          "summary": "The model, derivatives and outputs must not be used to develop or improve other models.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "naming",
+          "anchor": "must include exaone at the beginning of its name",
+          "summary": "Any modified version of the model must have a name that begins with \"EXAONE\".",
+          "when": "always",
+          "prefix": "EXAONE"
+        },
+        {
+          "type": "distribution",
+          "anchor": "including any commercial application or external distribution",
+          "summary": "Use beyond the research grant, including commercial application or external distribution, is prohibited unless LG agrees in writing.",
+          "when": "redistribution",
+          "consequence": "written agreement from LG is required"
+        },
+        {
+          "type": "attribution",
+          "anchor": "shall provide appropriate attribution to the licensor",
+          "summary": "Publications or presentations of results obtained with the model must credit LG and cite the model's name and version.",
+          "when": "always",
+          "notice": "credit to LG citing the model's name and version in publications and presentations of results"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to modify or amend this agreement at any time",
+          "summary": "LG may change the agreement at any time; changes take effect when posted, and continued use counts as acceptance.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "construed in accordance with the laws of the republic of korea",
+          "summary": "Korean law governs the agreement, and disputes are settled by KCAB arbitration seated in Seoul, in English.",
+          "when": "always",
+          "law": "Republic of Korea",
+          "forum": "arbitration administered by the Korean Commercial Arbitration Board (KCAB), seated in Seoul"
+        }
+      ]
     },
     {
       "key": "lg-exaone-1.2-nc",
@@ -6966,6 +9408,9 @@
       "version": "1.2 - NC",
       "publisher": "LG AI Research",
       "role": "license",
+      "license_names": [
+        "exaone"
+      ],
       "models": [
         "EXAONE 4.0",
         "EXAONE 4.5"
@@ -7083,7 +9528,58 @@
         "category": "Non-Commercial",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "commercial-use",
+          "anchor": "prohibited from using the model derivatives or output for any commercial purposes",
+          "summary": "The model, derivatives and outputs may be used only for research and education; any commercial use, including products or services that earn revenue directly or indirectly, needs a separate commercial license from LG.",
+          "when": "commercial-use",
+          "use": "research-only",
+          "consequence": "a separate commercial license agreement with LG is required"
+        },
+        {
+          "type": "output-use",
+          "anchor": "improve any models that compete with the licensor s models",
+          "summary": "The model, derivatives and outputs must not be used to develop or improve models that compete with LG's models.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "naming",
+          "anchor": "must include exaone at the beginning of its name",
+          "summary": "Any modified version of the model must have a name that begins with \"EXAONE\".",
+          "when": "always",
+          "prefix": "EXAONE"
+        },
+        {
+          "type": "distribution",
+          "anchor": "including any commercial application or external distribution",
+          "summary": "Use beyond the research and education grant, including commercial application or external distribution, is prohibited unless LG agrees in writing.",
+          "when": "redistribution",
+          "consequence": "written agreement from LG is required"
+        },
+        {
+          "type": "attribution",
+          "anchor": "shall provide appropriate attribution to the licensor",
+          "summary": "Publications or presentations of results obtained with the model must credit LG and cite the model's name and version.",
+          "when": "always",
+          "notice": "credit to LG citing the model's name and version in publications and presentations of results"
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to modify or amend this agreement at any time",
+          "summary": "LG may change the agreement at any time; changes take effect when posted, and continued use counts as acceptance.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "construed in accordance with the laws of the republic of korea",
+          "summary": "Korean law governs the agreement, and disputes are settled by KCAB arbitration seated in Seoul, in English.",
+          "when": "always",
+          "law": "Republic of Korea",
+          "forum": "arbitration administered by the Korean Commercial Arbitration Board (KCAB), seated in Seoul"
+        }
+      ]
     },
     {
       "key": "lg-k-exaone",
@@ -7091,6 +9587,9 @@
       "title": "K-EXAONE AI Model License Agreement",
       "publisher": "LG AI Research",
       "role": "license",
+      "license_names": [
+        "k-exaone"
+      ],
       "models": [
         "K-EXAONE"
       ],
@@ -7173,6 +9672,37 @@
         "f123db1a6f4a3a65",
         "f2673f979ba7b2e2",
         "f810cd7201a8eb8e"
+      ],
+      "conditions": [
+        {
+          "type": "naming",
+          "anchor": "shall begin with k exaone",
+          "summary": "When the model or a derivative is distributed, its name must begin with \"K-EXAONE\" and the agreement must go with it.",
+          "when": "redistribution",
+          "prefix": "K-EXAONE"
+        },
+        {
+          "type": "distribution",
+          "anchor": "distribution sublicensing or making the model and derivative work available",
+          "summary": "Distributing or sublicensing the model or a derivative for commercial purposes needs a separate agreement with LG.",
+          "when": "redistribution",
+          "consequence": "a separate agreement with LG is required"
+        },
+        {
+          "type": "hosting-gate",
+          "anchor": "available to third parties for commercial purposes requires separate agreement",
+          "summary": "Making the model or a derivative available to third parties for commercial purposes, for example as a hosted service, needs a separate agreement with LG.",
+          "when": "third-party-access",
+          "consequence": "a separate agreement with LG is required"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "construed and governed by the laws of the republic of korea",
+          "summary": "Korean law governs the agreement, and disputes are settled by KCAB arbitration seated in Seoul, in Korean.",
+          "when": "always",
+          "law": "Republic of Korea",
+          "forum": "arbitration administered by the Korea Commercial Arbitration Board (KCAB), seated in Seoul"
+        }
       ]
     },
     {
@@ -7182,6 +9712,10 @@
       "version": "2025-04-24",
       "publisher": "NAVER",
       "role": "license",
+      "license_names": [
+        "hyperclovax-seed",
+        "hyperclovax"
+      ],
       "models": [
         "HyperCLOVA X SEED 0.5B",
         "HyperCLOVA X SEED 3B"
@@ -7288,7 +9822,53 @@
         "category": "Proprietary Free",
         "shared": 1,
         "shared_reverse": 1
-      }
+      },
+      "conditions": [
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 10 million monthly active users",
+          "summary": "If the licensee's and its affiliates' products had over 10 million monthly active users in the month before the release date, it must ask NAVER for a license and has no rights until granted.",
+          "when": "always",
+          "users": 10000000,
+          "users_measure": "monthly active users of the products or services of the licensee and its affiliates, in the calendar month before the model release date",
+          "consequence": "request a license from NAVER; no rights until granted"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display powered by hyperclova x",
+          "summary": "Whoever distributes or makes available the model, a derivative, or a product or service containing them must show \"Powered by HyperCLOVA X\" on a related website, interface, blog post or documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Powered by HyperCLOVA X"
+        },
+        {
+          "type": "naming",
+          "anchor": "include hyperclova x at the beginning of any such ai model name",
+          "summary": "An AI model created or improved with the model or its outputs that is distributed or made available must have a name that begins with \"HyperCLOVA X\".",
+          "when": "redistribution",
+          "prefix": "HyperCLOVA X"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "expressly prohibits the use of its products or services",
+          "summary": "The Prohibited Use Policy in section 2.3 bars unlawful uses such as illegal surveillance, and redistributors must make it an enforceable term for their users and recipients.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to modify or amend this agreement at any time",
+          "summary": "NAVER may change the agreement at any time at its discretion, effective on posting; section 2.1 also lets it update the terms to meet legal requirements.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "construed in accordance with the laws of the republic of korea",
+          "summary": "Korean law governs the agreement, and disputes are settled by KCAB arbitration seated in Seoul, in English.",
+          "when": "always",
+          "law": "Republic of Korea",
+          "forum": "arbitration administered by the Korean Commercial Arbitration Board (KCAB), seated in Seoul"
+        }
+      ]
     },
     {
       "key": "naver-hyperclova-x-seed-model",
@@ -7297,6 +9877,10 @@
       "version": "per model, with the model name and date",
       "publisher": "NAVER",
       "role": "license",
+      "license_names": [
+        "hyperclovax-seed",
+        "hyperclovax"
+      ],
       "models": [
         "HyperCLOVA X SEED 14B Think",
         "HyperCLOVA X SEED 32B Think",
@@ -7525,6 +10109,52 @@
         "078ee2f789785ec8",
         "3ba957a8b9b18028",
         "f2bc7eb7bf74c03d"
+      ],
+      "conditions": [
+        {
+          "type": "user-threshold",
+          "anchor": "greater than 10 million monthly active users",
+          "summary": "If the licensee's and its affiliates' products had over 10 million monthly active users in the month before the release date, it must ask NAVER for a license and has no rights until granted.",
+          "when": "always",
+          "users": 10000000,
+          "users_measure": "monthly active users of the products or services of the licensee and its affiliates, in the calendar month before the model release date",
+          "consequence": "request a license from NAVER; no rights until granted"
+        },
+        {
+          "type": "attribution",
+          "anchor": "prominently display powered by hyperclova x",
+          "summary": "Whoever distributes or makes available the model, a derivative, or a product or service containing them must show \"Powered by HyperCLOVA X\" on a related website, interface, blog post or documentation.",
+          "when": "redistribution-or-access",
+          "notice": "Powered by HyperCLOVA X"
+        },
+        {
+          "type": "naming",
+          "anchor": "include hyperclova x at the beginning of any such ai model name",
+          "summary": "An AI model created or improved with the model or its outputs that is distributed or made available must have a name that begins with \"HyperCLOVA X\".",
+          "when": "redistribution",
+          "prefix": "HyperCLOVA X"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "attached hereto as addendum a and incorporated by reference",
+          "summary": "Use must follow the Acceptable Use Policy in Addendum A, which among other things bans military uses, and redistributors must make the section 2.3 policy an enforceable term for their users.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "update",
+          "anchor": "reserves the right to modify or amend this agreement at any time",
+          "summary": "NAVER may change the agreement at any time at its discretion, effective on posting; section 2.1 also lets it update the terms to meet legal requirements.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "construed in accordance with the laws of the republic of korea",
+          "summary": "Korean law governs the agreement, and disputes are settled by KCAB arbitration seated in Seoul, in English.",
+          "when": "always",
+          "law": "Republic of Korea",
+          "forum": "arbitration administered by the Korean Commercial Arbitration Board (KCAB), seated in Seoul"
+        }
       ]
     },
     {
@@ -7534,6 +10164,9 @@
       "version": "1.0, 2026-11-05",
       "publisher": "Baidu",
       "role": "license",
+      "license_names": [
+        "ernie-5.5-flash-base-model-license-v1.0"
+      ],
       "models": [
         "ERNIE 5.5 Flash Base"
       ],
@@ -7716,6 +10349,71 @@
         "fbab93c852fc1032",
         "fd3e561b7fcb5ff7",
         "ff8bf75643a2f88c"
+      ],
+      "conditions": [
+        {
+          "type": "territory",
+          "anchor": "other than the european union the united kingdom and south korea",
+          "summary": "Rights are granted only outside the EU, the UK and South Korea; using, distributing or displaying the model, derivatives or outputs there is not licensed.",
+          "when": "always",
+          "regions": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "test": "place-of-use",
+          "scope": "all"
+        },
+        {
+          "type": "revenue-threshold",
+          "anchor": "already exceeds us 50 million when you intend to start",
+          "summary": "Commercial use where related products' revenue over the past 12 months tops US$50 million needs Baidu's prior written authorization; at or below that, a one-time use notice to Baidu suffices.",
+          "when": "commercial-use",
+          "revenue": 50000000,
+          "currency": "USD",
+          "window": "year",
+          "consequence": "separate written commercial authorization before use; use above the threshold must be suspended until it is granted"
+        },
+        {
+          "type": "attribution",
+          "anchor": "clearly and prominently display the following exact wording",
+          "summary": "Every commercial product or service using the model or a derivative must show \"Powered by ERNIE\" on its interface, website, about page or documentation (developer documentation for APIs).",
+          "when": "commercial-use",
+          "notice": "Powered by ERNIE"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "trade compliance laws and with the acceptable use policy in exhibit a",
+          "summary": "Use and distribution must follow the Acceptable Use Policy in Exhibit A, and agreements with users or recipients must include it and the territory rule as enforceable terms.",
+          "when": "always",
+          "downstream": true
+        },
+        {
+          "type": "output-use",
+          "anchor": "to improve any other artificial intelligence model or machine learning system",
+          "summary": "The model, derivatives and outputs must not be used to improve any other AI model or machine-learning system.",
+          "when": "training-on-outputs"
+        },
+        {
+          "type": "distribution",
+          "anchor": "implement maintain test and periodically review reasonable and proportionate",
+          "summary": "Before offering third parties a product or hosted service that generates outputs with the model, the licensee must set up and keep safeguards against misuse and a channel for reporting violations.",
+          "when": "third-party-access"
+        },
+        {
+          "type": "update",
+          "anchor": "licensor may revise this policy periodically",
+          "summary": "Baidu may revise the Acceptable Use Policy from time to time; section 9.5 limits how changes affect rights already obtained.",
+          "when": "always"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "is the law of the hong kong special administrative region",
+          "summary": "Hong Kong law governs the agreement, and Hong Kong courts have exclusive jurisdiction.",
+          "when": "always",
+          "law": "Hong Kong SAR, China",
+          "forum": "the courts of Hong Kong (exclusive)"
+        }
       ]
     },
     {
@@ -7804,6 +10502,29 @@
         "d5c52cbbb1b13399",
         "d86c8203c5ca81f3",
         "efd90f6bd3fbf372"
+      ],
+      "conditions": [
+        {
+          "type": "commercial-use",
+          "anchor": "exclusively for research purposes",
+          "summary": "The model and its derivatives may be used, copied, modified and distributed only for non-commercial scientific research; commercial exploitation, product development and use in commercial products are excluded.",
+          "when": "commercial-use",
+          "use": "research-only"
+        },
+        {
+          "type": "distribution",
+          "anchor": "will be limited to research purposes as well",
+          "summary": "Any derivative of the model, whoever creates it for the licensee, is limited to research purposes, so it may be shared only on those terms.",
+          "when": "redistribution"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed by and construed under the laws of the state of california",
+          "summary": "California law governs the agreement; the text names no court or arbitral forum.",
+          "when": "always",
+          "law": "California, USA",
+          "forum": "not stated"
+        }
       ]
     }
   ]

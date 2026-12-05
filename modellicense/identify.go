@@ -103,6 +103,10 @@ type Text struct {
 	Extra      []string `json:"extra,omitempty"`
 	// Error says why the file was not read.
 	Error string `json:"error,omitempty"`
+
+	// clauses quotes, by condition index, the clauses of the catalogue
+	// entry the text is or resembles most, found in the text.
+	clauses map[int]clause
 }
 
 // TextMatch is one region of a text that the classifier matched.
@@ -175,6 +179,7 @@ func (s *Scanner) identify(t *Text, b []byte) {
 	}
 	if m := s.catalog.lookup(t.SHA256, text, ws); m != nil {
 		t.Result, t.Catalogue = ResultCatalogue, m
+		t.clauses = findClauses(s.catalog.Entry(m.Key), text, ws, false)
 		return
 	}
 	classify(s.classifier, t, b)
@@ -183,6 +188,7 @@ func (s *Scanner) identify(t *Text, b []byte) {
 	}
 	if sim, n, quotes := s.catalog.similar(text, ws); len(sim) > 0 {
 		t.Result, t.Similar, t.DifferentSentences, t.Differs = ResultSimilar, sim, n, quotes
+		t.clauses = findClauses(s.catalog.Entry(sim[0].Key), text, ws, true)
 	}
 }
 

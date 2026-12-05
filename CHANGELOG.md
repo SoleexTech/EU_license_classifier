@@ -64,6 +64,28 @@ All notable changes to this project are documented here. The format follows
   against its text. The generator checks that every copy is identified as
   its own entry and that 216 changed copies all need review; CI runs it on
   every push and in the weekly drift job.
+- Model license conditions, step 3 of that design: 321 conditions of 13
+  types (commercial use, user and revenue thresholds, hosting gates,
+  territories, use policies, outputs, distribution, attribution, naming,
+  remote restriction, updates, governing law) for the 72 texts, written in
+  `scripts/modellicense/conditions.json` with a summary and a short anchor.
+  The generator checks that each anchor is found once, inside one sentence,
+  in every published copy; the report quotes the clause from the model's own
+  file, and a clause changed in a near copy needs review. `-profile FILE`
+  reads a company profile (place of business, places of use, users, revenue,
+  commercial use, hosting, redistribution, training on outputs) and gives
+  each condition a result: applies, does not apply or needs review. Lineage:
+  a model with no license of its own reports its base model's license and
+  conditions as inherited, unconfirmed, from the same scan or from the
+  catalogue's copy of the base repository's license; a model more permissive
+  than its base needs review. Each model gets a flag for the license
+  condition of the AI Act's open-source exemption, with its reasons and the
+  Guidelines it reads, and every report repeats what the flag does not
+  cover. `license_name` values that model cards use for one text (`kimi-k3`,
+  `qwen`) map to it, and a name used for other texts (`modified-mit` on a
+  MiniMax Model License) is a `label-text-mismatch`. New findings
+  `more-permissive-than-base`, `conditions-apply` (both need review) and
+  `inherited-license`.
 - `OpenMDW-1.0` (SPDX) and `LicenseRef-OpenMDW-1.1` (from its publisher,
   pinned by commit) in the corpus, the open licenses written for model
   weights, with regression scenarios.

@@ -159,6 +159,30 @@ func check(m *Model, cat *Catalog) {
 		}
 	}
 
+	// License names that model cards use for other texts.
+	for _, d := range m.Declared {
+		mn := d.Meaning
+		if mn == nil || mn.Kind != LabelLicenseName || cat == nil {
+			continue
+		}
+		var other []string
+		for _, t := range licenseTexts {
+			if t.Covers == "code" {
+				continue
+			}
+			switch {
+			case t.Result == ResultCatalogue && t.Catalogue.Role == RoleLicense && !containsString(mn.Entries, t.Catalogue.Key):
+				other = append(other, fmt.Sprintf("%s is the %s", t.File, t.Catalogue.Title))
+			case t.Result == ResultStandard:
+				other = append(other, fmt.Sprintf("%s is %s", t.File, matchNames(t)))
+			}
+		}
+		if len(other) > 0 {
+			add(CodeLabelMismatch, true, "%s declares %s %q, which model cards use for %s, but %s",
+				d.File, d.Field, d.Value, entryTitles(cat, mn.Entries), strings.Join(other, "; "))
+		}
+	}
+
 	held := map[string]bool{}
 	for _, t := range m.Texts {
 		if t.Catalogue != nil {
@@ -375,4 +399,33 @@ func similarMessage(t Text) string {
 		}
 	}
 	return msg + ": the changes need review"
+}
+
+func containsString(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+// entryTitles names the texts of some catalogue entries, each title once.
+func entryTitles(cat *Catalog, keys []string) string {
+	var titles []string
+	for _, k := range keys {
+		if e := cat.Entry(k); e != nil {
+			titles = appendUnique(titles, "the "+e.Title)
+		}
+	}
+	if len(titles) > 3 {
+		titles = append(titles[:3], fmt.Sprintf("%d more", len(titles)-3))
+	}
+	switch len(titles) {
+	case 0:
+		return "other texts"
+	case 1:
+		return titles[0]
+	}
+	return strings.Join(titles[:len(titles)-1], ", ") + " and " + titles[len(titles)-1]
 }

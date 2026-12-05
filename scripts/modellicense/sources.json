@@ -679,6 +679,9 @@
       "version": "2024-09-19",
       "publisher": "Alibaba Cloud",
       "role": "license",
+      "license_names": [
+        "qwen"
+      ],
       "models": [
         "Qwen2.5"
       ],
@@ -696,6 +699,9 @@
       "version": "2024-09-19",
       "publisher": "Alibaba Cloud",
       "role": "license",
+      "license_names": [
+        "qwen-research"
+      ],
       "models": [
         "Qwen2.5"
       ],
@@ -712,6 +718,9 @@
       "title": "Qwen3.8-Max License",
       "publisher": "Alibaba Cloud",
       "role": "license",
+      "license_names": [
+        "qwen3.8-max"
+      ],
       "models": [
         "Qwen3.8"
       ],
@@ -733,6 +742,9 @@
       "version": "1.0",
       "publisher": "Alibaba Cloud",
       "role": "license",
+      "license_names": [
+        "qwen-community-1.0"
+      ],
       "models": [
         "Qwen3.8"
       ],
@@ -750,6 +762,9 @@
       "version": "1.0, 2023-10-23",
       "publisher": "DeepSeek",
       "role": "license",
+      "license_names": [
+        "deepseek"
+      ],
       "models": [
         "DeepSeek V2",
         "DeepSeek V3"
@@ -772,6 +787,9 @@
       "version": "Tencent-Hunyuan-Large, 2024-11-05",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "Hunyuan-Large"
       ],
@@ -793,6 +811,9 @@
       "version": "HunyuanVideo, 2024-12-03",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "HunyuanVideo"
       ],
@@ -814,6 +835,10 @@
       "version": "2025 text, with the model name, date and links",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community",
+        "tencent-hunyuan-a13b"
+      ],
       "models": [
         "Hunyuan 7B",
         "Hunyuan A13B"
@@ -866,6 +891,9 @@
       "version": "Hunyuan-MT, 2025-09-01",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "Hunyuan-MT"
       ],
@@ -883,6 +911,9 @@
       "version": "2025 text with the end-user disclosure, with the model name, date and links",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "HunyuanImage 2.1",
         "HunyuanOCR",
@@ -955,6 +986,9 @@
       "version": "Hunyuan Image 3.0, 2025-09-28",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "HunyuanImage 3.0"
       ],
@@ -976,6 +1010,9 @@
       "version": "2025-01-21, revised: adds the end-user disclosure; ScanCode holds the first text",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "Hunyuan3D 2.0"
       ],
@@ -997,6 +1034,9 @@
       "version": "2025-06-13",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "Hunyuan3D 2.1"
       ],
@@ -1018,6 +1058,9 @@
       "version": "with the model name, date and link",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "Hunyuan3D Omni",
         "HunyuanWorld 1.0"
@@ -1070,6 +1113,9 @@
       "version": "HY-MT1.5, 2025-12-30, with the links",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "HY-MT1.5"
       ],
@@ -1105,6 +1151,9 @@
       "version": "Hy3 preview, 2026-04-23",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "Hy3 preview"
       ],
@@ -1122,6 +1171,9 @@
       "version": "2025-12-30",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "HY-Motion 1.0"
       ],
@@ -1139,6 +1191,9 @@
       "version": "2026-04-15",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hunyuan-community"
+      ],
       "models": [
         "HY-World 2.0"
       ],
@@ -1156,6 +1211,9 @@
       "version": "1.0, derived from Apache-2.0",
       "publisher": "Tencent",
       "role": "license",
+      "license_names": [
+        "tencent-hy-license"
+      ],
       "models": [
         "Hy4"
       ],
@@ -1176,6 +1234,9 @@
       "title": "Modified MIT License",
       "publisher": "Moonshot AI",
       "role": "license",
+      "license_names": [
+        "modified-mit"
+      ],
       "models": [
         "Kimi K2",
         "Kimi K2.5",
@@ -1247,6 +1308,10 @@
       "title": "Kimi K3 License",
       "publisher": "Moonshot AI",
       "role": "license",
+      "license_names": [
+        "kimi-k3",
+        "kimi-k3.1-pro"
+      ],
       "models": [
         "Kimi K3",
         "Kimi K3.1-Pro"
@@ -1281,6 +1346,9 @@
       "version": "MiniMax-M2: the display term applies above 100 million monthly active users or US$30 million annual recurring revenue",
       "publisher": "MiniMax",
       "role": "license",
+      "license_names": [
+        "modified-mit"
+      ],
       "models": [
         "MiniMax-M2"
       ],
@@ -1297,6 +1365,9 @@
       "title": "MIT License, with a MiniMax display term",
       "publisher": "MiniMax",
       "role": "license",
+      "license_names": [
+        "modified-mit"
+      ],
       "models": [
         "MiniMax-M2.1",
         "MiniMax-M2.5"
@@ -1406,6 +1477,9 @@
       "title": "MiniMax Community License",
       "publisher": "MiniMax",
       "role": "license",
+      "license_names": [
+        "minimax-community"
+      ],
       "models": [
         "MiniMax-M3",
         "MiniMax-M3.1-Flash"
@@ -1440,6 +1514,9 @@
       "version": "2026-08-02",
       "publisher": "MiniMax",
       "role": "license",
+      "license_names": [
+        "minimax-h3-community-license-agreement"
+      ],
       "models": [
         "MiniMax H3"
       ],
@@ -1473,6 +1550,9 @@
       "title": "The glm-4-9b License",
       "publisher": "Z.ai",
       "role": "license",
+      "license_names": [
+        "glm-4"
+      ],
       "models": [
         "GLM-4"
       ],
@@ -1493,6 +1573,9 @@
       "title": "GLM-5.3 License",
       "publisher": "Z.ai",
       "role": "license",
+      "license_names": [
+        "glm-5.3"
+      ],
       "models": [
         "GLM-5.3"
       ],
@@ -1510,6 +1593,9 @@
       "version": "first text, without the title",
       "publisher": "Z.ai",
       "role": "license",
+      "license_names": [
+        "glm-5.3"
+      ],
       "models": [
         "GLM-5.3"
       ],
@@ -1527,6 +1613,9 @@
       "version": "1.1 - NC",
       "publisher": "LG AI Research",
       "role": "license",
+      "license_names": [
+        "exaone"
+      ],
       "models": [
         "EXAONE 3.5"
       ],
@@ -1544,6 +1633,9 @@
       "version": "1.2 - NC",
       "publisher": "LG AI Research",
       "role": "license",
+      "license_names": [
+        "exaone"
+      ],
       "models": [
         "EXAONE 4.0",
         "EXAONE 4.5"
@@ -1565,6 +1657,9 @@
       "title": "K-EXAONE AI Model License Agreement",
       "publisher": "LG AI Research",
       "role": "license",
+      "license_names": [
+        "k-exaone"
+      ],
       "models": [
         "K-EXAONE"
       ],
@@ -1586,6 +1681,10 @@
       "version": "2025-04-24",
       "publisher": "NAVER",
       "role": "license",
+      "license_names": [
+        "hyperclovax-seed",
+        "hyperclovax"
+      ],
       "models": [
         "HyperCLOVA X SEED 0.5B",
         "HyperCLOVA X SEED 3B"
@@ -1608,6 +1707,10 @@
       "version": "per model, with the model name and date",
       "publisher": "NAVER",
       "role": "license",
+      "license_names": [
+        "hyperclovax-seed",
+        "hyperclovax"
+      ],
       "models": [
         "HyperCLOVA X SEED 14B Think",
         "HyperCLOVA X SEED 32B Think",
@@ -1665,6 +1768,9 @@
       "version": "1.0, 2026-11-05",
       "publisher": "Baidu",
       "role": "license",
+      "license_names": [
+        "ernie-5.5-flash-base-model-license-v1.0"
+      ],
       "models": [
         "ERNIE 5.5 Flash Base"
       ],
