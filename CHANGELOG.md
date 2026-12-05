@@ -27,6 +27,10 @@ All notable changes to this project are documented here. The format follows
   checked by `scripts/cryptography` against the Go documentation and the
   CycloneDX 1.6.1 and 1.7 schemas and cryptography registry. CI checks that
   the catalogue is up to date and that the CBOM validates.
+- `docs/model-licenses.md`: the design of `identify_model_license`, a planned
+  scanner for the licenses of open-weight AI models on disk (Hugging Face
+  cache, GGUF, safetensors, Ollama), their conditions and the AI Act
+  open-source flag, with the terms checked against the publishers' own texts.
 - `CLAUDE.md`: the rules for working on the repository (privacy, commit
   messages, sources, checks before pushing), for people and AI assistants.
 
