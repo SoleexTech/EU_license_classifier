@@ -1,22 +1,28 @@
 <sub>[EU_license_classifier](../README.md) › [Documentation](README.md) › Model licenses</sub>
 
-# Model licenses (design)
+# Model licenses
 
-> **Status: design.** Nothing on this page is built yet. It describes the
-> scanner planned in [roadmap L1](roadmap.md#l1-model-licenses). The terms
+> **Status: step 1 of 4 built.** `identify_model_license` finds the models
+> on disk and reports the evidence of their license: every declared value,
+> every license file, and the SPDX and OpenMDW texts it identifies. The
+> catalogue of custom model licenses, the conditions, the company profile,
+> the AI Act flag and the CycloneDX output are still design; see the
+> [plan](#plan) and [roadmap L1](roadmap.md#l1-model-licenses). The terms
 > quoted here were read from the publishers' own pages on 2026-12-04.
 
-`identify_model_license` will read **open-weight AI models stored on disk** and
-say which license each one is under, what that license requires, and which of
-its conditions apply to your company. It reads Hugging Face caches and model
-folders, GGUF and safetensors files, and the Ollama store. It works offline and
-never loads the weights.
+`identify_model_license` reads **open-weight AI models stored on disk**: Hugging
+Face caches and model folders, GGUF and safetensors files, and the Ollama
+store. It works offline and never loads the weights. Today it says which
+license each model declares and which license texts it ships. The next steps
+add which license each one is under, what that license requires, and which of
+its conditions apply to your company.
 
 Its output is input for a human review, not legal advice. A file cannot show
 how many users you have, what you earn, or whether you host the model for
 others. The scanner asks you for those facts, quotes the clause, and leaves
 the decision to a person.
 
+- [Using it](#using-it)
 - [Why the text, not the label](#why-the-text-not-the-label)
 - [What a model license can require](#what-a-model-license-can-require)
 - [What it reads](#what-it-reads)
@@ -30,6 +36,92 @@ the decision to a person.
 - [Language and dependencies](#language-and-dependencies)
 - [Limits](#limits)
 - [Plan](#plan)
+
+## Using it
+
+```bash
+go install github.com/SoleexTech/EU_license_classifier/cmd/identify_model_license@latest
+```
+
+```bash
+identify_model_license -huggingface -ollama ~/models
+```
+
+`-huggingface` adds the Hugging Face cache (`$HF_HUB_CACHE`, `$HF_HOME/hub`,
+`$XDG_CACHE_HOME/huggingface/hub` or `~/.cache/huggingface/hub`), and
+`-ollama` the Ollama store (`$OLLAMA_MODELS`, `~/.ollama/models` and, on
+Linux, `/usr/share/ollama/.ollama/models`). A path may be a cache, one
+repository or snapshot in it, an Ollama store, a model folder, a folder of
+models, or a GGUF or safetensors file. The output for a test cache with three
+models (paths left out):
+
+```text
+example-org/llama-finetune @ fedcba987654 (main)
+  declared   license: llama3.1 → "Llama 3.1 Community License Agreement", a Hub label for a license that is not on the SPDX list (README.md)
+  files      model-00001-of-00002.safetensors, model-00002-of-00002.safetensors
+  review     label-without-text: README.md declares "llama3.1" (README.md), but this copy has no license file; a label does not show the terms
+  note       base-model: derived from meta-llama/Llama-3.1-8B-Instruct; its license may also apply
+  result     needs review
+
+example-org/tiny-model-GGUF @ 89abcdef0123 (main)
+  declared   license: other → other: see license_name, license_link and the license file (README.md)
+  declared   license_name: example-community (README.md)
+  declared   general.license: mit → MIT, permissive (tiny-model-Q4_K_M.gguf)
+  text       LICENSE: MIT, permissive, with changes
+  files      tiny-model-Q4_K_M.gguf
+  review     labels-disagree: the declared licenses differ: "other" (README.md), "mit" (tiny-model-Q4_K_M.gguf)
+  review     changed-text: LICENSE is MIT text with changes (best match 1.00) and 26 words the match does not explain, from "Our only change: if the Software is used in a product with more than 1,000": additional terms need review
+  note       base-model: derived from example-org/tiny-model; its license may also apply
+  result     needs review
+
+example-org/tiny-model @ 0123456789ab (main)
+  declared   license: apache-2.0 → Apache-2.0, permissive (README.md)
+  text       LICENSE: Apache-2.0, permissive, standard text
+  files      model.safetensors
+  result     identified
+
+3 model(s): 1 identified, 2 need review. The result is input for a human review, not legal advice.
+```
+
+Each model lists:
+
+- **declared**: each license value of the model card (`license`,
+  `license_name`, `license_link`) and of GGUF headers (`general.license`),
+  with what the value means: an SPDX license, a Hub label for a license that
+  is not on the SPDX list, `other`, or an unknown value.
+- **text**: each license, notice or policy file, and what it holds: a
+  standard text, a standard text with changes (the first words the match
+  does not explain are quoted), a notice only, or a text the scanner does
+  not hold.
+- **files**: the weight files, with the GGUF and safetensors headers in the
+  JSON report. PyTorch files (`.bin`, `.pt`, `.pth`, `.ckpt`, `.pkl`) are
+  listed and never opened.
+- **review** and **note**: the findings. A model is **identified** only when
+  no finding needs review.
+
+| Finding | Needs review | Meaning |
+| --- | --- | --- |
+| `no-license` | yes | No license value and no license file |
+| `label-without-text` | yes | A license value, but no license file in this copy |
+| `labels-disagree` | yes | The model card and the GGUF headers declare different licenses |
+| `label-text-mismatch` | yes | The value names one license, the files hold the standard text of another |
+| `unidentified-text` | yes | A license or policy file the scanner does not hold in full: today, every custom model license (a `NOTICE` file is only a note) |
+| `changed-text` | yes | A standard text with changes or additional terms, such as a "modified MIT" license |
+| `notice-only` | yes | A license file that holds only a notice, such as the Apache-2.0 notice |
+| `file-not-read` | yes | A license, card or weight file could not be read |
+| `eu-gate` | yes | The card sets `extra_gated_eu_disallowed`: the Hub refuses access from the EU |
+| `text-without-label` | no | License files, but no declared value |
+| `license-absent-upstream` | no | huggingface_hub recorded that the repository has no `LICENSE` at this commit |
+| `gated` | no | Access on the Hub needs details or consent |
+| `pickle-files` | no | PyTorch files are present; they were not opened |
+| `base-model` | no | The model names the models it was derived from |
+
+`-json FILE` writes the whole report: every value, text (with its SHA-256,
+matches and line numbers), file header and finding, and the catalogue
+sources. `-quiet` prints only the models that need review. The exit status
+is 0 when models were found and none needs review, 3 when at least one needs
+review, 1 when no model was found or a path could not be read, and 2 for a
+usage error.
 
 ## Why the text, not the label
 
@@ -95,20 +187,22 @@ In each model it collects every piece of evidence:
 - **safetensors headers**: the 8-byte length and the JSON header. The
   `__metadata__` map has no license key, but it is recorded
   ([format](https://github.com/huggingface/safetensors/blob/main/README.md)).
-- **PyTorch checkpoints** (`.bin`, `.pt`, `.pth`): reported as present,
-  never opened. Unpickling runs code.
+- **PyTorch checkpoints** (`.bin`, `.pt`, `.pth`, `.ckpt`, `.pkl`): reported
+  as present, never opened. Unpickling runs code.
 
 Hub labels are not SPDX identifiers. `apache-2.0` maps to `Apache-2.0`, but
 `llama3.1`, `gemma` and `other` map to nothing. llama.cpp copies the Hub value
 into `general.license` unchanged, so GGUF files carry the same values. The
-catalogue maps each label it knows to a license, and the report shows the raw
-value.
+catalogue maps each of the Hub's 83 labels to a license where there is one,
+and the report shows the raw value. A value that is not a Hub label is read
+as an SPDX expression.
 
 ## How a license is identified
 
 Every text (a license file, a policy file, an Ollama license layer) goes
 through the same steps, in order. The first step that answers wins, and the
-others are kept as evidence.
+others are kept as evidence. Steps 5 and 6 are built; steps 1 to 4 come with
+the catalogue ([plan](#plan) step 2).
 
 1. **Exact copy.** The SHA-256 of the bytes is in the catalogue.
 2. **Same text, other layout.** The SHA-256 of the normalised text is in the
@@ -125,9 +219,10 @@ others are kept as evidence.
    says "similar to X: 41 of 44 paragraphs match" and shows the paragraphs
    that differ, from the scanned file. This is always **needs review**.
 5. **Standard text.** The classifier matches a text it holds in full: an SPDX
-   license or OpenMDW. If the file has words the match does not explain
-   beyond a title and copyright lines, the report says "Apache-2.0 base text
-   plus additional terms" and marks it **needs review**. This catches
+   license or OpenMDW, with a confidence of at least 0.99. If the file has
+   words the match does not explain beyond a short title and copyright
+   lines, the report says "Apache-2.0 text with changes", quotes the first
+   of those words, and marks it **needs review**. This catches
    MiniMax M2's "MIT License" with a display duty, and Tencent's Hy License
    1.0, which copies most of Apache-2.0 and says "This License is not the
    Apache License, Version 2.0".
@@ -142,10 +237,12 @@ glm-4 and GLM-5.3 files hold Chinese and English in one file.
 
 ### Which texts the binary holds
 
-The binary holds in full only texts that may be copied: SPDX-listed texts (as
-it does today) and OpenMDW-1.1, whose publisher says the text "is made
+The binary holds in full only texts that may be copied: SPDX-listed texts,
+OpenMDW-1.0 among them, and OpenMDW-1.1 (as `LicenseRef-OpenMDW-1.1`, since
+it is not on the SPDX list yet), whose publisher says the text "is made
 available for use, modification and redistribution without restriction"
-([OpenMDW](https://github.com/OpenMDW/OpenMDW)).
+([OpenMDW](https://github.com/OpenMDW/OpenMDW)). Both are in `corpus/` with
+their source in `corpus/provenance.json`.
 
 The custom model licenses (Llama, Gemma, Qwen, Tencent, Kimi, MiniMax,
 NVIDIA's own licenses, Mistral and the rest) require that their text travel
@@ -166,7 +263,8 @@ folder, and the report quotes it from there.
 
 A fine-tune, a merge or a quantised file often has no license of its own. The
 scanner reads `base_model` from the card and `general.base_model.*` from GGUF
-files. When a model has no license text, it reports the base model's license
+files, and today notes that the base model's license may also apply. From
+step 3, when a model has no license text, it reports the base model's license
 as **inherited (unconfirmed)**. When a model declares a more permissive
 license than its base (for example MIT on a Llama fine-tune), it flags the
 pair for review.
@@ -174,8 +272,17 @@ pair for review.
 ## The catalogue
 
 `modellicense/catalog.json` is generated by `scripts/modellicense` from a
-hand-written `sources.json`, as `cryptography/catalog.json` is. Each entry is
-one version of one text:
+hand-written `sources.json`, as `cryptography/catalog.json` is:
+
+```bash
+go -C scripts/modellicense run .          # rewrite the catalogue
+go -C scripts/modellicense run . -check   # compare instead (CI runs this)
+```
+
+Today it holds the Hub's list of license labels, from the Hub documentation
+at a pinned commit, each mapped to its SPDX identifier where it has one. A
+label is mapped by hand only in `sources.json`, with the reason. From step 2,
+each entry of the catalogue is one version of one text:
 
 | Field | Example |
 | --- | --- |
@@ -197,8 +304,9 @@ one date line, and Llama 4's user clause measures on a "version release date"
 the text never defines.
 
 **The generator** downloads each URL (with TLS checks, no workarounds),
-checks its SHA-256 against `sources.json`, checks that every quote is in the
-text, computes the hashes and paragraphs, and writes the catalogue. Texts
+checks its SHA-256 against `sources.json`, and writes the catalogue. From
+step 2 it also checks that every quote is in the text and computes the
+hashes and paragraphs. Texts
 that may be copied are written to `corpus/` with their provenance.
 
 **Checks.** In every CI run, a Go test checks the catalogue's structure:
@@ -308,8 +416,9 @@ Every report repeats:
 
 ## Output
 
-Text by default, JSON with `-json`, and CycloneDX with `-bom FILE`. A text report
-for one model (layout only, not real output):
+Text by default and JSON with `-json` ([built](#using-it)); conditions from
+step 3 and CycloneDX with `-bom FILE` from step 4. A text report for one model
+once conditions are in (layout only, not real output):
 
 ```text
 models--meta-llama--Llama-4-Scout-17B-16E-Instruct @ <commit>
@@ -348,14 +457,19 @@ Model files are untrusted input.
   total bytes), the safetensors header and every text file.
 - Follow symlinks only inside the folder being scanned (the Hugging Face
   cache is made of them).
-- Check that each Ollama blob's SHA-256 matches its name before trusting it.
+- Check that each Ollama license blob's SHA-256 matches its name before
+  trusting it. The model layer, gigabytes long, is checked only with
+  `-verify_blobs`; only its GGUF header is read.
 - Never unpickle, never execute, never use the network.
 - Fuzz tests for the GGUF, safetensors and front-matter readers.
 
 ## Tests
 
 - **Readers.** Tests build tiny GGUF and safetensors files, Hugging Face
-  caches and Ollama stores in a temporary folder. No weights are committed.
+  caches and Ollama stores in a temporary folder
+  (`internal/modelfixture`). No weights are committed.
+  `TestScanHuggingFaceCache` scans a test cache of nine models and checks
+  every label, file and finding.
 - **Identification.** The custom texts are not in the repository, so these
   tests use synthetic license texts written for the purpose. They cover each
   step: exact copy, CRLF copy, template slots, a near copy with a changed
@@ -382,6 +496,9 @@ teams ask for `pip install`, a Python package can ship the same binary.
 
 ## Limits
 
+- **Custom texts are not identified yet.** Until the catalogue (step 2),
+  every custom model license is reported as a text the scanner does not
+  hold, and the model needs review.
 - **Facts outside the files.** Users, revenue, hosting and place of use come
   from the profile. Without it, the scanner can only list conditions.
 - **Policies change at a URL.** Llama's and Gemma's policies live on web
@@ -398,7 +515,7 @@ teams ask for `pip install`, a Python package can ship the same binary.
 
 | Step | Scope | Done when |
 | --- | --- | --- |
-| 1 · Evidence | Readers for the Hugging Face cache, folders, GGUF, safetensors, Ollama; Hub label map; SPDX and OpenMDW identification; text and JSON output | A scan of a test cache lists every label and file, and identifies Apache-2.0, MIT and OpenMDW texts |
+| ✅ 1 · Evidence | Readers for the Hugging Face cache, folders, GGUF, safetensors, Ollama; Hub label map; SPDX and OpenMDW identification; text and JSON output | A scan of a test cache lists every label and file, and identifies Apache-2.0, MIT and OpenMDW texts |
 | 2 · Catalogue | `scripts/modellicense`, the hash and paragraph matcher, the first entries, the weekly check | Each real text is identified as its own entry, and every near-copy test case is "needs review" |
 | 3 · Conditions | Condition types, the company profile, lineage, the AI Act flag | The failure cases in [Tests](#tests) give the expected results |
 | 4 · CycloneDX | `machine-learning-model` components, declared and concluded licenses | The BOM validates against the CycloneDX 1.6 and 1.7 schemas |

@@ -139,6 +139,7 @@ func TestProvenanceManifest(t *testing.T) {
 		"License/etalab-2.0", "License/DL-DE-BY-2.0", "License/LiLiQ-R-1.1", "Header/EUPL-1.2",
 		"License/MIT-0", "License/BlueOak-1.0.0", "License/ECL-2.0", "License/Unicode-3.0",
 		"License/GFDL-1.3", "License/CERN-OHL-S-2.0", "License/PolyForm-Noncommercial-1.0.0",
+		"License/OpenMDW-1.0", "License/LicenseRef-OpenMDW-1.1",
 	} {
 		if !recordedDirs[dir] {
 			t.Errorf("%s is not recorded in provenance.json", dir)

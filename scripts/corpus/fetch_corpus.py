@@ -2,9 +2,10 @@
 """Fetch the license texts this fork added to the corpus from their sources.
 
 The texts under corpus/License/ that this script manages are listed in
-SPDX_IDS, EUPL_LANGUAGES and CHOOSEALICENSE below. Each one is downloaded,
-written into corpus/, and recorded with its SHA-256 in corpus/provenance.json,
-so that every byte this fork added can be traced back to where it came from.
+SPDX_IDS, EUPL_LANGUAGES, CHOOSEALICENSE and PUBLISHER below. Each one is
+downloaded, written into corpus/, and recorded with its SHA-256 in
+corpus/provenance.json, so that every byte this fork added can be traced back
+to where it came from.
 
 Sources
   * SPDX License List data, pinned to a release tag (SPDX_TAG).
@@ -15,6 +16,9 @@ Sources
     same publication.
   * choosealicense.com (github/choosealicense.com), only for texts whose
     official publisher cannot be reached; see CHOOSEALICENSE.
+  * The publisher's repository, pinned to a commit, for texts that are not
+    on the SPDX License List and whose publisher allows copying the text
+    itself; see PUBLISHER.
 
 Usage
   scripts/corpus/fetch_corpus.py           download and (re)write the files
@@ -113,6 +117,9 @@ SPDX_IDS = {
     "Hippocratic-2.1": "Hippocratic License 2.1",
     "PolyForm-Noncommercial-1.0.0": "PolyForm Noncommercial License 1.0.0",
     "PolyForm-Small-Business-1.0.0": "PolyForm Small Business License 1.0.0",
+    # The one license for AI models on the SPDX License List (since 3.28.0);
+    # see docs/model-licenses.md.
+    "OpenMDW-1.0": "OpenMDW License Agreement v1.0 (models, data and weights)",
 }
 
 # Corpus ID -> SPDX text file, where they differ. A full GNU licence text
@@ -157,6 +164,24 @@ EXCERPTS = {
 CHOOSEALICENSE_URL = "https://raw.githubusercontent.com/github/choosealicense.com/gh-pages/_licenses/{key}.txt"
 CHOOSEALICENSE = {
     "License/CECILL-2.1/license.fr.txt": ("cecill-2.1", "CECILL-2.1", "CeCILL v2.1 (French original)"),
+}
+
+# Texts that are not on the SPDX License List, from their publisher at a
+# pinned commit. Only texts whose publisher allows copying the text itself
+# belong here: most model licenses only allow passing the text on with the
+# model, so they are identified by hash instead (docs/model-licenses.md,
+# "Which texts the binary holds").
+# corpus path -> (URL, corpus name, title, source, basis for copying)
+OPENMDW_COMMIT = "b26b32b34ad2edcc29a7707abb68dcfb25a538c1"
+PUBLISHER = {
+    "License/LicenseRef-OpenMDW-1.1/license.txt": (
+        f"https://raw.githubusercontent.com/OpenMDW/OpenMDW/{OPENMDW_COMMIT}/1.1/LICENSE.OpenMDW-1.1",
+        "LicenseRef-OpenMDW-1.1",
+        "OpenMDW License Agreement, version 1.1 (not on SPDX License List 3.29.0)",
+        f"OpenMDW (github.com/OpenMDW/OpenMDW), commit {OPENMDW_COMMIT[:12]}",
+        "README.md of the same commit: \"The OpenMDW license text is made available for use, "
+        "modification and redistribution without restriction\"",
+    ),
 }
 
 EUPL_CELEX = "32017D0863"
@@ -328,6 +353,12 @@ def collect() -> dict[str, tuple[bytes, dict]]:
                 "source": "choosealicense.com (github/choosealicense.com), copy of the official text; cecill.info is not reachable with TLS verification",
                 "url": url,
             },
+        )
+    for path, (url, name, title, source, basis) in PUBLISHER.items():
+        print(f"  publisher {name}", file=sys.stderr)
+        files[path] = (
+            http_get(url),
+            {"spdx_id": name, "title": title, "source": source, "url": url, "copying": basis},
         )
     return files
 

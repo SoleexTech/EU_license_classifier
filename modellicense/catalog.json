@@ -1,0 +1,553 @@
+{
+  "generated_by": "scripts/modellicense",
+  "sources": [
+    {
+      "id": "hub-labels",
+      "title": "Hugging Face Hub documentation, Licenses: the license identifiers a model card may use",
+      "url": "https://raw.githubusercontent.com/huggingface/hub-docs/ced23a056b974c129d8203bc27713817a8ebc4f9/docs/hub/repositories-licenses.md",
+      "sha256": "e4bd957c932364110c4f5a41c547f0541a3d08d9f76b63c223039ecb956dc444",
+      "license": "Apache-2.0"
+    }
+  ],
+  "hub_labels": [
+    {
+      "label": "apache-2.0",
+      "name": "Apache license 2.0",
+      "kind": "license",
+      "license": "Apache-2.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "mit",
+      "name": "MIT",
+      "kind": "license",
+      "license": "MIT",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "openrail",
+      "name": "OpenRAIL license family",
+      "kind": "family"
+    },
+    {
+      "label": "bigscience-openrail-m",
+      "name": "BigScience OpenRAIL-M",
+      "kind": "license"
+    },
+    {
+      "label": "creativeml-openrail-m",
+      "name": "CreativeML OpenRAIL-M",
+      "kind": "license"
+    },
+    {
+      "label": "bigscience-bloom-rail-1.0",
+      "name": "BigScience BLOOM RAIL 1.0",
+      "kind": "license",
+      "link": "https://huggingface.co/spaces/bigscience/license"
+    },
+    {
+      "label": "bigcode-openrail-m",
+      "name": "BigCode Open RAIL-M v1",
+      "kind": "license"
+    },
+    {
+      "label": "afl-3.0",
+      "name": "Academic Free License v3.0",
+      "kind": "license",
+      "license": "AFL-3.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "artistic-2.0",
+      "name": "Artistic license 2.0",
+      "kind": "license",
+      "license": "Artistic-2.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "bsl-1.0",
+      "name": "Boost Software License 1.0",
+      "kind": "license",
+      "license": "BSL-1.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "bsd",
+      "name": "BSD license family",
+      "kind": "family"
+    },
+    {
+      "label": "bsd-2-clause",
+      "name": "BSD 2-clause \"Simplified\" license",
+      "kind": "license",
+      "license": "BSD-2-Clause",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "bsd-3-clause",
+      "name": "BSD 3-clause \"New\" or \"Revised\" license",
+      "kind": "license",
+      "license": "BSD-3-Clause",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "bsd-3-clause-clear",
+      "name": "BSD 3-clause Clear license",
+      "kind": "license",
+      "license": "BSD-3-Clause-Clear",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "c-uda",
+      "name": "Computational Use of Data Agreement",
+      "kind": "license"
+    },
+    {
+      "label": "cc",
+      "name": "Creative Commons license family",
+      "kind": "family"
+    },
+    {
+      "label": "cc0-1.0",
+      "name": "Creative Commons Zero v1.0 Universal",
+      "kind": "license",
+      "license": "CC0-1.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-2.0",
+      "name": "Creative Commons Attribution 2.0",
+      "kind": "license",
+      "license": "CC-BY-2.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-2.5",
+      "name": "Creative Commons Attribution 2.5",
+      "kind": "license",
+      "license": "CC-BY-2.5",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-3.0",
+      "name": "Creative Commons Attribution 3.0",
+      "kind": "license",
+      "license": "CC-BY-3.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-4.0",
+      "name": "Creative Commons Attribution 4.0",
+      "kind": "license",
+      "license": "CC-BY-4.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-sa-3.0",
+      "name": "Creative Commons Attribution Share Alike 3.0",
+      "kind": "license",
+      "license": "CC-BY-SA-3.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-sa-4.0",
+      "name": "Creative Commons Attribution Share Alike 4.0",
+      "kind": "license",
+      "license": "CC-BY-SA-4.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-nc-2.0",
+      "name": "Creative Commons Attribution Non Commercial 2.0",
+      "kind": "license",
+      "license": "CC-BY-NC-2.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-nc-3.0",
+      "name": "Creative Commons Attribution Non Commercial 3.0",
+      "kind": "license",
+      "license": "CC-BY-NC-3.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-nc-4.0",
+      "name": "Creative Commons Attribution Non Commercial 4.0",
+      "kind": "license",
+      "license": "CC-BY-NC-4.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-nd-4.0",
+      "name": "Creative Commons Attribution No Derivatives 4.0",
+      "kind": "license",
+      "license": "CC-BY-ND-4.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-nc-nd-3.0",
+      "name": "Creative Commons Attribution Non Commercial No Derivatives 3.0",
+      "kind": "license",
+      "license": "CC-BY-NC-ND-3.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-nc-nd-4.0",
+      "name": "Creative Commons Attribution Non Commercial No Derivatives 4.0",
+      "kind": "license",
+      "license": "CC-BY-NC-ND-4.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-nc-sa-2.0",
+      "name": "Creative Commons Attribution Non Commercial Share Alike 2.0",
+      "kind": "license",
+      "license": "CC-BY-NC-SA-2.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-nc-sa-3.0",
+      "name": "Creative Commons Attribution Non Commercial Share Alike 3.0",
+      "kind": "license",
+      "license": "CC-BY-NC-SA-3.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cc-by-nc-sa-4.0",
+      "name": "Creative Commons Attribution Non Commercial Share Alike 4.0",
+      "kind": "license",
+      "license": "CC-BY-NC-SA-4.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cdla-sharing-1.0",
+      "name": "Community Data License Agreement – Sharing, Version 1.0",
+      "kind": "license",
+      "license": "CDLA-Sharing-1.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cdla-permissive-1.0",
+      "name": "Community Data License Agreement – Permissive, Version 1.0",
+      "kind": "license",
+      "license": "CDLA-Permissive-1.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "cdla-permissive-2.0",
+      "name": "Community Data License Agreement – Permissive, Version 2.0",
+      "kind": "license",
+      "license": "CDLA-Permissive-2.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "wtfpl",
+      "name": "Do What The F*ck You Want To Public License",
+      "kind": "license",
+      "license": "WTFPL",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "ecl-2.0",
+      "name": "Educational Community License v2.0",
+      "kind": "license",
+      "license": "ECL-2.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "epl-1.0",
+      "name": "Eclipse Public License 1.0",
+      "kind": "license",
+      "license": "EPL-1.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "epl-2.0",
+      "name": "Eclipse Public License 2.0",
+      "kind": "license",
+      "license": "EPL-2.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "etalab-2.0",
+      "name": "Etalab Open License 2.0",
+      "kind": "license",
+      "license": "etalab-2.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "eupl-1.1",
+      "name": "European Union Public License 1.1",
+      "kind": "license",
+      "license": "EUPL-1.1",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "eupl-1.2",
+      "name": "European Union Public License 1.2",
+      "kind": "license",
+      "license": "EUPL-1.2",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "agpl-3.0",
+      "name": "GNU Affero General Public License v3.0",
+      "kind": "license",
+      "license": "AGPL-3.0",
+      "basis": "spdx-id",
+      "deprecated": true
+    },
+    {
+      "label": "gfdl",
+      "name": "GNU Free Documentation License family",
+      "kind": "family"
+    },
+    {
+      "label": "gpl",
+      "name": "GNU General Public License family",
+      "kind": "family"
+    },
+    {
+      "label": "gpl-2.0",
+      "name": "GNU General Public License v2.0",
+      "kind": "license",
+      "license": "GPL-2.0",
+      "basis": "spdx-id",
+      "deprecated": true
+    },
+    {
+      "label": "gpl-3.0",
+      "name": "GNU General Public License v3.0",
+      "kind": "license",
+      "license": "GPL-3.0",
+      "basis": "spdx-id",
+      "deprecated": true
+    },
+    {
+      "label": "lgpl",
+      "name": "GNU Lesser General Public License family",
+      "kind": "family"
+    },
+    {
+      "label": "lgpl-2.1",
+      "name": "GNU Lesser General Public License v2.1",
+      "kind": "license",
+      "license": "LGPL-2.1",
+      "basis": "spdx-id",
+      "deprecated": true
+    },
+    {
+      "label": "lgpl-3.0",
+      "name": "GNU Lesser General Public License v3.0",
+      "kind": "license",
+      "license": "LGPL-3.0",
+      "basis": "spdx-id",
+      "deprecated": true
+    },
+    {
+      "label": "isc",
+      "name": "ISC",
+      "kind": "license",
+      "license": "ISC",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "h-research",
+      "name": "H Research License",
+      "kind": "license",
+      "link": "https://huggingface.co/Hcompany/Holo1-3B/blob/main/LICENSE"
+    },
+    {
+      "label": "intel-research",
+      "name": "Intel Research Use License Agreement",
+      "kind": "license",
+      "link": "https://huggingface.co/OpenVINO/Llama-3.1-8B-Instruct-FastDraft-150M-int8-ov/blob/main/LICENSE.md"
+    },
+    {
+      "label": "lppl-1.3c",
+      "name": "LaTeX Project Public License v1.3c",
+      "kind": "license",
+      "license": "LPPL-1.3c",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "ms-pl",
+      "name": "Microsoft Public License",
+      "kind": "license",
+      "license": "MS-PL",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "apple-ascl",
+      "name": "Apple Sample Code license",
+      "kind": "license",
+      "link": "https://developer.apple.com/support/downloads/terms/apple-sample-code/Apple-Sample-Code-License.pdf"
+    },
+    {
+      "label": "apple-amlr",
+      "name": "Apple Model License for Research",
+      "kind": "license",
+      "link": "https://huggingface.co/apple/deeplabv3-mobilevit-small/blob/main/LICENSE"
+    },
+    {
+      "label": "mpl-2.0",
+      "name": "Mozilla Public License 2.0",
+      "kind": "license",
+      "license": "MPL-2.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "odc-by",
+      "name": "Open Data Commons License Attribution family",
+      "kind": "family"
+    },
+    {
+      "label": "odbl",
+      "name": "Open Database License family",
+      "kind": "family"
+    },
+    {
+      "label": "openmdw-1.0",
+      "name": "Open Model, Data \u0026 Weights License Agreement",
+      "kind": "license",
+      "license": "OpenMDW-1.0",
+      "basis": "spdx-id",
+      "link": "https://openmdw.ai/license/1-0/"
+    },
+    {
+      "label": "openmdw-1.1",
+      "name": "Open Model, Data \u0026 Weights License Agreement v1.1",
+      "kind": "license",
+      "license": "LicenseRef-OpenMDW-1.1",
+      "basis": "OpenMDW-1.1 is not on SPDX License List 3.29.0; the corpus holds its text under this name",
+      "link": "https://openmdw.ai/license/1-1/"
+    },
+    {
+      "label": "openrail++",
+      "name": "Open Rail++-M License",
+      "kind": "license",
+      "link": "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md"
+    },
+    {
+      "label": "osl-3.0",
+      "name": "Open Software License 3.0",
+      "kind": "license",
+      "license": "OSL-3.0",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "postgresql",
+      "name": "PostgreSQL License",
+      "kind": "license",
+      "license": "PostgreSQL",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "ofl-1.1",
+      "name": "SIL Open Font License 1.1",
+      "kind": "license",
+      "license": "OFL-1.1",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "ncsa",
+      "name": "University of Illinois/NCSA Open Source License",
+      "kind": "license",
+      "license": "NCSA",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "unlicense",
+      "name": "The Unlicense",
+      "kind": "license",
+      "license": "Unlicense",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "zlib",
+      "name": "zLib License",
+      "kind": "license",
+      "license": "Zlib",
+      "basis": "spdx-id"
+    },
+    {
+      "label": "pddl",
+      "name": "Open Data Commons Public Domain Dedication and License",
+      "kind": "license"
+    },
+    {
+      "label": "lgpl-lr",
+      "name": "Lesser General Public License For Linguistic Resources",
+      "kind": "license"
+    },
+    {
+      "label": "deepfloyd-if-license",
+      "name": "DeepFloyd IF Research License Agreement",
+      "kind": "license"
+    },
+    {
+      "label": "fair-noncommercial-research-license",
+      "name": "FAIR Noncommercial Research License",
+      "kind": "license",
+      "link": "https://huggingface.co/facebook/fair-noncommercial-research-license/blob/main/LICENSE"
+    },
+    {
+      "label": "llama2",
+      "name": "Llama 2 Community License Agreement",
+      "kind": "license",
+      "link": "https://huggingface.co/meta-llama/Llama-2-7b-chat-hf/blob/main/LICENSE.txt"
+    },
+    {
+      "label": "llama3",
+      "name": "Llama 3 Community License Agreement",
+      "kind": "license",
+      "link": "https://huggingface.co/meta-llama/Meta-Llama-3-8B/blob/main/LICENSE"
+    },
+    {
+      "label": "llama3.1",
+      "name": "Llama 3.1 Community License Agreement",
+      "kind": "license",
+      "link": "https://huggingface.co/meta-llama/Meta-Llama-3.1-70B-Instruct/blob/main/LICENSE"
+    },
+    {
+      "label": "llama3.2",
+      "name": "Llama 3.2 Community License Agreement",
+      "kind": "license",
+      "link": "https://huggingface.co/meta-llama/Llama-3.2-1B/blob/main/LICENSE.txt"
+    },
+    {
+      "label": "llama3.3",
+      "name": "Llama 3.3 Community License Agreement",
+      "kind": "license",
+      "link": "https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct/blob/main/LICENSE"
+    },
+    {
+      "label": "llama4",
+      "name": "Llama 4 Community License Agreement",
+      "kind": "license",
+      "link": "https://huggingface.co/meta-llama/Llama-4-Scout-17B-16E-Instruct/blob/main/LICENSE"
+    },
+    {
+      "label": "grok2-community",
+      "name": "Grok 2 Community License Agreement",
+      "kind": "license",
+      "link": "https://huggingface.co/xai-org/grok-2/blob/main/LICENSE"
+    },
+    {
+      "label": "gemma",
+      "name": "Gemma Terms of Use",
+      "kind": "license",
+      "link": "https://ai.google.dev/gemma/terms"
+    },
+    {
+      "label": "unknown",
+      "name": "Unknown",
+      "kind": "unknown"
+    },
+    {
+      "label": "other",
+      "name": "Other",
+      "kind": "other"
+    }
+  ]
+}

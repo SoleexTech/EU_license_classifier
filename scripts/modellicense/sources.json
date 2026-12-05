@@ -1,0 +1,15 @@
+{
+  "hub_labels": {
+    "title": "Hugging Face Hub documentation, Licenses: the license identifiers a model card may use",
+    "url": "https://raw.githubusercontent.com/huggingface/hub-docs/ced23a056b974c129d8203bc27713817a8ebc4f9/docs/hub/repositories-licenses.md",
+    "sha256": "e4bd957c932364110c4f5a41c547f0541a3d08d9f76b63c223039ecb956dc444",
+    "license": "Apache-2.0",
+    "aliases": [
+      {
+        "label": "openmdw-1.1",
+        "license": "LicenseRef-OpenMDW-1.1",
+        "reason": "OpenMDW-1.1 is not on SPDX License List 3.29.0; the corpus holds its text under this name"
+      }
+    ]
+  }
+}

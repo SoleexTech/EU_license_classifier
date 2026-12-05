@@ -1,6 +1,6 @@
 {
   "generated_by": "scripts/corpus/fetch_corpus.py",
-  "generated_at": "2026-12-03",
+  "generated_at": "2026-12-05",
   "spdx_license_list_tag": "v3.29.0",
   "note": "Only the files added by this fork are listed. Texts inherited from google/licenseclassifier are not tracked here.",
   "files": [
@@ -588,6 +588,15 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/LiLiQ-Rplus-1.1.txt"
     },
     {
+      "path": "License/LicenseRef-OpenMDW-1.1/license.txt",
+      "sha256": "2ab44b68365473c112f5092211a38f231cb23e50de68b75a13369adbd76a74df",
+      "spdx_id": "LicenseRef-OpenMDW-1.1",
+      "title": "OpenMDW License Agreement, version 1.1 (not on SPDX License List 3.29.0)",
+      "source": "OpenMDW (github.com/OpenMDW/OpenMDW), commit b26b32b34ad2",
+      "url": "https://raw.githubusercontent.com/OpenMDW/OpenMDW/b26b32b34ad2edcc29a7707abb68dcfb25a538c1/1.1/LICENSE.OpenMDW-1.1",
+      "copying": "README.md of the same commit: \"The OpenMDW license text is made available for use, modification and redistribution without restriction\""
+    },
+    {
       "path": "License/MIT-0/license.txt",
       "sha256": "59746d6285ffa44bfc7ecada352aa5d6a20dc8eab418a60ce091cc739012c135",
       "spdx_id": "MIT-0",
@@ -676,6 +685,14 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/OGL-UK-3.0.txt"
     },
     {
+      "path": "License/OpenMDW-1.0/license.txt",
+      "sha256": "22d5488faff30b2e34e934779d2a6f033712ec6d1eaaee7e774e9cbe0c3c7587",
+      "spdx_id": "OpenMDW-1.0",
+      "title": "OpenMDW License Agreement v1.0 (models, data and weights)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/OpenMDW-1.0.txt"
+    },
+    {
       "path": "License/PDDL-1.0/license.txt",
       "sha256": "561ca6d9bba2a5b8658466833b15035f64d067fc327d226250f5123aa96e82af",
       "spdx_id": "PDDL-1.0",
@@ -692,14 +709,6 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/PSF-2.0.txt"
     },
     {
-      "path": "License/Python-2.0.1/license.txt",
-      "sha256": "1d165c0d255094285fe6ce754b431b9efc1e7df547db4aed5c3b3d082e5d5aaa",
-      "spdx_id": "Python-2.0.1",
-      "title": "Python License 2.0.1 (the license stack in CPython's LICENSE file)",
-      "source": "SPDX License List v3.29.0",
-      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/Python-2.0.1.txt"
-    },
-    {
       "path": "License/PolyForm-Noncommercial-1.0.0/license.txt",
       "sha256": "ffcca38841adb694b6f380647e15f17c446a4d1656fed51a1e2041d064c94cc8",
       "spdx_id": "PolyForm-Noncommercial-1.0.0",
@@ -714,6 +723,14 @@
       "title": "PolyForm Small Business License 1.0.0",
       "source": "SPDX License List v3.29.0",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/PolyForm-Small-Business-1.0.0.txt"
+    },
+    {
+      "path": "License/Python-2.0.1/license.txt",
+      "sha256": "1d165c0d255094285fe6ce754b431b9efc1e7df547db4aed5c3b3d082e5d5aaa",
+      "spdx_id": "Python-2.0.1",
+      "title": "Python License 2.0.1 (the license stack in CPython's LICENSE file)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/Python-2.0.1.txt"
     },
     {
       "path": "License/TU-Berlin-1.0/license.txt",

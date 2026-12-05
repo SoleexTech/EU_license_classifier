@@ -5721,6 +5721,21 @@
       ]
     },
     {
+      "id": "LicenseRef-OpenMDW-1.1",
+      "type": "permissive",
+      "type_source": "reviewed",
+      "notes": [
+        "Type reviewed: The grant of OpenMDW-1.0, which ScanCode lists as Permissive; version 1.1 also ends the rights of a licensee who sues over copyright, not only over patents. ScanCode has no entry for 1.1."
+      ],
+      "evidence": [
+        {
+          "claim": "type",
+          "quote": "permission is hereby granted, free of charge, to deal in the Model Materials without restriction",
+          "text": "License/LicenseRef-OpenMDW-1.1"
+        }
+      ]
+    },
+    {
       "id": "LicenseRef-Oracle-Open-Symphony",
       "type": "permissive",
       "type_source": "reviewed",

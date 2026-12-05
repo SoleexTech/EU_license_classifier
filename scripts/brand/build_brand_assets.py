@@ -666,16 +666,16 @@ MINDMAP = [
         "61 official Go packages catalogued",
     ], set()),
     ("left", "book", "Corpus", "what it knows", [
-        "324 licenses, 404 texts, 85 notices",
+        "326 licenses, 406 texts, 85 notices",
         "EUPL-1.2 in all 23 EU languages",
         "CeCILL B, C, 2.x · LiLiQ · Etalab",
         "Source and SHA-256 of every text",
     ], set()),
     ("left", "terminal", "Use", "how to run it", [
-        "Go library: classifier, spdx, types",
+        "Go library, corpus embedded, offline",
         "identify_license command line",
         "identify_cryptography command line",
-        "Corpus embedded, works offline",
+        "identify_model_license command line",
     ], set()),
     ("right", "tag", "Understand", "what a match means", [
         "Type: permissive … network copyleft",
@@ -690,8 +690,8 @@ MINDMAP = [
         "Exit status for CI checks",
     ], set()),
     ("right", "shield", "Trust", "how it is checked", [
-        "123 regression scenarios",
-        "489 corpus texts match themselves",
+        "125 regression scenarios",
+        "491 corpus texts match themselves",
         "Fuzz-tested SPDX parser",
         "Measured on 700 real components",
     ], set()),

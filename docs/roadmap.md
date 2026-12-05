@@ -19,7 +19,7 @@ quoted so it can become a scenario.
 | [M4 · EU compatibility and policy](#m4-eu-compatibility-and-policy-pipeline-stage-4) | pipeline stage 4 | 📋 Planned |
 | [M5 · Reporting](#m5-reporting-pipeline-stage-5) | pipeline stage 5 | 📋 Planned |
 | [C1 · Cryptography inventory](#c1-cryptography-inventory) | this repository | 🚧 v1 done |
-| [L1 · Model licenses](#l1-model-licenses) | this repository | 📐 Design |
+| [L1 · Model licenses](#l1-model-licenses) | this repository | 🚧 Evidence done |
 
 ## M0: Fork and EU corpus
 
@@ -192,12 +192,14 @@ design in [model-licenses.md](model-licenses.md).
 
 - [x] Design, with the license terms checked against the publishers' own
   texts and the Commission's AI Act Guidelines.
-- [ ] Evidence: readers for the Hugging Face cache, model folders, GGUF,
-  safetensors and the Ollama store; Hub label map; SPDX and OpenMDW texts.
-  *Done when:* a scan of a test cache lists every label and license file, and
-  identifies Apache-2.0, MIT and OpenMDW texts.
-- [ ] Catalogue: `scripts/modellicense`, hash and paragraph matching, the
-  first entries, a weekly check of the sources. *Done when:* each real text is
+- [x] Evidence: `identify_model_license` and the `modellicense` package read
+  the Hugging Face cache, model folders, GGUF, safetensors and the Ollama
+  store; the Hub label map in `modellicense/catalog.json`; OpenMDW-1.0 and
+  1.1 in the corpus. *Done when:* a scan of a test cache lists every label
+  and license file, and identifies Apache-2.0, MIT and OpenMDW texts
+  (`TestScanHuggingFaceCache`).
+- [ ] Catalogue: the model license texts in `scripts/modellicense`, hash and
+  paragraph matching, the first entries, a weekly check of the sources. *Done when:* each real text is
   identified as its own entry, and every near-copy test case is "needs
   review".
 - [ ] Conditions: condition types, the company profile, lineage and the AI Act

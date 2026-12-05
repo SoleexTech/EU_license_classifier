@@ -165,6 +165,9 @@ REVIEWED = {
     "LicenseRef-TPM-2": ("permissive", ["copyright license to reproduce, create derivative works, distribute, display and perform the Source Code and derivative works thereof"], _BSD),
     "LicenseRef-uthash": ("permissive", ["Redistribution and use in source and binary forms, with or without modification, are permitted"], _BSD),
     "LicenseRef-Oracle-Open-Symphony": ("permissive", ["Redistribution and use in source and binary forms, with or without modification, are permitted"], _BSD),
+    "LicenseRef-OpenMDW-1.1": ("permissive", ["permission is hereby granted, free of charge, to deal in the Model Materials without restriction"],
+                               "the grant of OpenMDW-1.0, which ScanCode lists as Permissive; version 1.1 also ends the rights of "
+                               "a licensee who sues over copyright, not only over patents. ScanCode has no entry for 1.1."),
     "LicenseRef-Nordic-binary": ("free-restricted", ["must only be used with a Nordic Semiconductor ASA integrated circuit"],
                                  "BSD-style, but use is limited to Nordic Semiconductor hardware."),
     "LicenseRef-Facebook-Examples": ("non-commercial", ["for non-commercial testing and evaluation purposes only"], "use is limited to non-commercial testing and evaluation."),

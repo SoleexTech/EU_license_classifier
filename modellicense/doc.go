@@ -1,0 +1,36 @@
+// Copyright 2026 Soleex BV
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Package modellicense finds open-weight AI models on disk and collects the
+// evidence of their license: the values that model cards and GGUF headers
+// declare, the license, notice and use-policy texts next to the weights,
+// and the models they were derived from. It reads Hugging Face caches and
+// model folders, GGUF and safetensors files, and the Ollama model store.
+//
+// Every text is classified with this module's corpus. A text that is an
+// SPDX license or OpenMDW is identified; a text with changes or additional
+// terms, a custom model license, a missing text and a label that disagrees
+// with the text are findings that need a person's review. Custom model
+// licenses are not in the corpus: most of them only allow passing their
+// text on with the model (see docs/model-licenses.md).
+//
+// The readers treat model files as untrusted input. They read headers and
+// small text files only, never tensor data; they never open PyTorch files,
+// which are pickles; they follow links only inside the folder being
+// scanned; they check the digest of the Ollama blobs they read; and every
+// size and count they read is bounded. Nothing is fetched from the
+// network.
+//
+// The result is input for a human review, not legal advice.
+package modellicense

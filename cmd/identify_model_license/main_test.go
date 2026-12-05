@@ -1,0 +1,128 @@
+// Copyright 2026 Soleex BV
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package main
+
+// End-to-end tests of the command: each test runs main() in a child process
+// on a small model store, and checks what it prints and its exit status.
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	fx "github.com/SoleexTech/EU_license_classifier/internal/modelfixture"
+	"github.com/SoleexTech/EU_license_classifier/modellicense"
+)
+
+// runMainEnv makes the test binary run main() instead of the tests.
+const runMainEnv = "IDENTIFY_MODEL_LICENSE_RUN_MAIN"
+
+func TestMain(m *testing.M) {
+	if os.Getenv(runMainEnv) == "1" {
+		main()
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
+}
+
+func run(t *testing.T, env []string, args ...string) (stdout, stderr string, status int) {
+	t.Helper()
+	cmd := exec.Command(os.Args[0], args...)
+	cmd.Env = append(append(os.Environ(), runMainEnv+"=1"), env...)
+	var out, errOut bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errOut
+	err := cmd.Run()
+	var exitErr *exec.ExitError
+	switch {
+	case errors.As(err, &exitErr):
+		status = exitErr.ExitCode()
+	case err != nil:
+		t.Fatalf("running identify_model_license %v: %v", args, err)
+	}
+	t.Logf("identify_model_license %s\nexit status %d\nstdout:\n%sstderr:\n%s", strings.Join(args, " "), status, out.String(), errOut.String())
+	return out.String(), errOut.String(), status
+}
+
+const commit = "0123456789abcdef0123456789abcdef01234567"
+
+func TestCommand(t *testing.T) {
+	cache := filepath.Join(t.TempDir(), "hub")
+	fx.HFSnapshot(t, cache, "example-org/apache-model", commit, map[string][]byte{
+		"README.md":         fx.Card("license: apache-2.0"),
+		"LICENSE":           fx.Text(t, "License/Apache-2.0/pristine.txt"),
+		"model.safetensors": fx.Safetensors(nil),
+	}, "main")
+
+	// One identified model: exit status 0. The cache is found through
+	// HF_HUB_CACHE.
+	out, _, status := run(t, []string{"HF_HUB_CACHE=" + cache}, "-huggingface")
+	if status != exitOK {
+		t.Errorf("exit status %d, want %d", status, exitOK)
+	}
+	for _, want := range []string{
+		"example-org/apache-model @ 0123456789ab (main)",
+		"declared   license: apache-2.0 → Apache-2.0, permissive (README.md)",
+		"text       LICENSE: Apache-2.0, permissive, standard text",
+		"files      model.safetensors",
+		"result     identified",
+		"1 model(s): 1 identified, 0 need review. " + disclaimer,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q", want)
+		}
+	}
+
+	// A model with a label and no text needs review: exit status 3. The
+	// JSON report holds both models.
+	fx.HFSnapshot(t, cache, "example-org/label-only", commit, map[string][]byte{
+		"README.md": fx.Card("license: llama3.1"),
+	}, "main")
+	jsonFile := filepath.Join(t.TempDir(), "report.json")
+	out, _, status = run(t, nil, "-quiet", "-json", jsonFile, cache)
+	if status != exitReview {
+		t.Errorf("exit status %d, want %d", status, exitReview)
+	}
+	if strings.Contains(out, "example-org/apache-model") || !strings.Contains(out, "review     label-without-text") {
+		t.Errorf("-quiet prints only the model that needs review")
+	}
+	b, err := os.ReadFile(jsonFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Notice  string                `json:"notice"`
+		Catalog []modellicense.Source `json:"catalog_sources"`
+		Report  modellicense.Report   `json:"report"`
+	}
+	if err := json.Unmarshal(b, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Notice != disclaimer || len(got.Catalog) == 0 || len(got.Report.Models) != 2 || !got.Report.Models[1].NeedsReview {
+		t.Errorf("JSON report: %s", b)
+	}
+
+	// No model: exit status 1. No path: usage, exit status 2.
+	if _, _, status = run(t, nil, t.TempDir()); status != exitFailed {
+		t.Errorf("empty folder: exit status %d, want %d", status, exitFailed)
+	}
+	if _, stderr, status := run(t, nil); status != exitUsage || !strings.Contains(stderr, "Usage:") {
+		t.Errorf("no path: exit status %d, want %d", status, exitUsage)
+	}
+}

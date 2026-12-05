@@ -1,0 +1,296 @@
+// Copyright 2026 Soleex BV
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package modellicense
+
+import (
+	"fmt"
+	"path"
+	"sort"
+	"strings"
+
+	"github.com/SoleexTech/EU_license_classifier/spdx"
+)
+
+// Finding is something a reviewer should know about a model.
+type Finding struct {
+	// Code is one of the Code* constants.
+	Code string `json:"code"`
+	// Review is true when a person has to look at the model before relying
+	// on the result.
+	Review  bool   `json:"needs_review"`
+	Message string `json:"message"`
+}
+
+// The findings. Those marked "review" set Finding.Review.
+const (
+	// CodeNoLicense: no license value and no license text (review).
+	CodeNoLicense = "no-license"
+	// CodeLabelOnly: a license value but no license text (review).
+	CodeLabelOnly = "label-without-text"
+	// CodeTextOnly: license texts but no license value.
+	CodeTextOnly = "text-without-label"
+	// CodeLabelMismatch: the value names a license, the texts are standard
+	// texts of other licenses (review).
+	CodeLabelMismatch = "label-text-mismatch"
+	// CodeLabelsDisagree: the model card and GGUF headers declare
+	// different licenses (review).
+	CodeLabelsDisagree = "labels-disagree"
+	// CodeUnidentified: a license or policy text the scanner does not hold
+	// (review).
+	CodeUnidentified = "unidentified-text"
+	// CodeChanged: a standard text with changes or additional terms
+	// (review).
+	CodeChanged = "changed-text"
+	// CodeNoticeOnly: a license file that holds only a notice (review).
+	CodeNoticeOnly = "notice-only"
+	// CodeFileNotRead: a license, card or weight file could not be read
+	// (review).
+	CodeFileNotRead = "file-not-read"
+	// CodeAbsentUpstream: huggingface_hub recorded that the repository has
+	// no license file at this revision.
+	CodeAbsentUpstream = "license-absent-upstream"
+	// CodeEUGate: the card refuses access from the EU (review).
+	CodeEUGate = "eu-gate"
+	// CodeGated: access on the Hub needs details or consent.
+	CodeGated = "gated"
+	// CodePickle: PyTorch files are present; they were not opened.
+	CodePickle = "pickle-files"
+	// CodeBaseModel: the model names the models it was derived from.
+	CodeBaseModel = "base-model"
+)
+
+// check adds the findings of a model, after all its files were read.
+func check(m *Model) {
+	sort.SliceStable(m.Texts, func(i, j int) bool { return m.Texts[i].File < m.Texts[j].File })
+	sort.SliceStable(m.Files, func(i, j int) bool { return m.Files[i].File < m.Files[j].File })
+	if m.Declared == nil {
+		m.Declared = []Declared{}
+	}
+	if m.Texts == nil {
+		m.Texts = []Text{}
+	}
+	if m.Files == nil {
+		m.Files = []ModelFile{}
+	}
+	add := func(code string, review bool, format string, args ...any) {
+		m.Findings = append(m.Findings, Finding{Code: code, Review: review, Message: fmt.Sprintf(format, args...)})
+	}
+
+	licenseValues := licenseDeclarations(m)
+	var licenseTexts []Text
+	for _, t := range m.Texts {
+		if t.Role == "license" {
+			licenseTexts = append(licenseTexts, t)
+		}
+	}
+
+	switch {
+	case len(licenseValues) == 0 && len(licenseTexts) == 0:
+		add(CodeNoLicense, true, "no license is declared and no license file was found")
+	case len(licenseTexts) == 0:
+		add(CodeLabelOnly, true, "%s declares %s, but this copy has no license file; a label does not show the terms",
+			licenseValues[0].File, quoteValues(licenseValues))
+	case len(licenseValues) == 0:
+		add(CodeTextOnly, false, "license files but no declared license")
+	}
+
+	// Values that disagree with each other.
+	distinct := map[string]bool{}
+	for _, d := range licenseValues {
+		distinct[strings.ToLower(d.Value)] = true
+	}
+	if len(distinct) > 1 {
+		add(CodeLabelsDisagree, true, "the declared licenses differ: %s", quoteValues(licenseValues))
+	}
+
+	// Values that name a license whose text is not among the standard texts.
+	identified := map[string]bool{}
+	for _, t := range licenseTexts {
+		if t.Result != ResultStandard && t.Result != ResultChanged {
+			continue
+		}
+		for _, mt := range t.Matches {
+			if mt.Kind == "license" {
+				identified[strings.ToLower(mt.License)] = true
+			}
+		}
+	}
+	if len(identified) > 0 {
+		for _, d := range licenseValues {
+			named := namedLicenses(d.Meaning)
+			if len(named) == 0 {
+				continue
+			}
+			found := false
+			for _, n := range named {
+				found = found || identified[n]
+			}
+			if !found {
+				add(CodeLabelMismatch, true, "%s declares %q (%s), but the license files hold %s",
+					d.File, d.Value, d.Meaning.License, strings.Join(sortedKeys(identified), ", "))
+			}
+		}
+	}
+
+	for _, t := range m.Texts {
+		switch t.Result {
+		case ResultNotRead:
+			add(CodeFileNotRead, true, "%s", t.Error)
+		case ResultUnidentified:
+			if t.Role == "notice" {
+				add(CodeUnidentified, false, "%s is not a license text the scanner holds (attribution notices usually are not)", t.File)
+			} else {
+				add(CodeUnidentified, true, "%s is not a license text the scanner holds in full: a custom model license needs review", t.File)
+			}
+		case ResultChanged:
+			add(CodeChanged, true, "%s", changedMessage(t))
+		case ResultNoticeOnly:
+			if t.Role == "license" {
+				add(CodeNoticeOnly, true, "%s holds only a notice of %s, not the license text", t.File, matchNames(t))
+			}
+		case ResultEmpty:
+			if t.Role == "license" {
+				add(CodeUnidentified, true, "%s is empty", t.File)
+			}
+		}
+	}
+
+	for _, f := range m.Files {
+		if f.Error != "" {
+			add(CodeFileNotRead, true, "%s", f.Error)
+		}
+	}
+	var absent []string
+	for _, name := range m.Missing {
+		if role, _, ok := textRole(path.Base(name)); ok && role == "license" {
+			absent = append(absent, name)
+		}
+	}
+	if len(absent) > 0 {
+		add(CodeAbsentUpstream, false, "huggingface_hub recorded that the repository has no %s at this revision", strings.Join(absent, ", "))
+	}
+	if c := m.Card; c != nil {
+		if c.EUDisallowed != nil && *c.EUDisallowed {
+			add(CodeEUGate, true, "the card sets extra_gated_eu_disallowed: the Hub refuses access from the EU; read the license for territorial terms")
+		}
+		if len(c.Gated) > 0 {
+			add(CodeGated, false, "access on the Hub is gated (%s)", strings.Join(c.Gated, ", "))
+		}
+	}
+	pickles := 0
+	for _, f := range m.Files {
+		if f.Format == "pytorch" {
+			pickles++
+		}
+	}
+	if pickles > 0 {
+		add(CodePickle, false, "%d PyTorch file(s) listed, not opened: unpickling runs code", pickles)
+	}
+	if len(m.BaseModels) > 0 {
+		var names []string
+		seen := map[string]bool{}
+		for _, b := range m.BaseModels {
+			if !seen[b.Value] {
+				seen[b.Value] = true
+				names = append(names, b.Value)
+			}
+		}
+		add(CodeBaseModel, false, "derived from %s; its license may also apply", strings.Join(names, ", "))
+	}
+
+	for _, f := range m.Findings {
+		m.NeedsReview = m.NeedsReview || f.Review
+	}
+}
+
+// licenseDeclarations returns the declared values that state a license
+// (license, general.license), not names or links.
+func licenseDeclarations(m *Model) []Declared {
+	var out []Declared
+	for _, d := range m.Declared {
+		if d.Field == "license" || d.Field == "general.license" {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// namedLicenses returns the lower-case license identifiers a value names.
+func namedLicenses(mn *Meaning) []string {
+	if mn == nil || mn.License == "" {
+		return nil
+	}
+	e, err := spdx.Parse(mn.License)
+	if err != nil {
+		return []string{strings.ToLower(mn.License)}
+	}
+	var out []string
+	for _, l := range e.Licenses() {
+		out = append(out, strings.ToLower(l))
+	}
+	return out
+}
+
+func quoteValues(ds []Declared) string {
+	var parts []string
+	seen := map[string]bool{}
+	for _, d := range ds {
+		s := fmt.Sprintf("%q (%s)", d.Value, d.File)
+		if !seen[s] {
+			seen[s] = true
+			parts = append(parts, s)
+		}
+	}
+	return strings.Join(parts, ", ")
+}
+
+func sortedKeys(m map[string]bool) []string {
+	var out []string
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// matchNames lists the licenses of a text's matches.
+func matchNames(t Text) string {
+	var names []string
+	seen := map[string]bool{}
+	for _, mt := range t.Matches {
+		if mt.Kind != "copyright" && !seen[mt.License] {
+			seen[mt.License] = true
+			names = append(names, mt.License)
+		}
+	}
+	return strings.Join(names, ", ")
+}
+
+func changedMessage(t Text) string {
+	best := 0.0
+	for _, mt := range t.Matches {
+		if mt.Kind != "copyright" && mt.Confidence > best {
+			best = mt.Confidence
+		}
+	}
+	msg := fmt.Sprintf("%s is %s text with changes (best match %.2f)", t.File, matchNames(t), best)
+	if t.ExtraWords > 0 {
+		msg += fmt.Sprintf(" and %d words the match does not explain", t.ExtraWords)
+		if len(t.Extra) > 0 {
+			msg += fmt.Sprintf(", from %q", t.Extra[0])
+		}
+	}
+	return msg + ": additional terms need review"
+}

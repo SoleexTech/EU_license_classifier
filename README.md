@@ -50,7 +50,7 @@ Google has archived, extended with the license texts that matter in Europe.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mindmap-dark.svg">
-    <img alt="Mind map of EU_license_classifier. Detect: license texts with a confidence of 0.8 to 1.0, license notices in source files, copyright notices, SPDX-License-Identifier tags. Cryptography: algorithms and protocols in Go code, broken, insecure and deprecated ones quoted from the Go documentation, quantum risk (vulnerable, hybrid, resistant), 61 official Go packages catalogued. Corpus: 324 licenses, 404 texts and 85 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Use: Go library, identify_license and identify_cryptography command lines, embedded corpus. Understand: license type from permissive to network copyleft, network clauses, 86 SPDX exceptions, typed expressions. Output: SPDX ID, type, confidence and lines; text or JSON; CycloneDX 1.6 and 1.7 CBOM; exit status for CI. Trust: 123 regression scenarios, 489 corpus self-matches, fuzz-tested SPDX parser, measured on 700 real components. Pipeline: covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
+    <img alt="Mind map of EU_license_classifier. Detect: license texts with a confidence of 0.8 to 1.0, license notices in source files, copyright notices, SPDX-License-Identifier tags. Cryptography: algorithms and protocols in Go code, broken, insecure and deprecated ones quoted from the Go documentation, quantum risk (vulnerable, hybrid, resistant), 61 official Go packages catalogued. Corpus: 326 licenses, 406 texts and 85 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Use: Go library with the corpus embedded, works offline; identify_license, identify_cryptography and identify_model_license command lines. Understand: license type from permissive to network copyleft, network clauses, 86 SPDX exceptions, typed expressions. Output: SPDX ID, type, confidence and lines; text or JSON; CycloneDX 1.6 and 1.7 CBOM; exit status for CI. Trust: 125 regression scenarios, 491 corpus self-matches, fuzz-tested SPDX parser, measured on 700 real components. Pipeline: covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
   </picture>
 </p>
 
@@ -77,6 +77,11 @@ Google has archived, extended with the license texts that matter in Europe.
   (`AES-256-GCM`, `RSA-PSS-SHA-256`, TLS suites, SSH algorithms), what the Go
   documentation says about each (broken, insecure, deprecated), which a
   quantum computer could break, and writes a CycloneDX CBOM.
+- **Model license evidence.** `identify_model_license` finds open-weight AI
+  models on disk (Hugging Face cache, model folders, GGUF, safetensors,
+  Ollama) and reports every license they declare and every license text they
+  ship, identifies SPDX and OpenMDW texts, and flags what a person must
+  review: a label with no text, labels that disagree, a "modified MIT".
 - **A traceable corpus.** Every text this fork added has its source URL and
   SHA-256 in [`corpus/provenance.json`](corpus/provenance.json), and a weekly
   job checks the sources for changes.
@@ -99,7 +104,7 @@ decision:
 | Etalab 2.0, Datenlizenz Deutschland, OGL-UK, NLOD, LiLiQ | ❌ no match | ✅ detected · 1.00 |
 
 Each of these cases is a regression test in [`corpus/testdata/scenarios/`](corpus/testdata/scenarios), and
-`TestCorpusSelfMatch` checks that every one of the 489 license and header
+`TestCorpusSelfMatch` checks that every one of the 491 license and header
 texts in the corpus is recognised as itself.
 
 ## How it works
@@ -117,7 +122,7 @@ Every file is read twice, independently:
   expression, every identifier is checked against the SPDX License List, and
   the expression as a whole gets a type. A tag is what the author declares.
 - **Its text.** The text is tokenised (case, punctuation, whitespace and
-  copyright lines do not matter), compared with the 489 license and notice
+  copyright lines do not matter), compared with the 491 license and notice
   texts of the corpus, and every region that matches one of them with a
   confidence of at least 0.8 is reported. A text match is evidence of what
   the file contains.
@@ -236,6 +241,36 @@ sentence is quoted. `-cbom` writes a CycloneDX 1.7 cryptography bill of
 materials (`-cbom_spec 1.6` for 1.6), `-json` the assets with every place
 each is used. How it works, its sources and its limits:
 [docs/cryptography.md](docs/cryptography.md).
+
+### Model licenses
+
+```bash
+go install github.com/SoleexTech/EU_license_classifier/cmd/identify_model_license@latest
+```
+
+```bash
+identify_model_license -huggingface -ollama ~/models
+```
+
+```text
+example-org/tiny-model-GGUF @ 89abcdef0123 (main)
+  declared   license: other → other: see license_name, license_link and the license file (README.md)
+  declared   general.license: mit → MIT, permissive (tiny-model-Q4_K_M.gguf)
+  text       LICENSE: MIT, permissive, with changes
+  files      tiny-model-Q4_K_M.gguf
+  review     labels-disagree: the declared licenses differ: "other" (README.md), "mit" (tiny-model-Q4_K_M.gguf)
+  review     changed-text: LICENSE is MIT text with changes (best match 1.00) and 26 words the match does not explain, ...
+  result     needs review
+```
+
+`-huggingface` and `-ollama` add the default Hugging Face cache and Ollama
+store; any path may be a cache, a model folder or a GGUF or safetensors
+file. Weights are never loaded and nothing is fetched. Custom model licenses
+(Llama, Gemma, Qwen and the like) are not identified yet, so those models
+need review. The exit status is 3 when a model needs review. Usage, every
+finding, and the design of the next steps (conditions such as user and
+revenue thresholds, EU exclusions, the AI Act flag):
+[docs/model-licenses.md](docs/model-licenses.md).
 
 ### Library
 
@@ -372,8 +407,9 @@ Texts added by this fork, each traceable to its source through
 | **Other European software licences** | `D-FSL-1.0` (German), `EUDatagrid`, `TU-Berlin-1.0`, `TU-Berlin-2.0` |
 | **Public-sector data and content** | `etalab-2.0`, `DL-DE-BY-2.0`, `DL-DE-ZERO-2.0`, `OGL-UK-1.0`, `OGL-UK-2.0`, `OGL-UK-3.0`, `NLOD-1.0`, `NLOD-2.0`, `LAL-1.2`, `LAL-1.3`, `ODbL-1.0`, `ODC-By-1.0`, `PDDL-1.0` |
 | **Creative Commons EU ports** | `CC-BY-3.0-AT`, `CC-BY-3.0-DE`, `CC-BY-3.0-NL`, `CC-BY-NC-3.0-DE`, `CC-BY-NC-ND-3.0-DE`, `CC-BY-NC-SA-2.0-DE`, `CC-BY-NC-SA-2.0-FR`, `CC-BY-NC-SA-3.0-DE`, `CC-BY-ND-3.0-DE`, `CC-BY-SA-3.0-AT`, `CC-BY-SA-3.0-DE` |
+| **AI models** | `OpenMDW-1.0` (SPDX) and `LicenseRef-OpenMDW-1.1` (from its publisher), the open licenses written for model weights; see [docs/model-licenses.md](docs/model-licenses.md) |
 
-The full corpus holds 324 licenses (404 texts), 45 header families (85
+The full corpus holds 326 licenses (406 texts), 45 header families (85
 texts) and 24 supplements. What "Licensed under the EUPL" means, and the
 official compatibility appendix, are explained in
 [docs/eu-licensing-notes.md](docs/eu-licensing-notes.md).
@@ -462,6 +498,13 @@ schema:
 go -C scripts/cryptography run . -check
 ```
 
+The model license catalogue (the Hugging Face Hub's license labels) is
+built the same way, from the Hub documentation at a pinned commit:
+
+```bash
+go -C scripts/modellicense run . -check
+```
+
 ```bash
 pip install -r scripts/cryptography/requirements.txt
 python3 scripts/cryptography/validate_cbom.py cbom.json
@@ -494,24 +537,27 @@ in [docs/corpus.md](docs/corpus.md); the pull request rules are in
 │   └── testdata/scenarios/   regression cases: an input and the licenses it must report
 ├── spdx/                     SPDX expressions and SPDX-License-Identifier tags (package spdx)
 ├── licensetype/              license types, data in licenses.json (package licensetype)
-├── cryptography/               cryptography in Go code and the CBOM; catalogue in catalog.json (package cryptography)
+├── cryptography/             cryptography in Go code and the CBOM; catalogue in catalog.json (package cryptography)
+├── modellicense/             license evidence of AI models on disk; Hub labels in catalog.json (package modellicense)
 ├── cmd/identify_license/     the license command-line tool
-├── cmd/identify_cryptography/      the cryptography command-line tool
-├── internal/                 the tool's scanner (backend) and result format (results)
+├── cmd/identify_cryptography/  the cryptography command-line tool
+├── cmd/identify_model_license/ the model license command-line tool
+├── internal/                 identify_license's scanner (backend) and result format (results); test models (modelfixture)
 ├── scripts/
 │   ├── corpus/               fetch_corpus.py: re-downloads the added texts and checks them
 │   ├── licensetype/          build_license_types.py: builds licensetype/licenses.json
 │   ├── evaluation/           evaluate_aggregate.py and lcref/: the reliability measurement
-│   ├── cryptography/        builds cryptography/catalog.json; validate_cbom.py checks a CBOM
+│   ├── cryptography/         builds cryptography/catalog.json; validate_cbom.py checks a CBOM
+│   ├── modellicense/         builds modellicense/catalog.json
 │   ├── ci/                   test_report.py: test log and summary from go test -json
 │   └── brand/                build_brand_assets.py, fonts and mark: the README images
-├── docs/                     architecture, corpus guide, engine, license types, cryptography, reliability, EU notes, roadmap
+├── docs/                     architecture, corpus guide, engine, license types, cryptography, model licenses, reliability, EU notes, roadmap
 └── .github/                  CI, the weekly corpus drift check, issue templates, README images
 ```
 
-The library packages are at the top level, the command in `cmd/`, code only
-the command uses in `internal/`, and every tool that is not part of the Go
-build in `scripts/`, one folder per job.
+The library packages are at the top level, the commands in `cmd/`, code only
+the commands and tests use in `internal/`, and every tool that is not part of
+the Go build in `scripts/`, one folder per job.
 
 ## Documentation
 
@@ -521,6 +567,7 @@ build in `scripts/`, one folder per job.
 | 📚 | [Corpus guide](docs/corpus.md) | Corpus layout, naming, provenance, adding licenses and scenarios |
 | 🏷️ | [License types](docs/license-types.md) | Permissive, copyleft and other types; the most common licenses; where sources disagree |
 | 🔐 | [Cryptography](docs/cryptography.md) | `identify_cryptography`: algorithms and protocols in Go code, statuses from the Go documentation, quantum risk, CycloneDX CBOM |
+| 🤖 | [Model licenses](docs/model-licenses.md) | `identify_model_license`: license evidence of AI models on disk; the design of conditions, the company profile and the AI Act flag |
 | 📊 | [Reliability](docs/reliability.md) | How reliable detection is across a whole product: 700 npm packages and Go modules, every disagreement explained |
 | 🇪🇺 | [EU licensing notes](docs/eu-licensing-notes.md) | EUPL versions, the official compatibility appendix, CeCILL variants |
 | 🗺️ | [Roadmap](docs/roadmap.md) | Known gaps and planned work |

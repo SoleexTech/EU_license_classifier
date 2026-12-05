@@ -1,0 +1,102 @@
+// Copyright 2026 Soleex BV
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package modellicense
+
+import (
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/SoleexTech/EU_license_classifier/licensetype"
+)
+
+// TestCatalog checks the structure of the embedded catalogue; that it
+// matches its sources is checked by go run ./scripts/modellicense -check.
+func TestCatalog(t *testing.T) {
+	c, err := LoadCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	hex := regexp.MustCompile(`^[0-9a-f]{64}$`)
+	if len(c.Sources) == 0 {
+		t.Error("no sources")
+	}
+	for _, s := range c.Sources {
+		if !strings.HasPrefix(s.URL, "https://") || !hex.MatchString(s.SHA256) || s.Title == "" {
+			t.Errorf("source %+v: needs an https URL, a SHA-256 and a title", s)
+		}
+	}
+	if len(c.HubLabels) < 50 {
+		t.Fatalf("only %d Hub labels", len(c.HubLabels))
+	}
+	kinds := map[string]bool{LabelLicense: true, LabelFamily: true, LabelOther: true, LabelUnknown: true}
+	seen := map[string]bool{}
+	for _, h := range c.HubLabels {
+		if seen[strings.ToLower(h.Label)] {
+			t.Errorf("%s is listed twice", h.Label)
+		}
+		seen[strings.ToLower(h.Label)] = true
+		if !kinds[h.Kind] || h.Name == "" {
+			t.Errorf("%s: kind %q, name %q", h.Label, h.Kind, h.Name)
+		}
+		if h.License == "" {
+			continue
+		}
+		l, ok := licensetype.Lookup(h.License)
+		switch {
+		case !ok || l.ID != h.License:
+			t.Errorf("%s maps to %s, which licensetype does not know", h.Label, h.License)
+		case h.Basis == "spdx-id" && (!l.SPDX || !strings.EqualFold(h.Label, h.License)):
+			t.Errorf("%s maps to %s as an SPDX identifier, but it is not one", h.Label, h.License)
+		case h.Basis == "":
+			t.Errorf("%s maps to %s without a basis", h.Label, h.License)
+		case h.Deprecated != l.Deprecated:
+			t.Errorf("%s: deprecated %v, licensetype says %v", h.Label, h.Deprecated, l.Deprecated)
+		}
+	}
+	for _, label := range []string{"apache-2.0", "mit", "openmdw-1.0", "openmdw-1.1", "llama4", "gemma", "other", "unknown"} {
+		if !seen[label] {
+			t.Errorf("the Hub label %s is missing", label)
+		}
+	}
+}
+
+func TestResolve(t *testing.T) {
+	for _, tc := range []struct {
+		value, kind, license string
+		typ                  licensetype.Type
+		deprecated           bool
+	}{
+		{"apache-2.0", LabelLicense, "Apache-2.0", licensetype.Permissive, false},
+		{" MIT ", LabelLicense, "MIT", licensetype.Permissive, false},
+		{"openmdw-1.1", LabelLicense, "LicenseRef-OpenMDW-1.1", licensetype.Permissive, false},
+		{"gpl-3.0", LabelLicense, "GPL-3.0", licensetype.StrongCopyleft, true},
+		{"cc-by-nc-4.0", LabelLicense, "CC-BY-NC-4.0", licensetype.NonCommercial, false},
+		{"LLAMA3.1", LabelLicense, "", "", false},
+		{"bsd", LabelFamily, "", "", false},
+		{"other", LabelOther, "", "", false},
+		{"unknown", LabelUnknown, "", "", false},
+		{"Apache-2.0 OR MIT", LabelExpression, "Apache-2.0 OR MIT", licensetype.Permissive, false},
+		{"GPL-2.0+", LabelExpression, "GPL-2.0+", licensetype.StrongCopyleft, true},
+		{"llama3.1 license", LabelNotListed, "", "", false},
+		{"Not-A-License", LabelNotListed, "", "", false},
+		{"", LabelNotListed, "", "", false},
+	} {
+		got := Resolve(tc.value)
+		if got.Kind != tc.kind || got.License != tc.license || got.Type != tc.typ || got.Deprecated != tc.deprecated {
+			t.Errorf("Resolve(%q) = %+v; want kind %s, license %q, type %q, deprecated %v", tc.value, got, tc.kind, tc.license, tc.typ, tc.deprecated)
+		}
+	}
+}

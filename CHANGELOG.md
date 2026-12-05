@@ -27,10 +27,29 @@ All notable changes to this project are documented here. The format follows
   checked by `scripts/cryptography` against the Go documentation and the
   CycloneDX 1.6.1 and 1.7 schemas and cryptography registry. CI checks that
   the catalogue is up to date and that the CBOM validates.
-- `docs/model-licenses.md`: the design of `identify_model_license`, a planned
+- `docs/model-licenses.md`: the design of `identify_model_license`, a
   scanner for the licenses of open-weight AI models on disk (Hugging Face
   cache, GGUF, safetensors, Ollama), their conditions and the AI Act
   open-source flag, with the terms checked against the publishers' own texts.
+- `identify_model_license` and the `modellicense` package, step 1 of that
+  design: they find models in Hugging Face caches, model folders, GGUF and
+  safetensors files and the Ollama store, and report the license values of
+  model cards and GGUF headers next to the license, notice and use-policy
+  texts, each identified with the corpus. A label without a text, a label
+  that disagrees with the text, a custom license, a standard text with
+  additional terms ("modified MIT"), a notice without the license and a
+  file that cannot be read all need review; the exit status says so.
+  Weights are never loaded, PyTorch files are never opened, links are
+  followed only inside the scanned folder, Ollama license layers are checked
+  against their digest, and the GGUF, safetensors and model card readers are
+  fuzz-tested.
+- `modellicense/catalog.json`: the Hugging Face Hub's 83 license labels, each
+  mapped to the SPDX identifier it stands for where there is one, generated
+  by `scripts/modellicense` from the Hub's documentation pinned by commit and
+  SHA-256. CI checks that it is up to date.
+- `OpenMDW-1.0` (SPDX) and `LicenseRef-OpenMDW-1.1` (from its publisher,
+  pinned by commit) in the corpus, the open licenses written for model
+  weights, with regression scenarios.
 - `CLAUDE.md`: the rules for working on the repository (privacy, commit
   messages, sources, checks before pushing), for people and AI assistants.
 

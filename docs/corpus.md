@@ -125,6 +125,7 @@ Current sources:
 | [SPDX License List data](https://github.com/spdx/license-list-data), tag `v3.29.0` | All added texts except those below. Some are excerpts, cut from the SPDX text between two recorded sentences: the short GPL-family headers (`Header/*/short.txt`) are the notice in the appendix of the SPDX text, the `Header/*/grant.txt` variants only its first paragraph (the grant, without the warranty disclaimer), and `License/BUSL-1.1/terms.txt` the BUSL terms without the Parameters block, as HashiCorp and IBM publish them. |
 | [Official Journal of the EU, OJ L 128, 19.5.2017](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017D0863), via the EU Publications Office | EUPL-1.2 in the 22 non-English languages |
 | [choosealicense.com](https://github.com/github/choosealicense.com) (MIT) | The French CeCILL 2.1 text (`License/CECILL-2.1/license.fr.txt`), because cecill.info cannot be reached with TLS certificate verification |
+| [OpenMDW](https://github.com/OpenMDW/OpenMDW), at a pinned commit | `License/LicenseRef-OpenMDW-1.1/license.txt`. OpenMDW-1.1 is not on SPDX License List 3.29.0; its publisher makes the text "available for use, modification and redistribution without restriction". Other model licenses do not allow copying their text and are not in the corpus ([model-licenses.md](model-licenses.md#which-texts-the-binary-holds)) |
 | Hand-written | `Header/EUPL-1.1/header.txt`, `Header/EUPL-1.2/header.txt` (the long-form notice widely used by EUPL projects, modelled on the Apache-2.0 notice); `Header/Apache-2.0/openssl.txt` (the Apache-2.0 notice of OpenSSL 3 source files); `Header/MIT/license-file.txt` (the one-line MIT notice of Meta's projects, which points to the LICENSE file) |
 
 `scripts/corpus/fetch_corpus.py` downloads every managed text from these sources
@@ -139,9 +140,11 @@ upstream with the recorded checksums, which is what the scheduled
    License List. Avoid copies from random repositories.
 2. **Add it** as `corpus/License/<SPDX-ID>/license.txt`. If it comes from SPDX
    or the Official Journal, add the identifier to `SPDX_IDS` (or the language
-   to `EUPL_LANGUAGES`) in `scripts/corpus/fetch_corpus.py` and run the script;
-   otherwise add the file by hand and add an entry to `HAND_WRITTEN` so it is
-   recorded in `provenance.json`.
+   to `EUPL_LANGUAGES`) in `scripts/corpus/fetch_corpus.py` and run the script.
+   A text that is not on the SPDX list goes in `PUBLISHER`, with the
+   publisher's URL at a pinned commit, but only if the publisher allows
+   copying the text itself. Otherwise add the file by hand and add an entry
+   to `HAND_WRITTEN` so it is recorded in `provenance.json`.
 3. **Add header variants** under `corpus/Header/<SPDX-ID>/` if the licence is
    commonly applied through a short notice in source files.
 4. **Run the tests:**

@@ -63,6 +63,13 @@ jobs:
           GOTOOLCHAIN: auto
         run: go -C scripts/cryptography run . -check
 
+      # modellicense/catalog.json is generated from sources pinned by URL and
+      # SHA-256 in scripts/modellicense/sources.json; the check downloads them
+      # again and fails if a source or the catalogue changed.
+      - name: Check the model license catalogue is up to date
+        if: matrix.go == 'stable'
+        run: go -C scripts/modellicense run . -check
+
       # The CBOMs identify_cryptography writes must validate against the official
       # CycloneDX schemas in cryptography/testdata/cyclonedx.
       - name: Check the CBOM validates against the CycloneDX schemas
@@ -102,3 +109,4 @@ jobs:
         run: |
           go build -o /dev/null ./cmd/identify_license
           go build -o /dev/null ./cmd/identify_cryptography
+          go build -o /dev/null ./cmd/identify_model_license
