@@ -1,5 +1,7 @@
 # Build output
 /identify_license
+/identify_cryptography
+/identify_model_license
 /bin/
 /dist/
 

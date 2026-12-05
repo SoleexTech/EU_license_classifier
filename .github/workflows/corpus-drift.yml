@@ -4,10 +4,12 @@ name: Corpus drift
 # (SPDX License List release, Official Journal of the EU) and compares it with
 # the SHA-256 recorded in corpus/provenance.json, then rebuilds the license
 # type data from the SPDX License List, ScanCode LicenseDB and
-# choosealicense.com and compares it with licensetype/licenses.json.
+# choosealicense.com and compares it with licensetype/licenses.json, and
+# downloads the model license texts of scripts/modellicense/sources.json
+# again (two publishers serve theirs at a URL without a version).
 # A failure means upstream changed: review the difference, then run
-# scripts/corpus/fetch_corpus.py or scripts/licensetype/build_license_types.py and commit the
-# result.
+# scripts/corpus/fetch_corpus.py, scripts/licensetype/build_license_types.py
+# or scripts/modellicense and commit the result.
 
 on:
   schedule:
@@ -33,3 +35,12 @@ jobs:
       - name: Compare license types with licensetype/licenses.json
         if: ${{ !cancelled() }}
         run: python3 scripts/licensetype/build_license_types.py --check
+
+      - uses: actions/setup-go@v5
+        if: ${{ !cancelled() }}
+        with:
+          go-version: stable
+
+      - name: Compare model license texts with modellicense/catalog.json
+        if: ${{ !cancelled() }}
+        run: go -C scripts/modellicense run . -check

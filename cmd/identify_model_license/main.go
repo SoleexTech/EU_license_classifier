@@ -274,6 +274,9 @@ func describeMeaning(mn modellicense.Meaning) string {
 			return fmt.Sprintf("%q, a Hub label for a license that is not on the SPDX list", mn.HubName)
 		}
 		s := mn.License
+		if mn.Title != "" {
+			s += fmt.Sprintf(" (%s, a custom license in the catalogue)", mn.Title)
+		}
 		if mn.Type != "" {
 			s += ", " + string(mn.Type)
 		}
@@ -321,6 +324,27 @@ func describeText(t modellicense.Text) string {
 		names = append(names, n)
 	}
 	switch t.Result {
+	case modellicense.ResultCatalogue:
+		c := t.Catalogue
+		s += ": " + c.Title
+		if c.Version != "" {
+			s += " (" + c.Version + ")"
+		}
+		s += " [" + c.License + "], "
+		switch c.How {
+		case modellicense.HowExact:
+			return s + "exact copy"
+		case modellicense.HowSameText:
+			return s + "same text, other layout"
+		}
+		var vals []string
+		for _, v := range c.Slots {
+			vals = append(vals, fmt.Sprintf("%s %q", v.Name, v.Value))
+		}
+		return s + "template with " + strings.Join(vals, ", ")
+	case modellicense.ResultSimilar:
+		sim := t.Similar[0]
+		return fmt.Sprintf("%s: similar to %s [%s], %d of %d sentences", s, sim.Title, sim.License, sim.Matched, sim.Sentences)
 	case modellicense.ResultStandard:
 		return s + ": " + strings.Join(names, "; ") + ", standard text"
 	case modellicense.ResultChanged:

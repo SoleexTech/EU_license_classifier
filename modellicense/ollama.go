@@ -177,7 +177,7 @@ func (sc *scan) scanOllamaManifest(store, file, rel string, seen map[string]bool
 			} else if b, err := sc.readBlob(p, l.Digest, maxTextFile); err != nil {
 				t.Result, t.Error = ResultNotRead, fileError(relBlob, err)
 			} else {
-				identify(sc.s.classifier, &t, b)
+				sc.s.identify(&t, b)
 			}
 			m.Texts = append(m.Texts, t)
 		case ollamaModel:
@@ -245,5 +245,5 @@ func (sc *scan) readOllamaModel(m *Model, mf *ModelFile, p, digest string) {
 		return
 	}
 	mf.GGUF = g
-	addGGUF(m, mf.File, g)
+	sc.addGGUF(m, mf.File, g)
 }

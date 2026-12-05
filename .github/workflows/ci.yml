@@ -65,7 +65,9 @@ jobs:
 
       # modellicense/catalog.json is generated from sources pinned by URL and
       # SHA-256 in scripts/modellicense/sources.json; the check downloads them
-      # again and fails if a source or the catalogue changed.
+      # again and fails if a source or the catalogue changed. It also checks
+      # that each published copy is identified as its own entry and that
+      # changed copies need review.
       - name: Check the model license catalogue is up to date
         if: matrix.go == 'stable'
         run: go -C scripts/modellicense run . -check

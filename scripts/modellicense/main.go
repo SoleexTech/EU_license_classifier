@@ -17,12 +17,20 @@
 //
 // It reads sources.json, which pins every source to a URL and a SHA-256,
 // downloads each source (with TLS certificate checks), checks its SHA-256,
-// and builds the catalogue. Today the catalogue holds the Hugging Face
-// Hub's list of license labels, each mapped to the SPDX identifier it
-// stands for: a label that is an SPDX identifier in lower case
-// ("apache-2.0") maps to it, an alias in sources.json maps a label by hand
-// and says why, and every other label maps to nothing. A changed source
-// fails the run: review the new file, then update its URL and SHA-256 in
+// and builds the catalogue. The catalogue holds:
+//
+//   - the Hugging Face Hub's list of license labels, each mapped to the
+//     license it stands for: a label that is an SPDX identifier in lower
+//     case ("apache-2.0") maps to it, an alias in sources.json maps a label
+//     by hand and says why, an entry maps the labels it lists ("llama3.1"),
+//     and every other label maps to nothing;
+//   - the entries: one per version of a custom model license or use
+//     policy, kept as a fingerprint (hashes, never the text), with its
+//     ScanCode LicenseDB key where ScanCode holds the same terms.
+//
+// Before writing, it checks that each published copy is identified as its
+// own entry and that changed copies need review. A changed source fails
+// the run: review the new file, then update its URL and SHA-256 in
 // sources.json.
 //
 // It is a separate module, so that it is not part of the Go build. Run it
@@ -43,6 +51,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -54,7 +63,9 @@ import (
 var (
 	sourcesPath = flag.String("sources", "sources.json", "hand-written list of sources")
 	outPath     = flag.String("out", "../../modellicense/catalog.json", "catalogue to write")
+	corpusDir   = flag.String("corpus", "../../corpus", "the corpus, whose SPDX sentences a custom license may share")
 	check       = flag.Bool("check", false, "compare the catalogue with -out instead of writing it")
+	cacheDir    = flag.String("cache", "", "keep downloads in this folder between runs (for development; -check ignores it)")
 )
 
 type alias struct {
@@ -71,6 +82,8 @@ type sources struct {
 		License string  `json:"license"`
 		Aliases []alias `json:"aliases"`
 	} `json:"hub_labels"`
+	ScanCode scanCodeSource `json:"scancode"`
+	Entries  []sourceEntry  `json:"entries"`
 }
 
 func main() {
@@ -102,13 +115,32 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("%s: %v", h.URL, err)
 	}
+	entries, texts, err := buildEntries(src.Entries, src.ScanCode, *corpusDir)
+	if err != nil {
+		return err
+	}
+	if err := linkLabels(labels, entries); err != nil {
+		return err
+	}
 	cat := modellicense.Catalog{
 		GeneratedBy: "scripts/modellicense",
-		Sources: []modellicense.Source{{
-			ID: "hub-labels", Title: h.Title, URL: h.URL, SHA256: h.SHA256, License: h.License,
-		}},
+		Sources: []modellicense.Source{
+			{ID: "hub-labels", Title: h.Title, URL: h.URL, SHA256: h.SHA256, License: h.License},
+			{ID: "scancode", Title: src.ScanCode.Title, URL: src.ScanCode.URL, License: src.ScanCode.License},
+		},
 		HubLabels: labels,
+		Entries:   entries,
 	}
+	if err := selfCheck(&cat, texts); err != nil {
+		return err
+	}
+	near, err := nearCopyCheck(&cat, texts)
+	if err != nil {
+		return err
+	}
+	fmt.Fprint(os.Stderr, summary(entries))
+	fmt.Fprintf(os.Stderr, "near copies, each needing review: %d similar to a catalogue entry, %d changed standard texts\n",
+		near[modellicense.ResultSimilar], near[modellicense.ResultChanged]+near[modellicense.ResultUnidentified])
 	out, err := json.MarshalIndent(cat, "", "  ")
 	if err != nil {
 		return err
@@ -123,20 +155,66 @@ func run() error {
 		if !bytes.Equal(old, out) {
 			return fmt.Errorf("%s is out of date; run go -C scripts/modellicense run . and review the diff", *outPath)
 		}
-		fmt.Fprintf(os.Stderr, "%s matches its sources (%d Hub labels)\n", *outPath, len(labels))
+		fmt.Fprintf(os.Stderr, "%s matches its sources (%d Hub labels, %d entries, each identified as itself)\n", *outPath, len(labels), len(entries))
 		return nil
 	}
 	if err := os.WriteFile(*outPath, out, 0o644); err != nil {
 		return err
 	}
-	fmt.Fprintf(os.Stderr, "wrote %s (%d Hub labels)\n", *outPath, len(labels))
+	fmt.Fprintf(os.Stderr, "wrote %s (%d Hub labels, %d entries, each identified as itself)\n", *outPath, len(labels), len(entries))
 	return nil
 }
 
-// download fetches url and checks its SHA-256. The default transport checks
-// TLS certificates and honours HTTPS_PROXY.
+// download fetches url and checks its SHA-256.
 func download(url, want string) ([]byte, error) {
-	client := &http.Client{Timeout: 60 * time.Second}
+	b, err := fetch(url)
+	if err != nil {
+		return nil, err
+	}
+	if got := sha256Hex(b); got != want {
+		return nil, fmt.Errorf("%s: SHA-256 is %s, sources.json says %q; review the new file, then update sources.json", url, got, want)
+	}
+	return b, nil
+}
+
+var client = &http.Client{Timeout: 60 * time.Second}
+
+// fetch downloads url. The default transport checks TLS certificates and
+// honours HTTPS_PROXY. With -cache (and without -check), a download is
+// kept and reused.
+func fetch(url string) ([]byte, error) {
+	var cached string
+	if *cacheDir != "" && !*check {
+		cached = filepath.Join(*cacheDir, sha256Hex([]byte(url)))
+		if b, err := os.ReadFile(cached); err == nil {
+			return b, nil
+		}
+	}
+	var b []byte
+	var err error
+	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 {
+			time.Sleep(time.Duration(attempt) * 2 * time.Second)
+		}
+		if b, err = get(url); err == nil {
+			break
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	if cached != "" {
+		if err := os.MkdirAll(*cacheDir, 0o755); err != nil {
+			return nil, err
+		}
+		if err := os.WriteFile(cached, b, 0o644); err != nil {
+			return nil, err
+		}
+	}
+	return b, nil
+}
+
+func get(url string) ([]byte, error) {
 	resp, err := client.Get(url)
 	if err != nil {
 		return nil, err
@@ -145,15 +223,19 @@ func download(url, want string) ([]byte, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s: %s", url, resp.Status)
 	}
-	b, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+	b, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20+1))
 	if err != nil {
 		return nil, err
 	}
-	sum := sha256.Sum256(b)
-	if got := hex.EncodeToString(sum[:]); got != want {
-		return nil, fmt.Errorf("%s: SHA-256 is %s, sources.json says %s; review the new file, then update sources.json", url, got, want)
+	if len(b) > 16<<20 {
+		return nil, fmt.Errorf("%s: larger than 16 MiB", url)
 	}
 	return b, nil
+}
+
+func sha256Hex(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
 }
 
 var (

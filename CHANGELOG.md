@@ -47,6 +47,23 @@ All notable changes to this project are documented here. The format follows
   mapped to the SPDX identifier it stands for where there is one, generated
   by `scripts/modellicense` from the Hub's documentation pinned by commit and
   SHA-256. CI checks that it is up to date.
+- The model license catalogue, step 2 of that design: 72 custom model
+  license and use policy texts from 16 publishers (Meta, Google, NVIDIA,
+  Stability AI, xAI, Mistral AI, Alibaba Cloud, DeepSeek, Tencent, Moonshot
+  AI, MiniMax, Z.ai, LG, NAVER, Baidu, Apple), from 107 copies pinned by
+  commit and SHA-256. The catalogue holds fingerprints, never the texts:
+  the SHA-256 of each copy and of its words, the fixed parts of templates
+  (texts that change only in a model name, year, date or links) and a hash
+  of each sentence. `identify_model_license` reports a license file as an
+  exact copy, the same text in another layout, a template with its slot
+  values, or a text similar to an entry with the sentences that differ;
+  new findings `custom-license`, `similar-text` (both need review) and
+  `use-policy-not-included`. Hub labels such as `llama3.1` and `gemma` now
+  map to their entry. Entries use ScanCode LicenseDB keys
+  (`LicenseRef-scancode-<key>`) where ScanCode holds the same terms, checked
+  against its text. The generator checks that every copy is identified as
+  its own entry and that 216 changed copies all need review; CI runs it on
+  every push and in the weekly drift job.
 - `OpenMDW-1.0` (SPDX) and `LicenseRef-OpenMDW-1.1` (from its publisher,
   pinned by commit) in the corpus, the open licenses written for model
   weights, with regression scenarios.

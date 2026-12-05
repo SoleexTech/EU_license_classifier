@@ -61,7 +61,7 @@ func TestIdentify(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var txt Text
-			identify(s.classifier, &txt, tc.text)
+			s.identify(&txt, tc.text)
 			var names []string
 			for _, m := range txt.Matches {
 				if m.Kind != "copyright" {

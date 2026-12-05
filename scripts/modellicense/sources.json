@@ -11,5 +11,1705 @@
         "reason": "OpenMDW-1.1 is not on SPDX License List 3.29.0; the corpus holds its text under this name"
       }
     ]
-  }
+  },
+  "scancode": {
+    "title": "ScanCode LicenseDB: license texts and metadata by key",
+    "url": "https://raw.githubusercontent.com/aboutcode-org/scancode-licensedb/20f5e051b8ae1dda5af52c5523d11281fdf7f259/docs/{key}.LICENSE",
+    "license": "CC-BY-4.0"
+  },
+  "entries": [
+    {
+      "key": "meta-llama-2",
+      "scancode": "llama-2-license-2023",
+      "title": "Llama 2 Community License Agreement",
+      "version": "2023-07-18",
+      "publisher": "Meta",
+      "role": "license",
+      "hub_labels": [
+        "llama2"
+      ],
+      "models": [
+        "Llama 2"
+      ],
+      "companions": [
+        "meta-llama-2-aup"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama2/LICENSE",
+          "sha256": "e30d9339da533205f88140009e32d62c1d73911b8a0bef0d0b252f549ed8e9c4"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-2-hf",
+      "scancode": "llama-2-license-2023",
+      "title": "Llama 2 Community License Agreement",
+      "version": "2023-07-18, Hugging Face copy",
+      "publisher": "Meta",
+      "role": "license",
+      "hub_labels": [
+        "llama2"
+      ],
+      "models": [
+        "Llama 2"
+      ],
+      "companions": [
+        "meta-llama-2-aup"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/meta-llama/Llama-2-7b-chat-hf/resolve/f5db02db724555f92da89c216ac04704f23d4590/LICENSE.txt",
+          "sha256": "8c17c2ebb0ea011be9981cc3922db8ca8fa61e828c5d3f44cb6ae342bf80460b"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-2-aup",
+      "license": "LicenseRef-Meta-Llama-2-AUP",
+      "title": "Llama 2 Acceptable Use Policy",
+      "publisher": "Meta",
+      "role": "use-policy",
+      "models": [
+        "Llama 2"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama2/USE_POLICY.md",
+          "sha256": "bf462e7787cc55d2b81819f3b521f054df07dfa50cf1391e21fe5f7cdd4ba9f6"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-3",
+      "license": "LicenseRef-Meta-Llama-3",
+      "title": "Meta Llama 3 Community License Agreement",
+      "version": "2024-04-18, with the Acceptable Use Policy appended",
+      "publisher": "Meta",
+      "role": "license",
+      "hub_labels": [
+        "llama3"
+      ],
+      "models": [
+        "Llama 3"
+      ],
+      "companions": [
+        "meta-llama-3-aup"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3/LICENSE",
+          "sha256": "6afe79695ec2b066faaacea47584f8581d5d1f2d0d8078970e52be699a383af5"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-3-hf",
+      "license": "LicenseRef-Meta-Llama-3",
+      "title": "Meta Llama 3 Community License Agreement",
+      "version": "2024-04-18, Hugging Face copy",
+      "publisher": "Meta",
+      "role": "license",
+      "hub_labels": [
+        "llama3"
+      ],
+      "models": [
+        "Llama 3"
+      ],
+      "companions": [
+        "meta-llama-3-aup"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct/resolve/8afb486c1db24fe5011ec46dfbe5b5dccdb575c2/LICENSE",
+          "sha256": "475211637354ce4c14b9c3dacccbefbaba735fe1b0db97d6c4fd11cd1356819f"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-3-aup",
+      "license": "LicenseRef-Meta-Llama-3-AUP",
+      "title": "Meta Llama 3 Acceptable Use Policy",
+      "publisher": "Meta",
+      "role": "use-policy",
+      "models": [
+        "Llama 3"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3/USE_POLICY.md",
+          "sha256": "da147301380ac432394647edc6576a9f3f69e3de987d7497fa5c77b8c580797f"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-3.1",
+      "scancode": "llama-3.1-license-2024",
+      "title": "Llama 3.1 Community License Agreement",
+      "version": "2024-07-23",
+      "publisher": "Meta",
+      "role": "license",
+      "hub_labels": [
+        "llama3.1"
+      ],
+      "models": [
+        "Llama 3.1"
+      ],
+      "companions": [
+        "meta-llama-3.1-aup"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3_1/LICENSE",
+          "sha256": "bf2eac60b81e5c5f779fc3b4849d3bfacfd63f97f3eb68b44e9c6868c5801712"
+        },
+        {
+          "url": "https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct/resolve/0e9e39f249a16976918f6564b8830bc894c89659/LICENSE",
+          "sha256": "64e1b2889b7892e6bbe7a7ed5bfe6ff793c61f9d584345f8f41cf9f5cb30a369"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-3.1-aup",
+      "license": "LicenseRef-Meta-Llama-3.1-AUP",
+      "title": "Llama 3.1 Acceptable Use Policy",
+      "publisher": "Meta",
+      "role": "use-policy",
+      "models": [
+        "Llama 3.1"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3_1/USE_POLICY.md",
+          "sha256": "f456a3f5b15ab588c84d06cf095a245bfee0bbc1620b48ed00af2cca4a711735"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-3.2",
+      "scancode": "llama-3.2-license-2024",
+      "title": "Llama 3.2 Community License Agreement",
+      "version": "2024-09-25",
+      "publisher": "Meta",
+      "role": "license",
+      "hub_labels": [
+        "llama3.2"
+      ],
+      "models": [
+        "Llama 3.2"
+      ],
+      "companions": [
+        "meta-llama-3.2-aup"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3_2/LICENSE",
+          "sha256": "8cc15535a8a34b41888f644b339a1a9eb428af793a4f5e24df58a3e5b1487d74"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-3.2-hf",
+      "scancode": "llama-3.2-license-2024",
+      "title": "Llama 3.2 Community License Agreement",
+      "version": "2024-09-25, Hugging Face copy",
+      "publisher": "Meta",
+      "role": "license",
+      "hub_labels": [
+        "llama3.2"
+      ],
+      "models": [
+        "Llama 3.2"
+      ],
+      "companions": [
+        "meta-llama-3.2-aup"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct/resolve/0cb88a4f764b7a12671c53f0838cd831a0843b95/LICENSE.txt",
+          "sha256": "0b4284c1f87029e67654c7953afa16279961632cf73dcfe33374c4c2f298fa35"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-3.2-aup",
+      "license": "LicenseRef-Meta-Llama-3.2-AUP",
+      "title": "Llama 3.2 Acceptable Use Policy",
+      "publisher": "Meta",
+      "role": "use-policy",
+      "models": [
+        "Llama 3.2"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3_2/USE_POLICY.md",
+          "sha256": "40e2777d7faa6beaf98400654170f414d8ab29b921b5163ad4ea0a1d39894201"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-3.3",
+      "scancode": "llama-3.3-license-2024",
+      "title": "Llama 3.3 Community License Agreement",
+      "version": "2024-12-06",
+      "publisher": "Meta",
+      "role": "license",
+      "hub_labels": [
+        "llama3.3"
+      ],
+      "models": [
+        "Llama 3.3"
+      ],
+      "companions": [
+        "meta-llama-3.3-aup"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3_3/LICENSE",
+          "sha256": "fb58d9a630ccc1dc0d08f8c00232de56bc73309020f59c8181d0c12ef28d9f8c"
+        },
+        {
+          "url": "https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct/resolve/6f6073b423013f6a7d4d9f39144961bfbfbc386b/LICENSE",
+          "sha256": "fb58d9a630ccc1dc0d08f8c00232de56bc73309020f59c8181d0c12ef28d9f8c"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-3.3-aup",
+      "license": "LicenseRef-Meta-Llama-3.3-AUP",
+      "title": "Llama 3.3 Acceptable Use Policy",
+      "publisher": "Meta",
+      "role": "use-policy",
+      "models": [
+        "Llama 3.3"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3_3/USE_POLICY.md",
+          "sha256": "fac148bfbd9f515b3a7a9885d5d324187cd2ef9e2dcc9cdde49ef248695f3e07"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-4",
+      "scancode": "llama-4-cla-2025",
+      "title": "Llama 4 Community License Agreement",
+      "version": "2025-04-05",
+      "publisher": "Meta",
+      "role": "license",
+      "hub_labels": [
+        "llama4"
+      ],
+      "models": [
+        "Llama 4"
+      ],
+      "companions": [
+        "meta-llama-4-aup"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama4/LICENSE",
+          "sha256": "6b346865267ef58a4592287a99e9417178223c9300e9da361ce7801be6dea61f"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-4-hf",
+      "scancode": "llama-4-cla-2025",
+      "title": "Llama 4 Community License Agreement",
+      "version": "2025-04-05, Hugging Face copy",
+      "publisher": "Meta",
+      "role": "license",
+      "hub_labels": [
+        "llama4"
+      ],
+      "models": [
+        "Llama 4"
+      ],
+      "companions": [
+        "meta-llama-4-aup"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/meta-llama/Llama-4-Scout-17B-16E-Instruct/resolve/92f3b1597a195b523d8d9e5700e57e4fbb8f20d3/LICENSE",
+          "sha256": "f95172ae8c823aebb14f73810fc71ce026e27555a17134d4720233caf8c2b2f0"
+        },
+        {
+          "url": "https://huggingface.co/meta-llama/Llama-4-Maverick-17B-128E-Instruct/resolve/73d14711bcc77c16df3470856949c3764056b617/LICENSE",
+          "sha256": "f95172ae8c823aebb14f73810fc71ce026e27555a17134d4720233caf8c2b2f0"
+        }
+      ]
+    },
+    {
+      "key": "meta-llama-4-aup",
+      "scancode": "llama-4-license-2025",
+      "title": "Llama 4 Acceptable Use Policy",
+      "publisher": "Meta",
+      "role": "use-policy",
+      "models": [
+        "Llama 4"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama4/USE_POLICY.md",
+          "sha256": "bbf009b29f1dc413c2b3c9abb12637b0cdffa350cd0a3bd6eba89b270fc9e83f"
+        }
+      ]
+    },
+    {
+      "key": "meta-muse-spark-open",
+      "license": "LicenseRef-Meta-Muse-Model",
+      "title": "Muse Model License",
+      "version": "Muse Spark Open, 2026-10-15; the Usage Policy is Exhibit A",
+      "publisher": "Meta",
+      "role": "license",
+      "models": [
+        "Muse Spark Open"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B/resolve/a604fa753b672b5dca3304d8648cf756120e29db/LICENSE.md",
+          "sha256": "458a5c57d8e622e395eb0e59799ba5bba1ea7524ffd120ee6e3018688d7d6ace"
+        }
+      ]
+    },
+    {
+      "key": "meta-muse-glimmer-usage-policy",
+      "license": "LicenseRef-Meta-Muse-Glimmer-Usage-Policy",
+      "title": "Muse Glimmer Usage Policy",
+      "publisher": "Meta",
+      "role": "use-policy",
+      "models": [
+        "Muse Glimmer"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/meta-models/Muse-Glimmer-30B/raw/1297fd7dfeac4598948a5d15886968435c81c2b7/USAGE_POLICY.md",
+          "sha256": "98a14dab9fd97de1666dc8589d399efab1e7fc3ba4e6230d037d6637ba9481d3"
+        }
+      ]
+    },
+    {
+      "key": "google-gemma-terms",
+      "license": "LicenseRef-Google-Gemma-Terms-of-Use",
+      "title": "Gemma Terms of Use",
+      "version": "2026-04-01",
+      "publisher": "Google",
+      "role": "license",
+      "hub_labels": [
+        "gemma"
+      ],
+      "models": [
+        "Gemma",
+        "Gemma 2",
+        "Gemma 3"
+      ],
+      "companions": [
+        "google-gemma-prohibited-use"
+      ],
+      "copies": [
+        {
+          "url": "https://gemma.ai/resources/terms.md.txt",
+          "sha256": "62ecf72b0b40271d6ef66d49368be0cfafe66ecb3b98a39ef0e9746af5983ba3"
+        }
+      ]
+    },
+    {
+      "key": "google-gemma-prohibited-use",
+      "scancode": "gemma-pup-2024-02-21",
+      "title": "Gemma Prohibited Use Policy",
+      "version": "2024-02-21",
+      "publisher": "Google",
+      "role": "use-policy",
+      "models": [
+        "Gemma"
+      ],
+      "copies": [
+        {
+          "url": "https://gemma.ai/resources/prohibited-use.md.txt",
+          "sha256": "d3ef3b21a7c5c291b15fcdbc1de75505d2e98ffd8b6f7fe191fcb0a9de4c4dfc"
+        }
+      ]
+    },
+    {
+      "key": "nvidia-open-model-2025-10-24",
+      "license": "LicenseRef-NVIDIA-Open-Model",
+      "title": "NVIDIA Open Model License Agreement",
+      "version": "2025-10-24",
+      "publisher": "NVIDIA",
+      "role": "license",
+      "models": [
+        "GR00T N1.7"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/nvidia/GR00T-N1.7-3B/raw/373d34e2723d928870157d07dc216a19a624b5bb/LICENSE",
+          "sha256": "5e434ef2817a53e71d0c65c409ee3db0c4d1333f4e49589ec4fd4cf9dd9f44b4"
+        }
+      ]
+    },
+    {
+      "key": "stability-community-2024",
+      "scancode": "stability-ai-community-2024",
+      "title": "Stability AI Community License Agreement",
+      "version": "2024-07-05, sections 1 to 5",
+      "publisher": "Stability AI",
+      "role": "license",
+      "models": [
+        "SAME-S",
+        "SDXL Turbo",
+        "Stable Video Diffusion",
+        "Stable Audio 3"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/stabilityai/SAME-S/raw/63a63b7193ee9b6ee9836776c5f3c52a2f9600df/LICENSE.md",
+          "sha256": "d6f6b1a4dce5c852bd6d7d9482d002baf0ccdb71e662250b73be9eec8764ee8d"
+        },
+        {
+          "url": "https://huggingface.co/stabilityai/sdxl-turbo/raw/71153311d3dbb46851df1931d3ca6e939de83304/LICENSE.md",
+          "sha256": "d6f6b1a4dce5c852bd6d7d9482d002baf0ccdb71e662250b73be9eec8764ee8d"
+        }
+      ]
+    },
+    {
+      "key": "stability-community-2024-roman",
+      "scancode": "stability-ai-community-2024",
+      "title": "Stability AI Community License Agreement",
+      "version": "2024-07-05, sections I to V",
+      "publisher": "Stability AI",
+      "role": "license",
+      "models": [
+        "Stable Diffusion 3.5",
+        "SP4D"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/stabilityai/sp4d/raw/5a6fb69382ab58075de95eb540559d9f52f3b9ef/LICENSE.md",
+          "sha256": "9b60b9d0411f54d4087484ad4acf28ca6fd9f6a84c30ddacb04de2c623254749"
+        },
+        {
+          "url": "https://huggingface.co/stabilityai/stable-diffusion-3.5-large-controlnet-canny/raw/71511b9db86ecc71b307cf122dc4f8029ef212ec/LICENSE.md",
+          "sha256": "9b60b9d0411f54d4087484ad4acf28ca6fd9f6a84c30ddacb04de2c623254749"
+        }
+      ]
+    },
+    {
+      "key": "xai-grok-2-community-revenue-cap",
+      "license": "LicenseRef-xAI-Grok-2-Community",
+      "title": "Grok 2 Community License Agreement",
+      "version": "2025-08-23, first text: commercial use only under US$1,000,000 annual revenue",
+      "publisher": "xAI",
+      "role": "license",
+      "hub_labels": [
+        "grok2-community"
+      ],
+      "models": [
+        "Grok 2"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/xai-org/grok-2/raw/15248a41a1d989c8b43ff6fddef6c2abcef261e7/LICENSE",
+          "sha256": "a823c985f7c2e1d06837299599716bd57a0fb241358c315e9e926dbaae70bd44"
+        },
+        {
+          "url": "https://huggingface.co/xai-org/grok-2/raw/0533f67c37c21df05df948777975f8551fa62d48/LICENSE",
+          "sha256": "f96ab7c72258e0d92caf55e8bdcece8ef4b2a727c429678fc0c8a2a7f9b81a5c"
+        }
+      ]
+    },
+    {
+      "key": "xai-grok-2-community",
+      "license": "LicenseRef-xAI-Grok-2-Community",
+      "title": "Grok 2 Community License Agreement",
+      "version": "2025-08-23, second text: guardrails and the Acceptable Use Policy",
+      "publisher": "xAI",
+      "role": "license",
+      "hub_labels": [
+        "grok2-community"
+      ],
+      "models": [
+        "Grok 2"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/xai-org/grok-2/raw/d60cbe267db8bb43be676bc80e200c64268ea8ec/LICENSE",
+          "sha256": "5a9564175b2fe798ff34d6ce6379ddddc2ac577d3e3940bf06a46529b2c0acc0"
+        }
+      ]
+    },
+    {
+      "key": "xai-community-2025-11-04",
+      "scancode": "xai-cla-2025",
+      "title": "xAI Community License Agreement",
+      "version": "2025-11-04",
+      "publisher": "xAI",
+      "role": "license",
+      "models": [
+        "Grok 2"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/xai-org/grok-2/raw/daf4395a80ad177386cfe39641b64fc12b1d70ed/LICENSE",
+          "sha256": "2576e2a47e576d18b3f86a9216083c2966bc19391207a80f9cd8faced69542d5"
+        }
+      ]
+    },
+    {
+      "key": "mistral-mnpl-0.1",
+      "license": "LicenseRef-Mistral-MNPL-0.1",
+      "title": "Mistral AI Non-Production License",
+      "version": "0.1",
+      "publisher": "Mistral AI",
+      "role": "license",
+      "models": [
+        "Codestral 22B"
+      ],
+      "copies": [
+        {
+          "url": "https://mistral.ai/licenses/MNPL-0.1.md",
+          "sha256": "1c3ad900aadcfb8a6846aa57bb2672e8af060e9f802e09ec2c54f44751be173e"
+        }
+      ]
+    },
+    {
+      "key": "mistral-mrl-0.1",
+      "license": "LicenseRef-Mistral-MRL-0.1",
+      "title": "Mistral AI Research License",
+      "version": "0.1",
+      "publisher": "Mistral AI",
+      "role": "license",
+      "models": [
+        "Mistral Large 2"
+      ],
+      "copies": [
+        {
+          "url": "https://mistral.ai/licenses/MRL-0.1.md",
+          "sha256": "c826591fa86625616c41ffa60f31e69de83fa7c8acd95965dee5be4f97abbfcc"
+        }
+      ]
+    },
+    {
+      "key": "mistral-modified-mit",
+      "license": "LicenseRef-Mistral-Modified-MIT",
+      "title": "Modified MIT License",
+      "publisher": "Mistral AI",
+      "role": "license",
+      "models": [
+        "Devstral 2",
+        "Mistral Medium 3.5"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/mistralai/Devstral-2-123B-Instruct-2512/raw/9e1ea36ef022e0eeee598f0edbd27a54b8e09334/LICENSE",
+          "sha256": "867daee3b68e4e9392c9767fec4f099096fa6ad67adfc9c24020494e97766778",
+          "slots": [
+            {
+              "name": "year",
+              "value": "2025"
+            }
+          ]
+        },
+        {
+          "url": "https://huggingface.co/mistralai/Mistral-Medium-3.5-128B/raw/ff62230e1c990bdf05bbf6efa1c73fefe094ebf4/LICENSE",
+          "sha256": "648194727930df730890e9f9affdbcc5c930d406d6829559b25ca3d5a973fc8c",
+          "slots": [
+            {
+              "name": "year",
+              "value": "2026"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "mistral-ecosystem-open-weight",
+      "license": "LicenseRef-Mistral-Ecosystem-Open-Weight",
+      "title": "Mistral Ecosystem Open-Weight License",
+      "publisher": "Mistral AI",
+      "role": "license",
+      "models": [
+        "Mistral Large 4"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B/raw/6c0166e17ab8a3d504ff1553804abec9fb0993dc/LICENSE",
+          "sha256": "d242ebedb53ffd7e26c220e3305665ca47e4e5267fa62ff4cdeb3953b8353c78"
+        }
+      ]
+    },
+    {
+      "key": "alibaba-tongyi-qianwen-2023",
+      "scancode": "tongyi-qianwen-2023",
+      "title": "Tongyi Qianwen License Agreement",
+      "version": "2023-08-03",
+      "publisher": "Alibaba Cloud",
+      "role": "license",
+      "models": [
+        "Qwen"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/QwenLM/Qwen/2df8e8ac450fa185c421a08b0090ef81826caa6e/Tongyi%20Qianwen%20LICENSE%20AGREEMENT",
+          "sha256": "7c7b8e244f6aa1ac8c32b74f56d42c41a0364dd2dabed8d9c6030a862e805b54"
+        }
+      ]
+    },
+    {
+      "key": "alibaba-tongyi-qianwen-research-2023",
+      "license": "LicenseRef-Alibaba-Tongyi-Qianwen-Research",
+      "title": "Tongyi Qianwen Research License Agreement",
+      "version": "2023-11-30",
+      "publisher": "Alibaba Cloud",
+      "role": "license",
+      "models": [
+        "Qwen"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/QwenLM/Qwen/2df8e8ac450fa185c421a08b0090ef81826caa6e/Tongyi%20Qianwen%20RESEARCH%20LICENSE%20AGREEMENT",
+          "sha256": "41f3a23ef5ca5bf9dec082e2f0da6a9c74b69e24d15b7baa8a8e9dd2edf7cf63"
+        }
+      ]
+    },
+    {
+      "key": "alibaba-qwen-2024",
+      "scancode": "qwen-2024",
+      "title": "Qwen License Agreement",
+      "version": "2024-09-19",
+      "publisher": "Alibaba Cloud",
+      "role": "license",
+      "models": [
+        "Qwen2.5"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/Qwen/Qwen2.5-72B-Instruct/raw/495f39366efef23836d0cfae4fbe635880d2be31/LICENSE",
+          "sha256": "8aff84e2629edb092f195c1d91bc368d8bb40eeb5fcedce2df19e405ee2cc876"
+        }
+      ]
+    },
+    {
+      "key": "alibaba-qwen-research-2024",
+      "license": "LicenseRef-Alibaba-Qwen-Research",
+      "title": "Qwen Research License Agreement",
+      "version": "2024-09-19",
+      "publisher": "Alibaba Cloud",
+      "role": "license",
+      "models": [
+        "Qwen2.5"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/raw/aa8e72537993ba99e69dfaafa59ed015b17504d1/LICENSE",
+          "sha256": "ef52482bb785733093dc9a2e8edd8e764c77d12d8e9d8f10a80c9b547d32d0f9"
+        }
+      ]
+    },
+    {
+      "key": "alibaba-qwen3.8-max",
+      "license": "LicenseRef-Alibaba-Qwen3.8-Max",
+      "title": "Qwen3.8-Max License",
+      "publisher": "Alibaba Cloud",
+      "role": "license",
+      "models": [
+        "Qwen3.8"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B/raw/4f885e51d6bbfee5866446d56d3f96f336c39723/LICENSE",
+          "sha256": "a136bc4137ef3d7a7a54963164a47270f73e497917728ea0f4407a0115db1290"
+        },
+        {
+          "url": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B/raw/1f1e3183c519099f24a29b1e90f6d04d887b3a67/LICENSE",
+          "sha256": "f5799ef4f96432f3ea8e0587c34df638a5eab9f91eee69c97b596fc60dca41e0"
+        }
+      ]
+    },
+    {
+      "key": "alibaba-qwen-community-1.0",
+      "license": "LicenseRef-Alibaba-Qwen-Community-1.0",
+      "title": "Qwen Community License",
+      "version": "1.0",
+      "publisher": "Alibaba Cloud",
+      "role": "license",
+      "models": [
+        "Qwen3.8"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/Qwen/Qwen3.8-Flash-Next/raw/812d96e10a0dd82b69d749e68693698cf6c36daa/LICENSE",
+          "sha256": "a0dc422560841fd68e06d974907f8b4c709bca44a67daad2b528437bdf676c08"
+        }
+      ]
+    },
+    {
+      "key": "deepseek-license-1.0",
+      "scancode": "deepseek-la-1.0",
+      "title": "DeepSeek License Agreement",
+      "version": "1.0, 2023-10-23",
+      "publisher": "DeepSeek",
+      "role": "license",
+      "models": [
+        "DeepSeek V2",
+        "DeepSeek V3"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/deepseek-ai/DeepSeek-V3/9b4e9788e4a3a731f7567338ed15d3ec549ce03b/LICENSE-MODEL",
+          "sha256": "ccfee4895df06bcab524151c278e8dde88bbe76165a24ecbcbcf9fafd71fd2b3"
+        },
+        {
+          "url": "https://huggingface.co/deepseek-ai/DeepSeek-V2/raw/4461458f186c35188585855f28f77af5661ad489/LICENSE",
+          "sha256": "ccfee4895df06bcab524151c278e8dde88bbe76165a24ecbcbcf9fafd71fd2b3"
+        }
+      ]
+    },
+    {
+      "key": "tencent-hunyuan-community-2024-11",
+      "license": "LicenseRef-Tencent-Hunyuan-Community",
+      "title": "Tencent Hunyuan Community License Agreement",
+      "version": "Tencent-Hunyuan-Large, 2024-11-05",
+      "publisher": "Tencent",
+      "role": "license",
+      "models": [
+        "Hunyuan-Large"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Tencent-Hunyuan-Large/cdc37358aa7ce74f4883ae639726804a63ea99f6/LICENSE.txt",
+          "sha256": "36f4473bbeaf0508fe6e8cfd75e88b62b04d9c830f1846ea562ecb8f73e4d1f5"
+        },
+        {
+          "url": "https://huggingface.co/tencent/Tencent-Hunyuan-Large/raw/023bb217c7f4fdfabd7308a344994b0e9ac7359c/LICENSE.txt",
+          "sha256": "36f4473bbeaf0508fe6e8cfd75e88b62b04d9c830f1846ea562ecb8f73e4d1f5"
+        }
+      ]
+    },
+    {
+      "key": "tencent-hunyuan-community-2024-12",
+      "license": "LicenseRef-Tencent-Hunyuan-Community",
+      "title": "Tencent Hunyuan Community License Agreement",
+      "version": "HunyuanVideo, 2024-12-03",
+      "publisher": "Tencent",
+      "role": "license",
+      "models": [
+        "HunyuanVideo"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/HunyuanVideo/4eda9cb44c3be82a6b9c4261897cb6bd3cfb084e/LICENSE.txt",
+          "sha256": "860d4bf5d8a95634e1c6c0476378a3f8af70850554ee1e3e02b1e5527e2c4ada"
+        },
+        {
+          "url": "https://huggingface.co/tencent/HunyuanVideo/raw/6204ad6aea1a77ff5aba337c88278bb9500eb37d/LICENSE",
+          "sha256": "6ba8ea0dc1c464c9ab549b281be5d3afcab93c3308a6967d22240150d844c54d"
+        }
+      ]
+    },
+    {
+      "key": "tencent-hunyuan-community-2025",
+      "license": "LicenseRef-Tencent-Hunyuan-Community",
+      "title": "Tencent Hunyuan Community License Agreement",
+      "version": "2025 text, with the model name, date and links",
+      "publisher": "Tencent",
+      "role": "license",
+      "models": [
+        "Hunyuan 7B",
+        "Hunyuan A13B"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan-7B/49c25a00ec7e9cd57b9914408eecad9754c77462/LICENSE.txt",
+          "sha256": "0d666200251ceb38448241425d0d7d5d9ccf2f330d5385b8104a2ba98ad748e8",
+          "slots": [
+            {
+              "name": "model",
+              "value": "Hunyuan 7B"
+            },
+            {
+              "name": "date",
+              "value": "August 4, 2025"
+            },
+            {
+              "name": "links",
+              "value": "https://github.com/Tencent-Hunyuan/Hunyuan-7B",
+              "max_words": 64
+            }
+          ]
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan-A13B/2798f3c8b6a69e0ce93950b0d2417203cf950fa0/LICENSE",
+          "sha256": "e3e51427556222cb152990f47991eedbd6ffa6561bb9346580d32e841e13530c",
+          "slots": [
+            {
+              "name": "model",
+              "value": "Hunyuan A13B"
+            },
+            {
+              "name": "date",
+              "value": "June 27, 2025"
+            },
+            {
+              "name": "links",
+              "value": "https://github.com/Tencent-Hunyuan/Hunyuan-A13B",
+              "max_words": 64
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "tencent-hunyuan-community-2025-mt",
+      "license": "LicenseRef-Tencent-Hunyuan-Community",
+      "title": "Tencent Hunyuan Community License Agreement",
+      "version": "Hunyuan-MT, 2025-09-01",
+      "publisher": "Tencent",
+      "role": "license",
+      "models": [
+        "Hunyuan-MT"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan-MT/23380076a4e52ec332a75bb215db70928a8ed89d/License.txt",
+          "sha256": "e06a68c428986ba3fcadbf040f94869088db3779b39e9a734d4018769af84f20"
+        }
+      ]
+    },
+    {
+      "key": "tencent-hunyuan-community-2025-disclosure",
+      "license": "LicenseRef-Tencent-Hunyuan-Community",
+      "title": "Tencent Hunyuan Community License Agreement",
+      "version": "2025 text with the end-user disclosure, with the model name, date and links",
+      "publisher": "Tencent",
+      "role": "license",
+      "models": [
+        "HunyuanImage 2.1",
+        "HunyuanOCR",
+        "HunyuanVideo 1.5"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/HunyuanImage-2.1/307df8801d176740dafb67b2872c831cb9362cf9/LICENSE",
+          "sha256": "ceaf628f8054a14fa74594f8b6351ec130bd6447355f0784f0d4b0d03fb1bcc3",
+          "slots": [
+            {
+              "name": "model",
+              "value": "HunyuanImage 2.1"
+            },
+            {
+              "name": "date",
+              "value": "September 8, 2025"
+            },
+            {
+              "name": "links",
+              "value": "https://github.com/Tencent-Hunyuan/HunyuanImage-2.1/blob/master/LICENSE；https://huggingface.co/tencent/HunyuanImage-2.1/blob/main/LICENSE",
+              "max_words": 64
+            }
+          ]
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/HunyuanOCR/1ef4179e53cf860f7e6fd8276a292e5d05b3e927/LICENSE",
+          "sha256": "fa7c019148a66d26ffd8e94270fd70cd97dfe9b662a7ef3aca1a6ce826007006",
+          "slots": [
+            {
+              "name": "model",
+              "value": "HunyuanOCR"
+            },
+            {
+              "name": "date",
+              "value": "November 25, 2025"
+            },
+            {
+              "name": "links",
+              "value": "https://huggingface.co/tencent/HunyuanOCR",
+              "max_words": 64
+            }
+          ]
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/HunyuanVideo-1.5/60783e704160023913bee78f0b47036d393d4dfa/LICENSE",
+          "sha256": "c38236952096107a4adbc164f44cd1768745b0a20090ea858e0954c96a6b8391",
+          "slots": [
+            {
+              "name": "model",
+              "value": "HunyuanVideo 1.5"
+            },
+            {
+              "name": "date",
+              "value": "November 21, 2025"
+            },
+            {
+              "name": "links",
+              "value": "https://github.com/Tencent-Hunyuan/HunyuanVideo-1.5, https://huggingface.co/tencent/HunyuanVideo-1.5",
+              "max_words": 64
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "tencent-hunyuan-image-3.0",
+      "scancode": "tencent-hunyuan-image-3.0-cla",
+      "title": "Tencent Hunyuan Community License Agreement",
+      "version": "Hunyuan Image 3.0, 2025-09-28",
+      "publisher": "Tencent",
+      "role": "license",
+      "models": [
+        "HunyuanImage 3.0"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/HunyuanImage-3.0/6e9113a692a27a0751d82aba3b2015a876646c03/LICENSE",
+          "sha256": "38ee960faee3ab4ca226b0b50d661a4460e4d8c1e8fbc8431d5cd69bc2c363cc"
+        },
+        {
+          "url": "https://huggingface.co/tencent/HunyuanImage-3.0/raw/36f21fe74b65614451cc50ffd8a35a5f662dac70/LICENSE",
+          "sha256": "dc8bbc52c85d18f9a2e37921b7d843d3f314a38fb214c3311d01cbaa69c88c56"
+        }
+      ]
+    },
+    {
+      "key": "tencent-hunyuan-3d-2.0",
+      "license": "LicenseRef-Tencent-Hunyuan-3D-2.0-Community",
+      "title": "Tencent Hunyuan 3D 2.0 Community License Agreement",
+      "version": "2025-01-21, revised: adds the end-user disclosure; ScanCode holds the first text",
+      "publisher": "Tencent",
+      "role": "license",
+      "models": [
+        "Hunyuan3D 2.0"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan3D-2/f8db63096c8282cb27354314d896feba5ba6ff8a/LICENSE",
+          "sha256": "94259df223918a5733677965c1bfe1774a2dba25042d9c3b47a3418ea6c1f324"
+        },
+        {
+          "url": "https://huggingface.co/tencent/Hunyuan3D-2/raw/9cd649ba6913f7a852e3286bad86bfa9a2d83dcf/LICENSE",
+          "sha256": "eca02cc10abaf520d85c3c523aef0b88f36b935b85635f1e34370688e93da3dd"
+        }
+      ]
+    },
+    {
+      "key": "tencent-hunyuan-3d-2.1",
+      "license": "LicenseRef-Tencent-Hunyuan-3D-2.1-Community",
+      "title": "Tencent Hunyuan 3D 2.1 Community License Agreement",
+      "version": "2025-06-13",
+      "publisher": "Tencent",
+      "role": "license",
+      "models": [
+        "Hunyuan3D 2.1"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan3D-2.1/82920d643c0dc2f7bfd7255f45f62d386edfe60c/LICENSE",
+          "sha256": "b79ac5e11ce063b6c6570dbe9686a45a03ba08bd248aa6aa82fb342a23a81c0c"
+        },
+        {
+          "url": "https://huggingface.co/tencent/Hunyuan3D-2.1/raw/0b94677654c57bb9a6b6845cd7b704ccf551d327/LICENSE",
+          "sha256": "5bd08f93b2d280bb26ff3eed5d3996fe47a9698b5f7785163928668d7fd578c6"
+        }
+      ]
+    },
+    {
+      "key": "tencent-hunyuan-community-3d-omni",
+      "license": "LicenseRef-Tencent-Hunyuan-3D-Omni-Community",
+      "title": "Tencent Hunyuan 3D Omni Community License Agreement",
+      "version": "with the model name, date and link",
+      "publisher": "Tencent",
+      "role": "license",
+      "models": [
+        "Hunyuan3D Omni",
+        "HunyuanWorld 1.0"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan3D-Omni/4d47c0cc2bd0c4281963a7314ab330a5af36bfa8/License.txt",
+          "sha256": "ccfc4916da352ffc9d01e85e8b0a00ebf5c23b41b97e6ee489a6b34b02f93276",
+          "slots": [
+            {
+              "name": "model",
+              "value": "Hunyuan 3D Omni"
+            },
+            {
+              "name": "date",
+              "value": "September 26, 2025"
+            },
+            {
+              "name": "links",
+              "value": "https://github.com/Tencent-Hunyuan/Hunyuan3D-Omni",
+              "max_words": 64
+            }
+          ]
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/HunyuanWorld-1.0/57fa9f3a79eae1079c279968cdb9d82c75fa7c86/LICENSE",
+          "sha256": "64d895381aeff6bee0cc43c53767b24ff7807047fad4bee5fa9a350175d78e1a",
+          "slots": [
+            {
+              "name": "model",
+              "value": "HunyuanWorld-1.0"
+            },
+            {
+              "name": "date",
+              "value": "July 27, 2025"
+            },
+            {
+              "name": "links",
+              "value": "https://github.com/Tencent-Hunyuan/HunyuanWorld-1.0",
+              "max_words": 64
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "tencent-hy-community",
+      "license": "LicenseRef-Tencent-HY-Community",
+      "title": "Tencent HY Community License Agreement",
+      "version": "HY-MT1.5, 2025-12-30, with the links",
+      "publisher": "Tencent",
+      "role": "license",
+      "models": [
+        "HY-MT1.5"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/HY-MT/13c207d7ac1f93d54e96385a89bcd076d06a5579/License.txt",
+          "sha256": "90e12d37f9bbdba78738465d3bde218036636b60f7609ccfde8a54fc7c338d8b",
+          "slots": [
+            {
+              "name": "links",
+              "value": "https://github.com/Tencent-Hunyuan/HY-MT; https://huggingface.co/tencent/HY-MT1.5-1.8B; https://huggingface.co/tencent/HY-MT1.5-1.8B-FP8; https://huggingface.co/tencent/HY-MT1.5-1.8B-GPTQ-Int4; https://huggingface.co/tencent/HY-MT1.5-7B; https://huggingface.co/tencent/HY-MT1.5-7B-FP8; https://huggingface.co/tencent/HY-MT1.5-7B-GPTQ-Int4",
+              "max_words": 64
+            }
+          ]
+        },
+        {
+          "url": "https://huggingface.co/tencent/HY-MT1.5-7B/raw/397085d46158ad0b437ffd74228499e8c2a35c76/License.txt",
+          "sha256": "d7d9db858500ac9073f4b5decef8e208454357226f535f65079ce4376047569f",
+          "slots": [
+            {
+              "name": "links",
+              "value": "https://github.com/Tencent-Hunyuan/HY-MT; https://huggingface.co/tencent/HY-MT1.5-1.8B; https://huggingface.co/tencent/HY-MT1.5-1.8B-FP8; https://huggingface.co/tencent/HY-MT1.5-7B; https://huggingface.co/tencent/HY-MT1.5-7B-FP8",
+              "max_words": 64
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "tencent-hy3-preview",
+      "license": "LicenseRef-Tencent-HY-Community",
+      "title": "Tencent HY Community License Agreement",
+      "version": "Hy3 preview, 2026-04-23",
+      "publisher": "Tencent",
+      "role": "license",
+      "models": [
+        "Hy3 preview"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hy3-preview/38ac237dc0bf4329f054d09054aaf22fdaf6f553/LICENSE",
+          "sha256": "6d0d818b4942a8ef987186a49e52ca21dd7120efe0c173cd2453e2a6fb0ea3dc"
+        }
+      ]
+    },
+    {
+      "key": "tencent-hy-motion-1.0",
+      "license": "LicenseRef-Tencent-HY-Community",
+      "title": "Tencent HY-Motion 1.0 Community License Agreement",
+      "version": "2025-12-30",
+      "publisher": "Tencent",
+      "role": "license",
+      "models": [
+        "HY-Motion 1.0"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/tencent/HY-Motion-1.0/raw/620dd559f8d964aac2f82f1204fe6a35ad8ad14d/LICENSE.txt",
+          "sha256": "03e846e8bcaae503dbb878cb5b125b9810d8cac8bfc38b0275c4886759afd81b"
+        }
+      ]
+    },
+    {
+      "key": "tencent-hy-world-2.0",
+      "license": "LicenseRef-Tencent-HY-Community",
+      "title": "Tencent HY-World 2.0 Community License Agreement",
+      "version": "2026-04-15",
+      "publisher": "Tencent",
+      "role": "license",
+      "models": [
+        "HY-World 2.0"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/tencent/HY-World-2.0/raw/d78a16c91c7a56488894a1c8de4f5c7cc28aa8b0/License.txt",
+          "sha256": "26a9f951e4097f7f965a4c3f93357beb3605246ba3663bf541593de75a1ecbd0"
+        }
+      ]
+    },
+    {
+      "key": "tencent-hy-1.0",
+      "license": "LicenseRef-Tencent-Hy-1.0",
+      "title": "Tencent Hy License",
+      "version": "1.0, derived from Apache-2.0",
+      "publisher": "Tencent",
+      "role": "license",
+      "models": [
+        "Hy4"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hy4/9d7fb8677529acef64e6dd6a7332ad077f6b126c/LICENSE",
+          "sha256": "52755a6786f2f4b83b48cd7246aa9e34f7aac98563e4e60808ab02390799fdbd"
+        },
+        {
+          "url": "https://huggingface.co/tencent/Hy4/raw/d5189e504c89ca3bcf58a2d1b58e5a9f2ecdbe3d/LICENSE",
+          "sha256": "52755a6786f2f4b83b48cd7246aa9e34f7aac98563e4e60808ab02390799fdbd"
+        }
+      ]
+    },
+    {
+      "key": "moonshot-modified-mit",
+      "scancode": "moonshot-ai-modified-mit-2025",
+      "title": "Modified MIT License",
+      "publisher": "Moonshot AI",
+      "role": "license",
+      "models": [
+        "Kimi K2",
+        "Kimi K2.5",
+        "Kimi K2.6",
+        "Kimi K2.7"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/moonshotai/Kimi-K2-Instruct/raw/fd1984e2b7a3350dbf7305fe73a4ede25c14de50/LICENSE",
+          "sha256": "b280da6f496d75e0c5beb79b03520d190fce67dfe12f75cf3aadad8670839d93",
+          "slots": [
+            {
+              "name": "year",
+              "value": "2025"
+            },
+            {
+              "name": "model",
+              "value": "K2"
+            }
+          ]
+        },
+        {
+          "url": "https://huggingface.co/moonshotai/Kimi-K2.5/raw/94b44e57fb4797fde1c1872bed70aef3c93a07f6/LICENSE",
+          "sha256": "c524b41658421b8b143c5b50637ef008909da56013ad12ccaba0536139ee35b0",
+          "slots": [
+            {
+              "name": "year",
+              "value": "2026"
+            },
+            {
+              "name": "model",
+              "value": "K2.5"
+            }
+          ]
+        },
+        {
+          "url": "https://huggingface.co/moonshotai/Kimi-K2.6/raw/7eb5002f6aadc958aed6a9177b7ed26bb94011bb/LICENSE",
+          "sha256": "1d4ab2d8404287de44429024a78b58d3aabc4df9d0c490e73fec9ff1fd842529",
+          "slots": [
+            {
+              "name": "year",
+              "value": "2026"
+            },
+            {
+              "name": "model",
+              "value": "K2.6"
+            }
+          ]
+        },
+        {
+          "url": "https://huggingface.co/moonshotai/Kimi-K2.7-Code/raw/74797c9c62378b951a1f6fcf5c4631024e9b8bef/LICENSE",
+          "sha256": "9cb73476cecdfabac7775bf7c225bd5f6017d5d678372917e4456964c0454f7a",
+          "slots": [
+            {
+              "name": "year",
+              "value": "2026"
+            },
+            {
+              "name": "model",
+              "value": "K2.7 Code"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "moonshot-kimi-k3",
+      "license": "LicenseRef-Moonshot-Kimi-K3",
+      "title": "Kimi K3 License",
+      "publisher": "Moonshot AI",
+      "role": "license",
+      "models": [
+        "Kimi K3",
+        "Kimi K3.1-Pro"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/moonshotai/Kimi-K3/raw/0352df43ab9ad7b90c37b473adbcdda2d4a7a66b/LICENSE",
+          "sha256": "20c797ce19af0c17de52c6afb144644768a591c521655f5ebf5712c9850f2887",
+          "slots": [
+            {
+              "name": "model",
+              "value": "K3"
+            }
+          ]
+        },
+        {
+          "url": "https://huggingface.co/moonshotai/Kimi-K3.1-Pro/raw/80aff651e9b2d2f5b9f70f92a0a7a77054418e16/LICENSE",
+          "sha256": "da05c356f773d22a0e1c6de390f280304d7cee6eb56fa161aa789d30dedba63b",
+          "slots": [
+            {
+              "name": "model",
+              "value": "K3.1-Pro"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "minimax-modified-mit-m2",
+      "license": "LicenseRef-MiniMax-Modified-MIT-M2",
+      "title": "MIT License, with a MiniMax display term",
+      "version": "MiniMax-M2: the display term applies above 100 million monthly active users or US$30 million annual recurring revenue",
+      "publisher": "MiniMax",
+      "role": "license",
+      "models": [
+        "MiniMax-M2"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-M2/e2592b4fd06313ee524dc18a2f1bb72d128a5db6/LICENSE",
+          "sha256": "1a75fb68199afb1fcf3896b070b20ea05fe628945b946489d97d50b6a72eb10e"
+        }
+      ]
+    },
+    {
+      "key": "minimax-modified-mit",
+      "license": "LicenseRef-MiniMax-Modified-MIT",
+      "title": "MIT License, with a MiniMax display term",
+      "publisher": "MiniMax",
+      "role": "license",
+      "models": [
+        "MiniMax-M2.1",
+        "MiniMax-M2.5"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-M2.1/f0cb5c7ed9daf84f8ba591c716c907d2416c0595/LICENSE",
+          "sha256": "23c032431db1bb076245dbb4dc4c85799fffd279b1ad13f52d61e7e6396a140f",
+          "slots": [
+            {
+              "name": "model",
+              "value": "M2.1"
+            }
+          ]
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-M2.5/415f5fa67d4f21150b305dd0830e336df1a150cc/LICENSE-CODE",
+          "sha256": "e5e7fb9e87a689fd9d09778d3b1b7c47f392609e1da26a56f611036c4b23b1d8",
+          "slots": [
+            {
+              "name": "model",
+              "value": "M2.5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "minimax-model-m2.5",
+      "scancode": "minimax-model-m2.5",
+      "title": "MiniMax Model License",
+      "version": "MiniMax-M2.5, 2026-02-13",
+      "publisher": "MiniMax",
+      "role": "license",
+      "models": [
+        "MiniMax-M2.5"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-M2.5/415f5fa67d4f21150b305dd0830e336df1a150cc/LICENSE-MODEL",
+          "sha256": "278b29a14cf6b0cc60519617909af61fa4a6aca4ee928d6178cb9799785c5cc0"
+        }
+      ]
+    },
+    {
+      "key": "minimax-model-2025-01-15",
+      "license": "LicenseRef-MiniMax-Model",
+      "title": "MiniMax Model License",
+      "version": "2025-01-15",
+      "publisher": "MiniMax",
+      "role": "license",
+      "models": [
+        "MiniMax-01"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-01/57cf223b177e99636c7711a0f179e9fdc9c38e8a/LICENSE-MODEL",
+          "sha256": "2080d9b869057e9349ea79b623783500c877cd19b66e2d7f7f7f3b0bb62d483b"
+        }
+      ]
+    },
+    {
+      "key": "minimax-non-commercial",
+      "license": "LicenseRef-MiniMax-Non-Commercial",
+      "title": "Non-Commercial License",
+      "version": "MiniMax-M2.7, current text",
+      "publisher": "MiniMax",
+      "role": "license",
+      "models": [
+        "MiniMax-M2.7"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-M2.7/2ac690975dd1c2ad887f505554dd70d21a0881e6/LICENSE",
+          "sha256": "6373a886779a26e56af8070699ebaa8f90104cadcc7bbf6897037f72017bedfe"
+        },
+        {
+          "url": "https://huggingface.co/MiniMaxAI/MiniMax-M2.7/raw/0a6536713b0b03f3be97494e5cf8d22f668a3164/LICENSE",
+          "sha256": "6373a886779a26e56af8070699ebaa8f90104cadcc7bbf6897037f72017bedfe"
+        }
+      ]
+    },
+    {
+      "key": "minimax-non-commercial-first",
+      "license": "LicenseRef-MiniMax-Non-Commercial",
+      "title": "Non-Commercial License",
+      "version": "MiniMax-M2.7, first text",
+      "publisher": "MiniMax",
+      "role": "license",
+      "models": [
+        "MiniMax-M2.7"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/MiniMaxAI/MiniMax-M2.7/raw/b8e480317cdcd2636eebbea69e45003e10fc97bb/LICENSE",
+          "sha256": "97fb6fc453d6d8f4be939c1aa34fb602cf71cbf6ffd654f5b3b06a5077282b7f"
+        },
+        {
+          "url": "https://huggingface.co/MiniMaxAI/MiniMax-M2.7/raw/f421adc9573008429937191b3285f5b4e86dbb9a/LICENSE-MODEL",
+          "sha256": "97fb6fc453d6d8f4be939c1aa34fb602cf71cbf6ffd654f5b3b06a5077282b7f"
+        }
+      ]
+    },
+    {
+      "key": "minimax-community",
+      "license": "LicenseRef-MiniMax-Community",
+      "title": "MiniMax Community License",
+      "publisher": "MiniMax",
+      "role": "license",
+      "models": [
+        "MiniMax-M3",
+        "MiniMax-M3.1-Flash"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/MiniMaxAI/MiniMax-M3/raw/8f11016727d9e05be3ca12d45ce8ad88ccb2bafe/LICENSE",
+          "sha256": "b53f2fdda3049b0e9013207be51efc2d372cda1fcfdd8bb4bb8b22658ca5db9c",
+          "slots": [
+            {
+              "name": "model",
+              "value": "M3"
+            }
+          ]
+        },
+        {
+          "url": "https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash/raw/ce7f4df87d2e05262f5775f373dac4772f134041/LICENSE",
+          "sha256": "8c4978e3e0fe0349ff929cc8450463cba3039c4c9fc144d8bd5382ab00df247a",
+          "slots": [
+            {
+              "name": "model",
+              "value": "M3.1-Flash"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "minimax-h3-community",
+      "license": "LicenseRef-MiniMax-H3-Community",
+      "title": "MiniMax H3 Community License Agreement",
+      "version": "2026-08-02",
+      "publisher": "MiniMax",
+      "role": "license",
+      "models": [
+        "MiniMax H3"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3/raw/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE",
+          "sha256": "59b99642b95ea21630e311198ddbfffbfe05aadba0c2f5d884cbdf4efcc90f44"
+        }
+      ]
+    },
+    {
+      "key": "minimax-h3-image-community",
+      "license": "LicenseRef-MiniMax-H3-Image-Community",
+      "title": "MiniMax-H3-Image Community License Agreement",
+      "version": "2026-11-10",
+      "publisher": "MiniMax",
+      "role": "license",
+      "models": [
+        "MiniMax-H3-Image"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/raw/8ced60068623def5b74b4d10558117cb61d6482d/LICENSE",
+          "sha256": "0ec3bb5e6d9e885fa2aaf15e84689e50fd51f42b53fa24d3a64ed9d8c76d423b"
+        }
+      ]
+    },
+    {
+      "key": "zai-glm-4",
+      "license": "LicenseRef-ZAI-GLM-4",
+      "title": "The glm-4-9b License",
+      "publisher": "Z.ai",
+      "role": "license",
+      "models": [
+        "GLM-4"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/zai-org/glm-4-9b/raw/8cd2b585357ba9e702647ac4e6fa4fafe5cc7bee/LICENSE",
+          "sha256": "d13f50f252706283b7495f659545d907d8b2e40cec5ae9c0e428450ee57c1868"
+        },
+        {
+          "url": "https://huggingface.co/zai-org/glm-4-9b-chat/raw/bd8234fe5e0c09c48637a92abb0c797cb5fa0e73/LICENSE",
+          "sha256": "d13f50f252706283b7495f659545d907d8b2e40cec5ae9c0e428450ee57c1868"
+        }
+      ]
+    },
+    {
+      "key": "zai-glm-5.3",
+      "license": "LicenseRef-ZAI-GLM-5.3",
+      "title": "GLM-5.3 License",
+      "publisher": "Z.ai",
+      "role": "license",
+      "models": [
+        "GLM-5.3"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/zai-org/GLM-5.3/raw/ba32f8c19c8738e2c57c71798c601d477a7bf844/LICENSE",
+          "sha256": "96e1622099fc9d6b70c9760f007d99e66d7497eec636b63c60fe208401e9170c"
+        }
+      ]
+    },
+    {
+      "key": "zai-glm-5.3-untitled",
+      "license": "LicenseRef-ZAI-GLM-5.3",
+      "title": "GLM-5.3 License",
+      "version": "first text, without the title",
+      "publisher": "Z.ai",
+      "role": "license",
+      "models": [
+        "GLM-5.3"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/zai-org/GLM-5.3/raw/7cda81930d6e4cef42f48555de830aa32ecdde28/LICENSE",
+          "sha256": "21df68ace993d808eba10dcca8bd87f91a6b96dffb0aaf8e22fa1df35a79db10"
+        }
+      ]
+    },
+    {
+      "key": "lg-exaone-1.1-nc",
+      "scancode": "exaone-ai-model-1.1-nc",
+      "title": "EXAONE AI Model License Agreement 1.1 - NC",
+      "version": "1.1 - NC",
+      "publisher": "LG AI Research",
+      "role": "license",
+      "models": [
+        "EXAONE 3.5"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/LG-AI-EXAONE/EXAONE-3.5/8bdf17831d2fe6d8197e1d7babf78316a98f1bfd/LICENSE",
+          "sha256": "294fd63925d81e9a11a2bd71fefecbfefb0d1a329eef7de28b96e49b6da4f67e"
+        }
+      ]
+    },
+    {
+      "key": "lg-exaone-1.2-nc",
+      "scancode": "exaone-ai-model-1.2-nc",
+      "title": "EXAONE AI Model License Agreement 1.2 - NC",
+      "version": "1.2 - NC",
+      "publisher": "LG AI Research",
+      "role": "license",
+      "models": [
+        "EXAONE 4.0",
+        "EXAONE 4.5"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/LG-AI-EXAONE/EXAONE-4.0/c8b16a71c766ad0fc3078f3fcfaf8e21db5d290e/LICENSE",
+          "sha256": "8c1762fb4bd94c8f17e114c5caa567e0948e1da7d02b79b55e99be9616e0f9e3"
+        },
+        {
+          "url": "https://huggingface.co/LGAI-EXAONE/EXAONE-4.0-32B/raw/a1d54d1c148c30881ed27e035b650da489b51b92/LICENSE",
+          "sha256": "8c1762fb4bd94c8f17e114c5caa567e0948e1da7d02b79b55e99be9616e0f9e3"
+        }
+      ]
+    },
+    {
+      "key": "lg-k-exaone",
+      "license": "LicenseRef-LG-K-EXAONE",
+      "title": "K-EXAONE AI Model License Agreement",
+      "publisher": "LG AI Research",
+      "role": "license",
+      "models": [
+        "K-EXAONE"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/LG-AI-EXAONE/K-EXAONE/92b40021c0c946134705e448a1c3f7b694b429b2/LICENSE",
+          "sha256": "e6856d61099fde8122d7ffa53d067bb4882bf7343185987e9c38fd4804c351cc"
+        },
+        {
+          "url": "https://huggingface.co/LGAI-EXAONE/K-EXAONE-236B-A23B/raw/61e6d578eb102b578e5704e2916ac841df9eca0a/LICENSE",
+          "sha256": "e6856d61099fde8122d7ffa53d067bb4882bf7343185987e9c38fd4804c351cc"
+        }
+      ]
+    },
+    {
+      "key": "naver-hyperclova-x-seed-2025",
+      "scancode": "hyperclova-x-seed-2025",
+      "title": "HyperCLOVA X SEED Model License Agreement",
+      "version": "2025-04-24",
+      "publisher": "NAVER",
+      "role": "license",
+      "models": [
+        "HyperCLOVA X SEED 0.5B",
+        "HyperCLOVA X SEED 3B"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/naver-hyperclovax/HyperCLOVAX-SEED-Text-Instruct-0.5B/raw/3da5046fb0195d14f2497de198136987d35fd644/LICENSE",
+          "sha256": "38ecac78adef21eceff609f917f3cf904b3381ee9a6c83f824b89f4f9d28bbb4"
+        },
+        {
+          "url": "https://huggingface.co/naver-hyperclovax/HyperCLOVAX-SEED-Vision-Instruct-3B/raw/a78900bdac94cabc4648fe42c9ed31c3f4d522bd/LICENSE",
+          "sha256": "38ecac78adef21eceff609f917f3cf904b3381ee9a6c83f824b89f4f9d28bbb4"
+        }
+      ]
+    },
+    {
+      "key": "naver-hyperclova-x-seed-model",
+      "license": "LicenseRef-NAVER-HyperCLOVA-X-SEED-Model",
+      "title": "HyperCLOVA X SEED Model License Agreement",
+      "version": "per model, with the model name and date",
+      "publisher": "NAVER",
+      "role": "license",
+      "models": [
+        "HyperCLOVA X SEED 14B Think",
+        "HyperCLOVA X SEED 32B Think",
+        "HyperCLOVA X SEED 8B Omni"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/naver-hyperclovax/HyperCLOVAX-SEED-Think-14B/raw/9b74e35d4c7e4ffec489f4171273caca8948a2b9/LICENSE",
+          "sha256": "6e2585c306869a7a22bee3efcb9cba35a9e685447627df1c7e328689a7e80a43",
+          "slots": [
+            {
+              "name": "model",
+              "value": "14B Think"
+            },
+            {
+              "name": "date",
+              "value": "July 22, 2025"
+            }
+          ]
+        },
+        {
+          "url": "https://huggingface.co/naver-hyperclovax/HyperCLOVAX-SEED-Think-32B/raw/3c2b6338613c4e5ede30788d868363125a262934/LICENSE",
+          "sha256": "bf15be686aa21417522891b13c57e0988c1ebf075ada78b14b2dc25e1524bc4a",
+          "slots": [
+            {
+              "name": "model",
+              "value": "32B Think"
+            },
+            {
+              "name": "date",
+              "value": "December 29, 2025"
+            }
+          ]
+        },
+        {
+          "url": "https://huggingface.co/naver-hyperclovax/HyperCLOVAX-SEED-Omni-8B/raw/f1240321d60576b3917ad5a64e363f3555d1a4b8/LICENSE",
+          "sha256": "0f0980af81d303f29306f8a0c3e44a7feb49c7187accff3655ffd890c7130b25",
+          "slots": [
+            {
+              "name": "model",
+              "value": "8B Omni"
+            },
+            {
+              "name": "date",
+              "value": "December 29, 2025"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "baidu-ernie-5.5-flash-base-1.0",
+      "license": "LicenseRef-Baidu-ERNIE-5.5-Flash-Base-1.0",
+      "title": "ERNIE 5.5 Flash Base Model License Agreement",
+      "version": "1.0, 2026-11-05",
+      "publisher": "Baidu",
+      "role": "license",
+      "models": [
+        "ERNIE 5.5 Flash Base"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/baidu/ERNIE-5.5-Flash-Base/raw/028544b2ffceea189b2d8768ed2b9d09b06f2343/LICENSE",
+          "sha256": "f896ab9f174d0d55943d6c90ec26ba919ec59e03620982370d27181d4497b254"
+        }
+      ]
+    },
+    {
+      "key": "apple-amlr",
+      "license": "LicenseRef-Apple-AMLR",
+      "title": "Apple Machine Learning Research Model License Agreement",
+      "publisher": "Apple",
+      "role": "license",
+      "hub_labels": [
+        "apple-amlr"
+      ],
+      "models": [
+        "FastVLM",
+        "dStreamer"
+      ],
+      "copies": [
+        {
+          "url": "https://raw.githubusercontent.com/apple/ml-fastvlm/6f7b13179bbc81e6aa7d921bc7c6335c43904778/LICENSE_MODEL",
+          "sha256": "e177a921ef25a523c429c6916e819c769bb4942619aadd16afe0108105a2baaf",
+          "slots": [
+            {
+              "name": "year",
+              "value": "2025"
+            }
+          ]
+        },
+        {
+          "url": "https://huggingface.co/apple/dStreamer/raw/b2ff663ac765b07cbbaddaf00f4b35efcbcb0a8b/LICENSE",
+          "sha256": "336494078be07c3630d5547bf2f848ebbc158ebc069f1265d895a35c162b5293",
+          "slots": [
+            {
+              "name": "year",
+              "value": "2026"
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

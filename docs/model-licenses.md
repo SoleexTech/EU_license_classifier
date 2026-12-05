@@ -2,20 +2,21 @@
 
 # Model licenses
 
-> **Status: step 1 of 4 built.** `identify_model_license` finds the models
-> on disk and reports the evidence of their license: every declared value,
-> every license file, and the SPDX and OpenMDW texts it identifies. The
-> catalogue of custom model licenses, the conditions, the company profile,
-> the AI Act flag and the CycloneDX output are still design; see the
-> [plan](#plan) and [roadmap L1](roadmap.md#l1-model-licenses). The terms
-> quoted here were read from the publishers' own pages on 2026-12-04.
+> **Status: steps 1 and 2 of 4 built.** `identify_model_license` finds the
+> models on disk and reports the evidence of their license: every declared
+> value, every license file, the SPDX and OpenMDW texts it identifies, and
+> the 72 custom model license and use policy texts of its catalogue. The
+> conditions, the company profile, the AI Act flag and the CycloneDX output
+> are still design; see the [plan](#plan) and
+> [roadmap L1](roadmap.md#l1-model-licenses). The terms quoted here were read
+> from the publishers' own pages on 2026-12-04.
 
 `identify_model_license` reads **open-weight AI models stored on disk**: Hugging
 Face caches and model folders, GGUF and safetensors files, and the Ollama
 store. It works offline and never loads the weights. Today it says which
-license each model declares and which license texts it ships. The next steps
-add which license each one is under, what that license requires, and which of
-its conditions apply to your company.
+license each model declares, which license texts it ships, and which version
+of which custom model license each text is. The next steps add what that
+license requires, and which of its conditions apply to your company.
 
 Its output is input for a human review, not legal advice. A file cannot show
 how many users you have, what you earn, or whether you host the model for
@@ -57,7 +58,7 @@ models (paths left out):
 
 ```text
 example-org/llama-finetune @ fedcba987654 (main)
-  declared   license: llama3.1 → "Llama 3.1 Community License Agreement", a Hub label for a license that is not on the SPDX list (README.md)
+  declared   license: llama3.1 → LicenseRef-scancode-llama-3.1-license-2024 (Llama 3.1 Community License Agreement, a custom license in the catalogue) (README.md)
   files      model-00001-of-00002.safetensors, model-00002-of-00002.safetensors
   review     label-without-text: README.md declares "llama3.1" (README.md), but this copy has no license file; a label does not show the terms
   note       base-model: derived from meta-llama/Llama-3.1-8B-Instruct; its license may also apply
@@ -83,6 +84,44 @@ example-org/tiny-model @ 0123456789ab (main)
 3 model(s): 1 identified, 2 need review. The result is input for a human review, not legal advice.
 ```
 
+Models that ship a custom model license, with the real texts from the
+publishers (paths left out; the Qwen text has one changed number):
+
+```text
+gemma-3-4b
+  declared   license: gemma → LicenseRef-Google-Gemma-Terms-of-Use (Gemma Terms of Use, a custom license in the catalogue) (README.md)
+  text       LICENSE: Gemma Terms of Use (2026-04-01) [LicenseRef-Google-Gemma-Terms-of-Use], exact copy
+  review     custom-license: LICENSE is the Gemma Terms of Use (2026-04-01), an exact copy: a custom model license; its conditions need review
+  note       use-policy-not-included: the Gemma Terms of Use incorporates the Gemma Prohibited Use Policy, which this copy does not include
+  result     needs review
+
+kimi-k2.9
+  declared   license: other → other: see license_name, license_link and the license file (README.md)
+  declared   license_name: modified-mit (README.md)
+  text       LICENSE: Modified MIT License [LicenseRef-scancode-moonshot-ai-modified-mit-2025], template with year "2027", model "K2.9"
+  review     custom-license: LICENSE is the Modified MIT License, from its template with year "2027", model "K2.9": a custom model license; its conditions need review
+  result     needs review
+
+llama-3.2-3b
+  declared   license: llama3.2 → LicenseRef-scancode-llama-3.2-license-2024 (Llama 3.2 Community License Agreement, a custom license in the catalogue) (README.md)
+  text       LICENSE.txt: Llama 3.2 Community License Agreement (2024-09-25, Hugging Face copy) [LicenseRef-scancode-llama-3.2-license-2024], exact copy
+  text       USE_POLICY.md [use-policy]: Llama 3.2 Acceptable Use Policy [LicenseRef-Meta-Llama-3.2-AUP], exact copy
+  review     custom-license: LICENSE.txt is the Llama 3.2 Community License Agreement (2024-09-25, Hugging Face copy), an exact copy: a custom model license; its conditions need review
+  result     needs review
+
+qwen-fork
+  declared   license: other → other: see license_name, license_link and the license file (README.md)
+  text       LICENSE: similar to Qwen License Agreement [LicenseRef-scancode-qwen-2024], 42 of 43 sentences
+  review     similar-text: LICENSE is similar to the Qwen License Agreement (42 of its 43 sentences) but is not a published copy; 1 sentence(s) differ, from "4. Restrictions If you are commercially using the Materials, and your product or service has more than 10 million monthly active users, you shall request a license from us": the changes need review
+  result     needs review
+
+4 model(s): 0 identified, 4 need review. The result is input for a human review, not legal advice.
+```
+
+The Kimi text is a published Kimi text with another year and model name in
+its slots. Until the conditions are built ([plan](#plan) step 3), a custom
+license always needs review.
+
 Each model lists:
 
 - **declared**: each license value of the model card (`license`,
@@ -90,9 +129,10 @@ Each model lists:
   with what the value means: an SPDX license, a Hub label for a license that
   is not on the SPDX list, `other`, or an unknown value.
 - **text**: each license, notice or policy file, and what it holds: a
-  standard text, a standard text with changes (the first words the match
-  does not explain are quoted), a notice only, or a text the scanner does
-  not hold.
+  catalogue entry (an exact copy, the same text in another layout, or a
+  template with its slot values), a text similar to an entry, a standard
+  text, a standard text with changes (the first words the match does not
+  explain are quoted), a notice only, or a text the scanner does not hold.
 - **files**: the weight files, with the GGUF and safetensors headers in the
   JSON report. PyTorch files (`.bin`, `.pt`, `.pth`, `.ckpt`, `.pkl`) are
   listed and never opened.
@@ -104,14 +144,17 @@ Each model lists:
 | `no-license` | yes | No license value and no license file |
 | `label-without-text` | yes | A license value, but no license file in this copy |
 | `labels-disagree` | yes | The model card and the GGUF headers declare different licenses |
-| `label-text-mismatch` | yes | The value names one license, the files hold the standard text of another |
-| `unidentified-text` | yes | A license or policy file the scanner does not hold in full: today, every custom model license (a `NOTICE` file is only a note) |
-| `changed-text` | yes | A standard text with changes or additional terms, such as a "modified MIT" license |
+| `label-text-mismatch` | yes | The value names one license, the files hold another |
+| `custom-license` | yes | A license file is a custom model license of the catalogue; its conditions need review |
+| `similar-text` | yes | A text holds most of a catalogue entry's sentences but is not a published copy: a changed text, or a version the catalogue does not hold |
+| `unidentified-text` | yes | A license or policy file that is neither in the catalogue nor a standard text (a `NOTICE` file is only a note) |
+| `changed-text` | yes | A standard text with changes or additional terms, such as a "modified MIT" license that is not in the catalogue |
 | `notice-only` | yes | A license file that holds only a notice, such as the Apache-2.0 notice |
 | `file-not-read` | yes | A license, card or weight file could not be read |
 | `eu-gate` | yes | The card sets `extra_gated_eu_disallowed`: the Hub refuses access from the EU |
 | `text-without-label` | no | License files, but no declared value |
 | `license-absent-upstream` | no | huggingface_hub recorded that the repository has no `LICENSE` at this commit |
+| `use-policy-not-included` | no | The license incorporates a use policy of the catalogue, and this copy has no file with it |
 | `gated` | no | Access on the Hub needs details or consent |
 | `pickle-files` | no | PyTorch files are present; they were not opened |
 | `base-model` | no | The model names the models it was derived from |
@@ -200,40 +243,50 @@ as an SPDX expression.
 ## How a license is identified
 
 Every text (a license file, a policy file, an Ollama license layer) goes
-through the same steps, in order. The first step that answers wins, and the
-others are kept as evidence. Steps 5 and 6 are built; steps 1 to 4 come with
-the catalogue ([plan](#plan) step 2).
+through the same steps, in order. The first step that answers wins.
 
-1. **Exact copy.** The SHA-256 of the bytes is in the catalogue.
-2. **Same text, other layout.** The SHA-256 of the normalised text is in the
-   catalogue. Normalising makes the text NFC, folds case, joins lines, and
-   drops punctuation and blank space. It covers CRLF line ends, a missing
-   final newline and trailing spaces, which separate many copies of the same
-   text.
-3. **Template.** The text's paragraphs match a catalogue entry in order, and
-   only the entry's *slots* differ. A slot is a paragraph that changes per
-   model by design: the repository list in a Tencent license, the name a
-   Kimi or MiniMax product must display. The report gives the slot values
-   from the scanned file, for example `display: "Kimi K2"`.
-4. **Near copy.** Most paragraphs match an entry, some do not. The report
-   says "similar to X: 41 of 44 paragraphs match" and shows the paragraphs
-   that differ, from the scanned file. This is always **needs review**.
-5. **Standard text.** The classifier matches a text it holds in full: an SPDX
+1. **Exact copy.** The SHA-256 of the bytes is the SHA-256 of a published
+   copy in the catalogue.
+2. **Same text, other layout.** The SHA-256 of the text's *words* is in the
+   catalogue. A word is a run of letters, digits and combining marks, in
+   lower case; each Chinese or Japanese character is a word on its own.
+   Punctuation, Markdown, quotes, line ends and blank space are dropped, so
+   CRLF line ends, wrapping, a missing final newline and curly quotes do not
+   change the words.
+3. **Template.** The text has the fixed words of a catalogue entry, in
+   order, and only the entry's *slots* differ. A slot is a part of the text
+   that changes per model by design: the model name, the year, the date, the
+   list of download links. Each slot holds up to 8 words, or up to 64 where
+   the source says so (a list of links). The report gives the slot values
+   from the scanned file, for example `model "K2.9"`.
+4. **Standard text.** The classifier matches a text it holds in full: an SPDX
    license or OpenMDW, with a confidence of at least 0.99. If the file has
    words the match does not explain beyond a short title and copyright
-   lines, the report says "Apache-2.0 text with changes", quotes the first
-   of those words, and marks it **needs review**. This catches
-   MiniMax M2's "MIT License" with a display duty, and Tencent's Hy License
-   1.0, which copies most of Apache-2.0 and says "This License is not the
-   Apache License, Version 2.0".
+   lines, the report says "MIT text with changes", quotes the first of
+   those words, and marks it **needs review**. This catches a "modified MIT"
+   or a license derived from Apache-2.0 that is not in the catalogue.
+5. **Near copy.** When step 4 finds no standard text, the text's sentences
+   are compared with the catalogue's. If it holds at least half of an
+   entry's own sentences (those in no SPDX text), the report says "similar
+   to X, 42 of 43 sentences" and quotes the first sentences that no similar
+   entry holds, from the scanned file. This is always **needs review**: a
+   changed copy, or a version the catalogue does not hold.
 6. **Unknown.** Nothing matches: **needs review**, never "allowed".
 
-Steps 1 to 4 run before step 5, because a custom text built on Apache-2.0 or
-MIT would otherwise be reported as the standard license.
+Steps 1 to 3 run before step 4, because a custom text built on Apache-2.0 or
+MIT would otherwise be reported as the standard license. MiniMax M2's "MIT
+License" with a display duty and Tencent's Hy License 1.0, which copies most
+of Apache-2.0 and says "This License is not the Apache License, Version
+2.0", are catalogue entries.
 
-Paragraph matching uses SHA-256 of each normalised paragraph. It works for any
-script: the classifier splits words on spaces, which suits English, but the
-glm-4 and GLM-5.3 files hold Chinese and English in one file.
+A sentence ends at `.`, `!`, `?`, `;` or `:` followed by a space, at a
+Chinese or Japanese stop, or at a blank line; a piece shorter than four
+words ("1.", "(a)", a heading) joins the next sentence. The rules work for
+any script: the classifier splits words on spaces, which suits English, but
+the glm-4 and GLM-5.3 files hold Chinese and English in one file. The
+words are not put in Unicode normal form (NFC): every published copy in the
+catalogue is already in NFC, and a copy with decomposed accents would be
+only similar.
 
 ### Which texts the binary holds
 
@@ -247,17 +300,20 @@ their source in `corpus/provenance.json`.
 The custom model licenses (Llama, Gemma, Qwen, Tencent, Kimi, MiniMax,
 NVIDIA's own licenses, Mistral and the rest) require that their text travel
 with the model. None of them grants a right to copy the text on its own. For
-these, the catalogue holds only:
+these, the catalogue holds a fingerprint (`"embed": "fingerprint"`, with its
+basis), never the text:
 
-- the raw and normalised SHA-256 of each version,
-- the SHA-256 of each normalised paragraph, and which ones are slots,
-- short quotes of the clauses that set conditions, one sentence each,
-- the publisher's URL.
+- the SHA-256 of each published copy and of its words,
+- for a template, the SHA-256 of each fixed part and the name and length of
+  each slot,
+- a 64-bit hash of each sentence, split into the entry's own sentences and
+  those it shares with an SPDX text,
+- the URL of each published copy, at a fixed commit where the host has one.
 
-The policy is recorded per text in the catalogue's `sources`, with its basis.
 The cost: a copy that differs in more than its slots is only "similar"
-(step 4), never identified. The full text is always in the user's own model
-folder, and the report quotes it from there.
+(step 5), never identified. The full text is always in the user's own model
+folder, and the report quotes it from there. From step 3 the catalogue adds
+short quotes of the clauses that set conditions, one sentence each.
 
 ### Lineage
 
@@ -279,61 +335,100 @@ go -C scripts/modellicense run .          # rewrite the catalogue
 go -C scripts/modellicense run . -check   # compare instead (CI runs this)
 ```
 
-Today it holds the Hub's list of license labels, from the Hub documentation
-at a pinned commit, each mapped to its SPDX identifier where it has one. A
-label is mapped by hand only in `sources.json`, with the reason. From step 2,
-each entry of the catalogue is one version of one text:
+It holds two things:
+
+- **The Hub's list of license labels**, from the Hub documentation at a
+  pinned commit, each mapped to its SPDX identifier where it has one. A label
+  is mapped by hand only in `sources.json`, with the reason. Nine labels
+  (`llama2` to `llama4`, `gemma`, `grok2-community`, `apple-amlr`) map to a
+  catalogue entry, with the basis `catalogue`.
+- **The entries**: one per version of a custom model license or use policy.
 
 | Field | Example |
 | --- | --- |
-| `id` | `LicenseRef-scancode-llama-4-license-2025` |
-| `title`, `version_line` | "Llama 4 Community License Agreement", "Llama 4 Version Effective Date: April 5, 2025" |
-| `publisher`, `url`, `fetched` | Meta, the license page, 2026-12-04 |
-| `sha256`, `normalized_sha256`, `paragraphs`, `slots` | identification |
-| `embed` | `full` or `fingerprint`, with its basis |
-| `hub_labels` | `license_name: llama4` |
-| `models` | the families it covers, for the report only |
-| `companions` | the use policy it incorporates, with its own entry |
-| `conditions` | see [below](#conditions-and-the-company-profile) |
+| `key` | `meta-llama-4`, unique |
+| `license` | `LicenseRef-scancode-llama-4-cla-2025`, the identifier reported |
+| `title`, `version` | "Llama 4 Community License Agreement", "2025-04-05" |
+| `publisher`, `role` | Meta, `license` or `use-policy` |
+| `hub_labels` | `llama4`: the Hub labels that name this license |
+| `models` | the families it was published with, for the report only |
+| `companions` | the use policies it incorporates, each an entry of its own |
+| `embed`, `basis` | `fingerprint`, and why the text is not held |
+| `copies` | each published copy: its URL at a fixed commit, SHA-256, SHA-256 of its words, and slot values for a template |
+| `template` | the fixed parts (number of words and SHA-256) and the slots (name and longest value) |
+| `sentences`, `shared_sentences` | the sentence hashes: those in no SPDX text, and those that are (a "modified MIT" shares most of MIT's) |
+| `scancode` | the ScanCode LicenseDB text compared, its category and the share of words both ways |
+| `conditions` | from step 3; see [below](#conditions-and-the-company-profile) |
 
 **Identifiers.** Where ScanCode's LicenseDB has a key for the same terms, the
 entry uses `LicenseRef-scancode-<key>`, so results line up with ScanCode-based
-tools. Otherwise it uses `LicenseRef-<Publisher>-<Name>-<Version>`. A version
-is keyed on the text's hash, never on its date line: Grok 2's two texts share
-one date line, and Llama 4's user clause measures on a "version release date"
-the text never defines.
+tools. The generator downloads ScanCode's text at a pinned commit and
+accepts the key only when each text shares at least 95% of the other's runs
+of five words; list numbers are ignored. ScanCode's names are not always the
+texts' own: its `llama-4-license-2025` is the Llama 4 Acceptable Use Policy,
+and the license is `llama-4-cla-2025`. Otherwise, and for versions that
+ScanCode does not hold (Tencent Hunyuan 3D 2.0 as revised, Gemma Terms of
+Use of 2026-04-01, NVIDIA Open Model License of 2025-10-24), the entry uses
+`LicenseRef-<Publisher>-<Name>`. Versions of one license share their
+identifier; each version is its own entry, keyed on the text's hash, never
+on its date line: Grok 2's two texts share one date line, and Llama 4's
+user clause measures on a "version release date" the text never defines.
 
-**The generator** downloads each URL (with TLS checks, no workarounds),
-checks its SHA-256 against `sources.json`, and writes the catalogue. From
-step 2 it also checks that every quote is in the text and computes the
-hashes and paragraphs. Texts
-that may be copied are written to `corpus/` with their provenance.
+**The generator** downloads each copy (with TLS checks, no workarounds),
+checks its SHA-256 against `sources.json`, and builds each entry. It stops
+when:
 
-**Checks.** In every CI run, a Go test checks the catalogue's structure:
-unique identifiers, a quote for every condition, every Hub label mapped once.
-A weekly job, like the corpus drift check, downloads every source again. A
-changed hash fails the job; the maintainer then adds the new version as a new
-entry. Old versions stay, because a cached snapshot holds the text of its
-commit.
+- the copies of one entry have different words outside their slots, or a
+  slot value is not in its copy;
+- a ScanCode key shares less than 95% of the text, either way;
+- an entry names a Hub label that already maps to another license;
+- a copy is not identified as its own entry, as an exact copy;
+- a near copy of an entry is identified as the entry, or as anything that
+  does not need review. For each entry it changes one word, leaves out one
+  sentence and adds one sentence, in memory only: 216 near copies, all
+  "needs review".
 
-**First entries.** About 60 texts, from the verified list in the research:
+**Checks.** In every CI run, `go -C scripts/modellicense run . -check`
+downloads every source again and compares the result with `catalog.json`,
+and a Go test checks the catalogue's structure: unique keys and hashes,
+`LicenseRef-` identifiers, a pinned copy with a SHA-256 for every entry, Hub
+labels that map to a license entry, and the ScanCode shares. The weekly
+drift job runs the same check. All copies but four are pinned to a commit on
+GitHub or Hugging Face; Google (`gemma.ai`) and Mistral (`mistral.ai`) serve
+their texts at a URL without a version. A changed hash fails the job; the
+maintainer then adds the new version as a new entry. Old versions stay,
+because a cached snapshot holds the text of its commit.
+
+**First entries.** 72 texts (64 licenses and 8 use policies) from 107
+published copies, 11 of them templates:
 
 | Publisher | Texts |
 | --- | --- |
-| Meta | Llama 3, 3.1, 3.2, 3.3 and 4 licenses and their use policies (3.2, 3.3 and 4 carry the EU clause; the live 3.2 page and the GitHub copy are two variants); Muse Model License |
-| Google | Gemma Terms of Use (2026-04-01); Prohibited Use Policy (2024-02-21) |
-| NVIDIA | Open Model License (2024-06-14 and 2025-10-24); Nemotron Open Model License; Open Model Agreement (2026); OpenMDW-1.1 (full text) |
-| Stability AI | Community License (two variants); Acceptable Use Policy (2026-09-30) |
-| TII | TII Falcon License (December 2024); Falcon 2 11B; Falcon 180B; Falcon Mamba |
-| xAI | Grok 2 texts of 2025-08-23 (with and without the cap) and 2025-11-04 |
-| Mistral | Research License; Non-Production License; modified MIT (Devstral 2, Medium 3.5); Ecosystem Open-Weight License |
-| Alibaba | Tongyi Qianwen (2023); Qwen License and Qwen Research License (2024); Qwen3.8-Max License; Qwen Community License 1.0 |
+| Meta | Llama 2, 3, 3.1, 3.2, 3.3 and 4 licenses (GitHub and Hugging Face copies where they differ) and their acceptable use policies; Muse Model License (Muse Spark Open); Muse Glimmer Usage Policy |
+| Google | Gemma Terms of Use (2026-04-01); Gemma Prohibited Use Policy (2024-02-21) |
+| NVIDIA | Open Model License (2025-10-24) |
+| Stability AI | Community License of 2024-07-05 (two texts: sections numbered 1 to 5, and I to V) |
+| xAI | Grok 2 Community License, both texts of 2025-08-23; xAI Community License (2025-11-04) |
+| Mistral AI | Research License 0.1; Non-Production License 0.1; Modified MIT (template); Ecosystem Open-Weight License |
+| Alibaba Cloud | Tongyi Qianwen License and Research License (2023); Qwen License and Qwen Research License (2024); Qwen3.8-Max License; Qwen Community License 1.0 |
 | DeepSeek | DeepSeek License 1.0 |
-| Tencent | Community license template; Hy License 1.0 |
-| Moonshot | Modified MIT template (Kimi K2 to K2.7); Kimi K3 and K3.1-Pro |
-| MiniMax | Modified MIT (M2; M2.1); Model License (M2.5); non-commercial (M2.7, two versions); Community License (M3); H3 and H3-Image Community Licenses |
-| Z.ai | glm-4 license; GLM-5.3 License |
-| LG, NAVER, Baidu, Apple | EXAONE 1.2-NC; K-EXAONE; HyperCLOVA X SEED; ERNIE 5.5 Flash Base v1.0; Apple AMLR |
+| Tencent | Hunyuan Community License (five texts, two of them templates); Hunyuan Image 3.0; Hunyuan 3D 2.0, 2.1 and Omni; HY Community License (Hy3 preview, HY-MT1.5, HY-Motion 1.0, HY-World 2.0); Hy License 1.0 |
+| Moonshot AI | Modified MIT (template: Kimi K2 to K2.7); Kimi K3 License (template) |
+| MiniMax | MIT with a display term (M2, and a template); Model License (2025-01-15 and M2.5); Non-Commercial License (M2.7, two texts); Community License (template); H3 and H3-Image Community Licenses |
+| Z.ai | glm-4 license; GLM-5.3 License (two texts) |
+| LG, NAVER, Baidu, Apple | EXAONE 1.1-NC and 1.2-NC; K-EXAONE; HyperCLOVA X SEED (2025 and a per-model template); ERNIE 5.5 Flash Base 1.0; Apple AMLR (template) |
+
+Not in the catalogue yet:
+
+- TII's Falcon licenses: the Falcon3 and Falcon-H1 repositories hold no
+  license file; the texts are on a web page.
+- NVIDIA's Nemotron Open Model License and Open Model Agreement, and
+  Stability AI's Acceptable Use Policy: published as web pages or PDF only.
+- The Llama 3.2 and 4 use policies as Hugging Face copies, and the Muse Spark
+  usage policy: behind a Hugging Face log-in.
+- Earlier revisions of these texts, such as the NVIDIA Open Model License of
+  2024-06-14: a scan reports them as similar to the current one when most of
+  their sentences are the same.
 
 ## Conditions and the company profile
 
@@ -472,10 +567,15 @@ Model files are untrusted input.
   every label, file and finding.
 - **Identification.** The custom texts are not in the repository, so these
   tests use synthetic license texts written for the purpose. They cover each
-  step: exact copy, CRLF copy, template slots, a near copy with a changed
-  clause, Apache-2.0 plus extra terms, and an unknown text.
-- **Real texts.** The weekly job downloads the real texts and checks that
-  each one is identified as its own entry.
+  step: exact copy, CRLF and re-wrapped copies, template slots (nested slots
+  and long lists of links among them), a near copy with a changed clause,
+  Apache-2.0 plus extra terms, and an unknown text. `TestCatalog` checks
+  every entry of the embedded catalogue.
+- **Real texts.** The generator, run in CI on every push and weekly,
+  downloads the real texts and checks that each copy is identified as its
+  own entry, and that 216 near copies (a word changed, a sentence left out,
+  a sentence added, for every entry) all need review. The changed texts
+  exist only in memory.
 - **Failure cases from the research.** A label with no text, a label that
   disagrees with the text (MiniMax-M2.5, Xiaomi MiMo), a derivative more
   permissive than its base, Hub values in `general.license`, an EU-excluding
@@ -496,9 +596,12 @@ teams ask for `pip install`, a Python package can ship the same binary.
 
 ## Limits
 
-- **Custom texts are not identified yet.** Until the catalogue (step 2),
-  every custom model license is reported as a text the scanner does not
-  hold, and the model needs review.
+- **Only the texts of the catalogue.** A custom license that is not in the
+  catalogue, or a copy changed beyond its slots, is "similar" or
+  "unidentified", and needs review. The catalogue grows by hand, one pinned
+  text at a time.
+- **Conditions are not read yet.** Until step 3, a custom license is
+  identified but its conditions are not listed, so the model needs review.
 - **Facts outside the files.** Users, revenue, hosting and place of use come
   from the profile. Without it, the scanner can only list conditions.
 - **Policies change at a URL.** Llama's and Gemma's policies live on web
@@ -516,6 +619,6 @@ teams ask for `pip install`, a Python package can ship the same binary.
 | Step | Scope | Done when |
 | --- | --- | --- |
 | ✅ 1 · Evidence | Readers for the Hugging Face cache, folders, GGUF, safetensors, Ollama; Hub label map; SPDX and OpenMDW identification; text and JSON output | A scan of a test cache lists every label and file, and identifies Apache-2.0, MIT and OpenMDW texts |
-| 2 · Catalogue | `scripts/modellicense`, the hash and paragraph matcher, the first entries, the weekly check | Each real text is identified as its own entry, and every near-copy test case is "needs review" |
+| ✅ 2 · Catalogue | `scripts/modellicense`, the hash, template and sentence matcher, 72 first entries, the per-push and weekly check | Each real text is identified as its own entry, and every near-copy test case is "needs review" |
 | 3 · Conditions | Condition types, the company profile, lineage, the AI Act flag | The failure cases in [Tests](#tests) give the expected results |
 | 4 · CycloneDX | `machine-learning-model` components, declared and concluded licenses | The BOM validates against the CycloneDX 1.6 and 1.7 schemas |

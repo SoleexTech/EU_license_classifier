@@ -40,6 +40,148 @@ type Catalog struct {
 	// HubLabels are the license identifiers a Hugging Face model card may
 	// use, in the order of the Hub's list.
 	HubLabels []HubLabel `json:"hub_labels"`
+	// Entries are the custom model licenses and use policies the scanner
+	// identifies, one entry per version of a text, kept as fingerprints.
+	Entries []Entry `json:"entries"`
+
+	hubByLabel   map[string]*HubLabel
+	byKey        map[string]*Entry
+	bySHA256     map[string]*Entry
+	byNormalized map[string]*Entry
+	byLicense    map[string]*Entry
+	templates    []*Entry
+}
+
+// The roles of an entry.
+const (
+	RoleLicense   = "license"
+	RoleUsePolicy = "use-policy"
+)
+
+// Entry is one version of a custom model license or use policy.
+type Entry struct {
+	// Key names the entry in the catalogue; it is unique.
+	Key string `json:"key"`
+	// License is the identifier reported for the text: a ScanCode
+	// LicenseDB key as LicenseRef-scancode-<key> when ScanCode lists the
+	// same terms, otherwise a LicenseRef- name. Versions of one license
+	// that ScanCode does not tell apart share it.
+	License string `json:"license"`
+	// Title is the text's own title.
+	Title string `json:"title"`
+	// Version is the version or date line of the text, as it reads.
+	Version   string `json:"version,omitempty"`
+	Publisher string `json:"publisher"`
+	// Role is RoleLicense or RoleUsePolicy.
+	Role string `json:"role"`
+	// HubLabels are the Hugging Face Hub labels that name this license.
+	HubLabels []string `json:"hub_labels,omitempty"`
+	// Models names the model families the text was published with, for
+	// the report only.
+	Models []string `json:"models,omitempty"`
+	// Companions are the keys of the use policies the license
+	// incorporates.
+	Companions []string `json:"companions,omitempty"`
+	// Embed says what the catalogue holds of the text: "fingerprint" (the
+	// hashes below, never the text) with the reason in Basis.
+	Embed string `json:"embed"`
+	Basis string `json:"basis"`
+	// Copies are the published copies the fingerprint was made from.
+	Copies []Copy `json:"copies"`
+	// Template is set when the text has slots, such as a model name.
+	Template *Template `json:"template,omitempty"`
+	// Sentences are the hashes of the sentences of the text that are in no
+	// SPDX text, sorted; SharedSentences are those that are (a "modified
+	// MIT" shares most of its sentences with MIT). Sentences holding a slot
+	// are left out.
+	Sentences       []string `json:"sentences"`
+	SharedSentences []string `json:"shared_sentences,omitempty"`
+	// ScanCode is the ScanCode LicenseDB entry License names, if any, and
+	// how much of its text this text shares.
+	ScanCode *ScanCodeRef `json:"scancode,omitempty"`
+}
+
+// Copy is one published copy of an entry's text.
+type Copy struct {
+	URL              string `json:"url"`
+	SHA256           string `json:"sha256"`
+	NormalizedSHA256 string `json:"normalized_sha256"`
+	// Slots are the slot values of this copy, for a template.
+	Slots []SlotValue `json:"slots,omitempty"`
+}
+
+// ScanCodeRef is the ScanCode LicenseDB text an entry was compared with.
+type ScanCodeRef struct {
+	Key    string `json:"key"`
+	URL    string `json:"url"`
+	SHA256 string `json:"sha256"`
+	// Category is ScanCode's category for the license, such as
+	// "Proprietary Free" or "Free Restricted".
+	Category string `json:"category,omitempty"`
+	// Shared is the share of the entry's words, in runs of
+	// shingleWords, that are also in ScanCode's text, and the other way
+	// round; the generator requires both to be high.
+	Shared        float64 `json:"shared"`
+	SharedReverse float64 `json:"shared_reverse"`
+}
+
+// Entry returns the entry with the given key.
+func (c *Catalog) Entry(key string) *Entry {
+	return c.byKey[key]
+}
+
+// prepare builds the catalogue's indexes and checks its structure.
+func (c *Catalog) prepare() error {
+	c.hubByLabel = make(map[string]*HubLabel, len(c.HubLabels))
+	for i := range c.HubLabels {
+		c.hubByLabel[strings.ToLower(c.HubLabels[i].Label)] = &c.HubLabels[i]
+	}
+	c.byKey = map[string]*Entry{}
+	c.bySHA256 = map[string]*Entry{}
+	c.byNormalized = map[string]*Entry{}
+	c.byLicense = map[string]*Entry{}
+	c.templates = nil
+	for i := range c.Entries {
+		e := &c.Entries[i]
+		if e.Key == "" || e.License == "" || e.Title == "" {
+			return fmt.Errorf("entry %d: no key, license or title", i)
+		}
+		if c.byKey[e.Key] != nil {
+			return fmt.Errorf("entry %s is listed twice", e.Key)
+		}
+		if e.Role != RoleLicense && e.Role != RoleUsePolicy {
+			return fmt.Errorf("entry %s: role %q", e.Key, e.Role)
+		}
+		if len(e.Copies) == 0 {
+			return fmt.Errorf("entry %s: no copies", e.Key)
+		}
+		c.byKey[e.Key] = e
+		if c.byLicense[strings.ToLower(e.License)] == nil {
+			c.byLicense[strings.ToLower(e.License)] = e
+		}
+		for _, cp := range e.Copies {
+			for h, m := range map[string]map[string]*Entry{cp.SHA256: c.bySHA256, cp.NormalizedSHA256: c.byNormalized} {
+				if o := m[h]; o != nil && o != e {
+					return fmt.Errorf("entries %s and %s share the hash %s", o.Key, e.Key, h)
+				}
+				m[h] = e
+			}
+		}
+		if t := e.Template; t != nil {
+			if len(t.Segments) != len(t.Slots)+1 {
+				return fmt.Errorf("entry %s: %d segments for %d slots", e.Key, len(t.Segments), len(t.Slots))
+			}
+			c.templates = append(c.templates, e)
+		}
+	}
+	for _, e := range c.Entries {
+		for _, k := range e.Companions {
+			if c.byKey[k] == nil {
+				return fmt.Errorf("entry %s: companion %s is not an entry", e.Key, k)
+			}
+		}
+	}
+	return nil
 }
 
 // Source is a file the catalogue was made from.
@@ -74,14 +216,14 @@ type HubLabel struct {
 	Name string `json:"name"`
 	// Kind is one of the Label* constants.
 	Kind string `json:"kind"`
-	// License is the SPDX identifier or corpus LicenseRef- name the label
-	// stands for, when it stands for exactly one; empty otherwise (for the
-	// custom model licenses, which are not on the SPDX list, and for
-	// families).
+	// License is the SPDX identifier, corpus LicenseRef- name or catalogue
+	// entry license the label stands for, when it stands for exactly one;
+	// empty otherwise (for families and for the custom model licenses the
+	// catalogue does not hold).
 	License string `json:"license,omitempty"`
 	// Basis says why License was chosen: "spdx-id" when the label is an SPDX
-	// identifier written in lower case, or the reason for a hand-written
-	// alias.
+	// identifier written in lower case, "catalogue" when a catalogue entry
+	// lists the label, or the reason for a hand-written alias.
 	Basis string `json:"basis,omitempty"`
 	// Deprecated is true when License is a deprecated SPDX identifier, such
 	// as GPL-3.0, which does not say "only" or "or later".
@@ -93,7 +235,6 @@ type HubLabel struct {
 var (
 	catalogOnce sync.Once
 	catalog     *Catalog
-	hubByLabel  map[string]*HubLabel
 	catalogErr  error
 )
 
@@ -105,9 +246,9 @@ func LoadCatalog() (*Catalog, error) {
 			catalogErr = fmt.Errorf("modellicense: cannot read the embedded catalogue: %v", err)
 			return
 		}
-		hubByLabel = make(map[string]*HubLabel, len(c.HubLabels))
-		for i := range c.HubLabels {
-			hubByLabel[strings.ToLower(c.HubLabels[i].Label)] = &c.HubLabels[i]
+		if err := c.prepare(); err != nil {
+			catalogErr = fmt.Errorf("modellicense: the embedded catalogue: %v", err)
+			return
 		}
 		catalog = &c
 	})
@@ -137,21 +278,36 @@ type Meaning struct {
 	HubName string `json:"hub_name,omitempty"`
 	// Deprecated is true when License uses a deprecated SPDX identifier.
 	Deprecated bool `json:"deprecated,omitempty"`
+	// Title is the title of the catalogue entry License names, for a
+	// custom model license.
+	Title string `json:"title,omitempty"`
+}
+
+// Resolve says what a license value from a model card or a GGUF header
+// names, by the embedded catalogue.
+func Resolve(value string) Meaning {
+	c, err := LoadCatalog()
+	if err != nil {
+		c = &Catalog{}
+	}
+	return c.Resolve(value)
 }
 
 // Resolve says what a license value from a model card or a GGUF header
 // names. A Hub label is looked up first, case ignored; otherwise the value
 // is read as an SPDX expression.
-func Resolve(value string) Meaning {
+func (c *Catalog) Resolve(value string) Meaning {
 	v := strings.TrimSpace(value)
-	if _, err := LoadCatalog(); err == nil {
-		if h, ok := hubByLabel[strings.ToLower(v)]; ok {
-			m := Meaning{Kind: h.Kind, License: h.License, HubName: h.Name, Deprecated: h.Deprecated}
-			if h.License != "" {
-				m.Type = licensetype.Of(h.License)
-			}
-			return m
+	if h, ok := c.hubByLabel[strings.ToLower(v)]; ok {
+		m := Meaning{Kind: h.Kind, License: h.License, HubName: h.Name, Deprecated: h.Deprecated}
+		// A custom license of the catalogue has no type here: its
+		// conditions say what it allows.
+		if e := c.byLicense[strings.ToLower(h.License)]; h.License != "" && e != nil {
+			m.Title = e.Title
+		} else if h.License != "" {
+			m.Type = licensetype.Of(h.License)
 		}
+		return m
 	}
 	if v == "" {
 		return Meaning{Kind: LabelNotListed}

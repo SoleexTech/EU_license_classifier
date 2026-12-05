@@ -110,24 +110,34 @@ type Options struct {
 	// model layers included. Model layers are gigabytes, so by default only
 	// small layers (license texts, manifests) are checked.
 	VerifyAllBlobs bool
+	// Catalog is the catalogue to identify texts and labels with; nil
+	// means the embedded one.
+	Catalog *Catalog
 }
 
 // Scanner finds models and reads their license evidence.
 type Scanner struct {
 	opts       Options
 	classifier *classifier.Classifier
+	catalog    *Catalog
 }
 
 // New returns a scanner. It loads the corpus, which takes about a second.
 func New(opts Options) (*Scanner, error) {
-	if _, err := LoadCatalog(); err != nil {
-		return nil, err
+	cat := opts.Catalog
+	if cat == nil {
+		var err error
+		if cat, err = LoadCatalog(); err != nil {
+			return nil, err
+		}
+	} else if err := cat.prepare(); err != nil {
+		return nil, fmt.Errorf("modellicense: the catalogue: %v", err)
 	}
 	c, err := corpus.DefaultClassifier()
 	if err != nil {
 		return nil, err
 	}
-	return &Scanner{opts: opts, classifier: c}, nil
+	return &Scanner{opts: opts, classifier: c, catalog: cat}, nil
 }
 
 // Limits of the walk and of the files read.
@@ -175,7 +185,7 @@ func (s *Scanner) Scan(paths ...string) *Report {
 		s.scanPath(r, p)
 	}
 	for _, m := range r.Models {
-		check(m)
+		check(m, s.catalog)
 	}
 	sort.SliceStable(r.Models, func(i, j int) bool {
 		a, b := r.Models[i], r.Models[j]
@@ -406,7 +416,7 @@ func (sc *scan) scanEntry(m *Model, full, rel string, top bool) {
 		if err != nil {
 			t.Result, t.Error = ResultNotRead, fileError(rel, err)
 		} else {
-			identify(sc.s.classifier, &t, b)
+			sc.s.identify(&t, b)
 		}
 		m.Texts = append(m.Texts, t)
 		return
@@ -444,7 +454,7 @@ func (sc *scan) readWeights(m *Model, mf *ModelFile, full string) {
 			return
 		}
 		mf.GGUF = g
-		addGGUF(m, mf.File, g)
+		sc.addGGUF(m, mf.File, g)
 	case "safetensors":
 		st, err := ReadSafetensors(f, fi.Size())
 		if err != nil {
@@ -456,7 +466,7 @@ func (sc *scan) readWeights(m *Model, mf *ModelFile, full string) {
 }
 
 // addGGUF adds the license and base model keys of a GGUF header.
-func addGGUF(m *Model, file string, g *GGUF) {
+func (sc *scan) addGGUF(m *Model, file string, g *GGUF) {
 	for _, key := range []string{"general.license", "general.license.name", "general.license.link"} {
 		v := strings.TrimSpace(g.String(key))
 		if v == "" {
@@ -464,7 +474,7 @@ func addGGUF(m *Model, file string, g *GGUF) {
 		}
 		d := Declared{File: file, Field: key, Value: v}
 		if key != "general.license.link" {
-			d.Meaning = meaningOf(v, key == "general.license")
+			d.Meaning = sc.meaningOf(v, key == "general.license")
 		}
 		m.Declared = append(m.Declared, d)
 	}
@@ -479,8 +489,8 @@ func addGGUF(m *Model, file string, g *GGUF) {
 
 // meaningOf resolves a declared value. A license name (license_name,
 // general.license.name) is kept only when it is a Hub label.
-func meaningOf(v string, isLicense bool) *Meaning {
-	mn := Resolve(v)
+func (sc *scan) meaningOf(v string, isLicense bool) *Meaning {
+	mn := sc.s.catalog.Resolve(v)
 	if !isLicense && (mn.Kind == LabelNotListed || mn.Kind == LabelExpression) {
 		return nil
 	}
@@ -516,7 +526,7 @@ func (sc *scan) readCard(m *Model, full, rel string) {
 		for _, v := range f.values {
 			d := Declared{File: rel, Field: f.field, Value: v}
 			if f.resolve {
-				d.Meaning = meaningOf(v, f.isLicense)
+				d.Meaning = sc.meaningOf(v, f.isLicense)
 			}
 			m.Declared = append(m.Declared, d)
 		}

@@ -371,8 +371,10 @@ func TestScanFoldersAndFiles(t *testing.T) {
 	if r.Models[0].Name != "model-b" || !b.Review || !reflect.DeepEqual(b.Texts, []string{"LICENSE.txt:unidentified:"}) {
 		t.Errorf("model-b: %+v", b)
 	}
-	// llama3.2 is a Hub label for a license that is not on the SPDX list.
-	if mn := r.Models[0].Declared[0].Meaning; mn == nil || mn.Kind != LabelLicense || mn.License != "" || mn.HubName != "Llama 3.2 Community License Agreement" {
+	// llama3.2 is a Hub label for a license that is not on the SPDX list;
+	// the catalogue names it.
+	if mn := r.Models[0].Declared[0].Meaning; mn == nil || mn.Kind != LabelLicense || mn.License != "LicenseRef-scancode-llama-3.2-license-2024" ||
+		mn.Type != "" || mn.Title != "Llama 3.2 Community License Agreement" || mn.HubName != "Llama 3.2 Community License Agreement" {
 		t.Errorf("llama3.2 means %+v", mn)
 	}
 

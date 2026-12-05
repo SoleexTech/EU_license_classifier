@@ -19,7 +19,7 @@ quoted so it can become a scenario.
 | [M4 · EU compatibility and policy](#m4-eu-compatibility-and-policy-pipeline-stage-4) | pipeline stage 4 | 📋 Planned |
 | [M5 · Reporting](#m5-reporting-pipeline-stage-5) | pipeline stage 5 | 📋 Planned |
 | [C1 · Cryptography inventory](#c1-cryptography-inventory) | this repository | 🚧 v1 done |
-| [L1 · Model licenses](#l1-model-licenses) | this repository | 🚧 Evidence done |
+| [L1 · Model licenses](#l1-model-licenses) | this repository | 🚧 Evidence and catalogue done |
 
 ## M0: Fork and EU corpus
 
@@ -198,10 +198,13 @@ design in [model-licenses.md](model-licenses.md).
   1.1 in the corpus. *Done when:* a scan of a test cache lists every label
   and license file, and identifies Apache-2.0, MIT and OpenMDW texts
   (`TestScanHuggingFaceCache`).
-- [ ] Catalogue: the model license texts in `scripts/modellicense`, hash and
-  paragraph matching, the first entries, a weekly check of the sources. *Done when:* each real text is
-  identified as its own entry, and every near-copy test case is "needs
-  review".
+- [x] Catalogue: 72 custom model license and use policy texts in
+  `scripts/modellicense`, kept as fingerprints (hashes of each copy, of its
+  words, of template parts and of sentences); exact, same-text, template
+  and near-copy matching; the sources checked on every push and weekly.
+  *Done when:* each real text is identified as its own entry, and every
+  near-copy test case is "needs review" (the generator's self-check and its
+  216 near copies).
 - [ ] Conditions: condition types, the company profile, lineage and the AI Act
   flag. *Done when:* the failure cases in
   [model-licenses.md](model-licenses.md#tests) give the expected results.

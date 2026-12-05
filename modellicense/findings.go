@@ -47,6 +47,15 @@ const (
 	// CodeLabelsDisagree: the model card and GGUF headers declare
 	// different licenses (review).
 	CodeLabelsDisagree = "labels-disagree"
+	// CodeCustom: a license text is a custom model license of the
+	// catalogue; its conditions need review (review).
+	CodeCustom = "custom-license"
+	// CodeCompanion: the license incorporates a use policy that this copy
+	// does not hold.
+	CodeCompanion = "use-policy-not-included"
+	// CodeSimilar: a text resembles a catalogue entry but is not one: a
+	// custom license changed, or another version (review).
+	CodeSimilar = "similar-text"
 	// CodeUnidentified: a license or policy text the scanner does not hold
 	// (review).
 	CodeUnidentified = "unidentified-text"
@@ -72,7 +81,7 @@ const (
 )
 
 // check adds the findings of a model, after all its files were read.
-func check(m *Model) {
+func check(m *Model, cat *Catalog) {
 	sort.SliceStable(m.Texts, func(i, j int) bool { return m.Texts[i].File < m.Texts[j].File })
 	sort.SliceStable(m.Files, func(i, j int) bool { return m.Files[i].File < m.Files[j].File })
 	if m.Declared == nil {
@@ -115,15 +124,21 @@ func check(m *Model) {
 		add(CodeLabelsDisagree, true, "the declared licenses differ: %s", quoteValues(licenseValues))
 	}
 
-	// Values that name a license whose text is not among the standard texts.
-	identified := map[string]bool{}
+	// Values that name a license whose text is not among the texts
+	// identified.
+	// identified maps the lower-case identifier to the identifier.
+	identified := map[string]string{}
 	for _, t := range licenseTexts {
-		if t.Result != ResultStandard && t.Result != ResultChanged {
-			continue
-		}
-		for _, mt := range t.Matches {
-			if mt.Kind == "license" {
-				identified[strings.ToLower(mt.License)] = true
+		switch t.Result {
+		case ResultCatalogue:
+			if t.Catalogue.Role == RoleLicense {
+				identified[strings.ToLower(t.Catalogue.License)] = t.Catalogue.License
+			}
+		case ResultStandard, ResultChanged:
+			for _, mt := range t.Matches {
+				if mt.Kind == "license" {
+					identified[strings.ToLower(mt.License)] = mt.License
+				}
 			}
 		}
 	}
@@ -135,17 +150,29 @@ func check(m *Model) {
 			}
 			found := false
 			for _, n := range named {
-				found = found || identified[n]
+				found = found || identified[n] != ""
 			}
 			if !found {
 				add(CodeLabelMismatch, true, "%s declares %q (%s), but the license files hold %s",
-					d.File, d.Value, d.Meaning.License, strings.Join(sortedKeys(identified), ", "))
+					d.File, d.Value, d.Meaning.License, strings.Join(sortedValues(identified), ", "))
 			}
 		}
 	}
 
+	held := map[string]bool{}
+	for _, t := range m.Texts {
+		if t.Catalogue != nil {
+			held[t.Catalogue.Key] = true
+		}
+	}
 	for _, t := range m.Texts {
 		switch t.Result {
+		case ResultCatalogue:
+			if t.Catalogue.Role == RoleLicense {
+				add(CodeCustom, true, "%s is %s: a custom model license; its conditions need review", t.File, describeEntry(t.Catalogue))
+			}
+		case ResultSimilar:
+			add(CodeSimilar, true, "%s", similarMessage(t))
 		case ResultNotRead:
 			add(CodeFileNotRead, true, "%s", t.Error)
 		case ResultUnidentified:
@@ -163,6 +190,28 @@ func check(m *Model) {
 		case ResultEmpty:
 			if t.Role == "license" {
 				add(CodeUnidentified, true, "%s is empty", t.File)
+			}
+		}
+	}
+
+	if cat != nil {
+		noted := map[string]bool{}
+		for _, t := range m.Texts {
+			if t.Catalogue == nil {
+				continue
+			}
+			e := cat.Entry(t.Catalogue.Key)
+			if e == nil {
+				continue
+			}
+			for _, k := range e.Companions {
+				if held[k] || noted[k] {
+					continue
+				}
+				noted[k] = true
+				if c := cat.Entry(k); c != nil {
+					add(CodeCompanion, false, "the %s incorporates the %s, which this copy does not include", e.Title, c.Title)
+				}
 			}
 		}
 	}
@@ -256,10 +305,10 @@ func quoteValues(ds []Declared) string {
 	return strings.Join(parts, ", ")
 }
 
-func sortedKeys(m map[string]bool) []string {
+func sortedValues(m map[string]string) []string {
 	var out []string
-	for k := range m {
-		out = append(out, k)
+	for _, v := range m {
+		out = append(out, v)
 	}
 	sort.Strings(out)
 	return out
@@ -293,4 +342,37 @@ func changedMessage(t Text) string {
 		}
 	}
 	return msg + ": additional terms need review"
+}
+
+// describeEntry names a catalogue entry and says how the text matched it.
+func describeEntry(c *CatalogueMatch) string {
+	s := "the " + c.Title
+	if c.Version != "" {
+		s += " (" + c.Version + ")"
+	}
+	switch c.How {
+	case HowExact:
+		s += ", an exact copy"
+	case HowSameText:
+		s += ", the same text in another layout"
+	case HowTemplate:
+		var vals []string
+		for _, v := range c.Slots {
+			vals = append(vals, fmt.Sprintf("%s %q", v.Name, v.Value))
+		}
+		s += ", from its template with " + strings.Join(vals, ", ")
+	}
+	return s
+}
+
+func similarMessage(t Text) string {
+	best := t.Similar[0]
+	msg := fmt.Sprintf("%s is similar to the %s (%d of its %d sentences) but is not a published copy", t.File, best.Title, best.Matched, best.Sentences)
+	if t.DifferentSentences > 0 {
+		msg += fmt.Sprintf("; %d sentence(s) differ", t.DifferentSentences)
+		if len(t.Differs) > 0 {
+			msg += fmt.Sprintf(", from %q", t.Differs[0])
+		}
+	}
+	return msg + ": the changes need review"
 }

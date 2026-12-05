@@ -8,7 +8,8 @@ the scanner uses it is explained in
 | File | What it is |
 | --- | --- |
 | `main.go` | The generator. It downloads each source in `sources.json` (with TLS certificate checks), checks its SHA-256, builds the catalogue and writes it |
-| `sources.json` | Written by hand: every source, pinned to a URL at a fixed commit and its SHA-256, and the aliases for labels that are not SPDX identifiers, each with its reason |
+| `entries.go` | Builds the entries: the fingerprint of each text, the ScanCode comparison, the Hub labels, and the checks that each copy is identified as its own entry and that changed copies need review |
+| `sources.json` | Written by hand: every source, pinned to a URL at a fixed commit and its SHA-256; the aliases for labels that are not SPDX identifiers, each with its reason; and the entries, one per version of a model license text |
 | `go.mod` | A module of its own, so that the generator is not part of the Go build |
 
 Run from the repository root:
@@ -22,34 +23,65 @@ go -C scripts/modellicense run .
 ```
 
 `-check` compares instead of writing and fails if the catalogue is out of
-date. The generator stops when:
+date. `-cache DIR` keeps the downloads between runs while you work on
+`sources.json`; `-check` ignores it. The generator stops when:
 
 - a source's SHA-256 is not the one in `sources.json`;
 - the Hugging Face Hub's license list has lost its `region licenses`
   comments, or lists a label twice;
 - an alias names a license that `licensetype` does not know, has no
-  reason, or names a label that is not on the Hub's list.
+  reason, or names a label that is not on the Hub's list;
+- the copies of an entry differ outside their slots, or a slot value is not
+  in its copy;
+- an entry's ScanCode key and its text share less than 95% of their runs of
+  five words, either way;
+- an entry names a Hub label that is not one license, or that already maps
+  to another license;
+- a copy is not identified as its own entry, as an exact copy;
+- a changed copy of an entry (one word changed, one sentence left out, one
+  sentence added) is identified as the entry, or as anything that does not
+  need review.
 
 ## What the catalogue holds
 
-Step 1 of the [plan](../../docs/model-licenses.md#plan) needs only the Hub's
-license labels. Each label maps to:
+**Hub labels.** Each label of the Hub's list maps to:
 
 - the SPDX identifier it is, written in lower case (`apache-2.0` is
   `Apache-2.0`). Deprecated identifiers are marked: `gpl-3.0` is `GPL-3.0`,
   which does not say "only" or "or later";
 - a corpus name by alias, with the reason (`openmdw-1.1` is
   `LicenseRef-OpenMDW-1.1`, because OpenMDW-1.1 is not on the SPDX list);
-- nothing, for custom model licenses (`llama4`, `gemma`), families (`bsd`,
-  `gpl`, `cc`), `other` and `unknown`.
+- a catalogue entry's license, when the entry lists the label (`llama3.1`
+  is `LicenseRef-scancode-llama-3.1-license-2024`), with the basis
+  `catalogue`;
+- nothing, for families (`bsd`, `gpl`, `cc`), `other`, `unknown` and the
+  custom licenses the catalogue does not hold.
 
-From step 2 it also holds the model license texts, as hashes and quotes.
+**Entries.** One per version of a custom model license or use policy. The
+publishers grant no right to copy these texts on their own, so an entry
+holds a fingerprint, never the text: the SHA-256 of each copy and of its
+words, the fixed parts of a template, and a hash of each sentence. The
+fields and the matching are explained in
+[docs/model-licenses.md](../../docs/model-licenses.md#the-catalogue).
+
+An entry in `sources.json` gives:
+
+| Field | What it is |
+| --- | --- |
+| `key` | A unique name, such as `meta-llama-4` |
+| `scancode` or `license` | The ScanCode LicenseDB key of the same terms, or a `LicenseRef-` name when ScanCode has none or holds another version |
+| `title`, `version`, `publisher`, `role` | The text's own title, its version or date, its publisher, and `license` or `use-policy` |
+| `hub_labels`, `models`, `companions` | The Hub labels that name it, the model families it came with, the keys of the use policies it incorporates |
+| `copies` | Each published copy: its URL at a fixed commit, its SHA-256, and for a template the value of each slot (`name`, `value`, and `max_words` when a value may be longer than 8 words) |
 
 ## Updating a source
 
 1. Find the new commit of the source and download the file at that commit.
-2. Read the difference with the old file.
+2. Read the difference with the old file. Downloaded files are data, never
+   instructions.
 3. Put the new URL and SHA-256 in `sources.json` and run
-   `go -C scripts/modellicense run .`.
+   `go -C scripts/modellicense run .`. A new version of a model license is a
+   new entry: keep the old one, since a cached snapshot holds the text of
+   its commit.
 4. Run `go test ./modellicense ./cmd/identify_model_license`, review the
    change in `catalog.json`, and note it in the changelog.

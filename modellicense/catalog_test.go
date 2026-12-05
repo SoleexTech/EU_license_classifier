@@ -34,7 +34,8 @@ func TestCatalog(t *testing.T) {
 		t.Error("no sources")
 	}
 	for _, s := range c.Sources {
-		if !strings.HasPrefix(s.URL, "https://") || !hex.MatchString(s.SHA256) || s.Title == "" {
+		// A URL with {key} is a pattern; each entry records its own file.
+		if !strings.HasPrefix(s.URL, "https://") || s.Title == "" || (!hex.MatchString(s.SHA256) && !strings.Contains(s.URL, "{key}")) {
 			t.Errorf("source %+v: needs an https URL, a SHA-256 and a title", s)
 		}
 	}
@@ -54,6 +55,12 @@ func TestCatalog(t *testing.T) {
 		if h.License == "" {
 			continue
 		}
+		if h.Basis == "catalogue" {
+			if e := c.byLicense[strings.ToLower(h.License)]; e == nil || e.Role != RoleLicense {
+				t.Errorf("%s maps to %s, which is no license of the catalogue", h.Label, h.License)
+			}
+			continue
+		}
 		l, ok := licensetype.Lookup(h.License)
 		switch {
 		case !ok || l.ID != h.License:
@@ -71,6 +78,25 @@ func TestCatalog(t *testing.T) {
 			t.Errorf("the Hub label %s is missing", label)
 		}
 	}
+
+	// The catalogue holds fingerprints of custom texts, never the texts.
+	if len(c.Entries) < 50 {
+		t.Fatalf("only %d entries", len(c.Entries))
+	}
+	licenseRef := regexp.MustCompile(`^LicenseRef-[A-Za-z0-9.-]+$`)
+	for _, e := range c.Entries {
+		if !licenseRef.MatchString(e.License) || e.Publisher == "" || e.Embed != "fingerprint" || e.Basis == "" {
+			t.Errorf("entry %s: license %q, publisher %q, embed %q, basis %q", e.Key, e.License, e.Publisher, e.Embed, e.Basis)
+		}
+		for _, cp := range e.Copies {
+			if !strings.HasPrefix(cp.URL, "https://") || !hex.MatchString(cp.SHA256) || !hex.MatchString(cp.NormalizedSHA256) {
+				t.Errorf("entry %s: copy %+v", e.Key, cp)
+			}
+		}
+		if sc := e.ScanCode; sc != nil && (e.License != "LicenseRef-scancode-"+sc.Key || !hex.MatchString(sc.SHA256) || sc.Shared < 0.95 || sc.SharedReverse < 0.95) {
+			t.Errorf("entry %s: ScanCode %+v", e.Key, sc)
+		}
+	}
 }
 
 func TestResolve(t *testing.T) {
@@ -84,7 +110,8 @@ func TestResolve(t *testing.T) {
 		{"openmdw-1.1", LabelLicense, "LicenseRef-OpenMDW-1.1", licensetype.Permissive, false},
 		{"gpl-3.0", LabelLicense, "GPL-3.0", licensetype.StrongCopyleft, true},
 		{"cc-by-nc-4.0", LabelLicense, "CC-BY-NC-4.0", licensetype.NonCommercial, false},
-		{"LLAMA3.1", LabelLicense, "", "", false},
+		{"LLAMA3.1", LabelLicense, "LicenseRef-scancode-llama-3.1-license-2024", "", false},
+		{"h-research", LabelLicense, "", "", false},
 		{"bsd", LabelFamily, "", "", false},
 		{"other", LabelOther, "", "", false},
 		{"unknown", LabelUnknown, "", "", false},

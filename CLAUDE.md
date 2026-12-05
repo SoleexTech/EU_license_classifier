@@ -39,8 +39,9 @@ contributor guide.
     `golang.org/x/crypto`.
   - CBOM schemas come from CycloneDX.
 - Record where each file came from, with its URL and SHA-256. The records
-  are in `corpus/provenance.json`, `cryptography/testdata/cyclonedx/README.md`
-  and the `sources` of each catalogue.
+  are in `corpus/provenance.json`, `cryptography/testdata/cyclonedx/README.md`,
+  the `sources` of each catalogue, and the `copies` of each model license
+  entry.
 - Model licenses: only texts whose publisher allows copying them (SPDX
   texts, OpenMDW) go into `corpus/`. Never commit the text of a custom model
   license (Llama, Gemma, Qwen and the like); tests use texts written for the

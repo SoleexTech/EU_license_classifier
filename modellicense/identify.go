@@ -30,6 +30,15 @@ import (
 
 // The results of identifying a text.
 const (
+	// ResultCatalogue: the text is a custom model license or use policy of
+	// the catalogue: a published copy, the same words in another layout,
+	// or a template with only its slots changed. Its conditions need
+	// review.
+	ResultCatalogue = "catalogue"
+	// ResultSimilar: the text holds most of the sentences of a catalogue
+	// entry but is not one: a custom license changed, or one the catalogue
+	// does not hold in this version. Needs review.
+	ResultSimilar = "similar"
 	// ResultStandard: the text is one or more texts the classifier holds in
 	// full (an SPDX license or OpenMDW), at a confidence of at least
 	// minStandardConfidence, with nothing else than a title and copyright
@@ -42,9 +51,8 @@ const (
 	// ResultNoticeOnly: the text is a short license notice ("Licensed under
 	// the Apache License, Version 2.0 ...") without the license itself.
 	ResultNoticeOnly = "notice-only"
-	// ResultUnidentified: no text the classifier holds matches. Custom model
-	// licenses are identified from step 2 of the plan; until then they are
-	// here. Needs review.
+	// ResultUnidentified: neither the catalogue nor the classifier knows
+	// the text. Needs review.
 	ResultUnidentified = "unidentified"
 	// ResultEmpty: the file has no words.
 	ResultEmpty = "empty"
@@ -79,6 +87,14 @@ type Text struct {
 	Size   int64  `json:"size"`
 	SHA256 string `json:"sha256,omitempty"`
 	Result string `json:"result"`
+	// Catalogue is the catalogue entry the text is (ResultCatalogue).
+	Catalogue *CatalogueMatch `json:"catalogue,omitempty"`
+	// Similar are the catalogue entries the text resembles
+	// (ResultSimilar), best first. DifferentSentences counts the sentences
+	// of the text that none of them holds; Differs quotes the first.
+	Similar            []SimilarMatch `json:"similar,omitempty"`
+	DifferentSentences int            `json:"different_sentences,omitempty"`
+	Differs            []string       `json:"differs,omitempty"`
 	// Matches are the texts the classifier found, best first.
 	Matches []TextMatch `json:"matches,omitempty"`
 	// ExtraWords counts the words outside the matches, a title and
@@ -142,16 +158,44 @@ func words(s string) int {
 	return n
 }
 
-// identify classifies the text b and fills in the result.
-func identify(c *classifier.Classifier, t *Text, b []byte) {
+// identify identifies the text b and fills in the result. The catalogue
+// comes first: a custom license built on Apache-2.0 or MIT would otherwise
+// be reported as the standard license. A near copy of a catalogue entry is
+// looked for last, when the classifier finds no standard text.
+func (s *Scanner) identify(t *Text, b []byte) {
 	t.SHA256 = sha256Hex(b)
 	if !utf8.Valid(b) {
 		b = bytes.ToValidUTF8(b, []byte("�"))
 	}
-	if words(string(b)) == 0 {
+	text := string(b)
+	ws := splitWords(text)
+	if words(text) == 0 {
 		t.Result = ResultEmpty
 		return
 	}
+	if m := s.catalog.lookup(t.SHA256, text, ws); m != nil {
+		t.Result, t.Catalogue = ResultCatalogue, m
+		return
+	}
+	classify(s.classifier, t, b)
+	if t.Result == ResultStandard {
+		return
+	}
+	if sim, n, quotes := s.catalog.similar(text, ws); len(sim) > 0 {
+		t.Result, t.Similar, t.DifferentSentences, t.Differs = ResultSimilar, sim, n, quotes
+	}
+}
+
+// IdentifyText identifies one license text, as the scanner identifies a
+// license file.
+func (s *Scanner) IdentifyText(b []byte) Text {
+	t := Text{File: "-", Role: "license", Size: int64(len(b))}
+	s.identify(&t, b)
+	return t
+}
+
+// classify matches b against the texts the classifier holds.
+func classify(c *classifier.Classifier, t *Text, b []byte) {
 	res := c.Match(b)
 	sort.Sort(res.Matches)
 	var licenses, notices, covered []*classifier.Match
