@@ -1,0 +1,12 @@
+{
+  "principal_place_of_business": "NL",
+  "places_of_use": [
+    "EU"
+  ],
+  "monthly_active_users": 50000,
+  "annual_revenue_usd": 3000000,
+  "offers_model_access_to_third_parties": false,
+  "uses_outputs_to_train_models": false,
+  "redistributes_models": false,
+  "commercial_use": true
+}

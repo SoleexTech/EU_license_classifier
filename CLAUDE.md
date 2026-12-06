@@ -65,11 +65,14 @@ go -C scripts/modellicense run . -check      # the model license catalogue too
 python3 scripts/brand/build_brand_assets.py --check
 ```
 
-The CBOM must validate against the CycloneDX schemas:
+The CBOM and the model BOM must validate against the CycloneDX schemas
+(`identify_model_license` exits with status 3 here: the example models need
+review):
 
 ```bash
 go run ./cmd/identify_cryptography -quiet -cbom /tmp/cbom.json cryptography/testdata/src
-python3 scripts/cryptography/validate_cbom.py /tmp/cbom.json
+go run ./cmd/identify_model_license -quiet -bom /tmp/model-bom.json modellicense/testdata/models
+python3 scripts/cryptography/validate_cbom.py /tmp/cbom.json /tmp/model-bom.json
 ```
 
 ## Generated files

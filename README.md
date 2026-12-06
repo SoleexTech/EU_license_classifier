@@ -50,7 +50,7 @@ Google has archived, extended with the license texts that matter in Europe.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mindmap-dark.svg">
-    <img alt="Mind map of EU_license_classifier. Detect: license texts with a confidence of 0.8 to 1.0, license notices in source files, copyright notices, SPDX-License-Identifier tags. Cryptography: algorithms and protocols in Go code, broken, insecure and deprecated ones quoted from the Go documentation, quantum risk (vulnerable, hybrid, resistant), 61 official Go packages catalogued. Corpus: 326 licenses, 406 texts and 85 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Use: Go library with the corpus embedded, works offline; identify_license, identify_cryptography and identify_model_license command lines. Understand: license type from permissive to network copyleft, network clauses, 86 SPDX exceptions, typed expressions. Output: SPDX ID, type, confidence and lines; text or JSON; CycloneDX 1.6 and 1.7 CBOM; exit status for CI. Trust: 125 regression scenarios, 491 corpus self-matches, fuzz-tested SPDX parser, measured on 700 real components. Pipeline: covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
+    <img alt="Mind map of EU_license_classifier. Detect: license texts with a confidence of 0.8 to 1.0, license notices in source files, copyright notices, SPDX-License-Identifier tags. Cryptography: algorithms and protocols in Go code, broken, insecure and deprecated ones quoted from the Go documentation, quantum risk (vulnerable, hybrid, resistant), 61 official Go packages catalogued. Corpus: 326 licenses, 406 texts and 85 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Use: Go library with the corpus embedded, works offline; identify_license, identify_cryptography and identify_model_license command lines. Understand: license type from permissive to network copyleft, network clauses, 86 SPDX exceptions, typed expressions. Output: SPDX ID, type, confidence and lines; text or JSON; CycloneDX CBOM and model BOM; exit status for CI. Trust: 125 regression scenarios, 491 corpus self-matches, fuzz-tested SPDX parser, measured on 700 real components. Pipeline: covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
   </picture>
 </p>
 
@@ -84,8 +84,9 @@ Google has archived, extended with the license texts that matter in Europe.
   policy texts (Llama, Gemma, Qwen, Tencent, Kimi, MiniMax and more, kept as
   hashes, never as text). It lists their conditions (user and revenue
   thresholds, hosting gates, EU exclusions, use policies), says which apply
-  to your company, and flags each license for the EU AI Act's open-source
-  exemption. It flags what a person must review: a custom license, a changed
+  to your company, flags each license for the EU AI Act's open-source
+  exemption, and writes a CycloneDX bill of materials. It flags what a
+  person must review: a custom license, a changed
   copy, a label with no text, labels that disagree, a fine-tune more
   permissive than its base.
 - **A traceable corpus.** Every text this fork added has its source URL and
@@ -257,6 +258,7 @@ go install github.com/SoleexTech/EU_license_classifier/cmd/identify_model_licens
 ```bash
 identify_model_license -huggingface -ollama ~/models
 identify_model_license -profile company.json ~/models
+identify_model_license -profile company.json -bom models.cdx.json ~/models
 ```
 
 ```text
@@ -530,9 +532,12 @@ that the clause of every condition is in every copy:
 go -C scripts/modellicense run . -check
 ```
 
+A CBOM of `identify_cryptography` or a model BOM of
+`identify_model_license` is checked against the CycloneDX schemas with:
+
 ```bash
 pip install -r scripts/cryptography/requirements.txt
-python3 scripts/cryptography/validate_cbom.py cbom.json
+python3 scripts/cryptography/validate_cbom.py cbom.json models.cdx.json
 ```
 
 The banner, the diagrams and the footer of this README are SVGs generated

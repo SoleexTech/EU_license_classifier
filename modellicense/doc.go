@@ -31,7 +31,8 @@
 // each condition applies, does not apply or needs review. A model with no
 // license of its own reports its base model's license as inherited, and
 // each model gets a flag for the license condition of the EU AI Act's
-// open-source exemption.
+// open-source exemption. BOM writes a report as a CycloneDX bill of
+// materials.
 //
 // The readers treat model files as untrusted input. They read headers and
 // small text files only, never tensor data; they never open PyTorch files,

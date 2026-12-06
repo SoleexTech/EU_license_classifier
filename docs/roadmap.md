@@ -19,7 +19,7 @@ quoted so it can become a scenario.
 | [M4 · EU compatibility and policy](#m4-eu-compatibility-and-policy-pipeline-stage-4) | pipeline stage 4 | 📋 Planned |
 | [M5 · Reporting](#m5-reporting-pipeline-stage-5) | pipeline stage 5 | 📋 Planned |
 | [C1 · Cryptography inventory](#c1-cryptography-inventory) | this repository | 🚧 v1 done |
-| [L1 · Model licenses](#l1-model-licenses) | this repository | 🚧 Evidence, catalogue and conditions done |
+| [L1 · Model licenses](#l1-model-licenses) | this repository | ✅ Done |
 
 ## M0: Fork and EU corpus
 
@@ -211,6 +211,9 @@ design in [model-licenses.md](model-licenses.md).
   fine-tune more permissive than its base); the AI Act flag. *Done when:*
   the failure cases in [model-licenses.md](model-licenses.md#tests) give the
   expected results (`TestFailureCases`, `TestFailureCasesRealCatalogue`).
-- [ ] CycloneDX: `machine-learning-model` components with declared and
-  concluded licenses. *Done when:* the BOM validates against the CycloneDX 1.6
-  and 1.7 schemas.
+- [x] CycloneDX: `-bom` writes one `machine-learning-model` component per
+  model, with declared and concluded licenses, base models as pedigree
+  ancestors, files as evidence and the conditions, the AI Act flag and the
+  findings as properties. *Done when:* the BOM validates against the
+  CycloneDX 1.6 and 1.7 schemas (CI, on the example models in
+  `modellicense/testdata`).

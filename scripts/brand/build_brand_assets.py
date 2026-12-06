@@ -686,7 +686,7 @@ MINDMAP = [
     ("right", "doc", "Output", "what you get", [
         "SPDX ID, type, confidence, lines",
         "Text, or JSON for other tools",
-        "CycloneDX 1.6 and 1.7 CBOM",
+        "CycloneDX CBOM and model BOM",
         "Exit status for CI checks",
     ], set()),
     ("right", "shield", "Trust", "how it is checked", [

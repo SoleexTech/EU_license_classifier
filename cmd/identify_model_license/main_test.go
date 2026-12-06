@@ -204,3 +204,68 @@ func TestProfile(t *testing.T) {
 		t.Errorf("missing profile: exit status %d, want %d", status, exitUsage)
 	}
 }
+
+// TestBOM writes the CycloneDX BOM of the example models in
+// modellicense/testdata, which CI also validates against the schemas.
+func TestBOM(t *testing.T) {
+	models := filepath.Join("..", "..", "modellicense", "testdata", "models")
+	profile := filepath.Join("..", "..", "modellicense", "testdata", "profile.json")
+	dir := t.TempDir()
+	// The home folder is shown as "~".
+	root, err := filepath.Abs(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	home := []string{"HOME=" + root}
+	for _, spec := range []string{"1.7", "1.6"} {
+		file := filepath.Join(dir, "bom-"+spec+".json")
+		_, _, status := run(t, home, "-quiet", "-profile", profile, "-bom", file, "-bom_spec", spec, models)
+		if status != exitReview {
+			t.Errorf("%s: exit status %d, want %d", spec, status, exitReview)
+		}
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var bom struct {
+			SpecVersion  string `json:"specVersion"`
+			SerialNumber string `json:"serialNumber"`
+			Metadata     struct {
+				Timestamp string `json:"timestamp"`
+				Tools     struct {
+					Components []struct {
+						Name    string `json:"name"`
+						Version string `json:"version"`
+					} `json:"components"`
+				} `json:"tools"`
+			} `json:"metadata"`
+			Components []struct {
+				Name       string `json:"name"`
+				Properties []struct {
+					Name  string `json:"name"`
+					Value string `json:"value"`
+				} `json:"properties"`
+			} `json:"components"`
+		}
+		if err := json.Unmarshal(b, &bom); err != nil {
+			t.Fatalf("%s: %v", spec, err)
+		}
+		if bom.SpecVersion != spec || !strings.HasPrefix(bom.SerialNumber, "urn:uuid:") || bom.Metadata.Timestamp == "" ||
+			len(bom.Metadata.Tools.Components) != 1 || bom.Metadata.Tools.Components[0].Name != "identify_model_license" ||
+			bom.Metadata.Tools.Components[0].Version == "" || len(bom.Components) != 3 {
+			t.Errorf("%s: %s", spec, b)
+		}
+		// Paths are shown as in the text report.
+		for _, c := range bom.Components {
+			for _, p := range c.Properties {
+				if p.Name == modellicense.PropertyPath && p.Value != "~/modellicense/testdata/models/"+c.Name {
+					t.Errorf("%s: path %q", c.Name, p.Value)
+				}
+			}
+		}
+	}
+	if _, stderr, status := run(t, nil, "-bom", filepath.Join(dir, "bom.json"), "-bom_spec", "1.5", models); status != exitUsage ||
+		!strings.Contains(stderr, `-bom_spec must be 1.6 or 1.7, not "1.5"`) {
+		t.Errorf("-bom_spec 1.5: exit status %d, want %d", status, exitUsage)
+	}
+}

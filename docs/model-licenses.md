@@ -2,13 +2,13 @@
 
 # Model licenses
 
-> **Status: steps 1 to 3 of 4 built.** `identify_model_license` finds the
-> models on disk and reports the evidence of their license: every declared
-> value, every license file, the SPDX and OpenMDW texts it identifies, and
-> the 72 custom model license and use policy texts of its catalogue. It lists
-> the conditions of each custom text, says which apply to a company profile,
-> and flags each license for the EU AI Act. The CycloneDX output is still
-> design; see the [plan](#plan) and
+> **Status: built (steps 1 to 4 of the [plan](#plan)).**
+> `identify_model_license` finds the models on disk and reports the evidence
+> of their license: every declared value, every license file, the SPDX and
+> OpenMDW texts it identifies, and the 72 custom model license and use policy
+> texts of its catalogue. It lists the conditions of each custom text, says
+> which apply to a company profile, flags each license for the EU AI Act, and
+> writes it all as a CycloneDX bill of materials. See
 > [roadmap L1](roadmap.md#l1-model-licenses). The terms quoted here were read
 > from the publishers' own pages on 2026-12-04.
 
@@ -48,6 +48,7 @@ go install github.com/SoleexTech/EU_license_classifier/cmd/identify_model_licens
 ```bash
 identify_model_license -huggingface -ollama ~/models
 identify_model_license -profile company.json -huggingface
+identify_model_license -profile company.json -bom models.cdx.json ~/models
 ```
 
 `-huggingface` adds the Hugging Face cache (`$HF_HUB_CACHE`, `$HF_HOME/hub`,
@@ -214,8 +215,9 @@ Each model lists:
 `-json FILE` writes the whole report: every value, text (with its SHA-256,
 matches and line numbers), file header and finding, the lineage, the
 conditions with their quotes and results, the AI Act flag with its reasons,
-the profile, the reminders and the catalogue sources. `-quiet` prints only
-the models that need review. The exit status is 0 when models were found
+the profile, the reminders and the catalogue sources. `-bom FILE` writes a
+CycloneDX bill of materials ([Output](#output)). `-quiet` prints only the
+models that need review. The exit status is 0 when models were found
 and none needs review, 3 when at least one needs review, 1 when no model was
 found or a path could not be read, and 2 for a usage error or a profile that
 cannot be read.
@@ -633,20 +635,116 @@ Every report repeats:
 
 ## Output
 
-Text by default and JSON with `-json` ([examples](#using-it)); CycloneDX with
-`-bom FILE` from step 4.
+Text by default, JSON with `-json FILE` ([examples](#using-it)), and
+CycloneDX with `-bom FILE`: version 1.7, or 1.6 with `-bom_spec 1.6` for
+tools that do not read 1.7 yet. Each model is one `machine-learning-model`
+component:
 
-The CycloneDX output (1.7, or 1.6 with `-bom_spec 1.6`) has one
-`machine-learning-model` component per model. Its licenses list the declared
-label (`acknowledgement: declared`) and, only when a text was identified, the
-identified license (`acknowledgement: concluded`). Licenses that are not on
-the SPDX list are written as `LicenseRef-` expressions, because `license.id`
-must be an SPDX identifier
-([schema](https://github.com/CycloneDX/specification/blob/master/schema/bom-1.7.schema.json)).
-Files go in `evidence`, base models in `pedigree.ancestors`, and conditions
-and flags in `soleex:model-license:*` properties. The BOM is written with
-hand-made structs, like the cryptography BOM, and CI validates it against the
-official schemas.
+| Field | What it holds |
+| --- | --- |
+| `name`, `version` | The model's name and, in a Hugging Face cache, the commit of the snapshot |
+| `purl` | `pkg:huggingface/org/name@commit` for a model of a Hugging Face cache whose name has an organisation ([purl type](https://github.com/package-url/purl-spec/blob/main/types/huggingface-definition.json)) |
+| `licenses` | The concluded license, then the declared ones ([below](#licenses-in-the-bom)) |
+| `pedigree.ancestors` | The base models, each with its licenses when this scan or the catalogue knows them |
+| `evidence.occurrences` | The files read: the model card, the license, notice and policy texts, the weight files, by their path in the model folder |
+| `properties` | What CycloneDX has no field for, named `soleex:model-license:*` |
+
+The fine-tune of the [first example](#using-it), with the
+[example profile](#conditions-and-the-company-profile) (shortened):
+
+```json
+{
+  "type": "machine-learning-model",
+  "bom-ref": "model/example-org-llama-finetune@5c1895e2",
+  "name": "example-org/llama-finetune",
+  "version": "fedcba9876543210fedcba9876543210fedcba98",
+  "licenses": [
+    { "expression": "LicenseRef-scancode-llama-3.1-license-2024", "acknowledgement": "declared" }
+  ],
+  "purl": "pkg:huggingface/example-org/llama-finetune@fedcba9876543210fedcba9876543210fedcba98",
+  "pedigree": {
+    "ancestors": [
+      {
+        "type": "machine-learning-model",
+        "name": "meta-llama/Llama-3.1-8B-Instruct",
+        "licenses": [{ "expression": "LicenseRef-scancode-llama-3.1-license-2024" }],
+        "properties": [{ "name": "soleex:model-license:license-source", "value": "catalogue" }]
+      }
+    ]
+  },
+  "evidence": {
+    "occurrences": [
+      { "location": "README.md", "additionalContext": "model card" },
+      { "location": "model-00001-of-00002.safetensors", "additionalContext": "weights, safetensors" }
+    ]
+  },
+  "properties": [
+    { "name": "soleex:model-license:condition", "value": "user-threshold (does-not-apply): If the licensee's products had more than 700 million monthly active users [...] Why: 50,000 monthly active users, threshold 700,000,000" },
+    { "name": "soleex:model-license:ai-act", "value": "likely-not-met" },
+    { "name": "soleex:model-license:finding", "value": "label-without-text (needs review): README.md declares \"llama3.1\" (README.md), but this copy has no license file; a label does not show the terms" },
+    { "name": "soleex:model-license:needs-review", "value": "true" }
+  ]
+}
+```
+
+### Licenses in the BOM
+
+A license with `acknowledgement: declared` is a value of the model card or
+of a GGUF header. A license with `acknowledgement: concluded` is the license
+of the model's own license texts, and is given only when every one of them
+was identified in full: a published text of the catalogue, or a standard
+SPDX or OpenMDW text. Texts for the code only (`LICENSE-CODE`) and use
+policies are left out. A similar or changed text, a notice or an
+unidentified text leaves nothing concluded. Several texts are joined with
+`AND`. "Concluded" means identified by the scanner, for a review; it is not
+a legal conclusion.
+
+Licenses are written as SPDX expressions. A license that is not on the SPDX
+list has its `LicenseRef-` name, such as
+`LicenseRef-scancode-llama-3.1-license-2024`, because `license.id` must be an
+SPDX identifier
+([schema](https://github.com/CycloneDX/specification/blob/1.7/schema/bom-1.7.schema.json)).
+A declared name with no identifier, such as a `license_name` the catalogue
+does not know, is a named license. The labels `other` and `unknown` and
+license links name no license and are left out.
+
+A 1.6 license choice holds one expression or a list of named licenses, not
+both. A 1.6 BOM therefore lists the concluded license, or else the declared
+one when there is only one. Every declared value is in the properties in
+both versions.
+
+### Properties
+
+| Property | On | Value |
+| --- | --- | --- |
+| `notice` | the BOM | "The result is input for a human review, not legal advice." |
+| `catalog:<id>` | the BOM | A source of the catalogue, with its URL and SHA-256 |
+| `profile:<field>` | the BOM | Each fact of the company profile |
+| `ai-act-reminder` | the BOM | The four reminders of the [AI Act flag](#the-eu-ai-act-flag) |
+| `error` | the BOM | A path that could not be read |
+| `store`, `path`, `ref` | a model | Where the model was found, and its Hugging Face refs (`main`, a tag) |
+| `declared` | a model | Each declared value and what it names, as in the text report |
+| `text` | a model | Each license, notice or policy file, what it was identified as, and its SHA-256 |
+| `condition` | a model | Each condition: type, result, summary, the license, where it comes from, and why |
+| `ai-act`, `ai-act-reason` | a model | The AI Act flag and its reasons |
+| `finding` | a model | Each finding, marked "needs review" when it needs one |
+| `needs-review` | a model | `true` or `false` |
+| `license-source` | a base model | `scan` or `catalogue`, as in [lineage](#lineage) |
+
+Each name starts with `soleex:model-license:`. The clauses quoted from the
+model's own files are in the JSON report, not in the BOM. Paths are shown as
+in the text report: relative to the current folder, or with the home folder
+as `~`.
+
+The BOM is written with hand-made structs, like the
+[cryptography BOM](cryptography.md). CI writes the 1.6 and 1.7 BOMs of the
+example models in `modellicense/testdata` and validates them against the
+official CycloneDX schemas. To check a BOM yourself:
+
+```bash
+pip install -r scripts/cryptography/requirements.txt
+python3 scripts/cryptography/validate_cbom.py models.cdx.json
+```
 
 ## Safety of the readers
 
@@ -701,6 +799,13 @@ Model files are untrusted input.
   - a Llama 4 card without `extra_gated_eu_disallowed` still gets the EU
     clause of the Llama 4 policy: for a company in the Netherlands it needs
     review, and the AI Act flag is "likely not met".
+- **CycloneDX.** `TestBOM` scans the example models in
+  `modellicense/testdata/models` and two models of a test cache, and checks
+  the 1.6 and 1.7 BOMs field by field. `TestBOMLicenses` covers when a
+  license is concluded or declared, and what a 1.6 BOM can hold. CI
+  validates the BOMs of the example models against the official schemas. The
+  examples hold an MIT text and texts written for the purpose; no custom
+  model license text.
 
 ## Language and dependencies
 
@@ -736,6 +841,9 @@ teams ask for `pip install`, a Python package can ship the same binary.
 - **Gated texts.** Some files are behind a Hugging Face log-in. The scanner
   reads what is on disk; the catalogue holds only texts read without a
   log-in.
+- **Conditions in a BOM are text.** CycloneDX has no field for license
+  conditions or the AI Act, so they are properties; other tools show them
+  as plain text.
 - **Not legal advice.** The result is input for a human review. It quotes
   clauses and applies stated thresholds; it does not interpret terms such as
   "monthly active users", which Llama does not define.
@@ -747,4 +855,4 @@ teams ask for `pip install`, a Python package can ship the same binary.
 | ✅ 1 · Evidence | Readers for the Hugging Face cache, folders, GGUF, safetensors, Ollama; Hub label map; SPDX and OpenMDW identification; text and JSON output | A scan of a test cache lists every label and file, and identifies Apache-2.0, MIT and OpenMDW texts |
 | ✅ 2 · Catalogue | `scripts/modellicense`, the hash, template and sentence matcher, 72 first entries, the per-push and weekly check | Each real text is identified as its own entry, and every near-copy test case is "needs review" |
 | ✅ 3 · Conditions | Condition types, the company profile, lineage, the AI Act flag | The failure cases in [Tests](#tests) give the expected results |
-| 4 · CycloneDX | `machine-learning-model` components, declared and concluded licenses | The BOM validates against the CycloneDX 1.6 and 1.7 schemas |
+| ✅ 4 · CycloneDX | `machine-learning-model` components, declared and concluded licenses | The BOM validates against the CycloneDX 1.6 and 1.7 schemas |

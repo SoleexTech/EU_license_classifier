@@ -6,7 +6,9 @@ Copyright (c) OWASP Foundation, licensed under the Apache License 2.0.
 
 They are used by the tests of `cryptography`, by the catalogue generator in
 [`scripts/cryptography`](../../../scripts/cryptography/README.md) and by
-`scripts/cryptography/validate_cbom.py`. Nothing reads them at run time.
+`scripts/cryptography/validate_cbom.py`, which CI runs on the BOMs of
+`identify_cryptography` and `identify_model_license`. Nothing reads them at
+run time.
 
 | File | Source (`https://raw.githubusercontent.com/CycloneDX/specification/…`) | SHA-256 |
 | --- | --- | --- |

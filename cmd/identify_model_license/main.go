@@ -33,6 +33,9 @@
 // not apply or needs review. Each model also gets a flag for the license
 // condition of the EU AI Act's open-source exemption.
 //
+// -bom writes a CycloneDX bill of materials (1.7, or 1.6 with -bom_spec
+// 1.6) with one machine-learning-model component per model.
+//
 // A model needs review when a label has no text, a label and a text
 // disagree, a text is a custom license or a standard text with changes,
 // a model is more permissive than its base model, a condition that limits
@@ -45,6 +48,7 @@
 package main
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -52,8 +56,10 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/SoleexTech/EU_license_classifier/modellicense"
 )
@@ -65,6 +71,8 @@ var (
 	verifyBlobs = flag.Bool("verify_blobs", false, "check the SHA-256 of every Ollama model layer read (slow: layers are gigabytes); license layers are always checked")
 	quiet       = flag.Bool("quiet", false, "print only models that need review, and the summary")
 	profileFile = flag.String("profile", "", "read the company profile from this JSON file, and say which conditions apply")
+	bomFname    = flag.String("bom", "", "write a CycloneDX bill of materials of the models to this file")
+	bomSpec     = flag.String("bom_spec", "1.7", "CycloneDX version of the -bom file: 1.7, or 1.6 for tools that do not read 1.7")
 )
 
 // Exit statuses.
@@ -75,7 +83,7 @@ const (
 	exitReview = 3
 )
 
-const disclaimer = "The result is input for a human review, not legal advice."
+const disclaimer = modellicense.Notice
 
 func init() {
 	flag.Usage = func() {
@@ -120,6 +128,10 @@ func main() {
 		flag.Usage()
 		os.Exit(exitUsage)
 	}
+	if *bomSpec != "1.6" && *bomSpec != "1.7" {
+		log.Printf("-bom_spec must be 1.6 or 1.7, not %q", *bomSpec)
+		os.Exit(exitUsage)
+	}
 
 	var profile *modellicense.Profile
 	if *profileFile != "" {
@@ -153,7 +165,41 @@ func main() {
 			log.Fatalf("cannot write %s: %v", *jsonFname, err)
 		}
 	}
+	if *bomFname != "" {
+		out, err := modellicense.BOM(report, modellicense.BOMOptions{
+			SpecVersion:  *bomSpec,
+			SerialNumber: serialNumber(),
+			Timestamp:    time.Now(),
+			ToolName:     "identify_model_license",
+			ToolVersion:  toolVersion(),
+			Location:     display,
+		})
+		if err == nil {
+			err = os.WriteFile(*bomFname, out, 0o644)
+		}
+		if err != nil {
+			log.Fatalf("cannot write %s: %v", *bomFname, err)
+		}
+	}
 	os.Exit(exitStatus(report))
+}
+
+// serialNumber returns a random (version 4) UUID URN.
+func serialNumber() string {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return ""
+	}
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
+	return fmt.Sprintf("urn:uuid:%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+}
+
+func toolVersion() string {
+	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+		return bi.Main.Version
+	}
+	return "devel"
 }
 
 func exitStatus(r *modellicense.Report) int {
@@ -242,18 +288,18 @@ func writeModel(w io.Writer, m *modellicense.Model) {
 		fmt.Fprintf(w, "  %-10s %s\n", label, fmt.Sprintf(format, args...))
 	}
 	line("path", "%s (%s)", display(m.Path), m.Store)
-	for _, d := range groupDeclared(m.Declared) {
+	for _, d := range modellicense.DescribeDeclared(m.Declared) {
 		line("declared", "%s", d)
 	}
 	for _, t := range m.Texts {
-		line("text", "%s", describeText(t))
+		line("text", "%s", t.Describe())
 	}
 	if len(m.Files) > 0 {
 		line("files", "%s", describeFiles(m.Files))
 	}
 	for _, b := range m.Lineage {
 		if b.Source != "" {
-			line("base", "%s", describeBase(b))
+			line("base", "%s", b.Describe())
 		}
 	}
 	writeConditions(w, m.Conditions)
@@ -282,14 +328,6 @@ func more(w io.Writer, format string, args ...any) {
 	fmt.Fprintf(w, "  %-10s %s\n", "", fmt.Sprintf(format, args...))
 }
 
-func describeBase(b modellicense.BaseLicense) string {
-	where := "found in this scan"
-	if b.Source == "catalogue" {
-		where = "its published license file"
-	}
-	return fmt.Sprintf("%s: %s (%s)", b.Model, strings.Join(b.Licenses, ", "), where)
-}
-
 // writeConditions lists the conditions, with a heading line for each
 // license that sets them.
 func writeConditions(w io.Writer, cs []modellicense.ModelCondition) {
@@ -297,7 +335,7 @@ func writeConditions(w io.Writer, cs []modellicense.ModelCondition) {
 	for _, c := range cs {
 		if c.Entry != entry {
 			entry = c.Entry
-			fmt.Fprintf(w, "  %-10s %s [%s], %s\n", "terms", c.Title, c.License, describeSource(c))
+			fmt.Fprintf(w, "  %-10s %s [%s], %s\n", "terms", c.Title, c.License, c.DescribeSource())
 		}
 		s := c.Type
 		if c.Result != "" {
@@ -311,149 +349,6 @@ func writeConditions(w io.Writer, cs []modellicense.ModelCondition) {
 			more(w, "quote: \u201c%s\u201d", c.Quote)
 		}
 	}
-}
-
-func describeSource(c modellicense.ModelCondition) string {
-	switch c.Source {
-	case modellicense.SourceText:
-		return "from " + c.From
-	case modellicense.SourceSimilarText:
-		return "from " + c.From + ", a text similar to it"
-	case modellicense.SourcePolicy:
-		return c.From + "; this copy has no file with it"
-	case modellicense.SourceLabel:
-		return "named by " + c.From + "; this copy has no text"
-	case modellicense.SourceInherited:
-		return "from the " + c.From + ": inherited, unconfirmed"
-	}
-	return c.From
-}
-
-// groupDeclared describes the declared values, one line per field and
-// value, with the files that declare it.
-func groupDeclared(ds []modellicense.Declared) []string {
-	type key struct{ field, value string }
-	var order []key
-	files := map[key][]string{}
-	meaning := map[key]*modellicense.Meaning{}
-	for _, d := range ds {
-		k := key{d.Field, d.Value}
-		if _, ok := files[k]; !ok {
-			order = append(order, k)
-			meaning[k] = d.Meaning
-		}
-		files[k] = append(files[k], d.File)
-	}
-	var out []string
-	for _, k := range order {
-		s := fmt.Sprintf("%s: %s", k.field, k.value)
-		if mn := meaning[k]; mn != nil {
-			s += " → " + describeMeaning(*mn)
-		}
-		fs := files[k]
-		if len(fs) > 3 {
-			s += fmt.Sprintf(" (%s and %d more)", strings.Join(fs[:2], ", "), len(fs)-2)
-		} else {
-			s += " (" + strings.Join(fs, ", ") + ")"
-		}
-		out = append(out, s)
-	}
-	return out
-}
-
-func describeMeaning(mn modellicense.Meaning) string {
-	switch mn.Kind {
-	case modellicense.LabelLicense, modellicense.LabelExpression:
-		if mn.License == "" {
-			return fmt.Sprintf("%q, a Hub label for a license that is not on the SPDX list", mn.HubName)
-		}
-		s := mn.License
-		if mn.Title != "" {
-			s += fmt.Sprintf(" (%s, a custom license in the catalogue)", mn.Title)
-		}
-		if mn.Type != "" {
-			s += ", " + string(mn.Type)
-		}
-		if mn.Deprecated {
-			s += ", deprecated SPDX identifier"
-		}
-		return s
-	case modellicense.LabelFamily:
-		return fmt.Sprintf("%q, a family of licenses, not one license", mn.HubName)
-	case modellicense.LabelLicenseName:
-		if len(mn.Entries) == 1 && mn.Title != "" {
-			return fmt.Sprintf("%s (%s, a custom license in the catalogue)", mn.License, mn.Title)
-		}
-		return fmt.Sprintf("a name model cards use for %d texts in the catalogue", len(mn.Entries))
-	case modellicense.LabelOther:
-		return "other: see license_name, license_link and the license file"
-	case modellicense.LabelUnknown:
-		return "unknown"
-	}
-	return "not a Hub label or SPDX expression"
-}
-
-func describeText(t modellicense.Text) string {
-	s := t.File
-	if t.Role != "license" || t.Covers != "" {
-		var parts []string
-		if t.Role != "license" {
-			parts = append(parts, t.Role)
-		}
-		if t.Covers != "" {
-			parts = append(parts, "for the "+t.Covers)
-		}
-		s += " [" + strings.Join(parts, ", ") + "]"
-	}
-	var names []string
-	for _, m := range t.Matches {
-		if m.Kind == "copyright" {
-			continue
-		}
-		n := m.License
-		if m.Type != "" {
-			n += ", " + string(m.Type)
-		}
-		if m.Kind != "license" {
-			n += ", " + m.Kind
-		}
-		if m.Confidence < 1 {
-			n += fmt.Sprintf(", %.2f", m.Confidence)
-		}
-		names = append(names, n)
-	}
-	switch t.Result {
-	case modellicense.ResultCatalogue:
-		c := t.Catalogue
-		s += ": " + c.Title
-		if c.Version != "" {
-			s += " (" + c.Version + ")"
-		}
-		s += " [" + c.License + "], "
-		switch c.How {
-		case modellicense.HowExact:
-			return s + "exact copy"
-		case modellicense.HowSameText:
-			return s + "same text, other layout"
-		}
-		var vals []string
-		for _, v := range c.Slots {
-			vals = append(vals, fmt.Sprintf("%s %q", v.Name, v.Value))
-		}
-		return s + "template with " + strings.Join(vals, ", ")
-	case modellicense.ResultSimilar:
-		sim := t.Similar[0]
-		return fmt.Sprintf("%s: similar to %s [%s], %d of %d sentences", s, sim.Title, sim.License, sim.Matched, sim.Sentences)
-	case modellicense.ResultStandard:
-		return s + ": " + strings.Join(names, "; ") + ", standard text"
-	case modellicense.ResultChanged:
-		return s + ": " + strings.Join(names, "; ") + ", with changes"
-	case modellicense.ResultNoticeOnly:
-		return s + ": notice of " + strings.Join(names, "; ")
-	case modellicense.ResultNotRead:
-		return s + ": not read"
-	}
-	return s + ": " + t.Result
 }
 
 // describeFiles lists the weight files, grouped by format when there are

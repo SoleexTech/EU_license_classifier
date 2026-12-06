@@ -15,7 +15,8 @@
 
 """Validate CycloneDX BOMs against the official JSON schemas.
 
-The schemas (CycloneDX 1.6.1 and 1.7, with the SPDX, JSF and cryptography
+CI runs it on the cryptography BOMs of identify_cryptography and the model
+BOMs of identify_model_license. The schemas (CycloneDX 1.6.1 and 1.7, with the SPDX, JSF and cryptography
 registry schemas they reference) are in cryptography/testdata/cyclonedx. Each
 BOM is checked against the schema of its specVersion.
 

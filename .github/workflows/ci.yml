@@ -72,15 +72,25 @@ jobs:
         if: matrix.go == 'stable'
         run: go -C scripts/modellicense run . -check
 
-      # The CBOMs identify_cryptography writes must validate against the official
-      # CycloneDX schemas in cryptography/testdata/cyclonedx.
-      - name: Check the CBOM validates against the CycloneDX schemas
+      # The CBOMs identify_cryptography writes, and the model BOMs
+      # identify_model_license writes, must validate against the official
+      # CycloneDX schemas in cryptography/testdata/cyclonedx. The example
+      # models need review, so identify_model_license exits with status 3.
+      - name: Check the BOMs validate against the CycloneDX schemas
         if: matrix.go == 'stable'
         run: |
           python -m pip install --quiet -r scripts/cryptography/requirements.txt
           go run ./cmd/identify_cryptography -quiet -cbom "$RUNNER_TEMP/cbom-1.7.json" cryptography/testdata/src
           go run ./cmd/identify_cryptography -quiet -cbom "$RUNNER_TEMP/cbom-1.6.json" -cbom_spec 1.6 cryptography/testdata/src
-          python scripts/cryptography/validate_cbom.py "$RUNNER_TEMP/cbom-1.7.json" "$RUNNER_TEMP/cbom-1.6.json"
+          go build -o "$RUNNER_TEMP/identify_model_license" ./cmd/identify_model_license
+          for spec in 1.7 1.6; do
+            status=0
+            "$RUNNER_TEMP/identify_model_license" -quiet -profile modellicense/testdata/profile.json \
+              -bom "$RUNNER_TEMP/model-bom-$spec.json" -bom_spec "$spec" modellicense/testdata/models || status=$?
+            test "$status" -eq 3
+          done
+          python scripts/cryptography/validate_cbom.py "$RUNNER_TEMP/cbom-1.7.json" "$RUNNER_TEMP/cbom-1.6.json" \
+            "$RUNNER_TEMP/model-bom-1.7.json" "$RUNNER_TEMP/model-bom-1.6.json"
 
       # The tests log what they check (each scenario, corpus text and CLI run
       # is a subtest with its matches). The readable log is kept as an

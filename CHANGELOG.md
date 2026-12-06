@@ -86,6 +86,17 @@ All notable changes to this project are documented here. The format follows
   MiniMax Model License) is a `label-text-mismatch`. New findings
   `more-permissive-than-base`, `conditions-apply` (both need review) and
   `inherited-license`.
+- `identify_model_license -bom FILE`, step 4 of that design: a CycloneDX 1.7
+  (or, with `-bom_spec 1.6`, 1.6) bill of materials with one
+  `machine-learning-model` component per model. Its licenses are the declared
+  values and, when every license text was identified in full, the concluded
+  license, as SPDX expressions with `LicenseRef-` names for custom licenses;
+  Hugging Face models get a `pkg:huggingface` package URL; base models are
+  pedigree ancestors with their licenses; the files read are evidence; the
+  identified texts, conditions, AI Act flag and findings are
+  `soleex:model-license:*` properties, and the notice, catalogue sources and
+  profile are metadata. CI validates the BOMs of example models against the
+  official CycloneDX schemas.
 - `OpenMDW-1.0` (SPDX) and `LicenseRef-OpenMDW-1.1` (from its publisher,
   pinned by commit) in the corpus, the open licenses written for model
   weights, with regression scenarios.
