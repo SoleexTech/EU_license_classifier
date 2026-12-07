@@ -251,6 +251,13 @@ All notable changes to this project are documented here. The format follows
   cards give the NVIDIA Open Model License Agreement, was reported as a name
   the catalogue does not know. It now names the two catalogue entries of
   that license.
+- `identify_model_license` read a model card's front matter only up to
+  256 KiB. Embedding models keep their benchmark results there
+  (`intfloat/multilingual-e5-small`: 486 KB), so their license was not read
+  and the model was reported with no license declared. The front matter may
+  now be as long as the card (1 MiB). When a card cannot be read, the
+  `no-license` finding says so instead of saying that no license is
+  declared.
 
 ## [0.1.0] - 2026-12-04
 

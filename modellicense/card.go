@@ -43,9 +43,12 @@ type Card struct {
 
 // Limits of the model card reader.
 const (
-	maxCardFrontMatter = 256 << 10 // bytes of YAML given to the parser
-	maxCardValues      = 64        // values kept of one field
-	maxCardValue       = 4 << 10   // bytes kept of one value
+	// Bytes of YAML given to the parser: as much as a model card may hold
+	// (maxCardFile). Embedding models keep their benchmark results in the
+	// front matter (model-index), close to 500 KB of it.
+	maxCardFrontMatter = 1 << 20
+	maxCardValues      = 64      // values kept of one field
+	maxCardValue       = 4 << 10 // bytes kept of one value
 )
 
 var errNoFrontMatter = errors.New("no YAML front matter")

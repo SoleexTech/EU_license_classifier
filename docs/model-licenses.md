@@ -196,7 +196,7 @@ Each model lists:
 
 | Finding | Needs review | Meaning |
 | --- | --- | --- |
-| `no-license` | yes | No license of the model is known: no license value and no license file, or only a file that covers the code or holds a use policy |
+| `no-license` | yes | No license of the model is known: no license value and no license file, or only a file that covers the code or holds a use policy. When the model card could not be read, the finding says so: the card may declare a license |
 | `label-without-text` | yes | A license value, but no license file of the model in this copy |
 | `labels-disagree` | yes | The model card and the GGUF headers declare different licenses |
 | `label-text-mismatch` | yes | The value names one license, the files hold another; or a `license_name` that model cards use for other texts (`modified-mit` on a MiniMax Model License) |
@@ -899,7 +899,7 @@ Every count and length is checked against a limit before it is used:
 
 | What | Limit |
 | --- | --- |
-| A license, notice or policy text, a model card, an Ollama manifest | 1 MiB each; front matter 256 KiB |
+| A license, notice or policy text, a model card (front matter included), an Ollama manifest | 1 MiB each |
 | A GGUF header | 64 MiB parsed, 65,536 keys, arrays nested 4 deep. Kept of the `general.*` keys: 64 KiB of a string, 64 items of an array, and 4,096 values and 4 MiB for the file |
 | A safetensors header | 100 MB, the format's own limit. It is read as a stream; 256 metadata entries of 4 KiB are kept |
 | One model | 64 texts, 1,024 weight files, folders 4 deep |

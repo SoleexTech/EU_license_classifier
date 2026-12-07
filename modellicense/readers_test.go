@@ -466,6 +466,27 @@ func TestParseCard(t *testing.T) {
 	}
 }
 
+// TestParseCardLong checks the limit on the front matter: embedding models
+// keep benchmark results there (model-index), close to 500 KB of them, and
+// their license must still be read.
+func TestParseCardLong(t *testing.T) {
+	result := "  - task:\n      type: Retrieval\n    dataset:\n      name: MTEB Example\n    metrics:\n    - type: ndcg_at_10\n      value: 51.2\n"
+	card := func(size int) []byte {
+		b := []byte("---\nlicense: mit\nmodel-index:\n- name: example\n  results:\n")
+		for len(b) < size {
+			b = append(b, result...)
+		}
+		return append(b, "---\n# Model\n"...)
+	}
+	c, err := ParseCard(card(600 << 10))
+	if err != nil || c == nil || !reflect.DeepEqual(c.License, []string{"mit"}) {
+		t.Errorf("a front matter of 600 KiB: %+v, %v", c, err)
+	}
+	if _, err := ParseCard(card(maxCardFrontMatter + 1)); err == nil || !strings.Contains(err.Error(), "longer than") {
+		t.Errorf("a front matter over the limit: error %v", err)
+	}
+}
+
 func FuzzParseCard(f *testing.F) {
 	f.Add([]byte("---\nlicense: apache-2.0\nbase_model: [a, b]\nextra_gated_eu_disallowed: true\n---\n"))
 	f.Add([]byte("---\na: &x [1, 2]\nb: [*x, *x]\n---\n"))

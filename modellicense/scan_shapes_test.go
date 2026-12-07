@@ -626,3 +626,28 @@ func TestScanCardAfterBlankLines(t *testing.T) {
 		t.Errorf("%+v", summarise(r.Models[0]))
 	}
 }
+
+// TestScanCardNotRead checks what is said of a model whose card could not
+// be read and which has no license file: not that no license is declared,
+// since the card may declare one.
+func TestScanCardNotRead(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "model")
+	fx.WriteFiles(t, dir, map[string][]byte{
+		"README.md": []byte("---\nlicense: [mit\n---\n# Example\n"),
+		"m.gguf":    fx.GGUF(),
+	})
+	r := newTestScanner(t).Scan(dir)
+	if len(r.Models) != 1 {
+		t.Fatalf("%d models", len(r.Models))
+	}
+	got := map[string]string{}
+	for _, f := range r.Models[0].Findings {
+		got[f.Code] = f.Message
+	}
+	if !strings.HasPrefix(got[CodeFileNotRead], "README.md: ") {
+		t.Errorf("file-not-read: %q", got[CodeFileNotRead])
+	}
+	if want := "README.md could not be read, and no license file was found"; got[CodeNoLicense] != want {
+		t.Errorf("no-license: %q, want %q", got[CodeNoLicense], want)
+	}
+}

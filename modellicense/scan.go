@@ -77,6 +77,10 @@ type Model struct {
 	Findings []Finding  `json:"findings"`
 	// NeedsReview is true when a finding needs a person's review.
 	NeedsReview bool `json:"needs_review"`
+
+	// unreadCard names the model card when it was there but could not be
+	// read: the license it may declare is not known.
+	unreadCard string
 }
 
 // Declared is a value a model declares in a file.
@@ -882,6 +886,7 @@ func (sc *scan) readCard(m *Model, full, rel string) {
 	b, _, err := sc.root.readFile(full, maxCardFile)
 	if err != nil {
 		m.Findings = append(m.Findings, Finding{Code: CodeFileNotRead, Review: true, Message: fileError(rel, err)})
+		m.unreadCard = rel
 		return
 	}
 	c, err := ParseCard(b)
@@ -890,6 +895,7 @@ func (sc *scan) readCard(m *Model, full, rel string) {
 	}
 	if err != nil {
 		m.Findings = append(m.Findings, Finding{Code: CodeFileNotRead, Review: true, Message: rel + ": " + err.Error()})
+		m.unreadCard = rel
 		return
 	}
 	m.Card = c

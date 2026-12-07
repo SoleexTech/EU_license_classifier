@@ -243,6 +243,12 @@ func check(m *Model, cat *Catalog) {
 	notLicense := notTheLicense(m)
 
 	switch {
+	case len(licenseValues) == 0 && len(licenseTexts) == 0 && m.unreadCard != "":
+		msg := m.unreadCard + " could not be read, and no license file was found"
+		if notLicense != "" {
+			msg = m.unreadCard + " could not be read, and no license file of the model was found: " + notLicense
+		}
+		add(CodeNoLicense, true, "%s", msg)
 	case len(licenseValues) == 0 && len(licenseTexts) == 0 && notLicense != "":
 		add(CodeNoLicense, true, "no license is declared and no license file of the model was found: %s", notLicense)
 	case len(licenseValues) == 0 && len(licenseTexts) == 0:
