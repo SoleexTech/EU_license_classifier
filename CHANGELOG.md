@@ -18,7 +18,12 @@ All notable changes to this project are documented here. The format follows
   (broken, insecure or deprecated), quoted with its source. TLS cipher suites
   carry their IANA identifiers and SSH algorithms their SSH names; insecure
   settings (`InsecureSkipVerify: true`, `ssh.InsecureIgnoreHostKey`) are
-  reported. See [docs/cryptography.md](docs/cryptography.md).
+  reported. A parameter is named only when the code fixes it: a key size from
+  a variable that is assigned again stays general (`RSA`, not `RSA-4096`).
+  The output never names a file by its absolute path. Only regular files up
+  to `-max_size` (16 MiB) are read, and a path that cannot be read is
+  reported while the others are still scanned (exit status 1). See
+  [docs/cryptography.md](docs/cryptography.md).
 - `identify_cryptography -cbom` writes a CycloneDX 1.7 (or, with `-cbom_spec 1.6`,
   1.6) cryptography bill of materials, which validates against the official
   schemas; `-json` writes the assets in the scanner's own format.
@@ -103,14 +108,77 @@ All notable changes to this project are documented here. The format follows
 - `CLAUDE.md`: the rules for working on the repository (privacy, commit
   messages, sources, checks before pushing), for people and AI assistants.
 
+- `internal/cyclonedx`: the CycloneDX document that the cryptography BOM and
+  the model BOM both write, in one place.
+- The README, [docs/architecture.md](docs/architecture.md) and the
+  contributor guide present the three scanners side by side: what each
+  reads, what it reports, and which folders belong to it.
+
 ### Changed
 
+- `identify_license` goes on after a path or a file it cannot read: the
+  problem is named on standard error, the other paths are scanned, the
+  results are printed and written, and the exit status is 1. It used to stop
+  without results. `-timeout` works the same way: it is the limit for the
+  whole run, and what was found is printed.
+- `identify_license` reads regular files only. In a directory, a link to a
+  file is read; a link to a directory, a link that leads nowhere, a named
+  pipe, a socket and a device are skipped and named on standard error, so a
+  scan cannot hang or go round in circles. A path given twice is scanned
+  once.
+- `identify_license -max_size BYTES` (default 16 MiB, `0` for no limit):
+  larger files are skipped and named on standard error.
+- `identify_license -json` writes its file on every run, as an empty list
+  when nothing is found.
+- `identify_license` exits with status 2 for a wrong flag value: an
+  `-ignore_paths_re` expression that does not compile (it was 1), `-tasks`
+  below 1 (it hung or panicked) and a negative `-max_size`.
+- The type of `X WITH E` takes the exception into account only when `X` is
+  copyleft, because an exception can relax copyleft and nothing else:
+  `BUSL-1.1 WITH LLVM-exception` is source available (it was permissive) and
+  `CC-BY-NC-4.0 WITH Classpath-exception-2.0` is non-commercial (it was weak
+  copyleft).
+- `licensetype.Lookup` tries the identifier as written before it drops a
+  trailing `+`, so `GPL-2.0+` returns the entry of that deprecated
+  identifier. `Lookup` and `All` return copies.
+- `scripts/corpus/fetch_corpus.py --check` also compares the committed files
+  with the recorded checksums, and so does `go test` (`TestProvenanceManifest`).
 - The README's overview and footer are 3D pictures at 4K: the four stations
   (license texts, license types, cryptography, reports) on a lit island, and
   the Soleex robots in a row. `scripts/brand/blender3d.py` path traces them
   in Blender's Cycles from the Soleex 3D kit and the scenes of
   `scripts/brand/scene3d.py`; the binary-wordmark footer is gone.
 - The mind map has two new cards, Cryptography and Output.
+
+### Fixed
+
+- A scan could end in a panic (a send on a closed channel) when many files
+  were classified at once, and `classifier.Match` was not safe to call from
+  several goroutines: the diff step wrote into the shared corpus text.
+- UTF-16 files that start with a byte order mark were skipped as binary.
+  They are decoded and classified.
+- A line longer than 4 MiB stopped the tag scan of a file, and
+  `-include_text` failed on lines longer than 64 KiB.
+- An SPDX tag with deeply nested parentheses could overflow the stack. An
+  expression nested more than 32 levels, or longer than 4,096 bytes, is now a
+  problem on the tag, and the long one is cut in the output.
+- A tag in a comment that ends in `-#}`, `-%>` or `--]]` kept a trailing
+  hyphen and did not parse.
+- `-ignore_paths_re 'vendor|vendor_old'` skipped only names that matched the
+  first alternative as a whole. Each expression now has to match the whole
+  name or path.
+- `-trace_phases` and `-trace_licenses` printed nothing. They print to
+  standard error.
+- Matches that are equal in file, lines and name were printed in a varying
+  order.
+- The GitHub rule lists (permissions, conditions, limitations) of 47
+  licenses in `licensetype/licenses.json` held the wrong items: the list
+  reader of the generator ran past the end of each list. Nothing else in the
+  file changed.
+- `classifier.LoadLicenses` read the wrong path parts when the directory was
+  given as `corpus/` or `./corpus`.
+- An input that ended in the middle of a UTF-8 character made the tokenizer
+  read bytes left over in its buffer.
 
 ## [0.1.0] - 2026-12-04
 
