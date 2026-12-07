@@ -49,9 +49,9 @@
 // legal advice.
 //
 // The exit status is 0 when models were found and none needs review, 3
-// when at least one needs review, 1 when no model was found or a path
-// could not be read, and 2 for a usage error, which includes a profile
-// that cannot be read.
+// when at least one needs review, 1 when no model was found, a path could
+// not be read or the report could not be written to standard output, and
+// 2 for a usage error, which includes a profile that cannot be read.
 package main
 
 import (
@@ -107,8 +107,9 @@ safetensors file. Weights are never loaded and nothing is fetched.
 %s
 
 Exit status: 0 when models were found and none needs review, 3 when at least
-one needs review, 1 when no model was found or a path could not be read, 2
-for a usage error (a profile that cannot be read is one).
+one needs review, 1 when no model was found, a path could not be read or the
+report could not be written to standard output, 2 for a usage error (a
+profile that cannot be read is one).
 
 Flags:
 `, filepath.Base(os.Args[0]), disclaimer)
@@ -172,7 +173,10 @@ func main() {
 		log.Fatal(err)
 	}
 	report := s.Scan(paths...)
-	writeText(os.Stdout, report, *quiet)
+	// A report that could not be written fails the run; the files are
+	// still written.
+	stdout := &printable.Checked{W: os.Stdout}
+	writeText(stdout, report, *quiet)
 
 	if *jsonFname != "" {
 		out, err := json.MarshalIndent(struct {
@@ -202,6 +206,10 @@ func main() {
 		if err != nil {
 			log.Fatalf("cannot write %s: %v", *bomFname, withoutPath(err))
 		}
+	}
+	if err := stdout.Err(); err != nil {
+		log.Printf("cannot write the report to standard output: %v", err)
+		os.Exit(exitFailed)
 	}
 	os.Exit(exitStatus(report))
 }

@@ -26,8 +26,10 @@
 package printable
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -117,4 +119,34 @@ func (w Writer) Write(p []byte) (int, error) {
 		return 0, err
 	}
 	return len(p), nil
+}
+
+// Checked passes what is written to it on to W, and keeps the first
+// error. The commands print their report through one: a report that could
+// not be written (a full disk, a closed standard output) must fail the
+// run, not end with the exit status of a complete report.
+type Checked struct {
+	W   io.Writer
+	err error
+}
+
+func (c *Checked) Write(p []byte) (int, error) {
+	if c.err != nil {
+		return 0, c.err
+	}
+	n, err := c.W.Write(p)
+	if err != nil {
+		c.err = err
+	}
+	return n, err
+}
+
+// Err returns the first error of a write, without the file name it holds
+// (for standard output, only /dev/stdout), or nil.
+func (c *Checked) Err() error {
+	var pathErr *fs.PathError
+	if errors.As(c.err, &pathErr) {
+		return pathErr.Err
+	}
+	return c.err
 }

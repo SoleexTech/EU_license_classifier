@@ -103,7 +103,7 @@ the same names. Run the scan from a directory above both to tell them apart.
 | Status | Meaning |
 | --- | --- |
 | 0 | Cryptography was found |
-| 1 | Nothing was found, or something could not be scanned: a path that cannot be read, a file that does not parse, or a file larger than `-max_size` |
+| 1 | Nothing was found, or something could not be scanned: a path that cannot be read, a file that does not parse, or a file larger than `-max_size`. Also when the report could not be written to standard output (a full disk) |
 | 2 | Usage error: no path, an unknown flag, or a flag value that is not valid |
 
 A path that cannot be read and a file that does not parse are reported on

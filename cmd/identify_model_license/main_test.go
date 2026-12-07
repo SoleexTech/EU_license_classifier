@@ -401,3 +401,25 @@ func TestControlCharactersInNames(t *testing.T) {
 		t.Errorf("an escape or a direction mark reaches the terminal")
 	}
 }
+
+// TestReportNotWritten checks that a report that cannot be written to
+// standard output (here a full disk, /dev/full) fails the run.
+func TestReportNotWritten(t *testing.T) {
+	full, err := os.OpenFile("/dev/full", os.O_WRONLY, 0)
+	if err != nil {
+		t.Skipf("no /dev/full here: %v", err)
+	}
+	defer full.Close()
+	cmd := exec.Command(os.Args[0], []string{"../../modellicense/testdata/models"}...)
+	cmd.Env = append(os.Environ(), runMainEnv+"=1")
+	var errOut bytes.Buffer
+	cmd.Stdout, cmd.Stderr = full, &errOut
+	err = cmd.Run()
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) || exitErr.ExitCode() != 1 {
+		t.Errorf("identify_model_license with a full standard output: %v, want exit status 1 (a complete report exits with 3)", err)
+	}
+	if want := "cannot write the report to standard output: "; !strings.Contains(errOut.String(), want) {
+		t.Errorf("stderr %q lacks %q", errOut.String(), want)
+	}
+}

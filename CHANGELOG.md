@@ -229,6 +229,10 @@ All notable changes to this project are documented here. The format follows
   repositories (wrapped lines, a source line and a copyright line), was
   reported only as similar to the catalogued text. It is a catalogue entry
   of its own, with the same conditions.
+- When the report could not be written to standard output (a full disk),
+  the three commands ended with the exit status of a complete report. They
+  now say so on standard error and exit with status 1; the `-json`, `-cbom`
+  and `-bom` files are still written.
 
 ## [0.1.0] - 2026-12-04
 

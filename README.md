@@ -157,8 +157,9 @@ pipe or a device is passed over.
 
 `identify_license -h` lists every flag. The exit status is 0 when something
 was found and everything could be read. It is 1 when nothing was found, when
-a path or a file could not be read, or when the time limit passed: what was
-found is still printed and written. It is 2 for a usage error.
+a path or a file could not be read, when the time limit passed (what was
+found is still printed and written), or when the report could not be written
+to standard output. It is 2 for a usage error.
 
 </details>
 
@@ -379,7 +380,8 @@ client.go:21:3 TLS without certificate verification (protocol: tls, status: inse
 output never names a file by its absolute path, so a report does not record
 where the scan ran. The exit status is 0 when cryptography was found, and 1
 when nothing was found or something could not be scanned: the report is
-then not complete.
+then not complete. It is also 1 when the report could not be written to
+standard output.
 
 It reads Go code only, one file at a time and without type information: a
 key size that comes from another file is not followed, and cryptography

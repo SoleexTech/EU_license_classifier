@@ -16,7 +16,11 @@ package printable
 
 import (
 	"bytes"
+	"errors"
+	"io"
+	"io/fs"
 	"log"
+	"strings"
 	"testing"
 )
 
@@ -54,5 +58,38 @@ func TestWriter(t *testing.T) {
 	l.Print("second")
 	if got, want := b.String(), "tool: cannot read x\\nfake line\ntool: second\n"; got != want {
 		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+// errFull stands for the error of a full disk.
+var errFull = errors.New("no space left on device")
+
+// failAfter accepts n bytes, then fails as a full disk does.
+type failAfter struct{ n int }
+
+func (f *failAfter) Write(p []byte) (int, error) {
+	if len(p) > f.n {
+		n := f.n
+		f.n = 0
+		return n, &fs.PathError{Op: "write", Path: "/dev/stdout", Err: errFull}
+	}
+	f.n -= len(p)
+	return len(p), nil
+}
+
+func TestChecked(t *testing.T) {
+	c := &Checked{W: &failAfter{n: 6}}
+	if _, err := io.WriteString(c, "first\n"); err != nil || c.Err() != nil {
+		t.Fatalf("a write that fits: %v, %v", err, c.Err())
+	}
+	if _, err := io.WriteString(c, "second\n"); err == nil {
+		t.Fatal("a write that does not fit returned no error")
+	}
+	if _, err := io.WriteString(c, "x"); err == nil {
+		t.Error("a write after the error returned no error")
+	}
+	// The error does not name /dev/stdout: the message names the place.
+	if err := c.Err(); !errors.Is(err, errFull) || strings.Contains(err.Error(), "/dev/stdout") {
+		t.Errorf("Err() = %v", err)
 	}
 }

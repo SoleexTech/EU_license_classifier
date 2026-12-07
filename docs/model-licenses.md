@@ -226,8 +226,8 @@ the profile, the reminders and the catalogue sources. `-bom FILE` writes a
 CycloneDX bill of materials ([Output](#output)). `-quiet` prints only the
 models that need review. The exit status is 0 when models were found
 and none needs review, 3 when at least one needs review, 1 when no model was
-found or a path could not be read, and 2 for a usage error or a profile that
-cannot be read.
+found, a path could not be read or the report could not be written to
+standard output, and 2 for a usage error or a profile that cannot be read.
 
 ## Why the text, not the label
 

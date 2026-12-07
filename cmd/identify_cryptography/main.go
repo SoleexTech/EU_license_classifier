@@ -47,7 +47,8 @@
 //
 // The exit status is 0 when cryptography was found. It is 1 when nothing
 // was found, or when a path could not be read or a file could not be
-// parsed: the other paths are still scanned and reported. It is 2 for a
+// parsed: the other paths are still scanned and reported. It is also 1
+// when the report could not be written to standard output. It is 2 for a
 // usage error.
 package main
 
@@ -96,14 +97,17 @@ through the standard library's crypto packages and golang.org/x/crypto.
 Directories are scanned recursively.
 
 Exit status: 0 when cryptography was found, 1 when nothing was found or a
-path or file could not be read or parsed or is larger than -max_size, 2 for
-a usage error.
+path or file could not be read or parsed or is larger than -max_size, or the
+report could not be written to standard output, 2 for a usage error.
 
 Flags:
 `, filepath.Base(os.Args[0]))
 		flag.PrintDefaults()
 	}
 }
+
+// stdout is where the report goes. A write that fails fails the run.
+var stdout = &printable.Checked{W: os.Stdout}
 
 func main() {
 	log.SetFlags(0)
@@ -141,7 +145,7 @@ func main() {
 
 	if !*quiet {
 		for _, f := range findings {
-			fmt.Println(printable.String(fmt.Sprintf("%s:%d:%d %s (%s)", f.Path, f.Line, f.Column, f.Name, details(f))))
+			fmt.Fprintln(stdout, printable.String(fmt.Sprintf("%s:%d:%d %s (%s)", f.Path, f.Line, f.Column, f.Name, details(f))))
 		}
 		printNotices(assets)
 	}
@@ -166,6 +170,9 @@ func main() {
 		}
 	}
 
+	if err := stdout.Err(); err != nil {
+		log.Fatalf("cannot write the report to standard output: %v", err)
+	}
 	if unread > 0 || failed > 0 || len(findings) == 0 {
 		os.Exit(1)
 	}
@@ -323,9 +330,9 @@ func printNotices(assets []cryptography.Asset) {
 		}
 		return order[i].Source < order[j].Source
 	})
-	fmt.Println("\nNotices from the Go documentation:")
+	fmt.Fprintln(stdout, "\nNotices from the Go documentation:")
 	for _, n := range order {
-		fmt.Printf("  %s: %s\n    %s (%s)\n", n.Status, strings.Join(names[n], ", "), n.Text, n.Source)
+		fmt.Fprintf(stdout, "  %s: %s\n    %s (%s)\n", n.Status, strings.Join(names[n], ", "), n.Text, n.Source)
 	}
 }
 
@@ -346,9 +353,9 @@ func printSummary(assets []cryptography.Asset, findings []cryptography.Finding, 
 		quantum[a.Quantum]++
 	}
 	if !quiet && len(findings) > 0 {
-		fmt.Println()
+		fmt.Fprintln(stdout)
 	}
-	fmt.Printf("%s of %s and %s in %s.\n", count(len(findings), "use"), count(algorithms, "algorithm"), count(protocols, "protocol"), count(files, "Go file"))
+	fmt.Fprintf(stdout, "%s of %s and %s in %s.\n", count(len(findings), "use"), count(algorithms, "algorithm"), count(protocols, "protocol"), count(files, "Go file"))
 	var parts []string
 	for _, s := range cryptography.Statuses {
 		if status[s] > 0 {
@@ -361,7 +368,7 @@ func printSummary(assets []cryptography.Asset, findings []cryptography.Finding, 
 		}
 	}
 	if len(parts) > 0 {
-		fmt.Printf("Assets: %s.\n", strings.Join(parts, ", "))
+		fmt.Fprintf(stdout, "Assets: %s.\n", strings.Join(parts, ", "))
 	}
 }
 

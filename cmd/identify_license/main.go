@@ -50,8 +50,9 @@
 // The exit status is:
 //
 //	0  at least one match was found, and everything could be read
-//	1  nothing was found; or a path or a file could not be read, or the time
-//	   limit passed (what was found is still printed and written)
+//	1  nothing was found; or a path or a file could not be read, the time
+//	   limit passed (what was found is still printed and written), or the
+//	   report could not be written to standard output
 //	2  usage error
 package main
 
@@ -228,7 +229,8 @@ Directories are scanned recursively.
 
 Exit status: 0 when something was found and everything could be read; 1 when
 nothing was found, or when a path or a file could not be read or the time
-limit passed (what was found is still printed); 2 for a usage error.
+limit passed (what was found is still printed), or the report could not be
+written to standard output; 2 for a usage error.
 
 Flags:
 `, filepath.Base(os.Args[0]))
@@ -242,6 +244,9 @@ func usageError(format string, args ...interface{}) int {
 	fmt.Fprintf(os.Stderr, "Run %s -help for the flags.\n", filepath.Base(os.Args[0]))
 	return 2
 }
+
+// stdout is where the report goes. A write that fails fails the run.
+var stdout = &printable.Checked{W: os.Stdout}
 
 func main() {
 	// File names come from the files scanned: a newline or an escape
@@ -318,7 +323,7 @@ func run() int {
 		if len(r.Problems) > 0 {
 			problem = "problem: " + strings.Join(r.Problems, "; ") + ", "
 		}
-		fmt.Println(printable.String(fmt.Sprintf("%s %s (%svariant: %v, %sconfidence: %v, start: %v, end: %v)",
+		fmt.Fprintln(stdout, printable.String(fmt.Sprintf("%s %s (%svariant: %v, %sconfidence: %v, start: %v, end: %v)",
 			r.Filename, name, kind, r.Variant, problem, r.Confidence, r.StartLine, r.EndLine)))
 	}
 	if *jsonFname != "" {
@@ -327,6 +332,10 @@ func run() int {
 		}
 	}
 
+	if err := stdout.Err(); err != nil {
+		log.Printf("cannot write the report to standard output: %v", err)
+		return 1
+	}
 	status := 0
 	if len(matches) == 0 {
 		log.Printf("no license, header, copyright notice or SPDX tag found in %d file(s)", len(paths))
