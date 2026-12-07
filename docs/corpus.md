@@ -61,9 +61,13 @@ google/licenseclassifier used its own names for about a third of its texts.
 This fork reports SPDX identifiers instead, so the classifier's output can be
 used in SPDX documents and looked up in `licensetype`:
 
-- 29 texts are SPDX licenses that upstream named differently. They were found
+- 30 texts are SPDX licenses that upstream named differently. They were found
   by classifying each text against the whole SPDX License List and comparing
   the two word by word; they differ at most in a title or copyright line.
+  `PIL` differs in more: it names Secret Labs AB in place of the copyright
+  holder and leaves out a few words, which the markup of the SPDX `MIT-CMU`
+  text allows; SPDX lists Pillow's LICENSE among the references of
+  `MIT-CMU`.
 
   <details>
   <summary>Renamed directories</summary>
@@ -93,6 +97,7 @@ used in SPDX documents and looked up in `licensetype`:
   | `NCBI` | `NCBI-PD` |
   | `OpenLDAP` | `OLDAP-2.8` |
   | `pffft` | `NCL` |
+  | `PIL` | `MIT-CMU` (variant `pil.txt`) |
   | `Python-2.0-complete` | `Python-2.0` (variant `complete.txt`) |
   | `RSA` | `RSA-MD` |
   | `tcl_tk` | `TCL` |
@@ -102,7 +107,7 @@ used in SPDX documents and looked up in `licensetype`:
 
   </details>
 
-- 58 texts are not on the SPDX list. They keep their name with the
+- 57 texts are not on the SPDX list. They keep their name with the
   `LicenseRef-` prefix that SPDX requires (`Android-SDK` →
   `LicenseRef-Android-SDK`; underscores became hyphens, as in
   `LicenseRef-unicode-org`).

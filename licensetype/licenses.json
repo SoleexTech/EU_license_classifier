@@ -5279,21 +5279,6 @@
       "type_source": "none"
     },
     {
-      "id": "LicenseRef-PIL",
-      "type": "permissive",
-      "type_source": "reviewed",
-      "notes": [
-        "Type reviewed: A short permissive grant (use, copy, modify, distribute) with notice and disclaimer conditions only."
-      ],
-      "evidence": [
-        {
-          "claim": "type",
-          "quote": "Permission to use, copy, modify, and distribute this software and its associated documentation for any purpose and without fee is hereby granted",
-          "text": "License/LicenseRef-PIL"
-        }
-      ]
-    },
-    {
       "id": "LicenseRef-PNG",
       "type": "permissive",
       "type_source": "spdx-parts",

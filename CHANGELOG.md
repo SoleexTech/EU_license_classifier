@@ -183,6 +183,10 @@ All notable changes to this project are documented here. The format follows
     `alternatives`.
   - Go API: the package variable `AIActReminders` is gone (each report has
     its own copy) and `(*GGUF).String` is now `StringValue`.
+- The PIL license text inherited from google/licenseclassifier is a variant
+  of `MIT-CMU` (`License/MIT-CMU/pil.txt`), no longer `LicenseRef-PIL`. The
+  SPDX `MIT-CMU` text allows its wording and lists Pillow's LICENSE among
+  its references; Pillow declares `MIT-CMU` too.
 - The CycloneDX schemas moved to `internal/cyclonedx/schemas` and the BOM
   validator to `scripts/cyclonedx/validate_bom.py`, because the cryptography
   BOM and the model BOM both use them.

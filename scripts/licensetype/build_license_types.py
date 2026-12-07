@@ -174,7 +174,6 @@ REVIEWED = {
                           "the BeOpen part of the Python 2.0 licence stack; ScanCode lists Python-2.0 as Permissive."),
     "LicenseRef-C-Ares": ("permissive", ["Permission to use, copy, modify, and distribute this software and its documentation for any purpose and without fee is hereby granted"], _GRANT),
     "LicenseRef-MIT-Lucent": ("permissive", ["Permission to use, copy, modify, and distribute this software and its documentation for any purpose and without fee is hereby granted"], _GRANT),
-    "LicenseRef-PIL": ("permissive", ["Permission to use, copy, modify, and distribute this software and its associated documentation for any purpose and without fee is hereby granted"], _GRANT),
     "LicenseRef-PPP": ("permissive", ["Permission to use, copy, modify, and distribute this program for any purpose and without fee is hereby granted"], _GRANT),
     "LicenseRef-dso": ("permissive", ["Permission is granted to freely use, copy, modify, and redistribute this software"], _GRANT),
     "LicenseRef-GD-Graphic-Library": ("permissive", ["Permission has been granted to copy, distribute and modify gd in any context without fee, including a commercial application"], _GRANT),
