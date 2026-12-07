@@ -10,8 +10,6 @@ in [docs/cryptography.md](../../docs/cryptography.md).
 | `main.go` | The generator. It reads the documentation of the Go standard library (`pinnedGo`) and of `golang.org/x/crypto` (the version in `go.mod`) with `go/doc`, combines it with `mapping.json`, checks the result and writes the catalogue |
 | `mapping.json` | Written by hand: which algorithm each package and identifier names, which arguments carry a parameter (key size, hash, curve, block cipher), the notices the generator does not find by itself, and which packages are excluded and why |
 | `go.mod` | A module of its own, so that the main module needs neither the latest Go nor `golang.org/x/crypto`. Its `toolchain` line makes the `go` command fetch the pinned Go release |
-| `validate_cbom.py` | Checks a CycloneDX BOM against the official 1.6.1 or 1.7 schema in [`cryptography/testdata/cyclonedx`](../../cryptography/testdata/cyclonedx) |
-| `requirements.txt` | The Python packages `validate_cbom.py` needs |
 
 Run from the repository root:
 
@@ -21,11 +19,6 @@ go -C scripts/cryptography run . -check
 
 ```bash
 go -C scripts/cryptography run .
-```
-
-```bash
-pip install -r scripts/cryptography/requirements.txt
-python3 scripts/cryptography/validate_cbom.py cbom.json
 ```
 
 `-check` compares instead of writing and fails if the catalogue is out of

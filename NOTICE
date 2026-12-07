@@ -65,13 +65,15 @@ Third-party data in licensetype/licenses.json
   Copyright (c) GitHub, Inc. and contributors, licensed under the MIT
   License.
 
-Third-party data in cryptography/
+Third-party data in internal/cyclonedx/
 
-  cryptography/testdata/cyclonedx/ holds the CycloneDX JSON schemas, versions
+  internal/cyclonedx/schemas/ holds the CycloneDX JSON schemas, versions
   1.6.1 and 1.7, with the SPDX, JSF and cryptography registry schemas they
   reference, from https://github.com/CycloneDX/specification, Copyright (c)
   OWASP Foundation, licensed under the Apache License, Version 2.0. They are
-  used to check the catalogue and the CBOMs the scanner writes.
+  used to check the cryptography catalogue and the BOMs the scanners write.
+
+Third-party data in cryptography/
 
   cryptography/catalog.json quotes sentences from the documentation of the Go
   standard library and of golang.org/x/crypto (the notices that say an

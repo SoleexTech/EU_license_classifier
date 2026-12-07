@@ -742,8 +742,8 @@ example models in `modellicense/testdata` and validates them against the
 official CycloneDX schemas. To check a BOM yourself:
 
 ```bash
-pip install -r scripts/cryptography/requirements.txt
-python3 scripts/cryptography/validate_cbom.py models.cdx.json
+pip install -r scripts/cyclonedx/requirements.txt
+python3 scripts/cyclonedx/validate_bom.py models.cdx.json
 ```
 
 ## Safety of the readers

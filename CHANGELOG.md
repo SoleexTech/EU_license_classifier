@@ -107,7 +107,6 @@ All notable changes to this project are documented here. The format follows
   weights, with regression scenarios.
 - `CLAUDE.md`: the rules for working on the repository (privacy, commit
   messages, sources, checks before pushing), for people and AI assistants.
-
 - `internal/cyclonedx`: the CycloneDX document that the cryptography BOM and
   the model BOM both write, in one place.
 - The README, [docs/architecture.md](docs/architecture.md) and the
@@ -149,6 +148,9 @@ All notable changes to this project are documented here. The format follows
   in Blender's Cycles from the Soleex 3D kit and the scenes of
   `scripts/brand/scene3d.py`; the binary-wordmark footer is gone.
 - The mind map has two new cards, Cryptography and Output.
+- The CycloneDX schemas moved to `internal/cyclonedx/schemas` and the BOM
+  validator to `scripts/cyclonedx/validate_bom.py`, because the cryptography
+  BOM and the model BOM both use them.
 
 ### Fixed
 

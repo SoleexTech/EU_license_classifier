@@ -39,7 +39,7 @@ contributor guide.
     `golang.org/x/crypto`.
   - CBOM schemas come from CycloneDX.
 - Record where each file came from, with its URL and SHA-256. The records
-  are in `corpus/provenance.json`, `cryptography/testdata/cyclonedx/README.md`,
+  are in `corpus/provenance.json`, `internal/cyclonedx/schemas/README.md`,
   the `sources` of each catalogue, and the `copies` of each model license
   entry.
 - Model licenses: only texts whose publisher allows copying them (SPDX
@@ -72,7 +72,7 @@ review):
 ```bash
 go run ./cmd/identify_cryptography -quiet -cbom /tmp/cbom.json cryptography/testdata/src
 go run ./cmd/identify_model_license -quiet -bom /tmp/model-bom.json modellicense/testdata/models
-python3 scripts/cryptography/validate_cbom.py /tmp/cbom.json /tmp/model-bom.json
+python3 scripts/cyclonedx/validate_bom.py /tmp/cbom.json /tmp/model-bom.json
 ```
 
 ## Generated files

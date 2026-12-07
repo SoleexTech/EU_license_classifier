@@ -17,11 +17,11 @@
 
 CI runs it on the cryptography BOMs of identify_cryptography and the model
 BOMs of identify_model_license. The schemas (CycloneDX 1.6.1 and 1.7, with the SPDX, JSF and cryptography
-registry schemas they reference) are in cryptography/testdata/cyclonedx. Each
+registry schemas they reference) are in internal/cyclonedx/schemas. Each
 BOM is checked against the schema of its specVersion.
 
-    pip install -r scripts/cryptography/requirements.txt
-    python3 scripts/cryptography/validate_cbom.py cbom.json ...
+    pip install -r scripts/cyclonedx/requirements.txt
+    python3 scripts/cyclonedx/validate_bom.py cbom.json model-bom.json ...
 """
 
 import argparse
@@ -34,7 +34,7 @@ from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT7
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SCHEMAS = ROOT / "cryptography" / "testdata" / "cyclonedx"
+SCHEMAS = ROOT / "internal" / "cyclonedx" / "schemas"
 
 
 def registry(version):

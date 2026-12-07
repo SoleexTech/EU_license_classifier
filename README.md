@@ -618,8 +618,8 @@ A CBOM of `identify_cryptography` or a model BOM of
 `identify_model_license` is checked against the CycloneDX schemas with:
 
 ```bash
-pip install -r scripts/cryptography/requirements.txt
-python3 scripts/cryptography/validate_cbom.py cbom.json models.cdx.json
+pip install -r scripts/cyclonedx/requirements.txt
+python3 scripts/cyclonedx/validate_bom.py cbom.json models.cdx.json
 ```
 
 The banner, the diagrams and the footer of this README are SVGs generated
@@ -666,14 +666,15 @@ Each scanner has its library packages at the top level, its command in
 │   └── identify_model_license/ the model license command-line tool
 ├── internal/                 code only the commands, the BOM writers and the tests use
 │   ├── backend/, results/    identify_license: the concurrent file scanner and its result format
-│   ├── cyclonedx/            the CycloneDX document that the CBOM and the model BOM share
+│   ├── cyclonedx/            the CycloneDX document that the CBOM and the model BOM share; the official schemas in schemas/
 │   └── modelfixture/         model license tests: tiny model stores built in a temporary folder
 ├── scripts/                  tools that are not part of the Go build, one folder per job
 │   ├── corpus/               fetch_corpus.py: re-downloads the added texts and checks them
 │   ├── licensetype/          build_license_types.py: builds licensetype/licenses.json
 │   ├── evaluation/           evaluate_aggregate.py and lcref/: the reliability measurement
-│   ├── cryptography/         builds cryptography/catalog.json; validate_cbom.py checks a BOM against the CycloneDX schemas
+│   ├── cryptography/         builds cryptography/catalog.json from the Go documentation
 │   ├── modellicense/         builds modellicense/catalog.json from pinned copies of the texts
+│   ├── cyclonedx/            validate_bom.py: checks a CBOM or a model BOM against the CycloneDX schemas
 │   ├── ci/                   test_report.py: test log and summary from go test -json
 │   └── brand/                build_brand_assets.py, fonts and mark: the README images
 ├── docs/                     one document per scanner and topic; start at docs/README.md

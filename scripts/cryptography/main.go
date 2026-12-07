@@ -78,7 +78,7 @@ const pinnedGo = "go1.27.4"
 
 var (
 	mappingPath = flag.String("mapping", "mapping.json", "hand-written mapping of identifiers to algorithms")
-	schemaDir   = flag.String("schemas", "../../cryptography/testdata/cyclonedx", "directory with the CycloneDX 1.6 and 1.7 schemas")
+	schemaDir   = flag.String("schemas", "../../internal/cyclonedx/schemas", "directory with the CycloneDX 1.6 and 1.7 schemas")
 	outPath     = flag.String("out", "../../cryptography/catalog.json", "catalogue to write")
 	check       = flag.Bool("check", false, "compare the catalogue with -out instead of writing it")
 )

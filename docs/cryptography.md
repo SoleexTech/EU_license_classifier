@@ -252,7 +252,7 @@ generator refuses to write the catalogue unless:
   the documentation: of the identifier or its package, or of the struct field.
 
 The CycloneDX schemas used for these checks are in
-[`cryptography/testdata/cyclonedx`](../cryptography/testdata/cyclonedx), copied
+[`internal/cyclonedx/schemas`](../internal/cyclonedx/schemas), copied
 from [CycloneDX/specification](https://github.com/CycloneDX/specification)
 at tags 1.6.1 and 1.7.
 
@@ -343,8 +343,8 @@ notice, the asset gets a new `bom-ref`.
 To check a BOM against the schemas:
 
 ```bash
-pip install -r scripts/cryptography/requirements.txt
-python3 scripts/cryptography/validate_cbom.py cbom.json
+pip install -r scripts/cyclonedx/requirements.txt
+python3 scripts/cyclonedx/validate_bom.py cbom.json
 ```
 
 ### Other output

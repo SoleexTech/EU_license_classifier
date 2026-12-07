@@ -19,8 +19,8 @@
 // It models only the fields those writers set, in CycloneDX 1.6 and 1.7.
 // The types follow the official JSON schema field for field; where the two
 // versions differ, the comment on the field says so. The schemas themselves
-// are in cryptography/testdata/cyclonedx, and CI validates a BOM of each
-// writer against them (scripts/cryptography/validate_cbom.py).
+// are in the schemas folder next to this file, and CI validates a BOM of
+// each writer against them (scripts/cyclonedx/validate_bom.py).
 //
 // The order of the struct fields is the order of the keys in the written
 // file. Add a field where it belongs in a component, not at the end.

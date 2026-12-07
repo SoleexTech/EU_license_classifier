@@ -27,6 +27,10 @@ import (
 
 var update = flag.Bool("update", false, "rewrite testdata/expected.txt from the scanner's output")
 
+// schemaDir holds the official CycloneDX schemas. They are shared with the
+// model BOM, so they live next to the shared BOM types, not in testdata.
+const schemaDir = "../internal/cyclonedx/schemas"
+
 func newScanner(t *testing.T) *Scanner {
 	t.Helper()
 	s, err := New()
@@ -152,7 +156,7 @@ func schemaEnums(t *testing.T) map[string]map[string]bool {
 	alg := []string{"definitions", "cryptoProperties", "properties", "algorithmProperties", "properties"}
 	out := map[string]map[string]bool{}
 	for _, v := range []string{"1.6", "1.7"} {
-		s := read(filepath.Join("testdata", "cyclonedx", v, "bom-"+v+".schema.json"))
+		s := read(filepath.Join(schemaDir, v, "bom-"+v+".schema.json"))
 		for name, path := range map[string][]string{
 			"primitive": append(append([]string(nil), alg...), "primitive"),
 			"mode":      append(append([]string(nil), alg...), "mode"),
@@ -172,7 +176,7 @@ func schemaEnums(t *testing.T) map[string]map[string]bool {
 			}
 		}
 	}
-	defs := read(filepath.Join("testdata", "cyclonedx", "1.7", "cryptography-defs.schema.json"))
+	defs := read(filepath.Join(schemaDir, "1.7", "cryptography-defs.schema.json"))
 	out["family"] = enum(defs, "definitions", "algorithmFamiliesEnum")
 	out["curve"] = enum(defs, "definitions", "ellipticCurvesEnum")
 	return out

@@ -6,7 +6,7 @@ Copyright (c) OWASP Foundation, licensed under the Apache License 2.0.
 
 They are used by the tests of `cryptography`, by the catalogue generator in
 [`scripts/cryptography`](../../../scripts/cryptography/README.md) and by
-`scripts/cryptography/validate_cbom.py`, which CI runs on the BOMs of
+[`scripts/cyclonedx/validate_bom.py`](../../../scripts/cyclonedx/README.md), which CI runs on the BOMs of
 `identify_cryptography` and `identify_model_license`. Nothing reads them at
 run time.
 
@@ -23,7 +23,7 @@ run time.
 `1.6.1` and `1.7` are tags of that repository. To check the copies:
 
 ```bash
-cd cryptography/testdata/cyclonedx && sha256sum -c <<'EOF'
+cd internal/cyclonedx/schemas && sha256sum -c <<'EOF'
 efc54d749e32a6e16abd19394b80b4c67d846e12c782e04505130375f94ea541  1.6/bom-1.6.schema.json
 df472ef4aaf593904c479293723a1a5c191d6672715c93b3c0b5c318f3914221  1.7/bom-1.7.schema.json
 018ea7f78b5208ec647cfd10f669cc9c26aba6aceb79c4da7f9c0ef4c99b60de  1.7/cryptography-defs.schema.json

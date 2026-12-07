@@ -27,7 +27,7 @@ import (
 )
 
 // The CI validates BOMs of testdata/models against the CycloneDX schemas
-// (scripts/cryptography/validate_cbom.py). These tests check what the
+// (scripts/cyclonedx/validate_bom.py). These tests check what the
 // BOM says, and that each license choice has a shape its version allows.
 
 func decodeBOM(t *testing.T, b []byte) cyclonedx.BOM {
