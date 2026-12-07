@@ -141,7 +141,8 @@ An SPDX expression gets one type for sorting and triage, from
 
 | Expression | Type | Why |
 | --- | --- | --- |
-| `GPL-2.0-only WITH Classpath-exception-2.0` | weak copyleft | `X WITH E` has the less restrictive of the two: an exception only adds permissions |
+| `GPL-2.0-only WITH Classpath-exception-2.0` | weak copyleft | `X WITH E`, when `X` is copyleft, has the less restrictive of the two: an exception can relax copyleft |
+| `BUSL-1.1 WITH LLVM-exception` | source available | for any other `X` the exception changes nothing: it cannot lift a restriction or make an unknown license known |
 | `MIT OR GPL-3.0-or-later` | permissive | `A OR B` has the less restrictive choice, which the licensee may make |
 | `MIT AND MPL-2.0` | weak copyleft | `A AND B` has the more restrictive one, since both apply |
 | `AGPL-3.0-only AND MIT` | network copyleft, network clause | a network clause in any term of an AND applies |

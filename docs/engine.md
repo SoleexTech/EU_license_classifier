@@ -2,10 +2,10 @@
 
 # Matching engine
 
-The matching engine is the v2 classifier of
-[google/licenseclassifier](https://github.com/google/licenseclassifier),
-unchanged apart from its module path. This page is adapted from the upstream
-v2 README.
+The matching engine is a fork of the v2 classifier of
+[google/licenseclassifier](https://github.com/google/licenseclassifier). The
+package comment of [`classifier`](../classifier/document.go) lists what the
+fork changed. This page is adapted from the upstream v2 README.
 
 ## How a match is found
 

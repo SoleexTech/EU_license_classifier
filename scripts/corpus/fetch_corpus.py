@@ -22,8 +22,9 @@ Sources
 
 Usage
   scripts/corpus/fetch_corpus.py           download and (re)write the files
-  scripts/corpus/fetch_corpus.py --check   download and compare with
-                                    provenance.json; exit 1 on drift
+  scripts/corpus/fetch_corpus.py --check   download, and compare the sources
+                                    and the committed files with
+                                    provenance.json; exit 1 on a difference
 
 Only the Python standard library is used. Outbound HTTPS honours the
 HTTPS_PROXY environment variable.
@@ -37,6 +38,7 @@ import hashlib
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from html.parser import HTMLParser
@@ -46,6 +48,9 @@ ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "corpus"
 PROVENANCE = CORPUS / "provenance.json"
 
+# SPDX_TAG and CHOOSEALICENSE_URL are also in
+# scripts/licensetype/build_license_types.py. Keep them the same in both
+# files: the corpus texts and the license list must come from one release.
 SPDX_TAG = "v3.29.0"
 SPDX_TEXT_URL = "https://raw.githubusercontent.com/spdx/license-list-data/{tag}/text/{id}.txt"
 
@@ -172,12 +177,14 @@ CHOOSEALICENSE = {
 # model, so they are identified by hash instead (docs/model-licenses.md,
 # "Which texts the binary holds").
 # corpus path -> (URL, corpus name, title, source, basis for copying)
+# A title that says a text is not on the SPDX License List names SPDX_TAG:
+# look at the list again when the tag changes.
 OPENMDW_COMMIT = "b26b32b34ad2edcc29a7707abb68dcfb25a538c1"
 PUBLISHER = {
     "License/LicenseRef-OpenMDW-1.1/license.txt": (
         f"https://raw.githubusercontent.com/OpenMDW/OpenMDW/{OPENMDW_COMMIT}/1.1/LICENSE.OpenMDW-1.1",
         "LicenseRef-OpenMDW-1.1",
-        "OpenMDW License Agreement, version 1.1 (not on SPDX License List 3.29.0)",
+        f"OpenMDW License Agreement, version 1.1 (not on SPDX License List {SPDX_TAG.lstrip('v')})",
         f"OpenMDW (github.com/OpenMDW/OpenMDW), commit {OPENMDW_COMMIT[:12]}",
         "README.md of the same commit: \"The OpenMDW license text is made available for use, "
         "modification and redistribution without restriction\"",
@@ -214,12 +221,17 @@ _opener = urllib.request.build_opener(_NoRedirect)
 
 
 def http_get(url: str, headers: dict[str, str] | None = None, hops: int = 5) -> bytes:
-    """GET url, following redirects ourselves.
+    """GET url, following redirects ourselves and retrying when rate-limited.
 
     Cellar redirects to plain http:// URLs; those are upgraded to https://,
     which the Publications Office serves identically.
+
+    The retry is the one of http_get in
+    scripts/licensetype/build_license_types.py: up to five more tries on
+    HTTP 429, 500, 502, 503 and 504, waiting as long as Retry-After says.
     """
-    for _ in range(hops):
+    retries = 0
+    while hops > 0:
         req = urllib.request.Request(url, headers={"User-Agent": "license-corpus-fetch", **(headers or {})})
         try:
             with _opener.open(req, timeout=60) as resp:
@@ -227,8 +239,14 @@ def http_get(url: str, headers: dict[str, str] | None = None, hops: int = 5) -> 
         except urllib.error.HTTPError as err:
             if err.code in (301, 302, 303, 307, 308) and err.headers.get("Location"):
                 url = err.headers["Location"].replace("http://", "https://", 1)
+                hops -= 1
                 continue
-            raise
+            if err.code not in (429, 500, 502, 503, 504) or retries == 5:
+                raise
+            delay = int(err.headers.get("Retry-After") or 0) or 2 ** (retries + 2)
+            print(f"{url}: HTTP {err.code}, retrying in {delay}s", file=sys.stderr)
+            time.sleep(delay)
+            retries += 1
     raise RuntimeError(f"too many redirects for {url}")
 
 
@@ -369,19 +387,35 @@ def sha256(data: bytes) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true", help="compare upstream with provenance.json instead of writing")
+    ap.add_argument("--check", action="store_true",
+                    help="compare the sources and the committed files with provenance.json instead of writing")
     args = ap.parse_args()
 
     print("Downloading corpus sources...", file=sys.stderr)
     files = collect()
 
     if args.check:
-        recorded = {e["path"]: e["sha256"] for e in json.loads(PROVENANCE.read_text())["files"]}
+        recorded = {e["path"]: e["sha256"] for e in json.loads(PROVENANCE.read_text(encoding="utf-8"))["files"]}
         drift = [p for p, (data, _) in files.items() if recorded.get(p) != sha256(data)]
         for p in drift:
             print(f"DRIFT {p}: upstream differs from provenance.json", file=sys.stderr)
         print(f"{len(files) - len(drift)}/{len(files)} files match provenance.json", file=sys.stderr)
-        return 1 if drift else 0
+        # The committed files, the hand-written ones too: a text edited after
+        # it was fetched no longer is what provenance.json says it is.
+        edited = []
+        for p, want in sorted(recorded.items()):
+            target = CORPUS / p
+            if not target.is_file():
+                edited.append(p)
+                print(f"MISSING {p}: recorded in provenance.json, not in the corpus", file=sys.stderr)
+            elif sha256(target.read_bytes()) != want:
+                edited.append(p)
+                print(f"EDITED {p}: the committed file differs from provenance.json", file=sys.stderr)
+        unrecorded = sorted(set(HAND_WRITTEN) - set(recorded))
+        for p in unrecorded:
+            print(f"UNRECORDED {p}: listed in HAND_WRITTEN, not in provenance.json", file=sys.stderr)
+        print(f"{len(recorded) - len(edited)}/{len(recorded)} committed files match provenance.json", file=sys.stderr)
+        return 1 if drift or edited or unrecorded else 0
 
     entries = []
     for path, (data, meta) in sorted(files.items()):
@@ -399,7 +433,7 @@ def main() -> int:
         "spdx_license_list_tag": SPDX_TAG,
         "note": "Only the files added by this fork are listed. Texts inherited from google/licenseclassifier are not tracked here.",
         "files": entries,
-    }, indent=2, ensure_ascii=False) + "\n")
+    }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Wrote {len(files)} files and {PROVENANCE.relative_to(ROOT)}", file=sys.stderr)
     return 0
 

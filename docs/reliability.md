@@ -214,9 +214,11 @@ a regression test.
    by four digits reads as a copyright notice. 564 binary files in the two
    trees produced 1,439 such matches. `identify_license` now skips files with
    a NUL byte in their first 8,000 bytes, which is Git's test for binary
-   files. `-binary` turns this off. The skip also hides 16 genuine license
-   headers, all in one generated protobuf descriptor (`.bin`); the `.proto`
-   files it was built from carry the same headers. Test: `TestBinaryFiles`.
+   files. UTF-16 text that starts with a byte order mark is decoded first and
+   is not skipped. `-binary` turns the skip off. The skip also hides 16
+   genuine license headers, all in one generated protobuf descriptor
+   (`.bin`); the `.proto` files it was built from carry the same headers.
+   Test: `TestBinaryFiles`.
 2. **The CPython license was reported in pieces.** The corpus had the
    older SPDX `Python-2.0` text but not `Python-2.0.1`, the stack in
    CPython's current LICENSE file, which many Python ports ship. The file
@@ -309,7 +311,9 @@ components, and every difference was explained by the files.
 
 Requirements: Go, Python 3, and npm for the npm product. Nothing from the
 products is executed: npm runs with `--ignore-scripts`, and the evaluation
-reads `package.json` as JSON.
+reads `package.json` as JSON. `-max_size 0` makes `identify_license` scan
+files of any size, as it did when the numbers above were measured; without
+it, files over 16 MiB are skipped.
 
 ```bash
 go build -o identify_license ./cmd/identify_license
@@ -320,7 +324,7 @@ npm product, in an empty directory with the `package.json` above:
 
 ```bash
 npm install --ignore-scripts
-./identify_license -headers -json npm-scan.json node_modules > npm-scan.txt
+./identify_license -headers -max_size 0 -json npm-scan.json node_modules > npm-scan.txt
 scripts/evaluation/evaluate_aggregate.py npm node_modules --list-components | scripts/evaluation/lcref/lcref > npm-ref.jsonl
 scripts/evaluation/evaluate_aggregate.py npm node_modules --scan npm-scan.json --reference npm-ref.jsonl \
     --report npm-report.md --records npm-records.json
@@ -331,7 +335,7 @@ Go product, in a checkout of the program (here `gh` at v2.106.0):
 ```bash
 go list -deps -f '{{with .Module}}{{.Path}}@{{.Version}}{{"\t"}}{{.Dir}}{{end}}' ./cmd/gh | sort -u > modules.tsv
 go list -deps -f '{{if .Module}}{{$d := .Dir}}{{range .GoFiles}}{{$d}}/{{.}}{{"\n"}}{{end}}{{range .CgoFiles}}{{$d}}/{{.}}{{"\n"}}{{end}}{{range .EmbedFiles}}{{$d}}/{{.}}{{"\n"}}{{end}}{{end}}' ./cmd/gh > shipped.txt
-cut -f2 modules.tsv | xargs ./identify_license -headers -json go-scan.json > go-scan.txt
+cut -f2 modules.tsv | xargs ./identify_license -headers -max_size 0 -json go-scan.json > go-scan.txt
 scripts/evaluation/evaluate_aggregate.py go modules.tsv --list-components | scripts/evaluation/lcref/lcref > go-ref.jsonl
 scripts/evaluation/evaluate_aggregate.py go modules.tsv --scan go-scan.json --reference go-ref.jsonl \
     --shipped shipped.txt --report go-report.md --records go-records.json

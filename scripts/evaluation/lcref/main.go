@@ -18,6 +18,10 @@ import (
 	"github.com/google/licensecheck"
 )
 
+// licenseFile matches the names of the license files at the root of a
+// component. Keep the same as LICENSE_FILE in
+// scripts/evaluation/evaluate_aggregate.py: both detectors must read the
+// same files.
 var licenseFile = regexp.MustCompile(`(?i)^(un)?licen[cs]e([-._].*)?$|^copying([-._].*)?$|^[a-z0-9]+[-_.]licen[cs]e(\.[a-z]+)?$`)
 
 type result struct {

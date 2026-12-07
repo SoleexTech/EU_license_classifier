@@ -129,9 +129,12 @@ Current sources:
 | Hand-written | `Header/EUPL-1.1/header.txt`, `Header/EUPL-1.2/header.txt` (the long-form notice widely used by EUPL projects, modelled on the Apache-2.0 notice); `Header/Apache-2.0/openssl.txt` (the Apache-2.0 notice of OpenSSL 3 source files); `Header/MIT/license-file.txt` (the one-line MIT notice of Meta's projects, which points to the LICENSE file) |
 
 `scripts/corpus/fetch_corpus.py` downloads every managed text from these sources
-and rewrites the files and the manifest. With `--check` it only compares
-upstream with the recorded checksums, which is what the scheduled
-[corpus drift workflow](../.github/workflows/corpus-drift.yml) runs.
+and rewrites the files and the manifest. With `--check` it writes nothing:
+it compares upstream, and the committed files, with the recorded checksums.
+The scheduled [corpus drift workflow](../.github/workflows/corpus-drift.yml)
+runs that. `TestProvenanceManifest` compares the committed files with the
+recorded checksums too, without the network, so a text edited by hand fails
+`go test`.
 
 ## Adding a license
 

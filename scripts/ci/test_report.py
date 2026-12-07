@@ -32,6 +32,14 @@ CASE_SUITES = {
 MAX_FAILURE_LINES = 60
 
 
+def counts(results: list[str]) -> str:
+    """Say how many of the tests passed. A skipped test did not run, so it
+    is not counted as passed; skipped tests are named on their own."""
+    skipped = results.count("skip")
+    text = f"{results.count('pass')} of {len(results)} passed"
+    return text + (f", {skipped} skipped" if skipped else "")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("input", help="go test -json output, or - for standard input")
@@ -90,12 +98,10 @@ def main() -> int:
         md.append(f"| `{pkg}` | {icon} | {top} | {len(tests) - top} | {elapsed:.1f} s |")
     md.append("")
     for suite, label in CASE_SUITES.items():
-        cases = [v for (p, t), v in result.items() if t.startswith(suite + "/") and t.count("/") >= 1]
+        cases = [v for (p, t), v in result.items() if t.startswith(suite + "/")]
         if cases:
-            passed = cases.count("pass")
-            md.append(f"- **{label}:** {passed} of {len(cases)} passed")
-    total = len(result)
-    md.append(f"- **All tests and subtests:** {total - len(failures)} of {total} passed")
+            md.append(f"- **{label}:** {counts(cases)}")
+    md.append(f"- **All tests and subtests:** {counts(list(result.values()))}")
     md.append("")
     if stray:
         md += ["<details><summary>Output that is not test results (build errors?)</summary>", "", "```text"]

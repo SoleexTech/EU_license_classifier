@@ -134,7 +134,9 @@ Directories are scanned recursively, and paths are printed in absolute form.
 A tag is reported as `Tag:` and its expression, with the type of the
 expression as a whole and any problem with it: an identifier that is not on
 the SPDX list, or a deprecated one. Files that look binary (images, fonts,
-archives) are skipped.
+archives) and files larger than 16 MiB are skipped, and each is named on
+standard error. Only regular files are read: a link to a directory, a named
+pipe or a device is passed over.
 
 <details>
 <summary><b>Useful flags</b></summary>
@@ -144,17 +146,19 @@ archives) are skipped.
 | Flag | Meaning |
 | --- | --- |
 | `-headers` | Also report license *headers* (short notices in source files). Off by default. |
-| `-json out.json` | Also write the results as JSON. |
+| `-json out.json` | Also write the results as JSON. The file is written on every run, as an empty list when nothing is found. |
 | `-include_text` | Include the matched text in the JSON output. |
 | `-spdx_tags=false` | Do not report `SPDX-License-Identifier` tags. On by default. |
-| `-binary` | Also classify files that look binary (a NUL byte in the first 8,000 bytes, as Git decides). Off by default: decoded as text, their bytes give accidental copyright matches. |
-| `-ignore_paths_re 'vendor,node_modules,\.git'` | Comma-separated regular expressions of paths to skip. A directory is skipped when an expression matches its whole name; a file when one matches its whole absolute path (`.*\.min\.js`). |
+| `-binary` | Also classify files that look binary (a NUL byte in the first 8,000 bytes, as Git decides). Off by default: decoded as text, their bytes give accidental copyright matches. UTF-16 text that starts with a byte order mark is not binary: it is decoded and classified. |
+| `-max_size BYTES` | Skip files larger than this (default 16 MiB; `0` for no limit). |
+| `-ignore_paths_re 'vendor,node_modules,\.git'` | Comma-separated regular expressions of paths to skip. A directory is skipped when an expression matches its whole name; a file when one matches its whole absolute path (`.*\.min\.js`). An expression cannot contain a comma. |
 | `-tasks N` | Number of files classified concurrently (default 1000). |
-| `-timeout D` | Give up on a file after this duration (default 24h). |
+| `-timeout D` | Time limit for the whole run (default 24h). When it passes, what was found is printed and the exit status is 1. |
 
 `identify_license -h` lists every flag. The exit status is 0 when something
-was found, 1 when nothing was found or a file could not be read, and 2 for a
-usage error.
+was found and everything could be read. It is 1 when nothing was found, when
+a path or a file could not be read, or when the time limit passed: what was
+found is still printed and written. It is 2 for a usage error.
 
 </details>
 
@@ -371,7 +375,11 @@ client.go:21:3 TLS without certificate verification (protocol: tls, status: inse
 ```
 
 `-cbom` writes a CycloneDX 1.7 cryptography bill of materials (`-cbom_spec
-1.6` for 1.6), and `-json` the assets with every place each is used.
+1.6` for 1.6), and `-json` the assets with every place each is used. The
+output never names a file by its absolute path, so a report does not record
+where the scan ran. The exit status is 0 when cryptography was found, and 1
+when nothing was found or something could not be scanned: the report is
+then not complete.
 
 It reads Go code only, one file at a time and without type information: a
 key size that comes from another file is not followed, and cryptography
@@ -575,10 +583,10 @@ go test -json ./... | python3 scripts/ci/test_report.py - --log test.log --summa
 CI writes the same summary to the job summary of each run and keeps the log
 as the `test-log-go-<version>` artifact for 30 days.
 
-To re-download the texts this fork added and compare them with the recorded
-checksums, and to rebuild the license-type data and compare it with the
-committed file (both need access to raw.githubusercontent.com; the first also
-to publications.europa.eu):
+To re-download the texts this fork added and compare them, and the committed
+files, with the recorded checksums, and to rebuild the license-type data and
+compare it with the committed file (both need access to
+raw.githubusercontent.com; the first also to publications.europa.eu):
 
 ```bash
 python3 scripts/corpus/fetch_corpus.py --check

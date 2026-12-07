@@ -56,20 +56,34 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+
+# The types, from least to most restrictive. Keep the same as
+# licensetype.Types in licensetype/licensetype.go: the order decides the type
+# of an expression. load_types stops the script when licenses.json has a type
+# that is not in this list.
 TYPES = ["public-domain", "permissive", "weak-copyleft", "strong-copyleft", "network-copyleft",
          "source-available", "non-commercial", "free-restricted", "proprietary-free", "commercial",
          "patent-license", "cla", "unknown"]
+# Keep the same as Type.Copyleft in licensetype/licensetype.go.
+COPYLEFT = {"weak-copyleft", "strong-copyleft", "network-copyleft"}
 
 # The license files of a component: at its root, named LICENSE, LICENCE,
 # COPYING or UNLICENSE with any extension or suffix (LICENSE.md,
 # LICENSE-MIT, COPYING.LESSER), or <something>-LICENSE (MIT-LICENSE.txt).
+# Keep the same as licenseFile in scripts/evaluation/lcref/main.go: both
+# detectors must read the same files.
 LICENSE_FILE = re.compile(r"(?i)^(un)?licen[cs]e([-._].*)?$|^copying([-._].*)?$|^[a-z0-9]+[-_.]licen[cs]e(\.[a-z]+)?$")
 
 
 # --- license data and expressions ----------------------------------------
 
 def load_types() -> tuple[dict[str, dict], dict[str, dict]]:
-    data = json.loads((ROOT / "licensetype" / "licenses.json").read_text())
+    data = json.loads((ROOT / "licensetype" / "licenses.json").read_text(encoding="utf-8"))
+    entries = data["licenses"] + data.get("exceptions", [])
+    new = sorted({e["type"] for e in entries} - set(TYPES))
+    if new:
+        raise SystemExit(f"licensetype/licenses.json has types that TYPES in {Path(__file__).name} lacks: "
+                         f"{', '.join(new)}. Add them in the order of licensetype.Types.")
     return ({e["id"].lower(): e for e in data["licenses"]},
             {e["id"].lower(): e for e in data.get("exceptions", [])})
 
@@ -134,19 +148,27 @@ def leaves(e) -> list[str]:
     return [x for t in e[1] for x in leaves(t)]
 
 
+def lookup(lic_id: str) -> dict | None:
+    """licensetype.Lookup: the identifier as it is, then without a "+"."""
+    i = lic_id.lower()
+    return LICENSES.get(i) or LICENSES.get(i.rstrip("+"))
+
+
 def license_type(lic_id: str, exc: str | None = None) -> str:
-    entry = LICENSES.get(lic_id.lower().rstrip("+"))
+    entry = lookup(lic_id)
     t = entry["type"] if entry else "unknown"
-    x = EXCEPTIONS.get((exc or "").lower())
+    # An exception can relax copyleft. It changes nothing else: it cannot
+    # lift a non-commercial restriction or make an unknown license known.
+    x = EXCEPTIONS.get((exc or "").lower()) if t in COPYLEFT else None
     if x and x["type"] != "unknown" and TYPES.index(x["type"]) < TYPES.index(t):
         t = x["type"]
     return t
 
 
 def expr_type(e) -> str:
-    """The rules of spdx.Expression.Type: OR takes the least restrictive
-    choice, AND the most restrictive, WITH the less restrictive of license
-    and exception."""
+    """The rules of spdx.Expression.Type; keep the two the same. OR takes
+    the least restrictive choice and AND the most restrictive. WITH, for a
+    copyleft license, takes the less restrictive of license and exception."""
     if e[0] == "LIC":
         return license_type(e[1], e[2])
     types = [expr_type(t) for t in e[1]]
@@ -157,7 +179,7 @@ def expr_type(e) -> str:
 def valid_id(i: str) -> bool:
     if "LicenseRef-" in i:
         return True
-    entry = LICENSES.get(i.lower().rstrip("+"))
+    entry = lookup(i)
     return bool(entry and entry.get("spdx"))
 
 
@@ -203,7 +225,7 @@ def declared_npm(pkg: dict) -> str | None:
 
 def go_components(modules_tsv: Path) -> list[dict]:
     comps = []
-    for line in modules_tsv.read_text().splitlines():
+    for line in modules_tsv.read_text(encoding="utf-8").splitlines():
         parts = line.split("\t")
         if len(parts) == 2:  # path@version <TAB> dir
             name, d = parts
@@ -219,7 +241,7 @@ def go_components(modules_tsv: Path) -> list[dict]:
 
 def load_scan(path: Path) -> dict[str, list[dict]]:
     by_file = {}
-    for f in json.loads(path.read_text()):
+    for f in json.loads(path.read_text(encoding="utf-8")):
         by_file[f["Filepath"]] = f["Classifications"]
     return by_file
 
@@ -227,7 +249,7 @@ def load_scan(path: Path) -> dict[str, list[dict]]:
 def load_reference(path: Path | None) -> dict[str, dict[str, list[str]]]:
     ref: dict[str, dict[str, list[str]]] = defaultdict(dict)
     if path:
-        for line in path.read_text().splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 r = json.loads(line)
                 ref[r["component"]][r["file"]] = r.get("ids") or []
@@ -253,7 +275,7 @@ def compare(a: set[str], b: set[str]) -> str:
 def load_shipped(path: Path | None) -> set[str] | None:
     if not path:
         return None
-    return {str(Path(line.strip()).resolve()) for line in path.read_text().splitlines() if line.strip()}
+    return {str(Path(line.strip()).resolve()) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()}
 
 
 def count_files(comps: list[dict]) -> dict[str, int]:
@@ -516,9 +538,9 @@ def main() -> int:
     records = evaluate(comps, load_scan(args.scan), load_reference(args.reference), load_shipped(args.shipped))
     md = report(records, args.title or f"{args.ecosystem}: {args.source}", count_files(comps))
     if args.report:
-        args.report.write_text(md)
+        args.report.write_text(md, encoding="utf-8")
     if args.records:
-        args.records.write_text(json.dumps(records, indent=1) + "\n")
+        args.records.write_text(json.dumps(records, indent=1) + "\n", encoding="utf-8")
     print(md)
     return 0
 

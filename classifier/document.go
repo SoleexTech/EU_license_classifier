@@ -13,9 +13,19 @@
 // limitations under the License.
 
 // Package classifier is the matching engine, forked from
-// google/licenseclassifier v2. This fork also reports copyright notices when
-// no license matches, reads bytes that are not UTF-8 as Windows-1252, and
-// keeps a leading © as a word.
+// google/licenseclassifier v2. The fork differs from v2.0.0 in these ways:
+//
+//   - Copyright notices are reported also when no license matches. Notices
+//     with no year are recognised, and a leading © is kept as a word.
+//   - Bytes that are not UTF-8 are read as Windows-1252.
+//   - In the candidate search, a run of matching words is compared with the
+//     line between the two ends of its region, so a long text with small
+//     edits stays one region (see fuseRanges).
+//   - Match and MatchFrom may be called from several goroutines at the same
+//     time: scoring works on its own copy of the corpus text.
+//   - An input that ends in the middle of a UTF-8 character is read up to
+//     its last byte and no further.
+//   - LoadLicenses takes the directory name in any form.
 package classifier
 
 import (
