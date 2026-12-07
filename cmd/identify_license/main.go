@@ -33,22 +33,35 @@
 //
 // Files that look binary (images, fonts, archives, compiled code) are
 // skipped unless -binary is given: decoded as text, their bytes give
-// accidental copyright matches.
+// accidental copyright matches. UTF-16 text that starts with a byte order
+// mark is not binary: it is decoded first. Files larger than -max_size
+// (16 MiB unless set) are skipped too. Each skipped file is named on standard
+// error.
+//
+// In a directory, a symbolic link to a regular file is read. A link that
+// leads nowhere, a link to a directory and anything that is not a regular
+// file (a named pipe, a socket, a device) are skipped. A file that two of the
+// given paths lead to is scanned once.
 //
 // Paths are printed in absolute form. Use -json to also write the results to
-// a file.
+// a file. The file is written on every run, as an empty list when nothing was
+// found.
 //
-// The exit status is 0 when at least one match was found, 1 when nothing was
-// found or a file could not be read, and 2 for a usage error.
+// The exit status is:
+//
+//	0  at least one match was found, and everything could be read
+//	1  nothing was found; or a path or a file could not be read, or the time
+//	   limit passed (what was found is still printed and written)
+//	2  usage error
 package main
 
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
-	"io/ioutil"
 	"log"
 	"os"
 	"path/filepath"
@@ -64,80 +77,129 @@ import (
 
 var (
 	headers       = flag.Bool("headers", false, "match license headers")
-	jsonFname     = flag.String("json", "", "filename to write JSON output to.")
+	jsonFname     = flag.String("json", "", "filename to write JSON output to; it is written on every run, as an empty list when nothing is found")
 	includeText   = flag.Bool("include_text", false, "include the license text in the JSON output")
-	numTasks      = flag.Int("tasks", 1000, "the number of license scanning tasks running concurrently")
-	timeout       = flag.Duration("timeout", 24*time.Hour, "timeout before giving up on classifying a file.")
-	tracePhases   = flag.String("trace_phases", "", "comma-separated list of phases of the license classifier to trace")
-	traceLicenses = flag.String("trace_licenses", "", "comma-separated list of licenses for the license classifier to trace")
+	numTasks      = flag.Int("tasks", 1000, "the number of license scanning tasks running concurrently; at least 1")
+	timeout       = flag.Duration("timeout", 24*time.Hour, "time limit for the whole run; when it passes, the command reports what it has found so far and exits with status 1")
+	tracePhases   = flag.String("trace_phases", "", "comma-separated list of phases of the license classifier to trace on standard error: tokenize, searchset, score, or * for all; set -trace_licenses too")
+	traceLicenses = flag.String("trace_licenses", "", "comma-separated list of corpus texts to trace, such as License/MIT/pristine.txt; a name may end in * (License/MIT/*), and * alone is every text; set -trace_phases too")
 	spdxTags      = flag.Bool("spdx_tags", true, "report SPDX-License-Identifier tags")
 	binaryFiles   = flag.Bool("binary", false, "also classify files that look binary (a NUL byte in the first 8000 bytes), such as images and archives")
-	ignorePaths   = flag.String("ignore_paths_re", "", "comma-separated regular expressions of paths to skip: a directory is skipped when one matches its whole name (vendor), a file when one matches its whole absolute path (.*\\.png)")
+	maxSize       = flag.Int64("max_size", backend.DefaultMaxSize, "skip files larger than this number of bytes, and name them on standard error; 0 for no limit")
+	ignorePaths   = flag.String("ignore_paths_re", "", "comma-separated regular expressions of paths to skip: a directory is skipped when one matches its whole name (vendor), a file when one matches its whole absolute path (.*\\.png); an expression cannot contain a comma")
 )
 
-// expandFiles recursively returns a list of files stored in a list of
-// directories. If an input is not a directory, it is added to the output list.
-func expandFiles(ctx context.Context, paths []string) ([]string, error) {
-	var finalPaths []string
-
-	ip, err := parseIgnorePaths()
-	if err != nil {
-		return nil, fmt.Errorf("could not parse ignore paths: %v", err)
+// expandFiles returns the files to scan, by absolute path: the files in
+// paths, and every file in the directories in paths and below them. It also
+// returns the number of paths and directories that could not be read. It
+// names them on standard error and goes on with the rest.
+//
+// Only regular files are returned, because the scanner reads every file to
+// its end: reading a named pipe would wait for ever. A symbolic link to a
+// regular file counts as one. A link to a directory is not followed, so a
+// link that points back up the tree cannot make the walk go round in
+// circles; a link given in paths is followed. A path is returned once, also
+// when two of the paths lead to it. A link and the file it leads to are two
+// paths, and both are returned.
+func expandFiles(paths []string, ignore []*regexp.Regexp) (files []string, unread int) {
+	seen := map[string]bool{}
+	add := func(path string) {
+		if !seen[path] && !shouldIgnore(ignore, path) {
+			seen[path] = true
+			files = append(files, path)
+		}
 	}
 
-	handleFile := func(path string) {
-		if shouldIgnore(ip, path) {
+	var walk func(dir string)
+	walk = func(dir string) {
+		if seen[dir] {
 			return
 		}
-		finalPaths = append(finalPaths, path)
+		seen[dir] = true
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			log.Printf("cannot read input: %v", err)
+			unread++
+		}
+		for _, e := range entries {
+			path := filepath.Join(dir, e.Name())
+			switch mode := e.Type(); {
+			case mode.IsDir():
+				if !shouldIgnore(ignore, e.Name()) {
+					walk(path)
+				}
+			case mode.IsRegular():
+				add(path)
+			case shouldIgnore(ignore, path):
+				// Skipped by the user: nothing to say about it.
+			case mode&fs.ModeSymlink != 0:
+				switch info, err := os.Stat(path); {
+				case err != nil:
+					log.Printf("Skipping link that cannot be followed: %s", path)
+				case info.IsDir():
+					log.Printf("Skipping link to a directory: %s", path)
+				case info.Mode().IsRegular():
+					add(path)
+				default:
+					log.Printf("Skipping file that is not a regular file: %s", path)
+				}
+			default:
+				log.Printf("Skipping file that is not a regular file: %s", path)
+			}
+		}
 	}
 
 	for _, p := range paths {
-		p, err := filepath.Abs(p)
-		if err != nil {
-			return nil, err
+		path, err := filepath.Abs(p)
+		var info fs.FileInfo
+		if err == nil {
+			info, err = os.Stat(path)
 		}
-
-		err = filepath.Walk(p, func(path string, info os.FileInfo, err error) error {
-			if err != nil {
-				return err
+		switch {
+		case err != nil:
+			log.Printf("cannot read input: %v", err)
+			unread++
+		case info.IsDir():
+			if !shouldIgnore(ignore, filepath.Base(path)) {
+				walk(path)
 			}
-			if info.IsDir() {
-				if shouldIgnore(ip, info.Name()) {
-					return fs.SkipDir
-				}
-				return nil // walk the directory
-			}
-			handleFile(path)
-			return nil
-		})
-		if err != nil {
-			return nil, err
+		case info.Mode().IsRegular():
+			add(path)
+		default:
+			log.Printf("cannot read input: %s is not a regular file or a directory", path)
+			unread++
 		}
 	}
-	return finalPaths, nil
+	return files, unread
 }
 
 func shouldIgnore(ignorePaths []*regexp.Regexp, path string) bool {
 	for _, r := range ignorePaths {
-		if exactRegexMatch(r, path) {
+		if r.MatchString(path) {
 			return true
 		}
 	}
 	return false
 }
 
-func exactRegexMatch(r *regexp.Regexp, s string) bool {
-	m := r.FindStringIndex(s)
-	if m == nil {
-		return false
-	}
-	return (m[0] == 0) && (m[1] == len(s))
-}
-
-func parseIgnorePaths() (out []*regexp.Regexp, err error) {
-	for _, p := range strings.Split(*ignorePaths, ",") {
-		r, err := regexp.Compile(p)
+// parseIgnorePaths compiles the value of -ignore_paths_re. Each expression
+// must match the whole of a name or path, so it is compiled as ^(?:p)$:
+// with "vendor|vendor_old", both names are skipped.
+//
+// The value is split at commas, so an expression cannot contain one: "a{1,3}"
+// is read as "a{1" and "3}". An empty expression, as in the empty value or
+// after a last comma, is left out.
+func parseIgnorePaths(value string) (out []*regexp.Regexp, err error) {
+	for _, p := range strings.Split(value, ",") {
+		if p == "" {
+			continue
+		}
+		// Compile p alone first: "a)|(b" is not an expression, but it would
+		// be one between "^(?:" and ")$".
+		if _, err := regexp.Compile(p); err != nil {
+			return nil, err
+		}
+		r, err := regexp.Compile("^(?:" + p + ")$")
 		if err != nil {
 			return nil, err
 		}
@@ -146,17 +208,13 @@ func parseIgnorePaths() (out []*regexp.Regexp, err error) {
 	return out, nil
 }
 
-// outputJSON writes the output formatted as JSON to a file.
-func outputJSON(filename *string, res results.LicenseTypes, includeText bool) error {
-	d, err := results.NewJSONResult(res, includeText)
+// outputJSON writes the matches as JSON to a file.
+func outputJSON(filename string, matches results.Matches) error {
+	fc, err := json.MarshalIndent(results.NewJSONResult(matches), "", " ")
 	if err != nil {
 		return err
 	}
-	fc, err := json.MarshalIndent(d, "", " ")
-	if err != nil {
-		return err
-	}
-	return ioutil.WriteFile(*filename, fc, 0644)
+	return os.WriteFile(filename, fc, 0644)
 }
 
 func init() {
@@ -167,8 +225,9 @@ Reports the license texts, license headers (with -headers), copyright
 notices and SPDX-License-Identifier tags found in the given files.
 Directories are scanned recursively.
 
-Exit status: 0 when something was found, 1 when nothing was found or a file
-could not be read, 2 for a usage error.
+Exit status: 0 when something was found and everything could be read; 1 when
+nothing was found, or when a path or a file could not be read or the time
+limit passed (what was found is still printed); 2 for a usage error.
 
 Flags:
 `, filepath.Base(os.Args[0]))
@@ -176,49 +235,70 @@ Flags:
 	}
 }
 
+// usageError reports a wrong flag value and returns the exit status for it.
+func usageError(format string, args ...interface{}) int {
+	log.Printf(format, args...)
+	fmt.Fprintf(os.Stderr, "Run %s -help for the flags.\n", filepath.Base(os.Args[0]))
+	return 2
+}
+
 func main() {
+	os.Exit(run())
+}
+
+// run is the command. It returns the exit status.
+func run() int {
 	flag.Parse()
 	if flag.NArg() == 0 {
 		flag.Usage()
-		os.Exit(2)
+		return 2
+	}
+	ignore, err := parseIgnorePaths(*ignorePaths)
+	if err != nil {
+		return usageError("could not parse ignore paths: %v", err)
+	}
+	if *numTasks < 1 {
+		return usageError("-tasks must be at least 1, not %d", *numTasks)
+	}
+	if *maxSize < 0 {
+		return usageError("-max_size must be 0 (no limit) or more, not %d", *maxSize)
 	}
 
 	be, err := backend.New()
 	if err != nil {
 		log.Fatalf("cannot create license classifier: %v", err)
 	}
-
-	paths, err := expandFiles(context.Background(), flag.Args())
-	if err != nil {
-		be.Close()
-		log.Fatalf("cannot read input: %v", err)
-	}
-	defer be.Close()
 	be.SetSPDXTags(*spdxTags)
 	be.SetBinaryFiles(*binaryFiles)
-	be.SetTraceConfiguration(
-		&classifier.TraceConfiguration{
+	be.SetMaxSize(*maxSize)
+	be.SetIncludeText(*includeText && *jsonFname != "")
+	if *tracePhases != "" || *traceLicenses != "" {
+		be.SetTraceConfiguration(&classifier.TraceConfiguration{
 			TracePhases:   *tracePhases,
 			TraceLicenses: *traceLicenses,
 		})
+	}
+
+	paths, failed := expandFiles(flag.Args(), ignore)
 
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 	defer cancel()
-	if errs := be.ClassifyLicensesWithContext(ctx, *numTasks, paths, *headers); errs != nil {
-		be.Close()
-		for _, err := range errs {
-			log.Printf("classify license failed: %v", err)
+	for _, err := range be.ClassifyLicensesWithContext(ctx, *numTasks, paths, *headers) {
+		failed++
+		if errors.Is(err, context.DeadlineExceeded) {
+			log.Printf("classify license failed: the time limit of %v (-timeout) has passed", *timeout)
+			continue
 		}
-		log.Fatal("cannot classify licenses")
+		log.Printf("classify license failed: %v", err)
 	}
 
-	results := be.GetResults()
-	if len(results) == 0 {
-		log.Fatalf("no license, header, copyright notice or SPDX tag found in %d file(s)", len(paths))
-	}
-
-	sort.Sort(results)
-	for _, r := range results {
+	// What was found is printed and written also when something failed:
+	// the exit status and the lines above say that it is not complete.
+	matches := be.GetResults()
+	// Highest confidence first, then by file name and line: the matches of
+	// one file are not kept together (see results.Matches.Less).
+	sort.Sort(matches)
+	for _, r := range matches {
 		name := r.Name
 		if r.MatchType != "License" && r.MatchType != "Header" {
 			name = fmt.Sprintf("%s:%s", r.MatchType, r.Name)
@@ -237,10 +317,20 @@ func main() {
 		fmt.Printf("%s %s (%svariant: %v, %sconfidence: %v, start: %v, end: %v)\n",
 			r.Filename, name, kind, r.Variant, problem, r.Confidence, r.StartLine, r.EndLine)
 	}
-	if len(*jsonFname) > 0 {
-		err = outputJSON(jsonFname, results, *includeText)
-		if err != nil {
+	if *jsonFname != "" {
+		if err := outputJSON(*jsonFname, matches); err != nil {
 			log.Fatalf("Couldn't write JSON output to file %s: %v", *jsonFname, err)
 		}
 	}
+
+	status := 0
+	if len(matches) == 0 {
+		log.Printf("no license, header, copyright notice or SPDX tag found in %d file(s)", len(paths))
+		status = 1
+	}
+	if failed > 0 {
+		log.Printf("cannot classify licenses: the results are not complete")
+		status = 1
+	}
+	return status
 }

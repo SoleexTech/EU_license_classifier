@@ -11,6 +11,7 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+
 // Package corpus holds the license texts the classifier matches against,
 // embedded in the binary: License/ (full texts), Header/ (the notices put at
 // the top of source files) and Supplement/ (text that appears next to a
@@ -20,6 +21,7 @@ package corpus
 
 import (
 	"embed"
+	"fmt"
 	"io/fs"
 	"strings"
 
@@ -33,30 +35,38 @@ var licenseFS embed.FS
 // the default confidence threshold of 0.8.
 func DefaultClassifier() (*classifier.Classifier, error) {
 	c := classifier.NewClassifier(.8)
+	if err := addTexts(c, licenseFS); err != nil {
+		return nil, err
+	}
+	return c, nil
+}
 
-	err := fs.WalkDir(licenseFS, ".", func(path string, d fs.DirEntry, err error) error {
+// addTexts adds every file of fsys to c.
+//
+// Every file is a corpus text; there is no filter on the name. The path must
+// have three parts, category/license/variant, such as
+// "License/EUPL-1.2/license.de.txt": the license part is the name a match
+// reports. A file anywhere else is an error. go:embed leaves out files whose
+// names start with "." or "_".
+func addTexts(c *classifier.Classifier, fsys fs.FS) error {
+	return fs.WalkDir(fsys, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() {
 			return nil
 		}
-
-		b, err := licenseFS.ReadFile(path)
+		parts := strings.Split(path, "/")
+		if len(parts) != 3 {
+			return fmt.Errorf("corpus file %s is not at category/license/variant", path)
+		}
+		b, err := fs.ReadFile(fsys, path)
 		if err != nil {
 			return err
 		}
-		splits := strings.Split(path, "/")
-		category, name, variant := splits[0], splits[1], splits[2]
-		c.AddContent(category, name, variant, b)
+		c.AddContent(parts[0], parts[1], parts[2], b)
 		return nil
 	})
-
-	if err != nil {
-		return nil, err
-	}
-	return c, nil
-
 }
 
 // ReadLicenseFile reads a corpus text by its path in the corpus, for example

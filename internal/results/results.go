@@ -12,20 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package results contains the result type returned by the classifier backend.
-// Placing the type into a separate module allows us to swap out backends and
-// still use the same datatype.
+// Package results holds the matches the backend reports and their JSON form,
+// which is what identify_license -json writes.
 package results
 
-import (
-	"bufio"
-	"fmt"
-	"os"
-	"sort"
-)
+import "sort"
 
-// LicenseType is one license match in a file.
-type LicenseType struct {
+// Match is one match in a file: a license text, a license header, a
+// copyright notice, a supplement or an SPDX tag.
+type Match struct {
 	Filename   string
 	Name       string
 	MatchType  string
@@ -45,27 +40,39 @@ type LicenseType struct {
 	// syntax error). Both are empty for text matches.
 	Licenses []string
 	Problems []string
+	// Text is the lines StartLine to EndLine of the file, each ending in a
+	// line feed. It is empty unless the backend was asked to keep the text.
+	Text string
 }
 
-// LicenseTypes is a list of LicenseType objects.
-type LicenseTypes []*LicenseType
+// Matches is a list of matches.
+type Matches []*Match
 
-func (lt LicenseTypes) Len() int      { return len(lt) }
-func (lt LicenseTypes) Swap(i, j int) { lt[i], lt[j] = lt[j], lt[i] }
-func (lt LicenseTypes) Less(i, j int) bool {
-	if lt[i].Confidence > lt[j].Confidence {
-		return true
+func (m Matches) Len() int      { return len(m) }
+func (m Matches) Swap(i, j int) { m[i], m[j] = m[j], m[i] }
+
+// Less puts the highest confidence first, then orders by file name and end
+// line. This is the order of the command's output: the matches of one file
+// are not kept together. The scanner adds matches from several goroutines,
+// so the other fields break a tie: two runs on the same files print the same
+// lines in the same order.
+func (m Matches) Less(i, j int) bool {
+	a, b := m[i], m[j]
+	switch {
+	case a.Confidence != b.Confidence:
+		return a.Confidence > b.Confidence
+	case a.Filename != b.Filename:
+		return a.Filename < b.Filename
+	case a.EndLine != b.EndLine:
+		return a.EndLine < b.EndLine
+	case a.StartLine != b.StartLine:
+		return a.StartLine < b.StartLine
+	case a.MatchType != b.MatchType:
+		return a.MatchType < b.MatchType
+	case a.Name != b.Name:
+		return a.Name < b.Name
 	}
-	if lt[i].Confidence < lt[j].Confidence {
-		return false
-	}
-	if lt[i].Filename < lt[j].Filename {
-		return true
-	}
-	if lt[i].Filename > lt[j].Filename {
-		return false
-	}
-	return lt[i].EndLine < lt[j].EndLine
+	return a.Variant < b.Variant
 }
 
 // Classification is the license classification for a segment of a file.
@@ -96,75 +103,41 @@ type FileClassifications struct {
 	Classifications Classifications
 }
 
-// JSONResult is the format for the jr JSON file
+// JSONResult is the -json output: one entry for each file with a match,
+// sorted by path.
 type JSONResult []*FileClassifications
 
 func (jr JSONResult) Len() int           { return len(jr) }
 func (jr JSONResult) Swap(i, j int)      { jr[i], jr[j] = jr[j], jr[i] }
 func (jr JSONResult) Less(i, j int) bool { return jr[i].Filepath < jr[j].Filepath }
 
-// readFileLines will read a specified range of lines of a file
-func readFileLines(filename string, startLine, endLine int) (string, error) {
-	f, err := os.Open(filename)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-
-	scanner := bufio.NewScanner(f)
-	lines := ""
-	i := 0
-	for scanner.Scan() {
-		i++ // lines are 1-indexed
-		if i < startLine {
-			continue
-		} else if i > endLine {
-			break
-		}
-		lines += scanner.Text() + "\n"
-	}
-	if i < endLine {
-		return "", fmt.Errorf(
-			"line %d was the last line read from file %s, but endLine was set to %d", i, filename, endLine)
-	}
-	return lines, nil
-}
-
-// NewJSONResult creates a new JSONResult object from a LicenseTypes object.
-func NewJSONResult(licenses LicenseTypes, includeText bool) (JSONResult, error) {
-	fMap := map[string]*FileClassifications{}
-	for _, l := range licenses {
-		currF, ok := fMap[l.Filename]
-		if !ok {
-			currF = &FileClassifications{Filepath: l.Filename}
-			fMap[l.Filename] = currF
-		}
-		c := &Classification{
-			Name:       l.Name,
-			MatchType:  l.MatchType,
-			Variant:    l.Variant,
-			Type:       l.Type,
-			Network:    l.Network,
-			Licenses:   l.Licenses,
-			Problems:   l.Problems,
-			Confidence: l.Confidence,
-			StartLine:  l.StartLine,
-			EndLine:    l.EndLine,
-		}
-		if includeText {
-			text, err := readFileLines(l.Filename, l.StartLine, l.EndLine)
-			if err != nil {
-				return nil, err
-			}
-			c.Text = text
-		}
-		currF.Classifications = append(currF.Classifications, c)
-	}
-
+// NewJSONResult groups matches by file. The classifications of a file keep
+// the order of matches. The result is never nil: with no match it is written
+// as an empty JSON list.
+func NewJSONResult(matches Matches) JSONResult {
 	jr := JSONResult{}
-	for _, fc := range fMap {
-		jr = append(jr, fc)
+	byFile := map[string]*FileClassifications{}
+	for _, m := range matches {
+		f, ok := byFile[m.Filename]
+		if !ok {
+			f = &FileClassifications{Filepath: m.Filename}
+			byFile[m.Filename] = f
+			jr = append(jr, f)
+		}
+		f.Classifications = append(f.Classifications, &Classification{
+			Name:       m.Name,
+			MatchType:  m.MatchType,
+			Variant:    m.Variant,
+			Type:       m.Type,
+			Network:    m.Network,
+			Licenses:   m.Licenses,
+			Problems:   m.Problems,
+			Confidence: m.Confidence,
+			StartLine:  m.StartLine,
+			EndLine:    m.EndLine,
+			Text:       m.Text,
+		})
 	}
 	sort.Sort(jr)
-	return jr, nil
+	return jr
 }

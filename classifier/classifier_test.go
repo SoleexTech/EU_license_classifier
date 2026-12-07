@@ -17,10 +17,13 @@ package classifier
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
+	"sync"
 	"testing"
 	"testing/iotest"
 
@@ -285,4 +288,109 @@ ball football`,
 		})
 	}
 
+}
+
+// TestLoadLicenses checks that LoadLicenses reads dir/category/name/variant
+// in whatever form dir is given, and passes over a file that is not deep
+// enough to have a category, a name and a variant.
+func TestLoadLicenses(t *testing.T) {
+	text, err := os.ReadFile(filepath.Join(corpusDir, "License", "MIT", "pristine.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	for _, name := range []string{
+		"License/MIT/license.txt",
+		"License/stray.txt", // no variant: this made LoadLicenses panic
+		"stray.txt",
+		"License/MIT/notes.md", // not a text
+	} {
+		p := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, text, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, form := range []string{
+		dir,
+		dir + string(os.PathSeparator),
+		filepath.Join(dir, "License") + string(os.PathSeparator) + "..",
+	} {
+		c := NewClassifier(defaultThreshold)
+		// The files that are passed over are traced; keep that out of the
+		// test output.
+		c.SetTraceConfiguration(&TraceConfiguration{Tracer: func(string, ...interface{}) {}})
+		if err := c.LoadLicenses(form); err != nil {
+			t.Errorf("LoadLicenses(%q): %v", form, err)
+			continue
+		}
+		if len(c.docs) != 1 || c.getIndexedDocument("License", "MIT", "license.txt") == nil {
+			t.Errorf("LoadLicenses(%q) loaded %d documents, want only License/MIT/license.txt", form, len(c.docs))
+		}
+		m := c.Match(text).Matches
+		if len(m) != 1 || m[0].Name != "MIT" || m[0].MatchType != "License" || m[0].Variant != "license.txt" || m[0].Confidence != 1 {
+			t.Errorf("LoadLicenses(%q): the MIT text matches as %+v, want License MIT license.txt at 1.0", form, m)
+		}
+	}
+}
+
+// TestMatchConcurrently calls Match from several goroutines on one
+// Classifier, as identify_license does, and checks that each call gives what
+// it gives alone. Run with -race, it also checks that Match only reads the
+// corpus: the diff library writes into the slices it is given, so it must
+// never get the runes of a corpus document.
+func TestMatchConcurrently(t *testing.T) {
+	c, err := classifier()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// License headers are short, and many of them are close to another one,
+	// so every text is scored against several corpus documents.
+	files, err := filepath.Glob(filepath.Join(corpusDir, "Header", "*", "*.txt"))
+	if err != nil || len(files) < 50 {
+		t.Fatalf("found %d header texts (%v), want at least 50", len(files), err)
+	}
+	// Matches of equal confidence come in no fixed order, so the lines are
+	// sorted.
+	describe := func(text []byte) string {
+		var lines []string
+		for _, m := range c.Match(text).Matches {
+			lines = append(lines, fmt.Sprintf("%s %s %s %.4f %d-%d\n", m.MatchType, m.Name, m.Variant, m.Confidence, m.StartLine, m.EndLine))
+		}
+		sort.Strings(lines)
+		return strings.Join(lines, "")
+	}
+	texts := make([][]byte, len(files))
+	want := make([]string, len(files))
+	for i, f := range files {
+		if texts[i], err = os.ReadFile(f); err != nil {
+			t.Fatal(err)
+		}
+		want[i] = describe(texts[i])
+	}
+
+	got := make([]string, len(files))
+	next := make(chan int)
+	var wg sync.WaitGroup
+	for g := 0; g < 8; g++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range next {
+				got[i] = describe(texts[i])
+			}
+		}()
+	}
+	for i := range files {
+		next <- i
+	}
+	close(next)
+	wg.Wait()
+	for i, f := range files {
+		if got[i] != want[i] {
+			t.Errorf("%s: Match next to other calls gives\n%swant\n%s", f, got[i], want[i])
+		}
+	}
 }

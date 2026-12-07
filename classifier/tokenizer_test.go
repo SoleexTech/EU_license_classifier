@@ -413,3 +413,36 @@ func TestCopyrightNotices(t *testing.T) {
 		t.Errorf("a leading © changed the tokens (-want +got):\n%s", diff)
 	}
 }
+
+// TestTokenizeEndOfInput checks that the last word of a text does not depend
+// on what the text holds further up. The tokenizer reads in blocks of 1024
+// bytes and keeps the buffer between blocks, so after the last, short block
+// the buffer still holds bytes of the block before. A text that ends in the
+// middle of a UTF-8 character, such as a Windows-1252 text that ends in an
+// accented letter, must not borrow those bytes to complete the character.
+func TestTokenizeEndOfInput(t *testing.T) {
+	lastWord := func(in []byte) string {
+		c := NewClassifier(defaultThreshold)
+		words := strings.Fields(string(c.Normalize(in)))
+		return words[len(words)-1]
+	}
+	// "é" in UTF-8 (0xC3 0xA9) at offsets 13 and 14 of the first block.
+	text := append([]byte("abcdefghijkl "), 0xC3, 0xA9, ' ')
+	for len(text) < 1024 {
+		text = append(text, "word "[len(text)%5])
+	}
+	// The second block has 10 bytes, after the 4 bytes the tokenizer keeps
+	// from the first. Its last byte is 0xC3 alone: "Ã" in Windows-1252, and
+	// the first byte of "é" in UTF-8. The byte after it in the buffer is the
+	// 0xA9 of the first block.
+	tail := append([]byte(" word caf"), 0xC3)
+	text = append(text, tail...)
+
+	const want = "cafã"
+	if got := lastWord(tail); got != want {
+		t.Fatalf("last word of the tail alone = %q, want %q", got, want)
+	}
+	if got := lastWord(text); got != want {
+		t.Errorf("last word of the whole text = %q, want %q: the tokenizer read past the end of the text", got, want)
+	}
+}

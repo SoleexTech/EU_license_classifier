@@ -204,8 +204,37 @@ func TestIgnorePaths(t *testing.T) {
 	stdout, _, _ = identifyLicense(t, "-ignore_paths_re", "vend", root)
 	wantLines(t, stdout, root, "ROOT/vendor/left-pad/LICENSE MIT ")
 
-	if _, stderr, status := identifyLicense(t, "-ignore_paths_re", "(", root); status != 1 || !strings.Contains(stderr, "could not parse ignore paths") {
-		t.Errorf("bad expression: exit status %d, stderr %q; want 1 and a parse error", status, stderr)
+	// An expression matches the whole name or nothing, also when it lists
+	// choices: "vendor|vendor_old" used to match only the "vendor" at the
+	// start of "vendor_old", and so did not skip that directory.
+	old := filepath.Join(root, "vendor_old", "LICENSE")
+	if err := os.MkdirAll(filepath.Dir(old), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(old, []byte(corpusText(t, "License/MIT/pristine.txt")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	stdout, _, _ = identifyLicense(t, root)
+	wantLines(t, stdout, root, "ROOT/vendor_old/LICENSE MIT ", "ROOT/vendor/left-pad/LICENSE MIT ")
+	// An empty expression, as after the last comma here, skips nothing.
+	stdout, stderr, status = identifyLicense(t, "-ignore_paths_re", `vendor|vendor_old,.*/src/[^/]*\.(c|rs),`, root)
+	if status != 0 {
+		t.Fatalf("exit status %d, want 0; stderr:\n%s", status, stderr)
+	}
+	for _, skipped := range []string{"vendor", "util.c", "lib.rs"} {
+		if strings.Contains(stdout, skipped) {
+			t.Errorf("%s should be skipped:\n%s", skipped, stdout)
+		}
+	}
+	wantLines(t, stdout, root, "ROOT/LICENSE EUPL-1.2 ", "ROOT/src/Main.java Copyright:Copyright ")
+
+	// A bad expression is a usage error, and nothing is scanned. "a)|(b" is
+	// bad too, although it would compile between "^(?:" and ")$".
+	for _, bad := range []string{"(", "vendor,a)|(b"} {
+		stdout, stderr, status := identifyLicense(t, "-ignore_paths_re", bad, root)
+		if status != 2 || !strings.Contains(stderr, "could not parse ignore paths") || stdout != "" {
+			t.Errorf("-ignore_paths_re %q: exit status %d, stdout %q, stderr %q; want 2, no output and a parse error", bad, status, stdout, stderr)
+		}
 	}
 }
 
@@ -320,9 +349,11 @@ func TestExitStatus(t *testing.T) {
 	}{
 		{"no arguments", nil, 2, "Usage: "},
 		{"unknown flag", []string{"-no_such_flag", root}, 2, "flag provided but not defined"},
-		{"missing path", []string{root, filepath.Join(root, "missing")}, 1, "cannot read input"},
 		{"nothing found", []string{filepath.Join(root, "assets"), filepath.Join(root, "empty.txt")}, 1,
 			"no license, header, copyright notice or SPDX tag found in 3 file(s)"},
+		{"no task", []string{"-tasks", "0", root}, 2, "-tasks must be at least 1, not 0"},
+		{"negative tasks", []string{"-tasks", "-1", root}, 2, "-tasks must be at least 1, not -1"},
+		{"negative size", []string{"-max_size", "-1", root}, 2, "-max_size must be 0 (no limit) or more, not -1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			stdout, stderr, status := identifyLicense(t, tc.args...)
@@ -333,5 +364,197 @@ func TestExitStatus(t *testing.T) {
 				t.Errorf("unexpected output:\n%s", stdout)
 			}
 		})
+	}
+}
+
+// TestUnreadablePath checks that a path that cannot be read is reported and
+// gives exit status 1, and that the other paths are scanned, printed and
+// written all the same. The run used to stop with no output.
+func TestUnreadablePath(t *testing.T) {
+	root := project(t)
+	want, _, status := identifyLicense(t, "-headers", root)
+	if status != 0 || want == "" {
+		t.Fatalf("scan of the project alone: exit status %d, output %q", status, want)
+	}
+	missing := filepath.Join(root, "missing")
+	out := filepath.Join(t.TempDir(), "out.json")
+	stdout, stderr, status := identifyLicense(t, "-headers", "-json", out, missing, root)
+	if status != 1 {
+		t.Errorf("exit status %d, want 1", status)
+	}
+	if !strings.Contains(stderr, "cannot read input: ") || !strings.Contains(stderr, missing) {
+		t.Errorf("the missing path is not reported; stderr:\n%s", stderr)
+	}
+	if !strings.Contains(stderr, "the results are not complete") {
+		t.Errorf("no line that says the results are not complete; stderr:\n%s", stderr)
+	}
+	if stdout != want {
+		t.Errorf("output with a missing path:\n%s\nwant the output for the project:\n%s", stdout, want)
+	}
+	if got := readJSON(t, out); len(got) != 5 {
+		t.Errorf("JSON has %d files, want the 5 of the project", len(got))
+	}
+}
+
+// readJSON reads a file written with -json.
+func readJSON(t *testing.T, path string) results.JSONResult {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var res results.JSONResult
+	if err := json.Unmarshal(b, &res); err != nil {
+		t.Fatalf("%s is not JSON: %v\n%s", path, err, b)
+	}
+	if res == nil {
+		t.Fatalf("%s holds %q, want a list", path, b)
+	}
+	return res
+}
+
+// TestJSONWhenNothingFound checks that -json is written as an empty list
+// when nothing is found. It used not to be written, so the file of an
+// earlier run stayed and looked like the result of this one.
+func TestJSONWhenNothingFound(t *testing.T) {
+	root := project(t)
+	out := filepath.Join(t.TempDir(), "out.json")
+	if err := os.WriteFile(out, []byte(`[{"Filepath":"from an earlier run"}]`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, stderr, status := identifyLicense(t, "-json", out, filepath.Join(root, "empty.txt"))
+	if status != 1 || !strings.Contains(stderr, "found in 1 file(s)") {
+		t.Errorf("exit status %d, stderr:\n%s\nwant 1 and nothing found", status, stderr)
+	}
+	if got := readJSON(t, out); len(got) != 0 {
+		t.Errorf("JSON has %d files, want an empty list", len(got))
+	}
+}
+
+// TestSameFileOnce checks that a file is scanned and reported once when
+// several of the given paths lead to it, and that two runs print the same
+// lines in the same order.
+func TestSameFileOnce(t *testing.T) {
+	root := project(t)
+	want, _, status := identifyLicense(t, "-headers", root)
+	if status != 0 {
+		t.Fatalf("exit status %d, want 0", status)
+	}
+	stdout, stderr, status := identifyLicense(t, "-headers",
+		filepath.Join(root, "LICENSE"), root, filepath.Join(root, "src"), root+string(filepath.Separator), filepath.Join(root, "src", "..", "LICENSE"))
+	if status != 0 {
+		t.Fatalf("exit status %d, want 0; stderr:\n%s", status, stderr)
+	}
+	if stdout != want {
+		t.Errorf("output for paths that overlap:\n%s\nwant the output for the project given once:\n%s", stdout, want)
+	}
+	if n := strings.Count(stderr, "Classifying license(s): "+filepath.Join(root, "LICENSE")+"\n"); n != 1 {
+		t.Errorf("LICENSE was scanned %d times, want once", n)
+	}
+}
+
+// TestMaxSize checks that a file over -max_size is skipped and named on
+// standard error, and that 0 means no limit.
+func TestMaxSize(t *testing.T) {
+	root := project(t)
+	stdout, stderr, status := identifyLicense(t, "-max_size", "2000", root)
+	if status != 0 {
+		t.Fatalf("exit status %d, want 0; stderr:\n%s", status, stderr)
+	}
+	if strings.Contains(stdout, "EUPL-1.2") {
+		t.Errorf("the EUPL text is larger than 2000 bytes, but is in the output:\n%s", stdout)
+	}
+	if !strings.Contains(stderr, "Skipping file larger than 2000 bytes: "+filepath.Join(root, "LICENSE")+"\n") {
+		t.Errorf("the skipped file is not named; stderr:\n%s", stderr)
+	}
+	wantLines(t, stdout, root, "ROOT/vendor/left-pad/LICENSE MIT ")
+
+	for _, limit := range []string{"0", "16777216"} {
+		stdout, _, _ = identifyLicense(t, "-max_size", limit, root)
+		wantLines(t, stdout, root, "ROOT/LICENSE EUPL-1.2 ")
+	}
+	// A file over the default limit of 16 MiB.
+	large := filepath.Join(root, "large.txt")
+	if err := os.WriteFile(large, bytes.Repeat([]byte("Nothing to see on this line.\n"), 16<<20/29+1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, stderr, _ = identifyLicense(t, root)
+	if !strings.Contains(stderr, "Skipping file larger than 16777216 bytes: "+large+"\n") {
+		t.Errorf("a file over 16 MiB is not skipped by default; stderr without progress lines is in the log above")
+	}
+}
+
+// TestTimeout checks that a run that passes its time limit says so, exits
+// with status 1 and still writes the JSON file.
+func TestTimeout(t *testing.T) {
+	root := project(t)
+	out := filepath.Join(t.TempDir(), "out.json")
+	_, stderr, status := identifyLicense(t, "-timeout", "1ns", "-json", out, root)
+	if status != 1 || !strings.Contains(stderr, "the time limit of 1ns (-timeout) has passed") {
+		t.Errorf("exit status %d, stderr:\n%s\nwant 1 and a line about the time limit", status, stderr)
+	}
+	readJSON(t, out)
+}
+
+// TestTrace checks that the trace flags print the classifier's steps on
+// standard error and leave the output as it is.
+func TestTrace(t *testing.T) {
+	root := project(t)
+	vendor := filepath.Join(root, "vendor")
+	want, stderr, _ := identifyLicense(t, vendor)
+	if strings.Contains(stderr, "Scoring ") {
+		t.Errorf("trace lines without the trace flags:\n%s", stderr)
+	}
+	stdout, stderr, status := identifyLicense(t, "-trace_phases", "score", "-trace_licenses", "License/MIT/*", vendor)
+	if status != 0 || stdout != want {
+		t.Errorf("exit status %d, output:\n%s\nwant 0 and the output without tracing:\n%s", status, stdout, want)
+	}
+	if !strings.Contains(stderr, "Scoring License/MIT/pristine.txt: ") || !strings.Contains(stderr, "Score result: 1 ") {
+		t.Errorf("no trace of the scoring of License/MIT/pristine.txt; stderr:\n%s", stderr)
+	}
+}
+
+// TestHardFiles checks files that used to be skipped or to stop the run: a
+// license in UTF-16, and a file with one very long line, with its text in
+// the JSON output.
+func TestHardFiles(t *testing.T) {
+	root := t.TempDir()
+	mit := corpusText(t, "License/MIT/pristine.txt")
+	utf16LE := []byte{0xFF, 0xFE}
+	for _, r := range strings.ReplaceAll(mit, "\n", "\r\n") {
+		utf16LE = append(utf16LE, byte(r), byte(r>>8)) // the text has no character over U+FFFF
+	}
+	minified := "// " + tagKey + ": BSD-3-Clause\n" + strings.Repeat("var a=1;", 5<<20/8) + "\n/*\n" + mit + "*/\n"
+	for name, content := range map[string][]byte{
+		"LICENSE.txt":   utf16LE,
+		"bundle.min.js": []byte(minified),
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), content, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out := filepath.Join(t.TempDir(), "out.json")
+	stdout, stderr, status := identifyLicense(t, "-json", out, "-include_text", root)
+	if status != 0 {
+		t.Fatalf("exit status %d, want 0; stderr:\n%s", status, stderr)
+	}
+	wantLines(t, stdout, root,
+		"ROOT/LICENSE.txt MIT (type: permissive, variant: pristine.txt, confidence: 1, start: 1,",
+		"ROOT/bundle.min.js Tag:BSD-3-Clause (type: permissive, variant: SPDX-License-Identifier, confidence: 1, start: 1, end: 1)",
+		"ROOT/bundle.min.js MIT (type: permissive, variant: pristine.txt, confidence: 1, start: 4,",
+	)
+	texts := 0
+	for _, f := range readJSON(t, out) {
+		for _, c := range f.Classifications {
+			if c.Name == "MIT" {
+				texts++
+				if !strings.HasPrefix(c.Text, "Permission is hereby granted, free of charge") || !strings.HasSuffix(c.Text, "\nSOFTWARE.\n") {
+					t.Errorf("%s: text of the MIT match is %q", f.Filepath, c.Text)
+				}
+			}
+		}
+	}
+	if texts != 2 {
+		t.Errorf("%d MIT matches in the JSON output, want 2", texts)
 	}
 }

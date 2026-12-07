@@ -15,7 +15,9 @@
 package corpus
 
 import (
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -23,7 +25,9 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"testing/fstest"
 
+	"github.com/SoleexTech/EU_license_classifier/classifier"
 	"github.com/SoleexTech/EU_license_classifier/licensetype"
 )
 
@@ -100,10 +104,11 @@ func TestCorpusSelfMatch(t *testing.T) {
 	}
 }
 
-// TestProvenanceManifest checks that provenance.json and the corpus
-// agree: every recorded file exists, and every license directory added by
-// this fork is recorded. The SHA-256 of each file is checked against upstream
-// by scripts/corpus/fetch_corpus.py --check, not here, so tests stay offline.
+// TestProvenanceManifest checks that provenance.json and the corpus agree:
+// every recorded file exists and has the recorded SHA-256, and every license
+// directory added by this fork is recorded. Whether the source still serves
+// the same bytes is checked by scripts/corpus/fetch_corpus.py --check, which
+// needs the network.
 func TestProvenanceManifest(t *testing.T) {
 	b, err := os.ReadFile("provenance.json")
 	if err != nil {
@@ -124,11 +129,11 @@ func TestProvenanceManifest(t *testing.T) {
 
 	recordedDirs := map[string]bool{}
 	for _, f := range manifest.Files {
-		if len(f.SHA256) != 64 {
-			t.Errorf("%s: sha256 %q is not a hex SHA-256", f.Path, f.SHA256)
-		}
-		if _, err := os.Stat(filepath.FromSlash(f.Path)); err != nil {
-			t.Errorf("%s is recorded in provenance.json but missing: %v", f.Path, err)
+		b, err := os.ReadFile(filepath.FromSlash(f.Path))
+		if err != nil {
+			t.Errorf("%s is recorded in provenance.json but cannot be read: %v", f.Path, err)
+		} else if got := fmt.Sprintf("%x", sha256.Sum256(b)); got != f.SHA256 {
+			t.Errorf("%s has SHA-256 %s, but provenance.json records %s: the text was changed after it was fetched", f.Path, got, f.SHA256)
 		}
 		recordedDirs[filepath.Dir(f.Path)] = true
 	}
@@ -174,6 +179,30 @@ func TestProvenanceManifest(t *testing.T) {
 	// 22 translations from the Official Journal plus the English SPDX text.
 	if len(langs) != 23 {
 		t.Errorf("EUPL-1.2 has %d language versions recorded, want 23: %v", len(langs), langs)
+	}
+}
+
+// TestCorpusLayout checks that only files at category/license/variant are
+// accepted as corpus texts: a file anywhere else has no license name to
+// report, so loading stops with an error that names it.
+func TestCorpusLayout(t *testing.T) {
+	text, err := ReadLicenseFile("License/MIT/pristine.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := &fstest.MapFile{Data: text}
+	c := classifier.NewClassifier(.8)
+	if err := addTexts(c, fstest.MapFS{"License/MIT/pristine.txt": file, "Header/MIT/header.txt": file}); err != nil {
+		t.Fatalf("a corpus of two texts: %v", err)
+	}
+	if m := c.Match(text).Matches; len(m) == 0 || m[0].Name != "MIT" {
+		t.Errorf("the MIT text matches as %+v, want MIT", m)
+	}
+	for _, stray := range []string{"License/README.txt", "notes.txt", "License/MIT/old/license.txt"} {
+		err := addTexts(classifier.NewClassifier(.8), fstest.MapFS{"License/MIT/pristine.txt": file, stray: file})
+		if err == nil || !strings.Contains(err.Error(), stray) {
+			t.Errorf("a corpus with %s: error %v, want one that names the file", stray, err)
+		}
 	}
 }
 
