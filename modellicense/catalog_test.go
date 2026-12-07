@@ -135,6 +135,8 @@ func TestResolveName(t *testing.T) {
 	}{
 		{"modified-mit", LabelLicenseName, 3},
 		{"Kimi-K3", LabelLicenseName, 1},
+		// NVIDIA's own cards name both layouts of its license this way.
+		{"nvidia-open-model-license", LabelLicenseName, 2},
 		{"tencent-hunyuan-community", LabelLicenseName, 0},
 		{"llama4", LabelLicense, 0},
 		{"my own license", LabelNotListed, 0},

@@ -247,6 +247,10 @@ All notable changes to this project are documented here. The format follows
   licenses, inherited from google/licenseclassifier, had a typo
   ("More_considerations"); they now match the SPDX texts. A finding names a
   text by its license matches, not by its supplements.
+- `license_name: nvidia-open-model-license`, the name NVIDIA's own model
+  cards give the NVIDIA Open Model License Agreement, was reported as a name
+  the catalogue does not know. It now names the two catalogue entries of
+  that license.
 
 ## [0.1.0] - 2026-12-04
 
