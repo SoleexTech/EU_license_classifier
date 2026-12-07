@@ -2727,6 +2727,138 @@
       ]
     },
     {
+      "key": "nvidia-open-model-2025-10-24-source",
+      "license": "LicenseRef-NVIDIA-Open-Model",
+      "title": "NVIDIA Open Model License Agreement",
+      "version": "2025-10-24, with the source and copyright lines",
+      "publisher": "NVIDIA",
+      "role": "license",
+      "models": [
+        "Cosmos-H-Dreams",
+        "Cosmos-H-Surgical-Simulator",
+        "Cosmos3-H-Dreams"
+      ],
+      "embed": "fingerprint",
+      "basis": "the publisher grants no right to copy this text on its own, so the catalogue holds hashes, not the text",
+      "copies": [
+        {
+          "url": "https://huggingface.co/nvidia/Cosmos-H-Dreams/raw/cd02fd05d56edf0470140a21420dffabef415309/LICENSE",
+          "sha256": "bf16cf93fb7318d1ca528e08853be337a5251e570c122f78d26bd0e51579588b",
+          "normalized_sha256": "89708436d7ba519a2b68e7f8dd9824e0cb36162e33e3d4d77df7184dcc5259e5"
+        },
+        {
+          "url": "https://huggingface.co/nvidia/Cosmos-H-Surgical-Simulator/raw/08a27cb6be0f005057eca4db92febd5bc5329b27/LICENSE",
+          "sha256": "bf16cf93fb7318d1ca528e08853be337a5251e570c122f78d26bd0e51579588b",
+          "normalized_sha256": "89708436d7ba519a2b68e7f8dd9824e0cb36162e33e3d4d77df7184dcc5259e5"
+        },
+        {
+          "url": "https://huggingface.co/nvidia/Cosmos3-H-Dreams/raw/fd87afe3fd97e9b352b09d9ada88c944f5621eb9/LICENSE",
+          "sha256": "bf16cf93fb7318d1ca528e08853be337a5251e570c122f78d26bd0e51579588b",
+          "normalized_sha256": "89708436d7ba519a2b68e7f8dd9824e0cb36162e33e3d4d77df7184dcc5259e5"
+        }
+      ],
+      "sentences": [
+        "01329c054474204c",
+        "03603772c5aa864c",
+        "0694b6d72465afac",
+        "0851db360b243d09",
+        "092ff877122bdda3",
+        "0c7a554088a3b3e4",
+        "0e94d35850e289a0",
+        "14a97309769cbeb3",
+        "1541fe40d2e478ba",
+        "1a4c13f05fc95845",
+        "1ef579cd69b49d05",
+        "1f7905cf3fbbbf35",
+        "2148a306245f765a",
+        "25c4392f5c70214b",
+        "2af255418d90d918",
+        "2e837af72df09bea",
+        "323289dd918685ec",
+        "33359fdbf6edec3d",
+        "36cfb94da3afba7d",
+        "3902df31a02755ee",
+        "3e1b9d031b2dba59",
+        "49909ea45278348e",
+        "545a127decad17c1",
+        "5fb936b1c26972a6",
+        "712c0a70b20c02f2",
+        "71ce6086f02da4cb",
+        "749dc074c96ae39d",
+        "79129543fbafbb24",
+        "7e6e7970fdf124c6",
+        "7ed5fb7b5be7ab64",
+        "7edccf5f4c5594cf",
+        "7f3d6b032e7a34d4",
+        "819d7fb7a2c3480d",
+        "85be8c6fe9c21af5",
+        "86b743fd8033ae98",
+        "8a5968cba9718d26",
+        "8c5469358f478499",
+        "8ff22ea3950e9a6f",
+        "9173d740c18cf3b7",
+        "9c37657672349ba0",
+        "9fe7a1ea9bdd9841",
+        "a0acd9cda5ddbc39",
+        "a168b4e49aa88ae4",
+        "a314b76dfb9f5177",
+        "a5098cad6b4cf7b5",
+        "b615a1dbdd0a7e88",
+        "b98b570b72300ff0",
+        "bc7a8d555b094f68",
+        "c10be7e96f68ff37",
+        "cb882633ab74d0ec",
+        "cdefaaade8c2908d",
+        "d67d5fc65fa68ddb",
+        "da477e668260135b",
+        "db68a2dc6cbc85a6",
+        "dbd9771897ad934b",
+        "dfe3e65144d69c66",
+        "e482b61711c38503",
+        "f7a7e8c597cae26d",
+        "fad51c1bd27acec0",
+        "fb49547816af36ad",
+        "fef2436e2b971452",
+        "ffe4a3e3c9e1841c"
+      ],
+      "shared_sentences": [
+        "3ba957a8b9b18028",
+        "d236c665e8785539",
+        "f2bc7eb7bf74c03d"
+      ],
+      "conditions": [
+        {
+          "type": "attribution",
+          "anchor": "you will include built on nvidia cosmos on a related website",
+          "summary": "Distributing or offering a Cosmos model or a product using one, deriving a model from it, or training a model with it or its outputs requires showing \"Built on NVIDIA Cosmos\" on a related page.",
+          "when": "redistribution-or-access",
+          "notice": "Built on NVIDIA Cosmos",
+          "exemptions": "NVIDIA models that are not NVIDIA Cosmos (multimodal) models"
+        },
+        {
+          "type": "use-policy",
+          "anchor": "must be consistent with nvidia s trustworthy ai terms",
+          "summary": "The models must be used in line with NVIDIA's Trustworthy AI terms, which the license references by URL.",
+          "when": "always"
+        },
+        {
+          "type": "update",
+          "anchor": "nvidia may update this agreement to comply with legal and regulatory requirements",
+          "summary": "NVIDIA may update the license at any time to meet legal or regulatory requirements, and the licensee must then follow the new terms or stop copying, using and distributing the model and its derivatives.",
+          "when": "always",
+          "consequence": "comply with the updated license or stop using and distributing the model and derivatives"
+        },
+        {
+          "type": "governing-law",
+          "anchor": "governed in all respects by the laws of the united states",
+          "summary": "US federal law and Delaware law govern the license, and the state and federal courts in Santa Clara County, California, have exclusive jurisdiction, though either party may seek urgent injunctive relief anywhere.",
+          "when": "always",
+          "law": "Delaware, USA (and US federal law)",
+          "forum": "the state and federal courts in Santa Clara County, California"
+        }
+      ]
+    },
+    {
       "key": "stability-community-2024",
       "license": "LicenseRef-scancode-stability-ai-community-2024",
       "title": "Stability AI Community License Agreement",

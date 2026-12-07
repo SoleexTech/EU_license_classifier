@@ -55,7 +55,7 @@ The cryptography and model license scanners were written for this project.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mindmap-dark.svg">
-    <img alt="Mind map of EU_license_classifier. Software licenses (identify_license): license texts with a confidence of 0.8 to 1.0, notices and copyright lines in source files, SPDX tags parsed and checked, license type from permissive to network copyleft, network clauses. Cryptography (identify_cryptography): algorithms and protocols in Go code; broken, insecure and deprecated ones quoted from the Go documentation; quantum risk (vulnerable, hybrid, resistant); 61 official Go packages catalogued. Model licenses (identify_model_license): open-weight AI models on disk; Hugging Face, GGUF, safetensors and Ollama; 72 custom licenses identified by fingerprint; the conditions that apply to your company; the EU AI Act open-source flag. Use: three command-line tools, a Go library for each scanner, data embedded so it works offline, exit status for CI. Corpus: 326 licenses, 406 texts and 85 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Output: SPDX ID, type, confidence and lines; text or JSON; CycloneDX CBOM and model BOM; 86 SPDX exceptions and typed expressions. Trust: 125 regression scenarios, 491 corpus self-matches, fuzz-tested parsers and file readers, measured on 700 real components. Pipeline: license detection covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
+    <img alt="Mind map of EU_license_classifier. Software licenses (identify_license): license texts with a confidence of 0.8 to 1.0, notices and copyright lines in source files, SPDX tags parsed and checked, license type from permissive to network copyleft, network clauses. Cryptography (identify_cryptography): algorithms and protocols in Go code; broken, insecure and deprecated ones quoted from the Go documentation; quantum risk (vulnerable, hybrid, resistant); 61 official Go packages catalogued. Model licenses (identify_model_license): open-weight AI models on disk; Hugging Face, GGUF, safetensors and Ollama; 73 custom licenses identified by fingerprint; the conditions that apply to your company; the EU AI Act open-source flag. Use: three command-line tools, a Go library for each scanner, data embedded so it works offline, exit status for CI. Corpus: 326 licenses, 406 texts and 85 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Output: SPDX ID, type, confidence and lines; text or JSON; CycloneDX CBOM and model BOM; 86 SPDX exceptions and typed expressions. Trust: 125 regression scenarios, 491 corpus self-matches, fuzz-tested parsers and file readers, measured on 700 real components. Pipeline: license detection covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
   </picture>
 </p>
 
@@ -401,7 +401,7 @@ and says which license each is under and what that license asks of you.
 - **Label and text.** Every license a model declares (model card, GGUF
   header) and every license text it ships, side by side. SPDX and OpenMDW
   texts are identified with the corpus.
-- **Custom model licenses.** 72 license and use policy texts (Llama, Gemma,
+- **Custom model licenses.** 73 license and use policy texts (Llama, Gemma,
   Qwen, Tencent, Kimi, MiniMax and more) are identified from fingerprints.
   The catalogue holds hashes, never the texts.
 - **Conditions.** User and revenue thresholds, hosting gates, EU
@@ -609,7 +609,7 @@ go -C scripts/cryptography run . -check
 ```
 
 The model license catalogue (the Hugging Face Hub's license labels, and the
-fingerprints and conditions of 72 custom model license texts) is built the
+fingerprints and conditions of 73 custom model license texts) is built the
 same way, from copies pinned by commit and SHA-256. It also checks that each
 copy is identified as its own entry, that changed copies need review, and
 that the clause of every condition is in every copy:

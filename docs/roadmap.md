@@ -198,14 +198,14 @@ design in [model-licenses.md](model-licenses.md).
   1.1 in the corpus. *Done when:* a scan of a test cache lists every label
   and license file, and identifies Apache-2.0, MIT and OpenMDW texts
   (`TestScanHuggingFaceCache`).
-- [x] Catalogue: 72 custom model license and use policy texts in
+- [x] Catalogue: 73 custom model license and use policy texts in
   `scripts/modellicense`, kept as fingerprints (hashes of each copy, of its
   words, of template parts and of sentences); exact, same-text, template
   and near-copy matching; the sources checked on every push and weekly.
   *Done when:* each real text is identified as its own entry, and every
   near-copy test case is "needs review" (the generator's self-check and its
   216 near copies).
-- [x] Conditions: 321 conditions of 13 types for the 72 texts, in
+- [x] Conditions: 325 conditions of 13 types for the 73 texts, in
   `scripts/modellicense/conditions.json`, each found in every published
   copy; the company profile (`-profile`); lineage (inherited licenses, a
   fine-tune more permissive than its base); the AI Act flag. *Done when:*

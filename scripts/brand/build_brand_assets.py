@@ -671,7 +671,7 @@ MINDMAP = [
     ("left", "chip", "Model licenses", "identify_model_license", [
         "Open-weight AI models on disk",
         "Hugging Face, GGUF, safetensors, Ollama",
-        "72 custom licenses, by fingerprint",
+        "73 custom licenses, by fingerprint",
         "Conditions that apply to your company",
         "EU AI Act open-source flag",
     ], set()),

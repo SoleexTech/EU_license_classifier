@@ -449,6 +449,33 @@
       ]
     },
     {
+      "key": "nvidia-open-model-2025-10-24-source",
+      "license": "LicenseRef-NVIDIA-Open-Model",
+      "title": "NVIDIA Open Model License Agreement",
+      "version": "2025-10-24, with the source and copyright lines",
+      "publisher": "NVIDIA",
+      "role": "license",
+      "models": [
+        "Cosmos-H-Dreams",
+        "Cosmos-H-Surgical-Simulator",
+        "Cosmos3-H-Dreams"
+      ],
+      "copies": [
+        {
+          "url": "https://huggingface.co/nvidia/Cosmos-H-Dreams/raw/cd02fd05d56edf0470140a21420dffabef415309/LICENSE",
+          "sha256": "bf16cf93fb7318d1ca528e08853be337a5251e570c122f78d26bd0e51579588b"
+        },
+        {
+          "url": "https://huggingface.co/nvidia/Cosmos-H-Surgical-Simulator/raw/08a27cb6be0f005057eca4db92febd5bc5329b27/LICENSE",
+          "sha256": "bf16cf93fb7318d1ca528e08853be337a5251e570c122f78d26bd0e51579588b"
+        },
+        {
+          "url": "https://huggingface.co/nvidia/Cosmos3-H-Dreams/raw/fd87afe3fd97e9b352b09d9ada88c944f5621eb9/LICENSE",
+          "sha256": "bf16cf93fb7318d1ca528e08853be337a5251e570c122f78d26bd0e51579588b"
+        }
+      ]
+    },
+    {
       "key": "stability-community-2024",
       "scancode": "stability-ai-community-2024",
       "title": "Stability AI Community License Agreement",

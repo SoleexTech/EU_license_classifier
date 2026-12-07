@@ -524,6 +524,10 @@
     ],
     "notes": "The revenue clause sits in Section III (commercial license), and the introduction frames the free license around organisations under US$1M, but the clause itself says any licenses granted under the agreement terminate; whether research and non-commercial use above US$1M is also affected is unclear, so `when` is `always`. Revenue counts the licensee and its affiliates, whether or not it comes from the Stability AI materials. Anyone using or distributing the materials for a Commercial Purpose must also register with Stability AI (Section III); no condition type fits, so it is only noted here. Section IV(a)(ii) also requires a fixed notice in a \"Notice\" text file; left out as an ordinary notice-file duty. Which models the agreement covers is defined by a Stability AI web page \"as may be updated from time to time\". The AUP is only referenced by URL; its content was not reviewed."
   },
+  "nvidia-open-model-2025-10-24-source": {
+    "conditions_from": "nvidia-open-model-2025-10-24",
+    "notes": "Same terms as nvidia-open-model-2025-10-24, in another layout: wrapped lines, sections numbered 1.1 rather than 1.1., two definitions that end with a full stop, and at the end a line naming its source on nvidia.com and a copyright line; the same notes apply."
+  },
   "stability-community-2024-roman": {
     "conditions_from": "stability-community-2024",
     "notes": "Same text as stability-community-2024 with sections numbered I-V and straight quotes; the same notes apply."

@@ -5,7 +5,7 @@
 > **Status: built (steps 1 to 4 of the [plan](#plan)).**
 > `identify_model_license` finds the models on disk and reports the evidence
 > of their license: every declared value, every license file, the SPDX and
-> OpenMDW texts it identifies, and the 72 custom model license and use policy
+> OpenMDW texts it identifies, and the 73 custom model license and use policy
 > texts of its catalogue. It lists the conditions of each custom text, says
 > which apply to a company profile, flags each license for the EU AI Act, and
 > writes it all as a CycloneDX bill of materials. See
@@ -552,14 +552,14 @@ their texts at a URL without a version. A changed hash fails the job; the
 maintainer then adds the new version as a new entry. Old versions stay,
 because a cached snapshot holds the text of its commit.
 
-**First entries.** 72 texts (64 licenses and 8 use policies) from 107
+**First entries.** 73 texts (65 licenses and 8 use policies) from 110
 published copies, 11 of them templates:
 
 | Publisher | Texts |
 | --- | --- |
 | Meta | Llama 2, 3, 3.1, 3.2, 3.3 and 4 licenses (GitHub and Hugging Face copies where they differ) and their acceptable use policies; Muse Model License (Muse Spark Open); Muse Glimmer Usage Policy |
 | Google | Gemma Terms of Use (2026-04-01); Gemma Prohibited Use Policy (2024-02-21) |
-| NVIDIA | Open Model License (2025-10-24) |
+| NVIDIA | Open Model License (2025-10-24, in two layouts) |
 | Stability AI | Community License of 2024-07-05 (two texts: sections numbered 1 to 5, and I to V) |
 | xAI | Grok 2 Community License, both texts of 2025-08-23; xAI Community License (2025-11-04) |
 | Mistral AI | Research License 0.1; Non-Production License 0.1; Modified MIT (template); Ecosystem Open-Weight License |
@@ -588,7 +588,7 @@ Not in the catalogue yet:
 Each entry of the catalogue lists its **conditions**: the terms that limit
 who may use the model, or for what, and the duties that come with it. They
 are read by hand from the published text and written in
-`scripts/modellicense/conditions.json`: 321 conditions for the 72 texts.
+`scripts/modellicense/conditions.json`: 325 conditions for the 73 texts.
 
 | Type | What it records |
 | --- | --- |
@@ -1057,6 +1057,6 @@ teams ask for `pip install`, a Python package can ship the same binary.
 | Step | Scope | Done when |
 | --- | --- | --- |
 | ✅ 1 · Evidence | Readers for the Hugging Face cache, folders, GGUF, safetensors, Ollama; Hub label map; SPDX and OpenMDW identification; text and JSON output | A scan of a test cache lists every label and file, and identifies Apache-2.0, MIT and OpenMDW texts |
-| ✅ 2 · Catalogue | `scripts/modellicense`, the hash, template and sentence matcher, 72 first entries, the per-push and weekly check | Each real text is identified as its own entry, and every near-copy test case is "needs review" |
+| ✅ 2 · Catalogue | `scripts/modellicense`, the hash, template and sentence matcher, 73 first entries, the per-push and weekly check | Each real text is identified as its own entry, and every near-copy test case is "needs review" |
 | ✅ 3 · Conditions | Condition types, the company profile, lineage, the AI Act flag | The failure cases in [Tests](#tests) give the expected results |
 | ✅ 4 · CycloneDX | `machine-learning-model` components, declared and concluded licenses | The BOM validates against the CycloneDX 1.6 and 1.7 schemas |

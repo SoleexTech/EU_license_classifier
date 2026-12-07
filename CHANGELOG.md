@@ -52,10 +52,10 @@ All notable changes to this project are documented here. The format follows
   mapped to the SPDX identifier it stands for where there is one, generated
   by `scripts/modellicense` from the Hub's documentation pinned by commit and
   SHA-256. CI checks that it is up to date.
-- The model license catalogue, step 2 of that design: 72 custom model
+- The model license catalogue, step 2 of that design: 73 custom model
   license and use policy texts from 16 publishers (Meta, Google, NVIDIA,
   Stability AI, xAI, Mistral AI, Alibaba Cloud, DeepSeek, Tencent, Moonshot
-  AI, MiniMax, Z.ai, LG, NAVER, Baidu, Apple), from 107 copies pinned by
+  AI, MiniMax, Z.ai, LG, NAVER, Baidu, Apple), from 110 copies pinned by
   commit and SHA-256. The catalogue holds fingerprints, never the texts:
   the SHA-256 of each copy and of its words, the fixed parts of templates
   (texts that change only in a model name, year, date or links) and a hash
@@ -69,10 +69,10 @@ All notable changes to this project are documented here. The format follows
   against its text. The generator checks that every copy is identified as
   its own entry and that 216 changed copies all need review; CI runs it on
   every push and in the weekly drift job.
-- Model license conditions, step 3 of that design: 321 conditions of 13
+- Model license conditions, step 3 of that design: 325 conditions of 13
   types (commercial use, user and revenue thresholds, hosting gates,
   territories, use policies, outputs, distribution, attribution, naming,
-  remote restriction, updates, governing law) for the 72 texts, written in
+  remote restriction, updates, governing law) for the 73 texts, written in
   `scripts/modellicense/conditions.json` with a summary and a short anchor.
   The generator checks that each anchor is found once, inside one sentence,
   in every published copy; the report quotes the clause from the model's own
@@ -225,6 +225,10 @@ All notable changes to this project are documented here. The format follows
   (`LICENSE.pdf`, `.html`, `.htm`, `.docx`, `.doc`, `.odt`, `.rtf`), and a
   model whose only license file was a PDF was reported as having no license
   file. The file is now listed as not read, which needs review.
+- The NVIDIA Open Model License of 2025-10-24, in the layout of the Cosmos
+  repositories (wrapped lines, a source line and a copyright line), was
+  reported only as similar to the catalogued text. It is a catalogue entry
+  of its own, with the same conditions.
 
 ## [0.1.0] - 2026-12-04
 
