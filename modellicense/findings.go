@@ -506,14 +506,23 @@ func sortedValues(m map[string]string) []string {
 	return out
 }
 
-// matchNames lists the licenses of a text's matches.
+// matchNames lists the licenses of a text's matches. A supplement or a
+// notice goes with a license, so its name is listed only when the text
+// holds no license: the preface of the CC 4.0 licenses is the same in all
+// six, and must not make a CC-BY-NC-4.0 text read as CC-BY-4.0 as well.
 func matchNames(t Text) string {
 	var names []string
 	seen := map[string]bool{}
-	for _, mt := range t.Matches {
-		if mt.Kind != MatchCopyright && !seen[mt.License] {
+	for _, licenseOnly := range []bool{true, false} {
+		for _, mt := range t.Matches {
+			if mt.Kind == MatchCopyright || licenseOnly && mt.Kind != MatchLicense || seen[mt.License] {
+				continue
+			}
 			seen[mt.License] = true
 			names = append(names, mt.License)
+		}
+		if len(names) > 0 {
+			break
 		}
 	}
 	return strings.Join(names, ", ")

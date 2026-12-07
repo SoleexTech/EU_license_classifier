@@ -121,7 +121,11 @@ used in SPDX documents and looked up in `licensetype`:
 
 Every text this fork added is listed in `corpus/provenance.json` with its
 source URL and SHA-256. The texts inherited from google/licenseclassifier are
-not listed there: upstream did not record where each one came from.
+not listed there: upstream did not record where each one came from. Where an
+inherited text has a typo that its publisher's text does not, it is
+corrected: the prefaces of CC-BY-NC-4.0, CC-BY-NC-SA-4.0, CC-BY-ND-4.0 and
+CC-BY-NC-ND-4.0 read "More_considerations", the SPDX texts "More
+considerations".
 
 Current sources:
 

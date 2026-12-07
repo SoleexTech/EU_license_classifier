@@ -694,7 +694,7 @@ MINDMAP = [
         "86 SPDX exceptions, typed expressions",
     ], set()),
     ("right", "shield", "Trust", "how it is checked", [
-        "126 regression scenarios",
+        "130 regression scenarios",
         "491 corpus texts match themselves",
         "Fuzz-tested parsers and file readers",
         "Measured on 700 real components",

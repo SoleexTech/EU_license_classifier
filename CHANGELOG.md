@@ -240,6 +240,13 @@ All notable changes to this project are documented here. The format follows
 - `identify_model_license` listed a model once for each path that reached
   it (`models models/llama`, the same folder twice, a link to it), which
   counted it twice in the summary and the BOM. It is listed once.
+- The CC-BY-NC-4.0, CC-BY-NC-SA-4.0, CC-BY-ND-4.0 and CC-BY-NC-ND-4.0 legal
+  code, as published with its preface, was reported with `Supplement:`
+  matches of CC-BY-4.0 and CC-BY-SA-4.0, and `identify_model_license` called
+  it a text with changes that needs review. The prefaces of those four
+  licenses, inherited from google/licenseclassifier, had a typo
+  ("More_considerations"); they now match the SPDX texts. A finding names a
+  text by its license matches, not by its supplements.
 
 ## [0.1.0] - 2026-12-04
 

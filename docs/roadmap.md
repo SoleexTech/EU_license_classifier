@@ -78,11 +78,12 @@ quoted so it can become a scenario.
 - [ ] **License scope from file names.** `LICENSE.docs` (documentation),
   font licenses in `COPYING`: report what a license file covers when its
   name or text says so. Found in `opencontainers/go-digest`.
-- [ ] **CC 4.0 prefaces under one name.** The six inherited
-  `Supplement/CC-*-4.0/preface.txt` files differ by one word, so the generic
-  preface is reported as CC-BY-NC-ND-4.0, CC-BY-NC-4.0, … next to a
-  CC-BY-4.0 license. *Done when:* scenario `common-cc-by-4.0-one-line` with
-  its preface reports no NC or ND supplement.
+- [ ] **CC 4.0 prefaces without their title.** The six
+  `Supplement/CC-*-4.0/preface.txt` files hold the same preface, each under
+  the title of its license. Under its title, the preface is reported with
+  that license only. Without a title, it is reported under all six names.
+  *Done when:* a preface without its title is reported once, next to the
+  license match.
 - [ ] **EUPL notice headers in all EU languages.** Full texts are matched in
   23 languages, the short notice only in English. Needs an authoritative
   source for the translated notices. *Done when:* a German, French and Italian

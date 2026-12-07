@@ -112,7 +112,7 @@ func TestIdentifyUsualFiles(t *testing.T) {
 	}
 	const rule = "\n=======================================================================\n\n"
 
-	for _, tc := range []struct{ name, text, license string }{
+	tests := []struct{ name, text, license string }{
 		{"Apache-2.0, appendix filled in", strings.Replace(apache, "Copyright [yyyy] [name of copyright owner]", "Copyright 2024 Example Org", 1), "Apache-2.0"},
 		{"MIT, title and copyright line", "MIT License\n\nCopyright (c) 2026 Example Org B.V.\n\n" + mit, "MIT"},
 		{"MIT, Markdown title and ruled lines", "# The MIT License (MIT)\n\n**Copyright © 2026 Example Org**\n\n=====\n\n" + mit + "\n=====\n", "MIT"},
@@ -120,9 +120,21 @@ func TestIdentifyUsualFiles(t *testing.T) {
 		{"BSD-3-Clause, title, copyright line, all rights reserved", bsdHead + bsd, "BSD-3-Clause"},
 		{"BSD-3-Clause, bullets for numbers", bsdHead + strings.NewReplacer("\n1. ", "\n* ", "\n2. ", "\n* ", "\n3. ", "\n* ").Replace(bsd), "BSD-3-Clause"},
 		{"BSD-3-Clause, organisation named", "Copyright (c) 2026, Example Org B.V.\n" + strings.Replace(bsdOld, "the <ORGANIZATION>", "Example Org B.V.", 1), "BSD-3-Clause"},
-		{"CC-BY-4.0 as published, with its preface", text("Supplement/CC-BY-4.0/preface.txt") + rule + text("License/CC-BY-4.0/license.txt"), "CC-BY-4.0,CC-BY-4.0"},
 		{"GPL-3.0 with its appendix", text("License/GPL-3.0/license.txt"), "GPL-3.0"},
-	} {
+	}
+	// The CC 4.0 licenses as published: the same preface in all six, under
+	// a title that names the license. The preface must be found under that
+	// license alone, not under CC-BY-4.0 or CC-BY-SA-4.0 too.
+	_, preface, _ := strings.Cut(text("Supplement/CC-BY-4.0/preface.txt"), "\n")
+	for _, id := range []string{"CC-BY-4.0", "CC-BY-SA-4.0", "CC-BY-NC-4.0", "CC-BY-NC-SA-4.0", "CC-BY-ND-4.0", "CC-BY-NC-ND-4.0"} {
+		title, _, _ := strings.Cut(text("Supplement/"+id+"/preface.txt"), "\n")
+		tests = append(tests, struct{ name, text, license string }{
+			id + " as published, with its preface",
+			title + "\n" + preface + rule + text("License/"+id+"/license.txt"),
+			id + "," + id,
+		})
+	}
+	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			txt := s.IdentifyText([]byte(tc.text))
 			if got := licenseNames(txt); txt.Result != ResultStandard || got != tc.license || txt.ExtraWords != 0 {
@@ -320,5 +332,31 @@ func TestAlignWords(t *testing.T) {
 				t.Fatalf("alignWords(%v, %v, %d) did not give up at %d edits", a, b, edits-1, edits)
 			}
 		}
+	}
+}
+
+// TestMatchNames checks the licenses a finding names for a text: those of
+// its license matches, and a supplement's or a notice's only when the text
+// holds no license.
+func TestMatchNames(t *testing.T) {
+	m := func(kind, license string) TextMatch { return TextMatch{Kind: kind, License: license} }
+	for _, tc := range []struct {
+		name    string
+		matches []TextMatch
+		want    string
+	}{
+		{"a CC 4.0 license and the preface under other names",
+			[]TextMatch{m(MatchLicense, "CC-BY-NC-4.0"), m(MatchSupplement, "CC-BY-4.0"), m(MatchSupplement, "CC-BY-SA-4.0"), m(MatchCopyright, "Copyright")},
+			"CC-BY-NC-4.0"},
+		{"two licenses, one twice", []TextMatch{m(MatchLicense, "MIT"), m(MatchLicense, "Apache-2.0"), m(MatchLicense, "MIT")}, "MIT, Apache-2.0"},
+		{"a notice alone", []TextMatch{m(MatchCopyright, "Copyright"), m(MatchNotice, "Apache-2.0")}, "Apache-2.0"},
+		{"a supplement alone", []TextMatch{m(MatchSupplement, "CC-BY-4.0"), m(MatchSupplement, "CC-BY-NC-4.0")}, "CC-BY-4.0, CC-BY-NC-4.0"},
+		{"a copyright line alone", []TextMatch{m(MatchCopyright, "Copyright")}, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := matchNames(Text{Matches: tc.matches}); got != tc.want {
+				t.Errorf("matchNames = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

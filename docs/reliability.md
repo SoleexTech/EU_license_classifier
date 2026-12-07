@@ -262,12 +262,14 @@ loop.
 - **Binaries are opaque.** A prebuilt library or executable contains no
   license texts to find. Its licenses come from its publisher's notice or
   SBOM.
-- **Creative Commons 4.0 prefaces are reported under several names.** The
+- **A Creative Commons 4.0 preface without its title has six names.** The
   general preface ("Creative Commons Corporation is not a law firm …") is
-  the same for all six CC 4.0 licenses. The inherited corpus files differ by
-  one word, so a CC-BY-4.0 document can show `Supplement:` matches named
-  CC-BY-NC-ND-4.0, CC-BY-NC-4.0 and others. Supplement matches are context,
-  not licenses: the license match on the same file is the one to use.
+  the same for all six CC 4.0 licenses. Only the title above it
+  ("Attribution-NonCommercial 4.0 International") names the license. With
+  the title, the preface is a `Supplement:` match of that license. Without
+  it, there are six `Supplement:` matches, one for each CC 4.0 license.
+  Supplement matches are context, not licenses: the license match on the
+  same file is the one to use.
 - **`-only` and `-or-later`** are not distinguished by full license texts
   ([roadmap](roadmap.md)). A tag or a header says which applies.
 
