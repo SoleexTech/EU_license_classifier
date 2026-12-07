@@ -37,7 +37,8 @@
 // link given on the command line is followed. Inside a directory, a link to
 // a directory is not followed and a link to a file is read. Only regular
 // files are read, never a pipe or a device. A file that is reached twice is
-// scanned once.
+// scanned once. A file larger than -max_size (16 MiB) is not scanned: it is
+// named on standard error and the exit status is 1.
 //
 // The output never names a file by its absolute path. A file in the current
 // directory or below it is named relative to it. Any other file is named
@@ -55,6 +56,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"os"
@@ -75,8 +77,14 @@ var (
 	name        = flag.String("name", "", "name of the scanned software in the -cbom file (default: the name of the first directory given)")
 	tests       = flag.Bool("tests", false, "also scan _test.go files")
 	quiet       = flag.Bool("quiet", false, "print only the summary, not every use")
+	maxSize     = flag.Int64("max_size", defaultMaxSize, "do not scan files larger than this number of bytes, and name them on standard error; 0 for no limit")
 	ignorePaths = flag.String("ignore_paths_re", "", "comma-separated regular expressions of paths to skip: a directory is skipped when one matches its whole name (vendor), a file when one matches its whole absolute path (.*_gen\\.go). An expression cannot contain a comma")
 )
+
+// defaultMaxSize is the default of -max_size: 16 MiB, the limit
+// identify_license has too. Go source files are far smaller. The limit keeps
+// one huge file with a .go name from using up the memory of the scan.
+const defaultMaxSize = 16 << 20
 
 func init() {
 	flag.Usage = func() {
@@ -87,7 +95,8 @@ through the standard library's crypto packages and golang.org/x/crypto.
 Directories are scanned recursively.
 
 Exit status: 0 when cryptography was found, 1 when nothing was found or a
-path or file could not be read or parsed, 2 for a usage error.
+path or file could not be read or parsed or is larger than -max_size, 2 for
+a usage error.
 
 Flags:
 `, filepath.Base(os.Args[0]))
@@ -107,6 +116,10 @@ func main() {
 		fmt.Fprintf(os.Stderr, "-cbom_spec must be 1.6 or 1.7, not %q\n", *cbomSpec)
 		os.Exit(2)
 	}
+	if *maxSize < 0 {
+		fmt.Fprintf(os.Stderr, "-max_size must be 0 (no limit) or more, not %d\n", *maxSize)
+		os.Exit(2)
+	}
 	ignore, err := parseIgnorePaths(*ignorePaths)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "invalid -ignore_paths_re: %v\n", err)
@@ -119,7 +132,7 @@ func main() {
 
 	cwd, _ := os.Getwd() // without it, every file is named from its argument
 	files, unread := goFiles(flag.Args(), cwd, ignore, *tests)
-	findings, failed := scanFiles(scanner, files)
+	findings, failed := scanFiles(scanner, files, *maxSize)
 	assets := cryptography.Group(findings)
 
 	if !*quiet {
@@ -161,11 +174,12 @@ type sourceFile struct {
 }
 
 // scanFiles scans the files and returns the findings in the order of the
-// report, and the number of files that could not be read or parsed. It says
-// on standard error which ones.
-func scanFiles(scanner *cryptography.Scanner, files []sourceFile) (findings []cryptography.Finding, failed int) {
+// report, and the number of files that could not be read or parsed, or are
+// larger than maxSize bytes (0: no limit). It says on standard error which
+// ones.
+func scanFiles(scanner *cryptography.Scanner, files []sourceFile, maxSize int64) (findings []cryptography.Finding, failed int) {
 	for _, f := range files {
-		src, err := os.ReadFile(f.path)
+		src, err := readSource(f.path, maxSize)
 		if err != nil {
 			log.Printf("cannot scan %s: %v", f.name, reason(err))
 			failed++
@@ -185,6 +199,28 @@ func scanFiles(scanner *cryptography.Scanner, files []sourceFile) (findings []cr
 		return findings[i].Occurrence.Before(findings[j].Occurrence)
 	})
 	return findings, failed
+}
+
+// readSource reads a file of at most limit bytes; 0 means no limit. The
+// size is checked while reading, not before: a file can grow after it was
+// listed, and the limit must hold for what is in memory.
+func readSource(path string, limit int64) ([]byte, error) {
+	if limit <= 0 {
+		return os.ReadFile(path)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	src, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(src)) > limit {
+		return nil, fmt.Errorf("the file is larger than %d bytes (-max_size)", limit)
+	}
+	return src, nil
 }
 
 // writeJSON writes the assets and the catalogue's sources as JSON.

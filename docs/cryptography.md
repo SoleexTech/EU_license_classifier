@@ -61,6 +61,7 @@ Directories are scanned recursively, with or without a trailing `/...`.
 | `-json FILE` | Write the assets, with every place each is used, in the scanner's own format |
 | `-tests` | Also scan `_test.go` files |
 | `-quiet` | Print only the summary |
+| `-max_size BYTES` | Do not scan files larger than this (the default is 16 MiB; `0` means no limit). Such a file is named on standard error |
 | `-ignore_paths_re LIST` | Skip paths. The list is regular expressions separated by commas, so an expression cannot contain a comma. A directory is skipped when an expression matches its whole name (`vendor`), a file when one matches its whole absolute path (`.*_gen\.go`) |
 
 ### What is scanned
@@ -102,7 +103,7 @@ the same names. Run the scan from a directory above both to tell them apart.
 | Status | Meaning |
 | --- | --- |
 | 0 | Cryptography was found |
-| 1 | Nothing was found, or something could not be scanned: a path that cannot be read, or a file that does not parse |
+| 1 | Nothing was found, or something could not be scanned: a path that cannot be read, a file that does not parse, or a file larger than `-max_size` |
 | 2 | Usage error: no path, an unknown flag, or a flag value that is not valid |
 
 A path that cannot be read and a file that does not parse are reported on

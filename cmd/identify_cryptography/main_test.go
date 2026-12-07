@@ -522,6 +522,35 @@ func TestSpecialFiles(t *testing.T) {
 	}
 }
 
+// TestMaxSize checks that a file over -max_size is named and not scanned,
+// that the other files are, and that 0 turns the limit off.
+func TestMaxSize(t *testing.T) {
+	dir := project(t, map[string]string{
+		"small.go": `import "crypto/md5"` + "\n\nvar _ = md5.Sum",
+		"large.go": `import "crypto/sha1"` + "\n\nvar _ = sha1.Sum\n\n// " + strings.Repeat("x", 2000),
+	})
+	parent, base := filepath.Dir(dir), filepath.Base(dir)
+
+	stdout, stderr, status := identifyCryptography(t, parent, "-max_size", "1000", base)
+	if status != 1 {
+		t.Errorf("exit status %d, want 1: the report is not complete", status)
+	}
+	if !strings.Contains(stdout, "small.go:") || strings.Contains(stdout, "SHA-1") {
+		t.Errorf("output:\n%s", stdout)
+	}
+	if want := "cannot scan " + base + "/large.go: the file is larger than 1000 bytes (-max_size)"; !strings.Contains(stderr, want) {
+		t.Errorf("stderr has no %q:\n%s", want, stderr)
+	}
+
+	stdout, _, status = identifyCryptography(t, parent, "-max_size", "0", base)
+	if status != 0 || !strings.Contains(stdout, "SHA-1") {
+		t.Errorf("-max_size 0: exit status %d, output:\n%s", status, stdout)
+	}
+	if _, _, status = identifyCryptography(t, parent, "-max_size", "-1", base); status != 2 {
+		t.Errorf("-max_size -1: exit status %d, want 2", status)
+	}
+}
+
 func TestSSL30(t *testing.T) {
 	dir := project(t, map[string]string{"main.go": `import "crypto/tls"` + "\n\nvar _ = tls.Config{MinVersion: tls.VersionSSL30}"})
 	cbomFile := filepath.Join(t.TempDir(), "cbom.json")
