@@ -499,6 +499,9 @@ func TestTextRole(t *testing.T) {
 		{"NOTICE.txt", "notice", ""},
 		{"USE_POLICY.md", "use-policy", ""},
 		{"Acceptable-Use-Policy.md", "use-policy", ""},
+		// Documents are listed as not read, not skipped (scanEntry).
+		{"LICENSE.pdf", "license", ""},
+		{"Model-License.HTML", "license", "model"},
 		{"license_check.py", "", ""},
 		{"licenses.json", "", ""},
 		{"README.md", "", ""},

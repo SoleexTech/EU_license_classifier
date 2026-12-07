@@ -221,6 +221,10 @@ All notable changes to this project are documented here. The format follows
   lines in the text output of the three commands. Such characters are now
   escaped (`\n`, `\x1b`, `\u202e`) in the text report and in error
   messages. JSON and CycloneDX output were not affected.
+- `identify_model_license` skipped a license kept as a document
+  (`LICENSE.pdf`, `.html`, `.htm`, `.docx`, `.doc`, `.odt`, `.rtf`), and a
+  model whose only license file was a PDF was reported as having no license
+  file. The file is now listed as not read, which needs review.
 
 ## [0.1.0] - 2026-12-04
 

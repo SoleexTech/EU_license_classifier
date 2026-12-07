@@ -476,6 +476,69 @@ func TestScanFoldersAndFiles(t *testing.T) {
 	}
 }
 
+// TestScanDocumentLicense checks a license kept as a PDF: some publishers
+// ship the license only as LICENSE.pdf. The file is listed as not read,
+// and the report must not say that the model has no license file.
+func TestScanDocumentLicense(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "models")
+	fx.WriteFiles(t, dir, map[string][]byte{
+		"pdf-only/README.md":     fx.Card("license: other\nlicense_name: example-model-license"),
+		"pdf-only/LICENSE.pdf":   []byte("%PDF-1.7\n"),
+		"pdf-only/config.json":   []byte(`{}`),
+		"both/README.md":         fx.Card("license: mit"),
+		"both/LICENSE":           fx.Text(t, "License/MIT/pristine.txt"),
+		"both/LICENSE.html":      []byte("<p>MIT</p>"),
+		"both/config.json":       []byte(`{}`),
+		"both/license_check.py":  []byte("print()"),
+		"both/docs/notes.pdf":    []byte("%PDF-1.7\n"),
+		"none/README.md":         fx.Card("license: other"),
+		"none/LICENSE-CODE.pdf":  []byte("%PDF-1.7\n"),
+		"none/model.safetensors": fx.Safetensors(nil),
+	})
+	r := newTestScanner(t).Scan(dir)
+	if len(r.Models) != 3 || len(r.Errors) > 0 {
+		t.Fatalf("%d models, errors %q; want 3", len(r.Models), r.Errors)
+	}
+	byName := map[string]*Model{}
+	for _, m := range r.Models {
+		byName[m.Name] = m
+	}
+	message := func(m *Model, code string) string {
+		for _, f := range m.Findings {
+			if f.Code == code {
+				return f.Message
+			}
+		}
+		return ""
+	}
+
+	pdf := byName["pdf-only"]
+	if s := summarise(pdf); !s.Review || !reflect.DeepEqual(s.Texts, []string{"LICENSE.pdf:not-read:"}) ||
+		!reflect.DeepEqual(s.Findings, []string{CodeFileNotRead}) {
+		t.Errorf("pdf-only: %+v", s)
+	}
+	if got, want := message(pdf, CodeFileNotRead), "LICENSE.pdf is a PDF file: the scanner reads plain text only, so its terms need reading by hand"; got != want {
+		t.Errorf("pdf-only: file-not-read says %q; want %q", got, want)
+	}
+	if pdf.Texts[0].Size != int64(len("%PDF-1.7\n")) {
+		t.Errorf("pdf-only: size %d", pdf.Texts[0].Size)
+	}
+
+	// Next to a plain-text copy the document still needs a look: it may
+	// say something else. Files that are not license-named are not listed.
+	both := byName["both"]
+	if s := summarise(both); !s.Review || !reflect.DeepEqual(s.Texts, []string{"LICENSE:standard:MIT", "LICENSE.html:not-read:"}) ||
+		!reflect.DeepEqual(s.Findings, []string{CodeFileNotRead}) {
+		t.Errorf("both: %+v", s)
+	}
+
+	// A document for the code only is not the license of the model.
+	none := byName["none"]
+	if got := message(none, CodeFileNotRead); got != "LICENSE-CODE.pdf is a PDF file: the scanner reads plain text only, so its terms need reading by hand" {
+		t.Errorf("none: file-not-read says %q", got)
+	}
+}
+
 // TestScanOllama checks an Ollama store: the license layer is identified,
 // the model layer's GGUF header is read, a blob that does not match its
 // digest is not read, and a model listed in both manifest trees is

@@ -303,9 +303,10 @@ In each model it collects every piece of evidence:
   lower case. Each is assigned by its name and what it says it covers:
   DeepSeek-V3 holds MIT for its code and the DeepSeek License for its
   weights. Files that are code or data by their extension are left out
-  (`.py`, `.json`, `.yaml`, `.html`, `.pdf`, images, archives and the like):
-  a license kept only as `LICENSE.pdf` or `LICENSE.html` is not read, and
-  the model then shows no license text, which needs review.
+  (`.py`, `.json`, `.yaml`, images, archives and the like). A document the
+  scanner cannot read (`.pdf`, `.html`, `.htm`, `.docx`, `.doc`, `.odt`,
+  `.rtf`) is listed as not read, which needs review: some publishers ship
+  the license only as `LICENSE.pdf`.
 - **safetensors headers**: the 8-byte length and the JSON header. The
   entries are counted; the `__metadata__` map has no license key, but its
   first 256 entries are recorded

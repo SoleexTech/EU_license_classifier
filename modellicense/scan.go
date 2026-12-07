@@ -583,16 +583,29 @@ func weightFormat(name string) (format, note string) {
 }
 
 // textExtensionsSkipped are extensions of files whose name mentions a
-// license but which are code or data, not a license text.
-//
-// ATTENTION: a license kept as LICENSE.pdf or LICENSE.html is not read and
-// not listed. The model then shows as having no license text, which needs
-// review.
+// license but which are code or data, not a license text. They are not
+// listed.
 var textExtensionsSkipped = map[string]bool{
 	".py": true, ".json": true, ".jsonl": true, ".yaml": true, ".yml": true, ".toml": true,
-	".js": true, ".ts": true, ".go": true, ".sh": true, ".ipynb": true, ".html": true,
+	".js": true, ".ts": true, ".go": true, ".sh": true, ".ipynb": true,
 	".csv": true, ".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".svg": true,
-	".pdf": true, ".zip": true, ".gz": true, ".tar": true, ".model": true, ".tiktoken": true,
+	".zip": true, ".gz": true, ".tar": true, ".model": true, ".tiktoken": true,
+}
+
+// documentFormats are extensions of documents the scanner cannot read: it
+// reads plain text only.
+//
+// ATTENTION: a license kept as LICENSE.pdf is listed as not read, which
+// needs review. It is not skipped: some publishers ship the license only
+// as a PDF, and the model would then show as having no license file.
+var documentFormats = map[string]string{
+	".pdf":  "a PDF file",
+	".html": "an HTML page",
+	".htm":  "an HTML page",
+	".docx": "a Word document",
+	".doc":  "a Word document",
+	".odt":  "an OpenDocument text",
+	".rtf":  "an RTF document",
 }
 
 // textRole says whether a file name is a license, notice or use-policy
@@ -728,6 +741,17 @@ func (sc *scan) scanEntry(m *Model, full, rel string, top bool, texts, files *le
 			return
 		}
 		t := Text{File: rel, Role: role, Covers: covers}
+		if kind := documentFormats[strings.ToLower(path.Ext(base))]; kind != "" {
+			if _, fi, err := sc.root.stat(full); err != nil {
+				t.Error = fileError(rel, err)
+			} else {
+				t.Size = fi.Size()
+				t.Error = rel + " is " + kind + ": the scanner reads plain text only, so its terms need reading by hand"
+			}
+			t.Result = ResultNotRead
+			m.Texts = append(m.Texts, t)
+			return
+		}
 		b, fi, err := sc.root.readFile(full, maxTextFile)
 		if fi != nil {
 			t.Size = fi.Size()
