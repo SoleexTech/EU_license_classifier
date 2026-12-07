@@ -492,6 +492,7 @@ ICONS = {
     "doc": '<path d="M15 2 H6 A2 2 0 0 0 4 4 V20 A2 2 0 0 0 6 22 H18 A2 2 0 0 0 20 20 V7 Z"/><path d="M14 2 V6 A2 2 0 0 0 16 8 H20"/><path d="M8 13 H16 M8 17 H16"/>',
     "list": '<path d="M8 6 H21 M8 12 H21 M8 18 H21"/><path d="M3 6 H3.01 M3 12 H3.01 M3 18 H3.01"/>',
     "lock": '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11 V7 A4 4 0 0 1 16 7 V11"/><path d="M12 15 V17"/>',
+    "chip": '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="0.5"/><path d="M9 2 V5 M15 2 V5 M9 19 V22 M15 19 V22 M2 9 H5 M2 15 H5 M19 9 H22 M19 15 H22"/>',
 }
 
 
@@ -586,7 +587,7 @@ def corners(c: Canvas, x0, y0, x1, y1, arm=22):
 
 # --- banner and social card ------------------------------------------------------------
 
-TAGLINE = "EU-aware license classifier · SPDX tags · Go library and CLI"
+TAGLINE = "Software licenses · Cryptography · AI model licenses"
 
 
 def hero(c: Canvas, W, top, size, frame_x, labels, subtitle_size, bottom_pad):
@@ -634,8 +635,8 @@ def banner(p):
     W = 1200
     end = hero(c, W, 64, 92, 150, ("SLX / License classifier", "EU · SPDX · Go", "Open source", "Apache-2.0"), 21, 30)
     return svg(c, W, int(end + 30), PROJECT,
-               f"{PROJECT} by {OWNER}: an EU-aware license text classifier with SPDX tag reading, "
-               "a Go library and a command-line tool.")
+               f"{PROJECT} by {OWNER}: three scanners, for software licenses, cryptography and the "
+               "licenses of open-weight AI models. A Go library and command-line tools.")
 
 
 def social(p):
@@ -653,46 +654,49 @@ def social(p):
 
 MINDMAP = [
     # (side, icon, title, subtitle, items, highlighted items)
-    ("left", "search", "Detect", "what it finds", [
+    # The three scanners are on the left, in the order of the README.
+    ("left", "tag", "Software licenses", "identify_license", [
         "License texts, confidence 0.8 to 1.0",
-        "License notices in source files",
-        "Copyright notices",
-        "SPDX-License-Identifier tags",
+        "Notices and copyright lines in source",
+        "SPDX tags, parsed and checked",
+        "Type: permissive … network copyleft",
+        "Network clause (AGPL, EUPL, OSL)",
     ], set()),
-    ("left", "lock", "Cryptography", "how the code encrypts", [
+    ("left", "lock", "Cryptography", "identify_cryptography", [
         "Algorithms and protocols in Go code",
         "Broken, insecure, deprecated: quoted",
         "Quantum: vulnerable, hybrid, resistant",
         "61 official Go packages catalogued",
     ], set()),
-    ("left", "book", "Corpus", "what it knows", [
+    ("left", "chip", "Model licenses", "identify_model_license", [
+        "Open-weight AI models on disk",
+        "Hugging Face, GGUF, safetensors, Ollama",
+        "72 custom licenses, by fingerprint",
+        "Conditions that apply to your company",
+        "EU AI Act open-source flag",
+    ], set()),
+    ("left", "terminal", "Use", "how to run it", [
+        "Three command-line tools",
+        "Go library for each scanner",
+        "Data embedded, works offline",
+        "Exit status for CI checks",
+    ], set()),
+    ("right", "book", "Corpus", "what it knows", [
         "326 licenses, 406 texts, 85 notices",
         "EUPL-1.2 in all 23 EU languages",
         "CeCILL B, C, 2.x · LiLiQ · Etalab",
         "Source and SHA-256 of every text",
     ], set()),
-    ("left", "terminal", "Use", "how to run it", [
-        "Go library, corpus embedded, offline",
-        "identify_license command line",
-        "identify_cryptography command line",
-        "identify_model_license command line",
-    ], set()),
-    ("right", "tag", "Understand", "what a match means", [
-        "Type: permissive … network copyleft",
-        "Network clause (AGPL, EUPL, OSL)",
-        "86 SPDX exceptions, typed",
-        "Typed expressions: AND, OR, WITH",
-    ], set()),
     ("right", "doc", "Output", "what you get", [
         "SPDX ID, type, confidence, lines",
         "Text, or JSON for other tools",
         "CycloneDX CBOM and model BOM",
-        "Exit status for CI checks",
+        "86 SPDX exceptions, typed expressions",
     ], set()),
     ("right", "shield", "Trust", "how it is checked", [
         "125 regression scenarios",
         "491 corpus texts match themselves",
-        "Fuzz-tested SPDX parser",
+        "Fuzz-tested parsers and file readers",
         "Measured on 700 real components",
     ], set()),
     ("right", "flow", "Pipeline", "where it fits", [
@@ -843,9 +847,9 @@ def mindmap(p):
             if i in marked:
                 live(c, x + CARD_W - 20 - 66, iy - 1, "here", 10)
     return svg(c, W, int(H), f"{PROJECT} at a glance",
-               f"Mind map: what {PROJECT} detects, what it finds about cryptography, what its corpus "
-               "contains, how to use it, what a match means, what it outputs, how it is tested, and "
-               "where it fits in the compliance pipeline.")
+               f"Mind map of the three scanners of {PROJECT} (software licenses, cryptography, model "
+               "licenses), how to use them, what the corpus contains, what they output, how they are "
+               "tested, and where license detection fits in the compliance pipeline.")
 
 
 # --- scan flow ------------------------------------------------------------------------

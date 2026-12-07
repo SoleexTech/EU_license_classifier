@@ -1,16 +1,22 @@
 # Contributing
 
 Thanks for helping improve `EU_license_classifier`. The most valuable
-contributions are usually not code but **evidence**: a real file the
-classifier gets wrong, or an authoritative licence text it is missing.
+contributions are usually not code but **evidence**: a real file a scanner
+gets wrong, or an authoritative source it is missing.
+
+The repository holds three scanners: software licenses, cryptography and
+model licenses. [docs/architecture.md](docs/architecture.md#the-three-scanners)
+shows where the code and the data of each one live.
 
 ## Ways to contribute
 
 | You have… | Do this |
 | --- | --- |
-| A file that is classified wrongly, or not at all | Open a **Misclassification** issue with the file (or the relevant excerpt) and the licence you expected. |
+| A file whose license is classified wrongly, or not at all | Open a **Misclassification** issue with the file (or the relevant excerpt) and the licence you expected. |
 | A licence that should be recognised | Open a **License request** issue with its SPDX identifier and a link to its official text. |
-| A fix or a new licence text | Open a pull request (see below). |
+| Go code whose cryptography is reported wrongly, or missed | Open a **Bug report** issue with the smallest Go file that shows it and the output of `identify_cryptography -json`. |
+| A model whose license is read wrongly, or a model license that is not in the catalogue | Open a **Bug report** issue with the model's name and revision, a link to the publisher's own copy of the license, and the output of `identify_model_license -json`. Do not paste the text of a custom model license. |
+| A fix, a new licence text or a new catalogue entry | Open a pull request (see below). |
 | A security problem | Follow [SECURITY.md](SECURITY.md); do not open a public issue. |
 
 ## Development setup
@@ -32,7 +38,17 @@ Before opening a pull request, run:
 gofmt -l . && go vet ./... && go test ./...
 ```
 
-`gofmt -l .` must print nothing. CI runs the same commands.
+`gofmt -l .` must print nothing. CI runs the same commands, and these
+checks of the generated data and of the BOMs (the full list is in
+[CLAUDE.md](CLAUDE.md#before-you-push)):
+
+```bash
+go -C scripts/cryptography run . -check
+```
+
+```bash
+go -C scripts/modellicense run . -check
+```
 
 When a test fails, `go test -v ./...` shows what each test checked: every
 scenario and corpus text is a subtest that logs the matches found and the
@@ -66,6 +82,19 @@ under the Apache-2.0 license; see [scripts/brand](scripts/brand/README.md).
 - **Do not weaken the self-match guard** to make a test pass. If
   `TestCorpusSelfMatch` fails, two corpus texts are competing; explain the
   case in the pull request.
+- **Change the generator, not its output.** `cryptography/catalog.json`,
+  `modellicense/catalog.json`, `licensetype/licenses.json` and the images
+  are generated. The table in
+  [docs/architecture.md](docs/architecture.md#where-to-change-what) says
+  which file to edit for each.
+- **Cryptography facts come from the Go documentation.** A new mapping in
+  `scripts/cryptography/mapping.json` names what the documentation of the
+  package says; see [docs/cryptography.md](docs/cryptography.md).
+- **Never commit the text of a custom model license** (Llama, Gemma, Qwen
+  and the like). Their publishers do not allow copying the text on its own.
+  A catalogue entry pins the publisher's copy by URL and SHA-256 and holds
+  hashes; tests use texts written for the purpose. See
+  [docs/model-licenses.md](docs/model-licenses.md).
 - **Keep upstream attribution.** Files that came from google/licenseclassifier
   keep their Google copyright header. New files carry an Apache-2.0 header
   (see `corpus/corpus_test.go` for an example).
@@ -91,6 +120,8 @@ asserting that they come from the source you recorded.
 
 ## Legal scope
 
-This project identifies licence texts. Issues and pull requests that ask it
-to give legal conclusions ("may I use X in Y?") are out of scope for this
-repository; that is the job of the policy stage and, ultimately, of a lawyer.
+This project identifies licence texts, cryptography in code and the terms a
+model comes with. Its output is input for a human review, not legal advice.
+Issues and pull requests that ask it to give legal conclusions ("may I use X
+in Y?") are out of scope for this repository; that is the job of the policy
+stage and, ultimately, of a lawyer.

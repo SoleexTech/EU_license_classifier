@@ -12,7 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package classifier provides the implementation of the v2 license classifier.
+// Package classifier is the matching engine, forked from
+// google/licenseclassifier v2. This fork also reports copyright notices when
+// no license matches, reads bytes that are not UTF-8 as Windows-1252, and
+// keeps a leading © as a word.
 package classifier
 
 import (
@@ -23,13 +26,6 @@ import (
 )
 
 type tokenID int // type to ensure safety when manipulating token identifiers.
-
-// token provides detailed information about a single textual token in the document.
-type token struct {
-	Text     string // normalized text of the token
-	Line     int    // line position of this token in the source
-	Previous string // for the first token in a line, any previous text.
-}
 
 type indexedToken struct {
 	Line int     // line position of this token in the source

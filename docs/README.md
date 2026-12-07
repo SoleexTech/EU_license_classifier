@@ -5,13 +5,13 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../.github/assets/mindmap-dark.svg">
-    <img alt="Mind map of EU_license_classifier: what it detects, what it finds about cryptography, what its corpus contains, how to use it, what a match means, what it outputs, how it is tested, and where it fits in the compliance pipeline." src="../.github/assets/mindmap-light.svg" width="100%">
+    <img alt="Mind map of the three scanners of EU_license_classifier (software licenses, cryptography, model licenses), how to use them, what the corpus contains, what they output, how they are tested, and where license detection fits in the compliance pipeline." src="../.github/assets/mindmap-light.svg" width="100%">
   </picture>
 </p>
 
 | | Document | Read it when you want to… |
 | --- | --- | --- |
-| 🧭 | [Architecture](architecture.md) | understand the five-stage compliance pipeline, what this repository owns and how the stages are wired together |
+| 🧭 | [Architecture](architecture.md) | see how the three scanners and their packages are organised, and understand the five-stage license pipeline, what this repository owns and how the stages are wired together |
 | 📚 | [Corpus guide](corpus.md) | add a license, a language version or a regression scenario |
 | 🏷️ | [License types](license-types.md) | know whether a license is permissive, weak, strong or network copyleft, which common licenses are detected, and where the sources disagree |
 | 🔐 | [Cryptography](cryptography.md) | know which algorithms and protocols a Go program uses, which the Go documentation calls broken or insecure, which a quantum computer could break, and how to write a CycloneDX CBOM |
@@ -23,8 +23,9 @@
 
 ## Where to start
 
-- **Using the classifier**: the [quick start](../README.md#quick-start) in the
-  README, then [Reading the results](../README.md#reading-the-results).
+- **Using a scanner**: the [quick start](../README.md#quick-start) in the
+  README. For license results, continue with
+  [Reading the results](../README.md#reading-the-results).
 - **A file is classified wrongly**: [engine.md](engine.md) explains how
   matching works; [corpus.md](corpus.md) explains how to add the missing text
   and a scenario that proves the fix.

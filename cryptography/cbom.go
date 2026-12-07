@@ -17,12 +17,12 @@ package cryptography
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/SoleexTech/EU_license_classifier/internal/cyclonedx"
 )
 
 // CBOMOptions configure a CycloneDX cryptography bill of materials.
@@ -57,100 +57,14 @@ const (
 	PropertyCatalog     = "soleex:cryptography:catalog:"
 )
 
-type cdxBOM struct {
-	Schema       string          `json:"$schema"`
-	BOMFormat    string          `json:"bomFormat"`
-	SpecVersion  string          `json:"specVersion"`
-	SerialNumber string          `json:"serialNumber,omitempty"`
-	Version      int             `json:"version"`
-	Metadata     cdxMetadata     `json:"metadata"`
-	Components   []cdxComponent  `json:"components"`
-	Dependencies []cdxDependency `json:"dependencies,omitempty"`
-}
-
-type cdxMetadata struct {
-	Timestamp  string        `json:"timestamp,omitempty"`
-	Tools      *cdxTools     `json:"tools,omitempty"`
-	Component  *cdxComponent `json:"component,omitempty"`
-	Properties []cdxProperty `json:"properties,omitempty"`
-}
-
-type cdxTools struct {
-	Components []cdxComponent `json:"components"`
-}
-
-type cdxComponent struct {
-	Type             string               `json:"type"`
-	BOMRef           string               `json:"bom-ref,omitempty"`
-	Name             string               `json:"name"`
-	Version          string               `json:"version,omitempty"`
-	Supplier         *cdxOrganization     `json:"supplier,omitempty"`
-	CryptoProperties *cdxCryptoProperties `json:"cryptoProperties,omitempty"`
-	Evidence         *cdxEvidence         `json:"evidence,omitempty"`
-	Properties       []cdxProperty        `json:"properties,omitempty"`
-}
-
-type cdxOrganization struct {
-	Name string `json:"name"`
-}
-
-type cdxCryptoProperties struct {
-	AssetType           string                  `json:"assetType"`
-	AlgorithmProperties *cdxAlgorithmProperties `json:"algorithmProperties,omitempty"`
-	ProtocolProperties  *cdxProtocolProperties  `json:"protocolProperties,omitempty"`
-}
-
-type cdxAlgorithmProperties struct {
-	Primitive              string   `json:"primitive,omitempty"`
-	AlgorithmFamily        string   `json:"algorithmFamily,omitempty"`
-	ParameterSetIdentifier string   `json:"parameterSetIdentifier,omitempty"`
-	Curve                  string   `json:"curve,omitempty"`
-	EllipticCurve          string   `json:"ellipticCurve,omitempty"`
-	Mode                   string   `json:"mode,omitempty"`
-	Padding                string   `json:"padding,omitempty"`
-	CryptoFunctions        []string `json:"cryptoFunctions,omitempty"`
-	NISTQuantumLevel       *int     `json:"nistQuantumSecurityLevel,omitempty"`
-}
-
-type cdxProtocolProperties struct {
-	Type         string           `json:"type"`
-	Version      string           `json:"version,omitempty"`
-	CipherSuites []cdxCipherSuite `json:"cipherSuites,omitempty"`
-}
-
-type cdxCipherSuite struct {
-	Name        string   `json:"name"`
-	Identifiers []string `json:"identifiers,omitempty"`
-}
-
-type cdxEvidence struct {
-	Occurrences []cdxOccurrence `json:"occurrences"`
-}
-
-type cdxOccurrence struct {
-	Location string `json:"location"`
-	Line     int    `json:"line,omitempty"`
-	Offset   int    `json:"offset"`
-	Symbol   string `json:"symbol,omitempty"`
-}
-
-type cdxProperty struct {
-	Name  string `json:"name"`
-	Value string `json:"value"`
-}
-
-type cdxDependency struct {
-	Ref      string   `json:"ref"`
-	Provides []string `json:"provides,omitempty"`
-}
-
-var nonSlug = regexp.MustCompile(`[^a-z0-9]+`)
-
-// bomRef returns a stable reference for an asset.
+// bomRef returns the bom-ref of an asset: its type, a slug of its name and
+// four bytes of the SHA-256 of its key. It stays the same between scans made
+// with the same catalogue; a notice that is reworded in a new Go release
+// changes it. bom-refs must be unique in a BOM: that rests on Group giving
+// every asset a different key.
 func bomRef(a Asset) string {
 	sum := sha256.Sum256([]byte(key(a.Properties)))
-	slug := strings.Trim(nonSlug.ReplaceAllString(strings.ToLower(a.Name), "-"), "-")
-	return fmt.Sprintf("cryptography/%s/%s@%s", a.AssetType, slug, hex.EncodeToString(sum[:4]))
+	return fmt.Sprintf("cryptography/%s/%s@%s", a.AssetType, cyclonedx.Slug(a.Name), hex.EncodeToString(sum[:4]))
 }
 
 // CBOM writes assets as a CycloneDX cryptography bill of materials in JSON.
@@ -161,66 +75,51 @@ func bomRef(a Asset) string {
 // protocol's own name for it) is written as properties whose names start
 // with "soleex:cryptography:".
 func CBOM(assets []Asset, opts CBOMOptions) ([]byte, error) {
-	spec := opts.SpecVersion
-	if spec == "" {
-		spec = "1.7"
-	}
-	if spec != "1.6" && spec != "1.7" {
-		return nil, fmt.Errorf("cryptography: CycloneDX %s is not supported (use 1.6 or 1.7)", spec)
-	}
-	bom := cdxBOM{
-		Schema:       "http://cyclonedx.org/schema/bom-" + spec + ".schema.json",
-		BOMFormat:    "CycloneDX",
-		SpecVersion:  spec,
+	bom, err := cyclonedx.New(cyclonedx.Header{
+		SpecVersion:  opts.SpecVersion,
 		SerialNumber: opts.SerialNumber,
-		Version:      1,
-		Components:   []cdxComponent{},
+		Timestamp:    opts.Timestamp,
+		ToolName:     opts.ToolName,
+		ToolVersion:  opts.ToolVersion,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("cryptography: %v", err)
 	}
-	if !opts.Timestamp.IsZero() {
-		bom.Metadata.Timestamp = opts.Timestamp.UTC().Format(time.RFC3339)
-	}
-	if opts.ToolName != "" {
-		bom.Metadata.Tools = &cdxTools{Components: []cdxComponent{{
-			Type:     "application",
-			Name:     opts.ToolName,
-			Version:  opts.ToolVersion,
-			Supplier: &cdxOrganization{Name: "Soleex BV"},
-		}}}
-	}
+	spec := bom.SpecVersion
 	var sources []string
 	for k := range opts.Catalog {
 		sources = append(sources, k)
 	}
 	sort.Strings(sources)
 	for _, k := range sources {
-		bom.Metadata.Properties = append(bom.Metadata.Properties, cdxProperty{Name: PropertyCatalog + k, Value: opts.Catalog[k]})
+		bom.Metadata.Properties = append(bom.Metadata.Properties, cyclonedx.Property{Name: PropertyCatalog + k, Value: opts.Catalog[k]})
 	}
 
 	var refs []string
 	for _, a := range assets {
-		c := cdxComponent{
+		c := cyclonedx.Component{
 			Type:             "cryptographic-asset",
 			BOMRef:           bomRef(a),
 			Name:             a.Name,
-			CryptoProperties: &cdxCryptoProperties{AssetType: a.AssetType},
+			CryptoProperties: &cyclonedx.CryptoProperties{AssetType: a.AssetType},
 		}
 		refs = append(refs, c.BOMRef)
 		switch a.AssetType {
 		case "protocol":
-			pp := &cdxProtocolProperties{Type: "other"}
+			pp := &cyclonedx.ProtocolProperties{Type: "other"}
 			if a.Protocol != nil {
 				pp.Type = a.Protocol.Type
 				pp.Version = a.Protocol.Version
 				if cs := a.Protocol.CipherSuite; cs != nil {
-					pp.CipherSuites = []cdxCipherSuite{{Name: cs.Name, Identifiers: cs.Identifiers}}
+					pp.CipherSuites = []cyclonedx.CipherSuite{{Name: cs.Name, Identifiers: cs.Identifiers}}
 				}
 				if len(a.Protocol.Versions) > 1 {
-					c.Properties = append(c.Properties, cdxProperty{Name: PropertyTLSVersions, Value: strings.Join(a.Protocol.Versions, ", ")})
+					c.Properties = append(c.Properties, cyclonedx.Property{Name: PropertyTLSVersions, Value: strings.Join(a.Protocol.Versions, ", ")})
 				}
 			}
 			c.CryptoProperties.ProtocolProperties = pp
 		default:
-			ap := &cdxAlgorithmProperties{
+			ap := &cyclonedx.AlgorithmProperties{
 				Primitive:              a.Primitive,
 				ParameterSetIdentifier: a.Param,
 				Mode:                   a.Mode,
@@ -237,24 +136,27 @@ func CBOM(assets []Asset, opts CBOMOptions) ([]byte, error) {
 			c.CryptoProperties.AlgorithmProperties = ap
 		}
 		if a.Identifier != "" {
-			c.Properties = append(c.Properties, cdxProperty{Name: PropertyIdentifier, Value: a.Identifier})
+			c.Properties = append(c.Properties, cyclonedx.Property{Name: PropertyIdentifier, Value: a.Identifier})
 		}
 		if a.Quantum != "" {
-			c.Properties = append(c.Properties, cdxProperty{Name: PropertyQuantum, Value: a.Quantum})
+			c.Properties = append(c.Properties, cyclonedx.Property{Name: PropertyQuantum, Value: a.Quantum})
 		}
 		if a.Status != "" {
-			c.Properties = append(c.Properties, cdxProperty{Name: PropertyStatus, Value: a.Status})
+			c.Properties = append(c.Properties, cyclonedx.Property{Name: PropertyStatus, Value: a.Status})
 		}
 		for _, n := range a.Notices {
-			c.Properties = append(c.Properties, cdxProperty{Name: PropertyNotice, Value: fmt.Sprintf("%s: %s (%s)", n.Status, n.Text, n.Source)})
+			c.Properties = append(c.Properties, cyclonedx.Property{Name: PropertyNotice, Value: fmt.Sprintf("%s: %s (%s)", n.Status, n.Text, n.Source)})
 		}
-		ev := &cdxEvidence{}
+		ev := &cyclonedx.Evidence{}
 		for _, o := range a.Occurrences {
+			// CycloneDX does not say what the offset of an occurrence
+			// counts. Here it is the column of the identifier in its line,
+			// in bytes, starting at 0.
 			offset := o.Column - 1
 			if offset < 0 {
 				offset = 0
 			}
-			ev.Occurrences = append(ev.Occurrences, cdxOccurrence{Location: o.Path, Line: o.Line, Offset: offset, Symbol: o.Symbol})
+			ev.Occurrences = append(ev.Occurrences, cyclonedx.Occurrence{Location: o.Path, Line: o.Line, Offset: &offset, Symbol: o.Symbol})
 		}
 		if len(ev.Occurrences) > 0 {
 			c.Evidence = ev
@@ -263,14 +165,10 @@ func CBOM(assets []Asset, opts CBOMOptions) ([]byte, error) {
 	}
 
 	if opts.Component != "" {
-		ref := "application/" + strings.Trim(nonSlug.ReplaceAllString(strings.ToLower(opts.Component), "-"), "-")
-		bom.Metadata.Component = &cdxComponent{Type: "application", BOMRef: ref, Name: opts.Component}
-		bom.Dependencies = []cdxDependency{{Ref: ref, Provides: refs}}
+		ref := "application/" + cyclonedx.Slug(opts.Component)
+		bom.Metadata.Component = &cyclonedx.Component{Type: "application", BOMRef: ref, Name: opts.Component}
+		bom.Dependencies = []cyclonedx.Dependency{{Ref: ref, Provides: refs}}
 	}
 
-	out, err := json.MarshalIndent(bom, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	return append(out, '\n'), nil
+	return bom.JSON()
 }

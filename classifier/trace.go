@@ -58,9 +58,6 @@ func (t *TraceConfiguration) init() {
 	}
 }
 
-var traceLicenses map[string]bool
-var tracePhases map[string]bool
-
 func (t *TraceConfiguration) shouldTrace(phase string) bool {
 	if t == nil {
 		return false
@@ -110,10 +107,6 @@ func (t *TraceConfiguration) traceTokenize(lic string) bool {
 
 func (t *TraceConfiguration) traceScoring(lic string) bool {
 	return t.isTraceLicense(lic) && t.shouldTrace("score")
-}
-
-func (t *TraceConfiguration) traceFrequency(lic string) bool {
-	return t.isTraceLicense(lic) && t.shouldTrace("frequency")
 }
 
 // TraceFunc works like fmt.Printf to emit tracing data for the

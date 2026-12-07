@@ -24,6 +24,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/SoleexTech/EU_license_classifier/internal/cyclonedx"
 )
 
 // Notice goes with every report and every BOM.
@@ -74,80 +76,6 @@ const (
 	PropertyLicenseSource = "soleex:model-license:license-source"
 )
 
-type cdxBOM struct {
-	Schema       string         `json:"$schema"`
-	BOMFormat    string         `json:"bomFormat"`
-	SpecVersion  string         `json:"specVersion"`
-	SerialNumber string         `json:"serialNumber,omitempty"`
-	Version      int            `json:"version"`
-	Metadata     cdxMetadata    `json:"metadata"`
-	Components   []cdxComponent `json:"components"`
-}
-
-type cdxMetadata struct {
-	Timestamp  string        `json:"timestamp,omitempty"`
-	Tools      *cdxTools     `json:"tools,omitempty"`
-	Properties []cdxProperty `json:"properties,omitempty"`
-}
-
-type cdxTools struct {
-	Components []cdxComponent `json:"components"`
-}
-
-type cdxComponent struct {
-	Type       string           `json:"type"`
-	BOMRef     string           `json:"bom-ref,omitempty"`
-	Name       string           `json:"name"`
-	Version    string           `json:"version,omitempty"`
-	Supplier   *cdxOrganization `json:"supplier,omitempty"`
-	Licenses   []cdxLicense     `json:"licenses,omitempty"`
-	PURL       string           `json:"purl,omitempty"`
-	Pedigree   *cdxPedigree     `json:"pedigree,omitempty"`
-	Evidence   *cdxEvidence     `json:"evidence,omitempty"`
-	Properties []cdxProperty    `json:"properties,omitempty"`
-}
-
-type cdxOrganization struct {
-	Name string `json:"name"`
-}
-
-// cdxLicense is one item of a CycloneDX license choice: a named license or
-// an SPDX expression.
-type cdxLicense struct {
-	License         *cdxNamedLicense `json:"license,omitempty"`
-	Expression      string           `json:"expression,omitempty"`
-	Acknowledgement string           `json:"acknowledgement,omitempty"`
-}
-
-type cdxNamedLicense struct {
-	Name            string `json:"name"`
-	Acknowledgement string `json:"acknowledgement,omitempty"`
-}
-
-type cdxPedigree struct {
-	Ancestors []cdxComponent `json:"ancestors"`
-}
-
-type cdxEvidence struct {
-	Occurrences []cdxOccurrence `json:"occurrences"`
-}
-
-type cdxOccurrence struct {
-	Location          string `json:"location"`
-	AdditionalContext string `json:"additionalContext,omitempty"`
-}
-
-type cdxProperty struct {
-	Name  string `json:"name"`
-	Value string `json:"value"`
-}
-
-// License acknowledgements.
-const (
-	ackDeclared  = "declared"
-	ackConcluded = "concluded"
-)
-
 // BOM writes the models of a report as a CycloneDX bill of materials in
 // JSON. Every model becomes a "machine-learning-model" component. Its
 // licenses are the concluded license, when every license text of the model
@@ -160,16 +88,19 @@ const (
 // both, so it lists the concluded license, or else the declared one when
 // there is a single one; the declared values are always in the properties.
 func BOM(r *Report, opts BOMOptions) ([]byte, error) {
-	spec := opts.SpecVersion
-	if spec == "" {
-		spec = "1.7"
+	bom, err := cyclonedx.New(cyclonedx.Header{
+		SpecVersion:  opts.SpecVersion,
+		SerialNumber: opts.SerialNumber,
+		Timestamp:    opts.Timestamp,
+		ToolName:     opts.ToolName,
+		ToolVersion:  opts.ToolVersion,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("modellicense: %v", err)
 	}
-	if spec != "1.6" && spec != "1.7" {
-		return nil, fmt.Errorf("modellicense: CycloneDX %s is not supported (use 1.6 or 1.7)", spec)
-	}
+	spec := bom.SpecVersion
 	cat := opts.Catalog
 	if cat == nil {
-		var err error
 		if cat, err = LoadCatalog(); err != nil {
 			return nil, err
 		}
@@ -179,25 +110,6 @@ func BOM(r *Report, opts BOMOptions) ([]byte, error) {
 		location = func(p string) string { return p }
 	}
 
-	bom := cdxBOM{
-		Schema:       "http://cyclonedx.org/schema/bom-" + spec + ".schema.json",
-		BOMFormat:    "CycloneDX",
-		SpecVersion:  spec,
-		SerialNumber: opts.SerialNumber,
-		Version:      1,
-		Components:   []cdxComponent{},
-	}
-	if !opts.Timestamp.IsZero() {
-		bom.Metadata.Timestamp = opts.Timestamp.UTC().Format(time.RFC3339)
-	}
-	if opts.ToolName != "" {
-		bom.Metadata.Tools = &cdxTools{Components: []cdxComponent{{
-			Type:     "application",
-			Name:     opts.ToolName,
-			Version:  opts.ToolVersion,
-			Supplier: &cdxOrganization{Name: "Soleex BV"},
-		}}}
-	}
 	meta := &bom.Metadata.Properties
 	addProperty(meta, PropertyNotice, Notice)
 	for _, s := range cat.Sources {
@@ -226,22 +138,18 @@ func BOM(r *Report, opts BOMOptions) ([]byte, error) {
 		bom.Components = append(bom.Components, c)
 	}
 
-	out, err := json.MarshalIndent(bom, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	return append(out, '\n'), nil
+	return bom.JSON()
 }
 
-func addProperty(ps *[]cdxProperty, name, value string) {
+func addProperty(ps *[]cyclonedx.Property, name, value string) {
 	if value != "" {
-		*ps = append(*ps, cdxProperty{Name: name, Value: value})
+		*ps = append(*ps, cyclonedx.Property{Name: name, Value: value})
 	}
 }
 
 // profileProperties writes each fact of the profile as a property named
 // after its JSON field. Facts the profile leaves unknown are left out.
-func profileProperties(p *Profile) []cdxProperty {
+func profileProperties(p *Profile) []cyclonedx.Property {
 	if p == nil {
 		return nil
 	}
@@ -258,7 +166,7 @@ func profileProperties(p *Profile) []cdxProperty {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	var out []cdxProperty
+	var out []cyclonedx.Property
 	for _, k := range keys {
 		var v string
 		switch x := fields[k].(type) {
@@ -277,22 +185,16 @@ func profileProperties(p *Profile) []cdxProperty {
 		default:
 			continue
 		}
-		out = append(out, cdxProperty{Name: PropertyProfile + k, Value: v})
+		out = append(out, cyclonedx.Property{Name: PropertyProfile + k, Value: v})
 	}
 	return out
-}
-
-var nonSlug = regexp.MustCompile(`[^a-z0-9]+`)
-
-func slug(s string) string {
-	return strings.Trim(nonSlug.ReplaceAllString(strings.ToLower(s), "-"), "-")
 }
 
 // modelRef returns a stable reference for a model: the same model at the
 // same place gets the same reference in every BOM.
 func modelRef(m *Model) string {
 	sum := sha256.Sum256([]byte(m.Store + "\x00" + m.Path + "\x00" + m.Name + "\x00" + m.Revision))
-	return fmt.Sprintf("model/%s@%s", slug(m.Name), hex.EncodeToString(sum[:4]))
+	return fmt.Sprintf("model/%s@%s", cyclonedx.Slug(m.Name), hex.EncodeToString(sum[:4]))
 }
 
 var (
@@ -314,8 +216,8 @@ func huggingFacePURL(m *Model) string {
 	return "pkg:huggingface/" + parts[0] + "/" + parts[1] + "@" + strings.ToLower(m.Revision)
 }
 
-func modelComponent(m *Model, cat *Catalog, spec string, location func(string) string) cdxComponent {
-	c := cdxComponent{
+func modelComponent(m *Model, cat *Catalog, spec string, location func(string) string) cyclonedx.Component {
+	c := cyclonedx.Component{
 		Type:     "machine-learning-model",
 		BOMRef:   modelRef(m),
 		Name:     m.Name,
@@ -324,7 +226,7 @@ func modelComponent(m *Model, cat *Catalog, spec string, location func(string) s
 		Licenses: licenseChoice(m, spec),
 	}
 	for _, b := range m.Lineage {
-		a := cdxComponent{Type: "machine-learning-model", Name: b.Model}
+		a := cyclonedx.Component{Type: "machine-learning-model", Name: b.Model}
 		var ids []string
 		for _, id := range b.Licenses {
 			if e := cat.byLicense[strings.ToLower(id)]; e != nil && e.Role == RoleUsePolicy {
@@ -333,16 +235,16 @@ func modelComponent(m *Model, cat *Catalog, spec string, location func(string) s
 			ids = append(ids, id)
 		}
 		if len(ids) > 0 {
-			a.Licenses = []cdxLicense{{Expression: allOf(ids)}}
+			a.Licenses = []cyclonedx.License{{Expression: allOf(ids)}}
 		}
 		addProperty(&a.Properties, PropertyLicenseSource, b.Source)
 		if c.Pedigree == nil {
-			c.Pedigree = &cdxPedigree{}
+			c.Pedigree = &cyclonedx.Pedigree{}
 		}
 		c.Pedigree.Ancestors = append(c.Pedigree.Ancestors, a)
 	}
 	if occ := occurrences(m); len(occ) > 0 {
-		c.Evidence = &cdxEvidence{Occurrences: occ}
+		c.Evidence = &cyclonedx.Evidence{Occurrences: occ}
 	}
 
 	ps := &c.Properties
@@ -453,8 +355,8 @@ func concluded(m *Model) []string {
 // LicenseRef- names for licenses that are not on the SPDX list) and the
 // names of the licenses that have no identifier. Links and the labels
 // "other" and "unknown", which name no license, are left out.
-func declared(m *Model) []cdxLicense {
-	var out []cdxLicense
+func declared(m *Model) []cyclonedx.License {
+	var out []cyclonedx.License
 	seen := map[string]bool{}
 	for _, d := range m.Declared {
 		switch d.Field {
@@ -463,16 +365,16 @@ func declared(m *Model) []cdxLicense {
 			continue
 		}
 		mn := d.Meaning
-		var l cdxLicense
+		var l cyclonedx.License
 		switch {
 		case mn != nil && mn.License != "":
-			l = cdxLicense{Expression: mn.License, Acknowledgement: ackDeclared}
+			l = cyclonedx.License{Expression: mn.License, Acknowledgement: cyclonedx.Declared}
 		case mn != nil && (mn.Kind == LabelOther || mn.Kind == LabelUnknown):
 			continue
 		case strings.TrimSpace(d.Value) == "":
 			continue
 		default:
-			l = cdxLicense{License: &cdxNamedLicense{Name: strings.TrimSpace(d.Value), Acknowledgement: ackDeclared}}
+			l = cyclonedx.License{License: &cyclonedx.NamedLicense{Name: strings.TrimSpace(d.Value), Acknowledgement: cyclonedx.Declared}}
 		}
 		k := strings.ToLower(l.Expression)
 		if l.License != nil {
@@ -489,10 +391,10 @@ func declared(m *Model) []cdxLicense {
 // licenseChoice returns the component's licenses: the concluded license
 // first, then the declared ones (1.7), or what a 1.6 license choice can
 // hold.
-func licenseChoice(m *Model, spec string) []cdxLicense {
-	var out []cdxLicense
+func licenseChoice(m *Model, spec string) []cyclonedx.License {
+	var out []cyclonedx.License
 	if ids := concluded(m); len(ids) > 0 {
-		out = append(out, cdxLicense{Expression: allOf(ids), Acknowledgement: ackConcluded})
+		out = append(out, cyclonedx.License{Expression: allOf(ids), Acknowledgement: cyclonedx.Concluded})
 	}
 	decl := declared(m)
 	if spec != "1.6" {
@@ -516,15 +418,15 @@ func licenseChoice(m *Model, spec string) []cdxLicense {
 // occurrences lists the files the evidence was read from: the model card,
 // the license texts and the weight files, by their path in the model
 // folder (or the Ollama store).
-func occurrences(m *Model) []cdxOccurrence {
-	var out []cdxOccurrence
+func occurrences(m *Model) []cyclonedx.Occurrence {
+	var out []cyclonedx.Occurrence
 	seen := map[string]bool{}
 	add := func(file, context string) {
 		if file == "" || seen[file] {
 			return
 		}
 		seen[file] = true
-		out = append(out, cdxOccurrence{Location: file, AdditionalContext: context})
+		out = append(out, cyclonedx.Occurrence{Location: file, AdditionalContext: context})
 	}
 	for _, d := range m.Declared {
 		if d.Field == "license" || d.Field == "license_name" || d.Field == "license_link" {

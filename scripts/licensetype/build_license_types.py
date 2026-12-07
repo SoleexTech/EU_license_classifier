@@ -57,6 +57,14 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "licensetype" / "licenses.json"
 CORPUS = ROOT / "corpus"
 
+# SPDX is pinned to a tag. The ScanCode index and choosealicense.com are read
+# from a branch, so two builds on different days can differ. --check and the
+# weekly drift workflow report that; the SHA-256 values written to
+# licenses.json say which copies a build used.
+#
+# SPDX_TAG and CHOOSEALICENSE_URL are also in scripts/corpus/fetch_corpus.py.
+# Keep them the same in both files: the corpus texts and the license list
+# must come from one release.
 SPDX_TAG = "v3.29.0"
 SPDX_LIST_URL = f"https://raw.githubusercontent.com/spdx/license-list-data/{SPDX_TAG}/json/licenses.json"
 SPDX_EXCEPTIONS_URL = f"https://raw.githubusercontent.com/spdx/license-list-data/{SPDX_TAG}/json/exceptions.json"
@@ -78,6 +86,16 @@ CATEGORY_TYPE = {
     "Patent License": "patent-license",
     "CLA": "cla",
     "Unstated License": "unknown",
+}
+
+# The words choosealicense.com uses for its rules (_data/rules.yml), by list.
+# The build fails on any other word, so a mistake in reading the front matter
+# cannot reach licenses.json.
+GITHUB_RULES = {
+    "permissions": {"commercial-use", "modifications", "distribution", "private-use", "patent-use"},
+    "conditions": {"include-copyright", "include-copyright--source", "document-changes", "disclose-source",
+                   "network-use-disclose", "same-license", "same-license--file", "same-license--library"},
+    "limitations": {"trademark-use", "liability", "patent-use", "warranty"},
 }
 
 # The licenses GitHub's choosealicense.com describes (file names in _licenses/).
@@ -281,22 +299,44 @@ def corpus_names() -> list[str]:
 
 def corpus_text(name: str) -> str | None:
     files = sorted((CORPUS / "License" / name).glob("*.txt")) if (CORPUS / "License" / name).is_dir() else []
-    return "\n".join(f.read_text(errors="replace") for f in files) or None
+    return "\n".join(f.read_text(encoding="utf-8", errors="replace") for f in files) or None
 
 
 def front_matter_list(front: str, key: str) -> list[str]:
-    m = re.search(rf"(?ms)^{key}:\n((?:[ \t]+- .+\n)*)", front)
-    return [line.strip()[2:].strip() for line in m.group(1).splitlines()] if m else []
+    """Return the items of the block list "key:" in choosealicense front matter.
+
+    This is not a YAML parser: it reads "key:" on its own line and the
+    "  - item" lines after it; "key: []" gives no items. Do not use the
+    DOTALL flag: with it "." runs over line ends and the list swallows the
+    keys that follow.
+    """
+    m = re.search(rf"(?m)^{re.escape(key)}:[ \t]*\n((?:[ \t]+-[ \t]+\S.*\n)*)", front)
+    return [line.strip()[1:].strip() for line in m.group(1).splitlines()] if m else []
 
 
 def github_rules() -> tuple[dict[str, dict], str]:
     rules, digest = {}, hashlib.sha256()
     for key in CHOOSEALICENSE_KEYS:
-        raw = http_get(CHOOSEALICENSE_URL.format(key=key))
+        url = CHOOSEALICENSE_URL.format(key=key)
+        raw = http_get(url)
         digest.update(raw)
-        front = raw.decode("utf-8").split("\n---\n", 1)[0] + "\n"
-        spdx = re.search(r"(?m)^spdx-id:\s*(\S+)", front).group(1)
-        rules[spdx] = {k: front_matter_list(front, k) for k in ("permissions", "conditions", "limitations")}
+        text = raw.decode("utf-8")
+        front, sep, _ = text.partition("\n---\n")
+        if not text.startswith("---\n") or not sep:
+            raise SystemExit(f"{url}: no front matter")
+        front += "\n"
+        spdx = re.search(r"(?m)^spdx-id:\s*(\S+)", front)
+        if not spdx:
+            raise SystemExit(f"{url}: no spdx-id in the front matter")
+        lists = {k: front_matter_list(front, k) for k in GITHUB_RULES}
+        for k, items in lists.items():
+            unknown = [i for i in items if i not in GITHUB_RULES[k]]
+            if unknown:
+                raise SystemExit(f"{url}: {k} has items that are not choosealicense rules: {unknown}")
+        both = sorted(set(lists["permissions"]) & (set(lists["conditions"]) | set(lists["limitations"])))
+        if both or not lists["permissions"]:
+            raise SystemExit(f"{url}: permissions were not read as a list of their own (also in another list: {both})")
+        rules[spdx.group(1)] = lists
     return rules, digest.hexdigest()
 
 
@@ -459,7 +499,7 @@ def main() -> int:
     if args.check:
         # The sources change for reasons that do not matter here (a new
         # ScanCode entry, a reworded description); only the data matters.
-        old = json.loads(OUT.read_text())
+        old = json.loads(OUT.read_text(encoding="utf-8"))
         committed = {f"{k}:{e['id']}": e for k in ("licenses", "exceptions") for e in old.get(k, [])}
         fresh = {f"{k}:{e['id']}": e for k in ("licenses", "exceptions") for e in built[k]}
         drift = sorted(i for i in committed.keys() | fresh.keys() if committed.get(i) != fresh.get(i))
@@ -471,7 +511,7 @@ def main() -> int:
         print(f"{OUT.relative_to(ROOT)} is up to date", file=sys.stderr)
         return 0
     OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(data)
+    OUT.write_text(data, encoding="utf-8")
     counts: dict[str, int] = {}
     for e in json.loads(data)["licenses"]:
         counts[e["type"]] = counts.get(e["type"], 0) + 1

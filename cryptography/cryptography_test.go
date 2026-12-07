@@ -101,7 +101,7 @@ func TestCatalog(t *testing.T) {
 			t.Errorf("%s: curve %q", where, s.Curve)
 		}
 		for _, n := range s.Notices {
-			if statusRank[n.Status] == 0 || n.Text == "" || n.Source == "" {
+			if Severity(n.Status) == 0 || n.Text == "" || n.Source == "" {
 				t.Errorf("%s: notice %+v", where, n)
 			}
 		}

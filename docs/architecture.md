@@ -2,11 +2,111 @@
 
 # Architecture
 
-This document describes the license-compliance pipeline that
-`EU_license_classifier` is part of, what this repository is responsible for, and
-the rules for integrating it with other components.
+This document has two parts:
 
-## Goals of the pipeline
+1. [The three scanners](#the-three-scanners): how the code of this
+   repository is organised.
+2. [The license pipeline](#the-license-pipeline): the license-compliance
+   pipeline that the software license scanner is part of, what this
+   repository is responsible for, and the rules for integrating it with
+   other components.
+
+## The three scanners
+
+The module holds three scanners. Each one answers a different question, has
+its own command and its own Go package, and can be used without the others.
+
+| Scanner | Question | Input | Command | Packages | Document |
+| --- | --- | --- | --- | --- | --- |
+| Software licenses | Which license is this text, and what type is it? | Source files, license files | `identify_license` | `classifier`, `corpus`, `spdx`, `licensetype` | [engine](engine.md), [corpus](corpus.md), [license types](license-types.md) |
+| Cryptography | Which cryptography does this code use, and is it still safe? | Go source code | `identify_cryptography` | `cryptography` | [cryptography](cryptography.md) |
+| Model licenses | Under which terms may this open-weight model be used? | Model folders, GGUF and safetensors files, the Hugging Face cache, the Ollama store | `identify_model_license` | `modellicense` | [model licenses](model-licenses.md) |
+
+### What they share
+
+All three follow the same rules:
+
+- **Offline.** The data a scanner needs is embedded in the binary with
+  `go:embed`. Nothing is fetched at run time.
+- **Sourced data.** Each data file is built by a generator in `scripts/`
+  from published sources, and records where every value came from. CI
+  rebuilds both catalogues on every change and fails when they differ from
+  the committed files. A weekly job downloads the sources of the corpus,
+  the license types and the model license catalogue again.
+- **Read only.** A scanner reads the files it is given. It never runs them
+  and never changes them.
+- **Evidence, not a verdict.** Every finding says where it was found (file
+  and line, or file and field). The output is input for a human review, not
+  legal advice.
+- **The same output styles.** Text for a person, `-json` for a program, and
+  an exit status that a CI job can test.
+
+### How the packages depend on each other
+
+```mermaid
+flowchart TD
+    subgraph commands["cmd/"]
+        il["identify_license"]
+        ic["identify_cryptography"]
+        im["identify_model_license"]
+    end
+    subgraph licenses["Software licenses"]
+        classifier["classifier<br/>matching engine"]
+        corpus["corpus<br/>license texts"]
+        spdx["spdx<br/>expressions and tags"]
+        licensetype["licensetype<br/>license types"]
+    end
+    subgraph internal["internal/"]
+        backend["backend, results<br/>concurrent file scanner"]
+        cyclonedx["cyclonedx<br/>BOM document"]
+    end
+    cryptography["cryptography<br/>Go code scanner, CBOM"]
+    modellicense["modellicense<br/>readers, catalogue,<br/>conditions, model BOM"]
+
+    il --> backend
+    backend --> classifier & corpus & spdx & licensetype
+    corpus --> classifier
+    spdx --> licensetype
+    ic --> cryptography
+    im --> modellicense
+    modellicense --> classifier & corpus & spdx & licensetype
+    cryptography --> cyclonedx
+    modellicense --> cyclonedx
+```
+
+Three things follow from this picture:
+
+- **`classifier` knows nothing about this fork.** It is the matching engine
+  from the upstream project. It does not import any other package of the
+  module, so upstream fixes can be merged without conflicts.
+- **`cryptography` stands alone.** It uses only the Go standard library
+  (`go/parser`, `go/ast`) and the shared BOM document. A program that only
+  needs the cryptography scanner does not load the license corpus.
+- **`modellicense` builds on the software license scanner.** Many models
+  carry an ordinary license (Apache-2.0, MIT, a Creative Commons license),
+  so it uses `corpus` and `classifier` to recognise those texts, `spdx` to
+  read license expressions, and `licensetype` to say what type they are. Its
+  own catalogue covers the custom model licenses that SPDX does not list.
+
+### Where to change what
+
+| To change | Edit | Then run |
+| --- | --- | --- |
+| A license text, or add a license | The lists at the top of `scripts/corpus/fetch_corpus.py` | The script, then `go test ./corpus/...` |
+| The type of a license | The tables in `scripts/licensetype/build_license_types.py` | The script, then `go test ./licensetype/...` |
+| What a Go identifier means in cryptography | `scripts/cryptography/mapping.json` | `go -C scripts/cryptography run .` |
+| A model license entry or its conditions | `scripts/modellicense/sources.json` and `conditions.json` | `go -C scripts/modellicense run .` |
+| A field that both BOMs write | `internal/cyclonedx` | `go test ./...`, then validate both BOMs ([CONTRIBUTING.md](../CONTRIBUTING.md)) |
+| A README image | `scripts/brand/build_brand_assets.py` | The script |
+
+Never edit a generated file by hand: the next run of its generator
+overwrites the change.
+
+## The license pipeline
+
+The rest of this document is about software licenses only.
+
+### Goals of the pipeline
 
 1. **Detect licenses and copyrights** in source repositories, packages and
    their transitive dependencies: deterministically from SPDX/REUSE tags where
@@ -18,7 +118,7 @@ the rules for integrating it with other components.
    documentation: SPDX and CycloneDX SBOMs, attribution `NOTICE` bundles and
    an audit trail.
 
-## The five stages
+### The five stages
 
 ```mermaid
 flowchart TD
@@ -40,7 +140,7 @@ flowchart TD
 The highlighted stages are this repository: the tag part of stage 1 and all
 of stage 2.
 
-### Stage 1: tags and REUSE
+#### Stage 1: tags and REUSE
 
 Reads `SPDX-License-Identifier` and `SPDX-FileCopyrightText` tags and REUSE
 metadata. A tag is an explicit statement by the author and wins over text
@@ -60,7 +160,7 @@ list it embeds, which can differ from the one the types come from. The
 `spdx` package is small (a recursive-descent parser), fuzz-tested, and uses
 the same list as the rest of this repository.
 
-### Stage 2: text matching (this repository)
+#### Stage 2: text matching (this repository)
 
 Finds license texts, license headers and copyright lines in the content of a
 file and reports, for each, the SPDX identifier, the line range and a
@@ -83,7 +183,7 @@ how the evaluation script supplies the missing scope. It does say what
 *kind* of license each match is (permissive, weak or strong copyleft, ...),
 through the `licensetype` package; turning that into a decision is stage 4.
 
-### Stage 3: hash cache and curation
+#### Stage 3: hash cache and curation
 
 Stores results keyed by the SHA-256 of the file content together with any
 human override:
@@ -96,7 +196,7 @@ A file that has been reviewed once is not reviewed again, and an override
 survives re-scans. This is what keeps false positives from deep scanners
 manageable.
 
-### Stage 4: EU compatibility and policy
+#### Stage 4: EU compatibility and policy
 
 Evaluates the curated results against the project's outbound license and its
 deployment context. Key rules:
@@ -118,13 +218,13 @@ deployment context. Key rules:
   compatibility data such as the OSADL matrix is refreshed from upstream
   rather than hard-coded.
 
-### Stage 5: reporting
+#### Stage 5: reporting
 
 Produces SPDX and CycloneDX SBOMs, attribution `NOTICE` bundles and an audit
 trail, with the required attribution for third-party datasets and a clear
 statement that the output is a technical indicator, not legal advice.
 
-## Integration rules
+### Integration rules
 
 - **Copyleft boundary.** Tools licensed under the GPL (for example
   `reuse-tool`, `flict`, FOSSology) are run as separate processes or services
@@ -140,7 +240,7 @@ statement that the output is a technical indicator, not legal advice.
   `GPL-2.0-or-later OR MIT` or `Apache-2.0 WITH LLVM-exception` are parsed
   with a real SPDX expression parser, never matched by substring.
 
-## What this repository provides to the other stages
+### What this repository provides to the other stages
 
 | Consumer | What it gets |
 | --- | --- |

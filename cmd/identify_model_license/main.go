@@ -48,7 +48,6 @@
 package main
 
 import (
-	"crypto/rand"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -56,11 +55,11 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"runtime/debug"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/SoleexTech/EU_license_classifier/internal/cyclonedx"
 	"github.com/SoleexTech/EU_license_classifier/modellicense"
 )
 
@@ -72,7 +71,7 @@ var (
 	quiet       = flag.Bool("quiet", false, "print only models that need review, and the summary")
 	profileFile = flag.String("profile", "", "read the company profile from this JSON file, and say which conditions apply")
 	bomFname    = flag.String("bom", "", "write a CycloneDX bill of materials of the models to this file")
-	bomSpec     = flag.String("bom_spec", "1.7", "CycloneDX version of the -bom file: 1.7, or 1.6 for tools that do not read 1.7")
+	bomSpec     = flag.String("bom_spec", cyclonedx.DefaultSpecVersion, "CycloneDX version of the -bom file: 1.7, or 1.6 for tools that do not read 1.7")
 )
 
 // Exit statuses.
@@ -112,9 +111,14 @@ func main() {
 	log.SetPrefix("identify_model_license: ")
 	flag.Parse()
 	paths := flag.Args()
+	// -huggingface and -ollama add the stores that exist. A store that is
+	// not there is not an error: "-huggingface -ollama" must work on a
+	// machine that has only one of them.
 	if *huggingface {
-		if d := modellicense.DefaultHuggingFaceCache(); d != "" {
+		if d := modellicense.DefaultHuggingFaceCache(); isDir(d) {
 			paths = append(paths, d)
+		} else {
+			log.Print("no Hugging Face cache found")
 		}
 	}
 	if *ollama {
@@ -125,10 +129,14 @@ func main() {
 		paths = append(paths, stores...)
 	}
 	if len(paths) == 0 {
+		if *huggingface || *ollama {
+			// The command was right; there is nothing to scan.
+			os.Exit(exitFailed)
+		}
 		flag.Usage()
 		os.Exit(exitUsage)
 	}
-	if *bomSpec != "1.6" && *bomSpec != "1.7" {
+	if !cyclonedx.Supported(*bomSpec) {
 		log.Printf("-bom_spec must be 1.6 or 1.7, not %q", *bomSpec)
 		os.Exit(exitUsage)
 	}
@@ -168,10 +176,10 @@ func main() {
 	if *bomFname != "" {
 		out, err := modellicense.BOM(report, modellicense.BOMOptions{
 			SpecVersion:  *bomSpec,
-			SerialNumber: serialNumber(),
+			SerialNumber: cyclonedx.SerialNumber(),
 			Timestamp:    time.Now(),
 			ToolName:     "identify_model_license",
-			ToolVersion:  toolVersion(),
+			ToolVersion:  cyclonedx.ToolVersion(),
 			Location:     display,
 		})
 		if err == nil {
@@ -184,22 +192,10 @@ func main() {
 	os.Exit(exitStatus(report))
 }
 
-// serialNumber returns a random (version 4) UUID URN.
-func serialNumber() string {
-	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return ""
-	}
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	return fmt.Sprintf("urn:uuid:%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
-}
-
-func toolVersion() string {
-	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
-		return bi.Main.Version
-	}
-	return "devel"
+// isDir reports whether p is a folder, or a link to one.
+func isDir(p string) bool {
+	fi, err := os.Stat(p)
+	return p != "" && err == nil && fi.IsDir()
 }
 
 func exitStatus(r *modellicense.Report) int {

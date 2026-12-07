@@ -244,6 +244,12 @@ func TestTextRole(t *testing.T) {
 		{"LICENCE", "license", ""},
 		{"LICENSE-MODEL", "license", "model"},
 		{"LICENSE-CODE", "license", "code"},
+		{"code_license.txt", "license", "code"},
+		{"LICENSE-SOFTWARE", "license", "code"},
+		// "code" inside another word says nothing about what is covered.
+		{"LICENSE-encoder", "license", ""},
+		{"CODELLAMA_LICENSE", "license", ""},
+		{"CODESTRAL_MODEL_LICENSE", "license", "model"},
 		{"MODEL_LICENSE", "license", "model"},
 		{"LICENSE.OpenMDW-1.1", "license", ""},
 		{"COPYING", "license", ""},

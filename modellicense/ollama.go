@@ -58,7 +58,8 @@ func DefaultOllamaStores() []string {
 	var out []string
 	seen := map[string]bool{}
 	for _, c := range candidates {
-		if isDir(c) && !seen[c] {
+		// os.Stat, not isDir: the store is often a link to a larger disk.
+		if fi, err := os.Stat(c); err == nil && fi.IsDir() && !seen[c] {
 			seen[c] = true
 			out = append(out, c)
 		}

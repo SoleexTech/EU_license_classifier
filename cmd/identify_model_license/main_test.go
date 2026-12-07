@@ -118,6 +118,26 @@ func TestCommand(t *testing.T) {
 		t.Errorf("JSON report: %s", b)
 	}
 
+	// -huggingface and -ollama add the stores that exist. With only a
+	// cache, both flags together still give the one model and status 0.
+	home := t.TempDir()
+	noStores := []string{"HOME=" + home, "HF_HUB_CACHE=", "HF_HOME=", "XDG_CACHE_HOME=", "OLLAMA_MODELS="}
+	if _, err := os.Stat("/usr/share/ollama/.ollama/models"); err != nil {
+		fx.HFSnapshot(t, filepath.Join(home, ".cache", "huggingface", "hub"), "example-org/apache-model", commit, map[string][]byte{
+			"README.md": fx.Card("license: apache-2.0"),
+			"LICENSE":   fx.Text(t, "License/Apache-2.0/pristine.txt"),
+		}, "main")
+		out, stderr, status := run(t, noStores, "-huggingface", "-ollama")
+		if status != exitOK || !strings.Contains(out, "1 model(s): 1 identified") || !strings.Contains(stderr, "no Ollama model store found") {
+			t.Errorf("a cache and no Ollama store: exit status %d, want %d; stderr %q", status, exitOK, stderr)
+		}
+		// No store at all: nothing was found (1), not a usage error (2).
+		_, stderr, status = run(t, append(noStores, "HOME="+t.TempDir()), "-huggingface", "-ollama")
+		if status != exitFailed || strings.Contains(stderr, "Usage:") || !strings.Contains(stderr, "no Hugging Face cache found") {
+			t.Errorf("no store: exit status %d, want %d; stderr %q", status, exitFailed, stderr)
+		}
+	}
+
 	// No model: exit status 1. No path: usage, exit status 2.
 	if _, _, status = run(t, nil, t.TempDir()); status != exitFailed {
 		t.Errorf("empty folder: exit status %d, want %d", status, exitFailed)

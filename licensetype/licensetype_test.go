@@ -15,6 +15,7 @@
 package licensetype
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -80,8 +81,14 @@ func TestLookupNormalisesIDs(t *testing.T) {
 	for in, want := range map[string]string{
 		"mit":          "MIT",
 		" Apache-2.0 ": "Apache-2.0",
-		"GPL-2.0+":     "GPL-2.0",
 		"eupl-1.2":     "EUPL-1.2",
+		// A trailing "+" is read as the license itself, except for the six
+		// deprecated identifiers that end in "+", which are entries of their
+		// own.
+		"Apache-2.0+": "Apache-2.0",
+		"mit+":        "MIT",
+		"GPL-2.0+":    "GPL-2.0+",
+		"lgpl-2.1+":   "LGPL-2.1+",
 	} {
 		l, ok := Lookup(in)
 		if !ok || l.ID != want {
@@ -93,6 +100,105 @@ func TestLookupNormalisesIDs(t *testing.T) {
 	}
 	if got := Of("No-Such-License"); got != Unknown {
 		t.Errorf("Of(No-Such-License) = %s, want %s", got, Unknown)
+	}
+}
+
+// TestLookupFindsEveryLicense checks that every license of All can be looked
+// up by its own identifier and comes back as itself.
+func TestLookupFindsEveryLicense(t *testing.T) {
+	for _, l := range All() {
+		if got, ok := Lookup(l.ID); !ok || got.ID != l.ID {
+			t.Errorf("Lookup(%q) = %q, %v; want the license itself", l.ID, got.ID, ok)
+		}
+	}
+	for _, e := range Exceptions() {
+		if got, ok := LookupException(e.ID); !ok || got.ID != e.ID {
+			t.Errorf("LookupException(%q) = %q, %v; want the exception itself", e.ID, got.ID, ok)
+		}
+	}
+}
+
+// TestResultsAreCopies checks that a caller cannot change the package's data
+// through a License it was given.
+func TestResultsAreCopies(t *testing.T) {
+	// describe prints everything in l; the rules are printed apart, because
+	// l holds a pointer to them.
+	describe := func(l License) string {
+		rules := *l.GitHub
+		l.GitHub = nil
+		return fmt.Sprintf("%+v %+v", rules, l)
+	}
+	spoil := func(l License) {
+		l.GitHub.Permissions[0] = "changed"
+		l.GitHub.Conditions = append(l.GitHub.Conditions[:0], "changed")
+		l.Notes[0] = "changed"
+		l.Evidence[0].Quote = "changed"
+	}
+	// EUPL-1.2 has GitHub rules, notes and evidence.
+	const id = "EUPL-1.2"
+	before, ok := Lookup(id)
+	if !ok || before.GitHub == nil || len(before.GitHub.Permissions) == 0 || len(before.GitHub.Conditions) == 0 || len(before.Notes) == 0 || len(before.Evidence) == 0 {
+		t.Fatalf("%s no longer has GitHub rules, notes and evidence; use another license in this test", id)
+	}
+	want := describe(before)
+	first, _ := Lookup(id)
+	spoil(first)
+	for _, l := range All() {
+		if l.ID == id {
+			spoil(l)
+		}
+	}
+	after, _ := Lookup(id)
+	if got := describe(after); got != want {
+		t.Errorf("Lookup(%q) changed after a caller changed its copy:\n got %s\nwant %s", id, got, want)
+	}
+}
+
+// gitHubRules is the vocabulary of choosealicense.com (_data/rules.yml).
+var gitHubRules = map[string][]string{
+	"permissions": {"commercial-use", "modifications", "distribution", "private-use", "patent-use"},
+	"conditions": {"include-copyright", "include-copyright--source", "document-changes", "disclose-source",
+		"network-use-disclose", "same-license", "same-license--file", "same-license--library"},
+	"limitations": {"trademark-use", "liability", "patent-use", "warranty"},
+}
+
+// TestGitHubRules checks that every GitHub rule is a word of the
+// choosealicense.com vocabulary, in the list it belongs to, and that no rule
+// is in two lists of one license. A front-matter parser that reads past the
+// end of a list breaks all three.
+func TestGitHubRules(t *testing.T) {
+	withRules := 0
+	for _, l := range All() {
+		if l.GitHub == nil {
+			continue
+		}
+		withRules++
+		seen := map[string]string{}
+		for list, rules := range map[string][]string{
+			"permissions": l.GitHub.Permissions,
+			"conditions":  l.GitHub.Conditions,
+			"limitations": l.GitHub.Limitations,
+		} {
+			for _, rule := range rules {
+				known := false
+				for _, word := range gitHubRules[list] {
+					known = known || word == rule
+				}
+				if !known {
+					t.Errorf("%s: %q is not one of GitHub's %s", l.ID, rule, list)
+				}
+				if other, ok := seen[rule]; ok {
+					t.Errorf("%s: %q is in both %s and %s", l.ID, rule, other, list)
+				}
+				seen[rule] = list
+			}
+		}
+		if len(l.GitHub.Permissions) == 0 {
+			t.Errorf("%s has GitHub rules but no permissions", l.ID)
+		}
+	}
+	if withRules < 40 {
+		t.Errorf("only %d licenses have GitHub rules; choosealicense.com describes more than 40", withRules)
 	}
 }
 

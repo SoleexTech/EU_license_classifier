@@ -17,6 +17,8 @@ Changes made by Soleex BV (details in CHANGELOG.md and the git history):
   - The licensetype package and scripts/licensetype/build_license_types.py were added.
   - The cryptography package, the identify_cryptography command and
     scripts/cryptography were added.
+  - The modellicense package, the identify_model_license command and
+    scripts/modellicense were added.
 
 Third-party data in corpus/
 
@@ -75,6 +77,26 @@ Third-party data in cryptography/
   standard library and of golang.org/x/crypto (the notices that say an
   algorithm is broken, insecure or deprecated), Copyright The Go Authors,
   licensed under a BSD-style license (https://go.dev/LICENSE).
+
+Third-party data in modellicense/catalog.json
+
+  The license labels of model cards come from the documentation of the
+  Hugging Face Hub (https://github.com/huggingface/hub-docs), licensed under
+  the Apache License, Version 2.0.
+
+  The "scancode" fields name the entry of the ScanCode LicenseDB
+  (https://scancode-licensedb.aboutcode.org/, Copyright (c) nexB Inc. and
+  others, CC-BY-4.0) that holds the same terms, with its category.
+
+  The catalogue does not hold the text of any custom model license. For
+  each text it holds hashes, and for each condition a quotation of at most
+  twelve words that locates the clause in the text. The texts are the work
+  of their publishers, who are named in each entry together with the URL
+  and SHA-256 of every copy that was read. The summaries of the conditions
+  were written by Soleex BV; they are a reading aid, not legal advice.
+
+  The files in modellicense/testdata/ were written for the tests. They are
+  not the text of any published model license.
 
 Brand files in scripts/brand/ (used only to draw the README images)
 

@@ -155,6 +155,10 @@ func tokenizeStream(src io.Reader, normalize bool, dict *dictionary, updateDict 
 	// constructing a rune. These leftover 4 bytes will be copied to the start of
 	// the buffer before additional bytes are read.
 	tgt := bufSize - 4
+	// end is the number of bytes in the buffer that were read from src. The
+	// buffer is full until the last read; after it, the bytes from end on
+	// are left over from earlier reads and must not be decoded.
+	end := bufSize
 
 	rbuf := make([]byte, bufSize)
 	obuf := make([]byte, 0)
@@ -182,12 +186,13 @@ func tokenizeStream(src io.Reader, normalize bool, dict *dictionary, updateDict 
 			// There are no more bytes to read, so we must now consume all bytes in the
 			// buffer.
 			tgt = idx + n
+			end = tgt
 		} else if err != nil {
 			return nil, err
 		}
 
 		for idx = 0; idx < tgt; {
-			r, n := decodeRune(rbuf[idx:])
+			r, n := decodeRune(rbuf[idx:end])
 			idx += n
 
 			if r == '\n' {

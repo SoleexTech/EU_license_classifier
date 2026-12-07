@@ -18,7 +18,6 @@ import (
 	"bytes"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"sort"
@@ -200,6 +199,12 @@ func (c *Classifier) match(in io.Reader) (Results, error) {
 
 // Classifier provides methods for identifying open source licenses in text
 // content.
+//
+// A Classifier is loaded once and then only read. Match and MatchFrom may be
+// called from several goroutines at the same time. AddContent, LoadLicenses,
+// Normalize and SetTraceConfiguration change shared state (the dictionary,
+// the documents, the trace settings): do not call them while another
+// goroutine uses the Classifier.
 type Classifier struct {
 	tc        *TraceConfiguration
 	dict      *dictionary
@@ -281,7 +286,9 @@ func (c *Classifier) Normalize(in []byte) []byte {
 }
 
 // LoadLicenses adds the contents of the supplied directory to the corpus of the
-// classifier.
+// classifier. A text is a file whose name ends in "txt", at
+// dir/category/name/variant: for example dir/License/MIT/license.txt. A file
+// nearer to dir than that is passed over.
 func (c *Classifier) LoadLicenses(dir string) error {
 	var files []string
 	err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
@@ -299,15 +306,19 @@ func (c *Classifier) LoadLicenses(dir string) error {
 	}
 
 	for _, f := range files {
-		relativePath := strings.Replace(f, dir, "", 1)
-		sep := fmt.Sprintf("%c", os.PathSeparator)
-		segments := strings.Split(relativePath, sep)
+		// The path under dir, whatever form dir was given in: "corpus",
+		// "corpus/" and "./corpus" are the same directory.
+		relativePath, err := filepath.Rel(dir, f)
+		if err != nil {
+			return err
+		}
+		segments := strings.Split(relativePath, string(os.PathSeparator))
 		if len(segments) < 3 {
 			c.tc.trace("Insufficient segment count for path: %s", relativePath)
 			continue
 		}
-		category, name, variant := segments[1], segments[2], segments[3]
-		b, err := ioutil.ReadFile(f)
+		category, name, variant := segments[0], segments[1], segments[2]
+		b, err := os.ReadFile(f)
 		if err != nil {
 			return err
 		}

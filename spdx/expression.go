@@ -55,10 +55,16 @@ type Expression struct {
 
 // The operators, from the weakest binding to the strongest.
 const (
-	OpOr  = "OR"
-	OpAnd = "AND"
-	opWth = "WITH"
+	OpOr   = "OR"
+	OpAnd  = "AND"
+	opWith = "WITH"
 )
+
+// maxDepth limits how deep parentheses may nest. The parser is recursive and
+// a tag is untrusted input: without the limit, a megabyte of "(" on a tag
+// line overflows the goroutine stack, which ends the process. Real
+// expressions nest two or three levels.
+const maxDepth = 32
 
 var (
 	idRx          = regexp.MustCompile(`^[A-Za-z0-9.-]+$`)
@@ -85,7 +91,8 @@ func validName(s string, exception bool) bool {
 
 // Parse parses an SPDX license expression. Operators may be upper or lower
 // case ("MIT or Apache-2.0"); identifiers are kept as written, see Check for
-// their canonical form.
+// their canonical form. Parentheses nested more than maxDepth (32) deep are
+// an error.
 func Parse(s string) (*Expression, error) {
 	p := &parser{toks: tokenize(s)}
 	if len(p.toks) == 0 {
@@ -101,6 +108,9 @@ func Parse(s string) (*Expression, error) {
 	return e, nil
 }
 
+// tokenize splits s at white space and makes each parenthesis a token of its
+// own. Nothing else is special: "+" stays on its identifier, and so does the
+// ":" of a DocumentRef-.
 func tokenize(s string) []string {
 	var toks []string
 	for _, f := range strings.Fields(s) {
@@ -122,6 +132,8 @@ func tokenize(s string) []string {
 type parser struct {
 	toks []string
 	pos  int
+	// depth counts the parentheses that are open; see maxDepth.
+	depth int
 }
 
 func (p *parser) peek() string {
@@ -144,7 +156,7 @@ func (p *parser) operator(op string) bool {
 
 func isOperator(t string) bool {
 	switch strings.ToUpper(t) {
-	case OpAnd, OpOr, opWth:
+	case OpAnd, OpOr, opWith:
 		return t == strings.ToUpper(t) || t == strings.ToLower(t)
 	}
 	return false
@@ -194,6 +206,10 @@ func (p *parser) term() (*Expression, error) {
 	case t == "":
 		return nil, fmt.Errorf("expression ends where a license was expected")
 	case t == "(":
+		if p.depth == maxDepth {
+			return nil, fmt.Errorf("parentheses are nested more than %d deep", maxDepth)
+		}
+		p.depth++
 		p.pos++
 		e, err := p.or()
 		if err != nil {
@@ -202,6 +218,7 @@ func (p *parser) term() (*Expression, error) {
 		if p.peek() != ")" {
 			return nil, fmt.Errorf("missing %q after %q", ")", e)
 		}
+		p.depth--
 		p.pos++
 		return e, nil
 	case t == ")" || isOperator(t):
@@ -215,7 +232,7 @@ func (p *parser) term() (*Expression, error) {
 	if !validName(e.License, false) {
 		return nil, fmt.Errorf("%q is not a license identifier", t)
 	}
-	if p.operator(opWth) {
+	if p.operator(opWith) {
 		x := p.peek()
 		if x == "" || x == "(" || x == ")" || isOperator(x) || !validName(x, true) {
 			return nil, fmt.Errorf("WITH after %q is not followed by an exception", t)
@@ -289,6 +306,8 @@ func (e *Expression) Check() (*Expression, []string) {
 	var problems []string
 	out := e.clone()
 	out.walk(func(l *Expression) {
+		// Contains, not HasPrefix: a reference may start with
+		// "DocumentRef-<doc>:".
 		if !strings.Contains(l.License, "LicenseRef-") {
 			lic, ok := licensetype.Lookup(l.License)
 			switch {
@@ -352,22 +371,30 @@ func (e *Expression) clone() *Expression {
 //
 //   - a license has the type licensetype gives it (Unknown for a
 //     LicenseRef- name it does not know);
-//   - "X WITH E" has the less restrictive of the types of X and of the
-//     exception, since an exception only adds permissions;
+//   - "X WITH E", when X is copyleft, has the less restrictive of the types
+//     of X and of the exception: an exception can relax copyleft. For any
+//     other X the exception changes nothing. It cannot lift a non-commercial
+//     or source-available restriction, or make an unknown license known;
 //   - "A OR B" has the type of the less restrictive choice, which the
 //     licensee may make;
 //   - "A AND B" has the type of the more restrictive one, since both apply.
 //
-// Restrictiveness is the order of licensetype.Types. The summary is not a
-// compliance decision: an OR lets the licensee choose, but the choice must
-// still be made and recorded.
+// Restrictiveness is the order of licensetype.Types. Unknown counts as the
+// most restrictive type. "LicenseRef-X OR MIT" is permissive, because the
+// licensee may choose MIT; "LicenseRef-X AND MIT" is unknown. A LicenseRef-
+// name that is also a corpus name (LicenseRef-SQLite) gets the type of the
+// corpus text, although another project may use the same name for a
+// different text.
+//
+// The summary is not a compliance decision: an OR lets the licensee choose,
+// but the choice must still be made and recorded.
 func (e *Expression) Type() (licensetype.Type, bool) {
 	if e.Op == "" {
 		t, network := licensetype.Unknown, false
 		if l, ok := licensetype.Lookup(e.License); ok {
 			t, network = l.Type, l.Network
 		}
-		if e.Exception != "" {
+		if e.Exception != "" && t.Copyleft() {
 			if x, ok := licensetype.LookupException(e.Exception); ok && x.Type != licensetype.Unknown && x.Type.Order() < t.Order() {
 				t = x.Type
 			}

@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
+	"strings"
 	"sync"
 )
 
@@ -70,8 +71,8 @@ type Spec struct {
 	// registry where it has one, for example "AES-256-GCM", "SHA-256",
 	// "RSA-OAEP-SHA-256" or "ML-KEM-768".
 	Name string `json:"name"`
-	// AssetType is a CycloneDX asset type: "algorithm" (the default when
-	// empty) or "protocol".
+	// AssetType is a CycloneDX asset type: AssetAlgorithm (the default when
+	// empty) or AssetProtocol.
 	AssetType string `json:"assetType,omitempty"`
 	// Family is a CycloneDX 1.7 algorithm family, such as "AES" or "ECDSA".
 	Family string `json:"family,omitempty"`
@@ -99,15 +100,16 @@ type Spec struct {
 	Identifier string `json:"identifier,omitempty"`
 	// Protocol is set when AssetType is "protocol".
 	Protocol *Protocol `json:"protocol,omitempty"`
-	// Quantum is "vulnerable" for public-key algorithms that a
+	// Quantum is QuantumVulnerable for public-key algorithms that a
 	// cryptographically relevant quantum computer could break (RSA, DSA,
 	// finite-field and elliptic-curve Diffie-Hellman, ECDSA, EdDSA),
-	// "resistant" for the post-quantum ML-KEM and ML-DSA, "hybrid" for a
-	// combination of the two, and empty otherwise.
+	// QuantumResistant for the post-quantum ML-KEM and ML-DSA,
+	// QuantumHybrid for a combination of the two, and empty otherwise.
 	Quantum string `json:"quantum,omitempty"`
-	// NISTQuantumLevel is the NIST security strength category (0 to 5):
-	// 0 for quantum-vulnerable algorithms, as CycloneDX defines it, and the
-	// category of FIPS 203 and FIPS 204 for ML-KEM and ML-DSA.
+	// NISTQuantumLevel is the CycloneDX nistQuantumSecurityLevel (0 to 6):
+	// 0 for quantum-vulnerable algorithms ("none of the categories are
+	// met"), and the category of FIPS 203 and FIPS 204 for ML-KEM and
+	// ML-DSA (2, 3 or 5). Nil when the catalogue says nothing.
 	NISTQuantumLevel *int `json:"nistQuantumSecurityLevel,omitempty"`
 	// Args says which call arguments fill the placeholders, by their index:
 	// "bits" (an integer, such as the RSA key size), "keyBytes" (a key
@@ -120,12 +122,15 @@ type Spec struct {
 	// Bits lists the key sizes "bits" and "keyBytes" accept; other values
 	// are ignored.
 	Bits []int `json:"bits,omitempty"`
-	// Inherit lists the argument kinds ("hash", "block") whose notices
-	// apply to the result: a mode of operation is as weak as its block
-	// cipher, and a signature as weak as its hash.
+	// Inherit lists the argument kinds whose notices apply to the result: a
+	// mode of operation is as weak as its block cipher, and a signature as
+	// weak as its hash. Only "hash" and "block" can be inherited; the
+	// generator refuses any other kind.
 	Inherit []string `json:"inherit,omitempty"`
 	// When is the value a field must be set to for it to be reported
-	// ("true").
+	// ("true"). The scanner compares it with the text of the value: the
+	// identifier itself, in parentheses or not, or a constant declared in
+	// the file with that value.
 	When string `json:"when,omitempty"`
 	// Notices quote what the Go documentation says against the identifier.
 	Notices []Notice `json:"notices,omitempty"`
@@ -154,11 +159,13 @@ type CipherSuite struct {
 // Notice is a statement of the Go documentation about the security of an
 // identifier.
 type Notice struct {
-	// Status is "broken" (the documentation says the algorithm is
-	// cryptographically broken), "insecure" (crypto/tls or
+	// Status is StatusBroken (the documentation says the algorithm is
+	// cryptographically broken), StatusInsecure (crypto/tls or
 	// golang.org/x/crypto/ssh lists it among the algorithms with security
-	// issues, or the identifier's own name or documentation says so) or
-	// "deprecated" (the documentation has a "Deprecated:" notice).
+	// issues, or the identifier's own documentation warns against it) or
+	// StatusDeprecated (the documentation has a "Deprecated:" paragraph, or
+	// the catalogue quotes a sentence of it that says so, as for
+	// golang.org/x/crypto/otr).
 	Status string `json:"status"`
 	// Text quotes the documentation.
 	Text string `json:"text"`
@@ -167,14 +174,60 @@ type Notice struct {
 	Source string `json:"source"`
 }
 
-// The order of statuses, from least to most severe.
-var statusRank = map[string]int{"": 0, "deprecated": 1, "insecure": 2, "broken": 3}
+// The statuses a Notice can have.
+const (
+	StatusBroken     = "broken"
+	StatusInsecure   = "insecure"
+	StatusDeprecated = "deprecated"
+)
+
+// Statuses lists the statuses from the most to the least severe. It is the
+// one place that fixes their order: Severity, the notices of an asset and
+// the reports of the command all follow it.
+var Statuses = []string{StatusBroken, StatusInsecure, StatusDeprecated}
+
+// The values of Spec.Quantum.
+const (
+	QuantumVulnerable = "vulnerable"
+	QuantumHybrid     = "hybrid"
+	QuantumResistant  = "resistant"
+)
+
+// QuantumValues lists the values of Spec.Quantum, in the order reports name
+// them.
+var QuantumValues = []string{QuantumVulnerable, QuantumHybrid, QuantumResistant}
+
+// The asset types of a Spec.
+const (
+	AssetAlgorithm = "algorithm"
+	AssetProtocol  = "protocol"
+)
+
+// The CycloneDX primitives the scanner looks for in the arguments of a call.
+const (
+	primitiveHash        = "hash"
+	primitiveXOF         = "xof"
+	primitiveBlockCipher = "block-cipher"
+)
+
+// Severity ranks a status: a higher number is more severe. It returns 0 for
+// no status and for a word that is not in Statuses. Such a word therefore
+// counts as no status: worstStatus ignores it. The generator refuses to
+// write one, and TestCatalog checks the catalogue for it.
+func Severity(status string) int {
+	for i, s := range Statuses {
+		if s == status {
+			return len(Statuses) - i
+		}
+	}
+	return 0
+}
 
 // worstStatus returns the most severe status of the notices.
 func worstStatus(notices []Notice) string {
 	worst := ""
 	for _, n := range notices {
-		if statusRank[n.Status] > statusRank[worst] {
+		if Severity(n.Status) > Severity(worst) {
 			worst = n.Status
 		}
 	}
@@ -195,8 +248,8 @@ func sortNotices(notices []Notice) []Notice {
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
-		if statusRank[out[i].Status] != statusRank[out[j].Status] {
-			return statusRank[out[i].Status] > statusRank[out[j].Status]
+		if Severity(out[i].Status) != Severity(out[j].Status) {
+			return Severity(out[i].Status) > Severity(out[j].Status)
 		}
 		if out[i].Source != out[j].Source {
 			return out[i].Source < out[j].Source
@@ -212,7 +265,9 @@ var (
 	catalogErr  error
 )
 
-// LoadCatalog returns the embedded catalogue.
+// LoadCatalog returns the embedded catalogue. Every call returns the same
+// Catalog, and findings point into it (Properties.Protocol and
+// NISTQuantumLevel). Do not change it.
 func LoadCatalog() (*Catalog, error) {
 	catalogOnce.Do(func() {
 		var c Catalog
@@ -237,4 +292,37 @@ func (c *Catalog) Lookup(importPath, name string) (*Spec, bool) {
 		return s, s != nil
 	}
 	return p.Default, p.Default != nil
+}
+
+// Field returns the Spec of a reported struct field of a catalogued package
+// and its symbol, such as "crypto/tls.Config.InsecureSkipVerify". It returns
+// nil when the catalogue does not list the field. An empty typeName means
+// the type is not known: the field name alone decides then, and when several
+// types of the package have a field of that name, the first type in
+// alphabetical order wins.
+func (c *Catalog) Field(importPath, typeName, field string) (*Spec, string) {
+	p := c.Packages[importPath]
+	if p == nil {
+		return nil, ""
+	}
+	if typeName != "" {
+		key := typeName + "." + field
+		if s := p.Fields[key]; s != nil {
+			return s, importPath + "." + key
+		}
+		return nil, ""
+	}
+	// Fields is a map: read it in a fixed order, so that the answer is the
+	// same on every run.
+	keys := make([]string, 0, len(p.Fields))
+	for key := range p.Fields {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		if _, name, _ := strings.Cut(key, "."); name == field && p.Fields[key] != nil {
+			return p.Fields[key], importPath + "." + key
+		}
+	}
+	return nil, ""
 }

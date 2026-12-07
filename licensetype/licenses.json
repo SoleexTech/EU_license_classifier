@@ -34,20 +34,12 @@
           "commercial-use",
           "distribution",
           "modifications",
-          "private-use",
-          "",
-          "nditions: []",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -202,33 +194,16 @@
           "modifications",
           "distribution",
           "private-use",
-          "patent-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "document-changes",
-          "",
-          "mitations:",
-          "trademark-use",
-          "liability",
-          "warranty",
-          ""
+          "patent-use"
         ],
         "conditions": [
           "include-copyright",
-          "document-changes",
-          "",
-          "mitations:",
-          "trademark-use",
-          "liability",
-          "warranty",
-          ""
+          "document-changes"
         ],
         "limitations": [
           "trademark-use",
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -319,36 +294,18 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "document-changes",
-          "disclose-source",
-          "network-use-disclose",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
           "document-changes",
           "disclose-source",
           "network-use-disclose",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "same-license"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -527,33 +484,16 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "document-changes",
-          "",
-          "mitations:",
-          "trademark-use",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
-          "document-changes",
-          "",
-          "mitations:",
-          "trademark-use",
-          "liability",
-          "warranty",
-          ""
+          "document-changes"
         ],
         "limitations": [
           "trademark-use",
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -709,33 +649,16 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "document-changes",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
-          "document-changes",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "warranty",
-          ""
+          "document-changes"
         ],
         "limitations": [
           "liability",
           "trademark-use",
-          "warranty",
-          ""
+          "warranty"
         ]
       },
       "notes": [
@@ -893,28 +816,14 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "include-copyright"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -1006,28 +915,14 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "include-copyright"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -1086,28 +981,14 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "include-copyright"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -1153,28 +1034,14 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "include-copyright"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -1210,31 +1077,15 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "patent-use",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "patent-use",
-          "warranty",
-          ""
+          "include-copyright"
         ],
         "limitations": [
           "liability",
           "patent-use",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -1362,28 +1213,14 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "include-copyright"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -1547,28 +1384,14 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright--source",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
-          "include-copyright--source",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "include-copyright--source"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -1806,36 +1629,17 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "document-changes",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "patent-use",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
-          "document-changes",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "patent-use",
-          "warranty",
-          ""
+          "document-changes"
         ],
         "limitations": [
           "liability",
           "trademark-use",
           "patent-use",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -2204,38 +2008,18 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "document-changes",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "patent-use",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
           "document-changes",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "patent-use",
-          "warranty",
-          ""
+          "same-license"
         ],
         "limitations": [
           "liability",
           "trademark-use",
           "patent-use",
-          "warranty",
-          ""
+          "warranty"
         ]
       },
       "notes": [
@@ -2283,24 +2067,14 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions: []",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "patent-use",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [],
         "limitations": [
           "liability",
           "trademark-use",
           "patent-use",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -2450,34 +2224,17 @@
           "modifications",
           "distribution",
           "private-use",
-          "patent-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "network-use-disclose",
-          "disclose-source",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "patent-use"
         ],
         "conditions": [
           "include-copyright",
           "network-use-disclose",
           "disclose-source",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "same-license"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -2544,30 +2301,15 @@
           "modifications",
           "distribution",
           "private-use",
-          "patent-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "document-changes",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "patent-use"
         ],
         "conditions": [
           "include-copyright",
-          "document-changes",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "document-changes"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -2586,34 +2328,17 @@
           "modifications",
           "distribution",
           "private-use",
-          "patent-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "document-changes",
-          "disclose-source",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "patent-use"
         ],
         "conditions": [
           "include-copyright",
           "document-changes",
           "disclose-source",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "same-license"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -2632,34 +2357,17 @@
           "modifications",
           "distribution",
           "private-use",
-          "patent-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "document-changes",
-          "disclose-source",
-          "same-license--library",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "patent-use"
         ],
         "conditions": [
           "include-copyright",
           "document-changes",
           "disclose-source",
-          "same-license--library",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "same-license--library"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -3094,33 +2802,16 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "document-changes",
-          "",
-          "mitations:",
-          "trademark-use",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
-          "document-changes",
-          "",
-          "mitations:",
-          "trademark-use",
-          "liability",
-          "warranty",
-          ""
+          "document-changes"
         ],
         "limitations": [
           "trademark-use",
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -3212,32 +2903,16 @@
           "distribution",
           "modifications",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "disclose-source",
-          "include-copyright",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "disclose-source",
           "include-copyright",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "same-license"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       },
       "notes": [
@@ -3260,32 +2935,16 @@
           "distribution",
           "modifications",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "disclose-source",
-          "include-copyright",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "disclose-source",
           "include-copyright",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "same-license"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       },
       "notes": [
@@ -3381,39 +3040,19 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "disclose-source",
-          "document-changes",
-          "network-use-disclose",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
           "disclose-source",
           "document-changes",
           "network-use-disclose",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "warranty",
-          ""
+          "same-license"
         ],
         "limitations": [
           "liability",
           "trademark-use",
-          "warranty",
-          ""
+          "warranty"
         ]
       },
       "notes": [
@@ -3444,39 +3083,19 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "disclose-source",
-          "document-changes",
-          "network-use-disclose",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
           "disclose-source",
           "document-changes",
           "network-use-disclose",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "warranty",
-          ""
+          "same-license"
         ],
         "limitations": [
           "liability",
           "trademark-use",
-          "warranty",
-          ""
+          "warranty"
         ]
       },
       "notes": [
@@ -3852,27 +3471,13 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "disclose-source",
-          "same-license",
-          "document-changes",
-          "",
-          "mitations:",
-          "liability",
-          "warranty"
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
           "disclose-source",
           "same-license",
-          "document-changes",
-          "",
-          "mitations:",
-          "liability",
-          "warranty"
+          "document-changes"
         ],
         "limitations": [
           "liability",
@@ -4048,34 +3653,17 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "document-changes",
-          "disclose-source",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
           "document-changes",
           "disclose-source",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "same-license"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -4195,34 +3783,17 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "document-changes",
-          "disclose-source",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
           "document-changes",
           "disclose-source",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "same-license"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -4837,28 +4408,14 @@
           "commercial-use",
           "distribution",
           "modifications",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "include-copyright"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -5065,34 +4622,17 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "disclose-source",
-          "document-changes",
-          "same-license--library",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
           "disclose-source",
           "document-changes",
-          "same-license--library",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "same-license--library"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -5147,34 +4687,17 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "disclose-source",
-          "document-changes",
-          "same-license--library",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
           "disclose-source",
           "document-changes",
-          "same-license--library",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "same-license--library"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -6194,32 +5717,16 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "document-changes",
-          "disclose-source",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
           "document-changes",
-          "disclose-source",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "disclose-source"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       },
       "notes": [
@@ -6386,28 +5893,14 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "include-copyright"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -6425,20 +5918,12 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions: []",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -6652,35 +6137,17 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "disclose-source",
-          "include-copyright",
-          "same-license--file",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "disclose-source",
           "include-copyright",
-          "same-license--file",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "warranty",
-          ""
+          "same-license--file"
         ],
         "limitations": [
           "liability",
           "trademark-use",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -6728,28 +6195,14 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "",
-          "mitations:",
-          "warranty",
-          "trademark-use",
-          ""
+          "private-use"
         ],
         "conditions": [
-          "include-copyright",
-          "",
-          "mitations:",
-          "warranty",
-          "trademark-use",
-          ""
+          "include-copyright"
         ],
         "limitations": [
           "warranty",
-          "trademark-use",
-          ""
+          "trademark-use"
         ]
       }
     },
@@ -6769,32 +6222,16 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "disclose-source",
-          "include-copyright",
-          "same-license--file",
-          "",
-          "mitations:",
-          "warranty",
-          "trademark-use",
-          ""
+          "private-use"
         ],
         "conditions": [
           "disclose-source",
           "include-copyright",
-          "same-license--file",
-          "",
-          "mitations:",
-          "warranty",
-          "trademark-use",
-          ""
+          "same-license--file"
         ],
         "limitations": [
           "warranty",
-          "trademark-use",
-          ""
+          "trademark-use"
         ]
       }
     },
@@ -6831,31 +6268,15 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "trademark-use",
-          "warranty",
-          ""
+          "include-copyright"
         ],
         "limitations": [
           "liability",
           "trademark-use",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -6967,28 +6388,14 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "include-copyright"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -7278,38 +6685,18 @@
           "commercial-use",
           "distribution",
           "modifications",
-          "private-use",
-          "",
-          "nditions:",
-          "disclose-source",
-          "include-copyright",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "patent-use",
-          "trademark-use",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "disclose-source",
           "include-copyright",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "patent-use",
-          "trademark-use",
-          "warranty",
-          ""
+          "same-license"
         ],
         "limitations": [
           "liability",
           "patent-use",
           "trademark-use",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -7374,30 +6761,15 @@
           "private-use",
           "commercial-use",
           "modifications",
-          "distribution",
-          "",
-          "nditions:",
-          "include-copyright",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "distribution"
         ],
         "conditions": [
           "include-copyright",
-          "same-license",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "same-license"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       },
       "notes": [
@@ -7846,39 +7218,19 @@
           "distribution",
           "modifications",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "disclose-source",
-          "document-changes",
-          "network-use-disclose",
-          "same-license",
-          "",
-          "mitations:",
-          "trademark-use",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
           "disclose-source",
           "document-changes",
           "network-use-disclose",
-          "same-license",
-          "",
-          "mitations:",
-          "trademark-use",
-          "liability",
-          "warranty",
-          ""
+          "same-license"
         ],
         "limitations": [
           "trademark-use",
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -8025,28 +7377,14 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "include-copyright"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -8961,20 +8299,12 @@
           "private-use",
           "commercial-use",
           "modifications",
-          "distribution",
-          "",
-          "nditions: []",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "distribution"
         ],
         "conditions": [],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -9021,28 +8351,14 @@
           "modifications",
           "distribution",
           "patent-use",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
-          "include-copyright",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "include-copyright"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },
@@ -9069,25 +8385,13 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright",
-          "document-changes",
-          "disclose-source",
-          "same-license",
-          "",
-          "mitations: []",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright",
           "document-changes",
           "disclose-source",
-          "same-license",
-          "",
-          "mitations: []",
-          ""
+          "same-license"
         ],
         "limitations": []
       }
@@ -9220,12 +8524,7 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions: []",
-          "",
-          "mitations: []",
-          ""
+          "private-use"
         ],
         "conditions": [],
         "limitations": []
@@ -9474,30 +8773,15 @@
           "commercial-use",
           "modifications",
           "distribution",
-          "private-use",
-          "",
-          "nditions:",
-          "include-copyright--source",
-          "document-changes",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "private-use"
         ],
         "conditions": [
           "include-copyright--source",
-          "document-changes",
-          "",
-          "mitations:",
-          "liability",
-          "warranty",
-          ""
+          "document-changes"
         ],
         "limitations": [
           "liability",
-          "warranty",
-          ""
+          "warranty"
         ]
       }
     },

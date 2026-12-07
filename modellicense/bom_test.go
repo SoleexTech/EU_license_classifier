@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SoleexTech/EU_license_classifier/internal/cyclonedx"
 	fx "github.com/SoleexTech/EU_license_classifier/internal/modelfixture"
 	"github.com/SoleexTech/EU_license_classifier/spdx"
 )
@@ -29,16 +30,16 @@ import (
 // (scripts/cryptography/validate_cbom.py). These tests check what the
 // BOM says, and that each license choice has a shape its version allows.
 
-func decodeBOM(t *testing.T, b []byte) cdxBOM {
+func decodeBOM(t *testing.T, b []byte) cyclonedx.BOM {
 	t.Helper()
-	var bom cdxBOM
+	var bom cyclonedx.BOM
 	if err := json.Unmarshal(b, &bom); err != nil {
 		t.Fatalf("BOM is not JSON: %v", err)
 	}
 	return bom
 }
 
-func componentNamed(t *testing.T, bom cdxBOM, name string) cdxComponent {
+func componentNamed(t *testing.T, bom cyclonedx.BOM, name string) cyclonedx.Component {
 	t.Helper()
 	for _, c := range bom.Components {
 		if c.Name == name {
@@ -46,10 +47,10 @@ func componentNamed(t *testing.T, bom cdxBOM, name string) cdxComponent {
 		}
 	}
 	t.Fatalf("no component %q", name)
-	return cdxComponent{}
+	return cyclonedx.Component{}
 }
 
-func propertyValues(ps []cdxProperty, name string) []string {
+func propertyValues(ps []cyclonedx.Property, name string) []string {
 	var out []string
 	for _, p := range ps {
 		if p.Name == name {
@@ -61,7 +62,7 @@ func propertyValues(ps []cdxProperty, name string) []string {
 
 // licenseString writes a license choice compactly: "MIT/concluded",
 // "name:example-terms/declared".
-func licenseString(ls []cdxLicense) string {
+func licenseString(ls []cyclonedx.License) string {
 	var parts []string
 	for _, l := range ls {
 		if l.License != nil {
@@ -76,7 +77,7 @@ func licenseString(ls []cdxLicense) string {
 // checkLicenseChoice checks a license choice against the rules of its
 // version: in 1.6 one expression or named licenses only, in 1.7 any mix.
 // Every expression must be a valid SPDX expression.
-func checkLicenseChoice(t *testing.T, where, spec string, ls []cdxLicense) {
+func checkLicenseChoice(t *testing.T, where, spec string, ls []cyclonedx.License) {
 	t.Helper()
 	named := 0
 	for _, l := range ls {
@@ -95,7 +96,7 @@ func checkLicenseChoice(t *testing.T, where, spec string, ls []cdxLicense) {
 			t.Errorf("%s: %q is not an SPDX expression: %v", where, l.Expression, err)
 		}
 		switch ack {
-		case "", ackDeclared, ackConcluded:
+		case "", cyclonedx.Declared, cyclonedx.Concluded:
 		default:
 			t.Errorf("%s: acknowledgement %q", where, ack)
 		}

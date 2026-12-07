@@ -81,7 +81,11 @@ const (
 	Unknown Type = "unknown"
 )
 
-// Types lists every type, in the order of the constants.
+// Types lists every type, from least to most restrictive. Type.Order and
+// spdx.Expression.Type depend on this order. Unknown is last on purpose: a
+// license nobody has typed counts as the most restrictive, so that someone
+// looks at it. scripts/evaluation/evaluate_aggregate.py has a copy of this
+// list (TYPES); change both together.
 var Types = []Type{
 	PublicDomain, Permissive, WeakCopyleft, StrongCopyleft, NetworkCopyleft,
 	SourceAvailable, NonCommercial, FreeRestricted, ProprietaryFree,
@@ -134,7 +138,9 @@ type License struct {
 
 // GitHubRules are the permissions, conditions and limitations that
 // choosealicense.com lists for a license, such as "commercial-use",
-// "same-license--library" or "network-use-disclose".
+// "same-license--library" or "network-use-disclose". A rule is in one list
+// only, but the same word can be in different lists for different licenses:
+// "patent-use" is a permission of Apache-2.0 and a limitation of CC0-1.0.
 type GitHubRules struct {
 	Permissions []string `json:"permissions"`
 	Conditions  []string `json:"conditions"`
@@ -180,6 +186,9 @@ var (
 	excOrdered []Exception
 )
 
+// parse reads the embedded data. It panics on bad data: licenses.json is
+// part of the binary and is checked by the tests, so an error here is a
+// mistake in the build, not in the input.
 func parse() {
 	var f struct {
 		Licenses   []License   `json:"licenses"`
@@ -203,15 +212,49 @@ func parse() {
 }
 
 // Lookup returns the license with the given identifier. Case is ignored, as
-// in SPDX expressions, and a trailing "+" ("GPL-2.0+") is read as the
-// license itself.
+// in SPDX expressions. The exact identifier is tried first: the six
+// deprecated identifiers that end in "+" ("GPL-2.0+") are entries of their
+// own. For any other identifier a trailing "+" ("Apache-2.0+") is read as
+// the license itself.
+//
+// The result is a copy: changing it does not change the package's data.
 func Lookup(id string) (License, bool) {
 	load.Do(parse)
-	l, ok := byID[strings.ToLower(strings.TrimSuffix(strings.TrimSpace(id), "+"))]
+	key := strings.ToLower(strings.TrimSpace(id))
+	l, ok := byID[key]
+	if !ok {
+		l, ok = byID[strings.TrimSuffix(key, "+")]
+	}
 	if !ok {
 		return License{}, false
 	}
-	return *l, true
+	return l.clone(), true
+}
+
+// clone returns a copy of l that shares no memory with it.
+func (l *License) clone() License {
+	c := *l
+	if l.GitHub != nil {
+		c.GitHub = &GitHubRules{
+			Permissions: copyStrings(l.GitHub.Permissions),
+			Conditions:  copyStrings(l.GitHub.Conditions),
+			Limitations: copyStrings(l.GitHub.Limitations),
+		}
+	}
+	c.Notes = copyStrings(l.Notes)
+	if l.Evidence != nil {
+		c.Evidence = append(make([]Evidence, 0, len(l.Evidence)), l.Evidence...)
+	}
+	return c
+}
+
+// copyStrings copies s. An empty list stays an empty list and nil stays nil,
+// so a copy is written as JSON like the original.
+func copyStrings(s []string) []string {
+	if s == nil {
+		return nil
+	}
+	return append(make([]string, 0, len(s)), s...)
 }
 
 // Of returns the type of the license with the given identifier, or Unknown.
@@ -222,10 +265,15 @@ func Of(id string) Type {
 	return Unknown
 }
 
-// All returns every license, sorted by ID.
+// All returns every license, sorted by ID. The licenses are copies, as from
+// Lookup.
 func All() []License {
 	load.Do(parse)
-	return append([]License(nil), ordered...)
+	all := make([]License, len(ordered))
+	for i := range ordered {
+		all[i] = ordered[i].clone()
+	}
+	return all
 }
 
 // LookupException returns the SPDX license exception with the given

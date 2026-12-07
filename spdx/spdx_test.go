@@ -15,6 +15,7 @@
 package spdx
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -93,6 +94,31 @@ func TestParseErrors(t *testing.T) {
 	}
 }
 
+// TestParseDepth checks the limit on nested parentheses. Without it, the
+// last case overflows the stack of the goroutine, which ends the process.
+func TestParseDepth(t *testing.T) {
+	nested := func(n int) string {
+		return strings.Repeat("(", n) + "MIT" + strings.Repeat(")", n)
+	}
+	if e, err := Parse(nested(maxDepth)); err != nil || e.String() != "MIT" {
+		t.Errorf("%d levels: %v, %v; want MIT", maxDepth, e, err)
+	}
+	// The limit counts open parentheses, not parentheses in all.
+	if _, err := Parse(strings.Repeat("(MIT) AND ", 2*maxDepth) + "(MIT)"); err != nil {
+		t.Errorf("%d groups side by side: %v", 2*maxDepth+1, err)
+	}
+	for _, in := range []string{
+		nested(maxDepth + 1),
+		strings.Repeat("(MIT OR ", maxDepth+1) + "ISC" + strings.Repeat(")", maxDepth+1),
+		strings.Repeat("(", 1<<20),
+	} {
+		_, err := Parse(in)
+		if err == nil || !strings.Contains(err.Error(), "nested more than") {
+			t.Errorf("%d bytes starting %.20q: error %v, want one about nesting", len(in), in, err)
+		}
+	}
+}
+
 func TestCheck(t *testing.T) {
 	for _, tc := range []struct {
 		in, want string
@@ -149,6 +175,14 @@ func TestType(t *testing.T) {
 		{"GPL-2.0-only WITH Linux-syscall-note", licensetype.WeakCopyleft, false},
 		{"MIT WITH Classpath-exception-2.0", licensetype.Permissive, false},
 		{"GPL-2.0-only WITH AdditionRef-Mine", licensetype.StrongCopyleft, false},
+		{"AGPL-3.0-only WITH Classpath-exception-2.0", licensetype.WeakCopyleft, true},
+		// An exception relaxes copyleft only. It does not make an unknown
+		// license known, or lift another kind of restriction.
+		{"LicenseRef-Proprietary WITH LLVM-exception", licensetype.Unknown, false},
+		{"LicenseRef-Proprietary WITH Classpath-exception-2.0", licensetype.Unknown, false},
+		{"BUSL-1.1 WITH LLVM-exception", licensetype.SourceAvailable, false},
+		{"CC-BY-NC-4.0 WITH LLVM-exception", licensetype.NonCommercial, false},
+		{"SSPL-1.0 WITH Classpath-exception-2.0", licensetype.SourceAvailable, true},
 		// Unknown names are the most restrictive: someone has to look.
 		{"LicenseRef-Proprietary", licensetype.Unknown, false},
 		{"MIT AND LicenseRef-Proprietary", licensetype.Unknown, false},
@@ -193,6 +227,12 @@ The tag looks like this: @KEY@: EUPL-1.2
 REUSE-IgnoreEnd
 // @KEY@: MIT OR Foo-1.0
 // @KEY@: MIT Apache-2.0
+<!--- @KEY@: MIT --->
+{#- @KEY@: Zlib -#}
+<%# @KEY@: Apache-2.0 -%>
+{- @KEY@: BSD-3-Clause -}
+--[[ @KEY@: ISC --]]
+// @KEY@: MIT // @KEY@: ISC
 `
 	tags, err := ScanTags(strings.NewReader(withKey(file)))
 	if err != nil {
@@ -217,6 +257,14 @@ REUSE-IgnoreEnd
 		{12, "ISC", ""},
 		{16, "MIT OR Foo-1.0", "Foo-1.0 is not an SPDX license identifier"},
 		{17, "", `unexpected "Apache-2.0" after "MIT"`},
+		// Comment terminators that start with a hyphen.
+		{18, "MIT", ""},
+		{19, "Zlib", ""},
+		{20, "Apache-2.0", ""},
+		{21, "BSD-3-Clause", ""},
+		{22, "ISC", ""},
+		// Only the first tag on a line is read.
+		{23, "MIT", ""},
 	}
 	for _, tag := range tags {
 		t.Logf("line %d: raw %q, expression %s, problems %q", tag.Line, tag.Raw, tag.Expression, tag.Problems)
@@ -237,14 +285,106 @@ REUSE-IgnoreEnd
 	}
 }
 
+// TestScanTagsLongLine checks that a line of any length is read: a minified
+// file has lines of many megabytes, and a tag can be on one of them or after
+// one.
 func TestScanTagsLongLine(t *testing.T) {
-	long := strings.Repeat("x", 1<<20) + withKey("\n// @KEY@: MIT\n")
+	filler := strings.Repeat("x", 5<<20)
+	long := filler + withKey("\n// @KEY@: MIT\n/*! @KEY@: ISC */") + filler + "\n"
 	tags, err := ScanTags(strings.NewReader(long))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(tags) != 1 || tags[0].Line != 2 {
-		t.Errorf("tags after a 1 MiB line = %+v, want MIT on line 2", tags)
+	fromBytes := ScanBytes([]byte(long))
+	for name, got := range map[string][]Tag{"ScanTags": tags, "ScanBytes": fromBytes} {
+		if len(got) != 2 || got[0].Line != 2 || got[0].Raw != "MIT" || got[1].Line != 3 || got[1].Raw != "ISC" {
+			t.Errorf("%s around 5 MiB lines = %+v, want MIT on line 2 and ISC on line 3", name, got)
+		}
+	}
+}
+
+// TestScanBytesMatchesScanTags checks that the two scanners agree, with and
+// without a line end at the end of the file and with Windows line ends.
+func TestScanBytesMatchesScanTags(t *testing.T) {
+	for _, file := range []string{
+		"",
+		"\n",
+		"// @KEY@: MIT",
+		"// @KEY@: MIT\n",
+		"\n\n// @KEY@: MIT\r\n// @key@: gpl-2.0+\r\n",
+		"REUSE-IgnoreStart\n// @KEY@: MIT\nREUSE-IgnoreEnd\n// @KEY@: ISC",
+		"REUSE-IgnoreStart\n// @KEY@: MIT\n",
+	} {
+		file = withKey(file)
+		fromReader, err := ScanTags(strings.NewReader(file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		fromBytes := ScanBytes([]byte(file))
+		if len(fromReader) != len(fromBytes) {
+			t.Errorf("%q: ScanTags found %d tags, ScanBytes %d", file, len(fromReader), len(fromBytes))
+			continue
+		}
+		for i := range fromReader {
+			a, b := fromReader[i], fromBytes[i]
+			if a.Line != b.Line || a.Raw != b.Raw || a.Expression.String() != b.Expression.String() {
+				t.Errorf("%q: tag %d is %+v from ScanTags, %+v from ScanBytes", file, i, a, b)
+			}
+		}
+	}
+}
+
+// TestScanTagsReadError checks that the tags found before a read error are
+// returned with the error.
+func TestScanTagsReadError(t *testing.T) {
+	broken := errors.New("broken reader")
+	tags, err := ScanTags(&failAfter{data: withKey("// @KEY@: MIT\nint x;\n"), err: broken})
+	if !errors.Is(err, broken) || len(tags) != 1 || tags[0].Raw != "MIT" {
+		t.Errorf("ScanTags = %+v, %v; want the MIT tag and the reader's error", tags, err)
+	}
+}
+
+// failAfter returns data and then err.
+type failAfter struct {
+	data string
+	err  error
+}
+
+func (f *failAfter) Read(p []byte) (int, error) {
+	if f.data == "" {
+		return 0, f.err
+	}
+	n := copy(p, f.data)
+	f.data = f.data[n:]
+	return n, nil
+}
+
+// TestTagLength checks that a tag is untrusted input: its expression is cut
+// at maxTagLength, and deep nesting is a problem of the tag, not a crash.
+func TestTagLength(t *testing.T) {
+	long := "MIT" + strings.Repeat(" OR MIT", maxTagLength)
+	file := withKey("// @KEY@: " + long + "\n// @KEY@: " + strings.Repeat("(", 1<<20) + "\n// @KEY@: MIT\n")
+	tags := ScanBytes([]byte(file))
+	if len(tags) != 3 {
+		t.Fatalf("found %d tags, want 3", len(tags))
+	}
+	for i, tag := range tags[:2] {
+		if len(tag.Raw) != maxTagLength || tag.Expression != nil || len(tag.Problems) != 1 || !strings.Contains(tag.Problems[0], "longer than") {
+			t.Errorf("tag %d: %d bytes kept, expression %v, problems %q; want %d bytes, no expression and one problem about the length",
+				i, len(tag.Raw), tag.Expression, tag.Problems, maxTagLength)
+		}
+	}
+	if tags[2].Line != 3 || tags[2].Expression.String() != "MIT" {
+		t.Errorf("tag after the long ones = %+v, want MIT on line 3", tags[2])
+	}
+
+	// An expression of exactly the limit is parsed.
+	if tag := NewTag(1, "MIT"+strings.Repeat(" ", maxTagLength-6)+"ISC"); len(tag.Raw) != maxTagLength || len(tag.Problems) != 1 || strings.Contains(tag.Problems[0], "longer than") {
+		t.Errorf("an expression of %d bytes: problems %q, want a syntax problem, not one about the length", len(tag.Raw), tag.Problems)
+	}
+	// A cut never splits a character.
+	if tag := NewTag(1, "x"+strings.Repeat("é", maxTagLength)); len(tag.Raw) != maxTagLength-1 || !strings.HasSuffix(tag.Raw, "é") {
+		t.Errorf("cut inside a two-byte character: %d bytes kept, ending %q", len(tag.Raw), tag.Raw[len(tag.Raw)-2:])
 	}
 }
 

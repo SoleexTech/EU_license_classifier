@@ -222,6 +222,12 @@ func (c *Classifier) fuseRanges(origin string, matched matchRanges, confidence f
 
 	// For each hit detected, compare it against all other previous hits to see if it can be part of match
 	// or represents a group that is eligible for matching and having other hits contribute to it.
+	//
+	// This loop compares every hit with every claim, so it is quadratic in
+	// the number of claims. A text that repeats part of a license many
+	// thousand times takes minutes (15 MB: two minutes). Callers must limit
+	// the size of the text they pass to Match; identify_license does so with
+	// -max_size.
 	for _, m := range matched {
 		off := m.TargetStart - m.SrcStart
 

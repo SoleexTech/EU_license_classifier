@@ -22,6 +22,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/SoleexTech/EU_license_classifier/classifier"
 	"github.com/SoleexTech/EU_license_classifier/corpus"
@@ -267,6 +268,13 @@ func isHFRepoName(name string) bool {
 	return strings.HasPrefix(name, "models--") && len(name) > len("models--")
 }
 
+// isHFOtherRepoName reports whether name is the folder of a dataset or a
+// Space in a Hugging Face cache. The cache keeps them next to the models,
+// in the same layout.
+func isHFOtherRepoName(name string) bool {
+	return strings.HasPrefix(name, "datasets--") || strings.HasPrefix(name, "spaces--")
+}
+
 func isDir(p string) bool {
 	fi, err := os.Lstat(p)
 	return err == nil && fi.IsDir()
@@ -280,6 +288,14 @@ func (sc *scan) walk(dir string, depth int) {
 		return
 	case isDir(filepath.Join(dir, "blobs")) && (isDir(filepath.Join(dir, "manifests")) || isDir(filepath.Join(dir, "manifests-v2"))):
 		sc.scanOllama(dir)
+		return
+	case isHFOtherRepoName(filepath.Base(dir)) && isDir(filepath.Join(dir, "snapshots")):
+		// A dataset has a card and often a license file, so its snapshot
+		// would pass for a model folder. It is not a model: skip it, and
+		// say so only when it is the path that was asked for.
+		if depth == 0 {
+			sc.errorf("%s is a dataset or a Space of a Hugging Face cache, not a model", dir)
+		}
 		return
 	}
 	entries, err := sc.readDir(dir)
@@ -373,10 +389,28 @@ func textRole(name string) (role, covers string, ok bool) {
 	switch {
 	case containsAny(n, "model", "weight"):
 		covers = "model"
-	case containsAny(n, "code", "software"):
+	case hasWord(n, "code", "software"):
 		covers = "code"
 	}
 	return role, covers, true
+}
+
+// hasWord reports whether one of the words is a whole word of a file name:
+// "code" is a word of LICENSE-CODE and code_license.txt, and not of
+// LICENSE-encoder or CODELLAMA_LICENSE. A text that covers only the code is
+// left out of the model's license, so a loose match here would hide the
+// license of the weights.
+func hasWord(name string, words ...string) bool {
+	for _, w := range strings.FieldsFunc(name, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	}) {
+		for _, want := range words {
+			if w == want {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func containsAny(s string, subs ...string) bool {

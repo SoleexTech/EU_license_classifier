@@ -344,6 +344,58 @@ func TestScanOneRepositoryOrSnapshot(t *testing.T) {
 	}
 }
 
+// TestScanSkipsDatasetsAndSpaces checks that the datasets and Spaces of a
+// Hugging Face cache are not taken for models. A dataset has a card and
+// often a license file, which is what a model folder looks like.
+func TestScanSkipsDatasetsAndSpaces(t *testing.T) {
+	cache := testCache(t)
+	before := len(newTestScanner(t).Scan(cache).Models)
+	for _, repo := range []string{"datasets--example-org--some-data", "spaces--example-org--demo"} {
+		fx.WriteFiles(t, filepath.Join(cache, repo, "snapshots", commitApache), map[string][]byte{
+			"README.md": fx.Card("license: mit"),
+			"LICENSE":   fx.Text(t, "License/MIT/pristine.txt"),
+		})
+	}
+	s := newTestScanner(t)
+	r := s.Scan(cache)
+	if len(r.Models) != before || len(r.Errors) > 0 {
+		t.Errorf("the whole cache: %d models, want %d; errors %q", len(r.Models), before, r.Errors)
+	}
+	for _, m := range r.Models {
+		if m.Store != StoreHuggingFace {
+			t.Errorf("%s (%s) was found in a cache of models", m.Name, m.Store)
+		}
+	}
+	// Asked for by name, a dataset is an error, not silence.
+	r = s.Scan(filepath.Join(cache, "datasets--example-org--some-data"))
+	if len(r.Models) != 0 || len(r.Errors) != 1 || !strings.Contains(r.Errors[0], "not a model") {
+		t.Errorf("a dataset: %d models, errors %q", len(r.Models), r.Errors)
+	}
+}
+
+// TestDefaultOllamaStores checks that a store that is a link to another
+// folder is found: people move the store to a larger disk and link it.
+func TestDefaultOllamaStores(t *testing.T) {
+	real := filepath.Join(t.TempDir(), "disk", "models")
+	if err := os.MkdirAll(real, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "models")
+	if err := os.Symlink(real, link); err != nil {
+		t.Skipf("cannot create links here: %v", err)
+	}
+	t.Setenv("OLLAMA_MODELS", link)
+	if got := DefaultOllamaStores(); len(got) == 0 || got[0] != link {
+		t.Errorf("stores %q, want %q first", got, link)
+	}
+	t.Setenv("OLLAMA_MODELS", filepath.Join(t.TempDir(), "missing"))
+	for _, got := range DefaultOllamaStores() {
+		if strings.HasSuffix(got, "missing") {
+			t.Errorf("a store that does not exist is listed: %q", got)
+		}
+	}
+}
+
 // TestScanFoldersAndFiles checks plain model folders, a folder of them,
 // and a GGUF file named on its own.
 func TestScanFoldersAndFiles(t *testing.T) {

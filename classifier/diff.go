@@ -47,7 +47,11 @@ func diffRange(known string, diffs []diffmatchpatch.Diff) (start, end int) {
 
 func docDiff(id string, doc1 *indexedDocument, doc1Start, doc1End int, doc2 *indexedDocument, doc2Start, doc2End int) []diffmatchpatch.Diff {
 	chars1 := doc1.runes[doc1Start:doc1End]
-	chars2 := doc2.runes[doc2Start:doc2End]
+	// doc2 is a corpus document, shared by every goroutine that calls Match.
+	// The diff library writes into the slices it is given (it appends to
+	// parts of them in place), so it gets a copy of the corpus runes. doc1
+	// is the caller's own document.
+	chars2 := append([]rune(nil), doc2.runes[doc2Start:doc2End]...)
 
 	dmp := diffmatchpatch.New()
 	diffs := dmp.DiffMainRunes(chars1, chars2, false)
