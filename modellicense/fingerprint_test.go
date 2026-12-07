@@ -151,11 +151,11 @@ var (
 	catalogScannerErr  error
 )
 
-// newCatalogScanner returns a scanner that uses testCatalog.
+// newCatalogScanner returns a scanner that uses testCatalog. The tests
+// share one, because loading the corpus takes about a second.
 func newCatalogScanner(t *testing.T) *Scanner {
 	t.Helper()
-	cat := testCatalog(t)
-	catalogScannerOnce.Do(func() { catalogScanner, catalogScannerErr = New(Options{Catalog: cat}) })
+	catalogScannerOnce.Do(func() { catalogScanner, catalogScannerErr = New(Options{Catalog: testCatalog(t)}) })
 	if catalogScannerErr != nil {
 		t.Fatal(catalogScannerErr)
 	}
@@ -165,11 +165,21 @@ func newCatalogScanner(t *testing.T) *Scanner {
 func TestSplitWords(t *testing.T) {
 	for _, tc := range []struct{ in, want string }{
 		{"The “Model” means: weights,\r\ncode & docs.", "the model means weights code docs"},
-		{"US$1,000,000 or 1.5%", "us 1 000 000 or 1 5"},
+		// A sign is a word on its own, with or without a space around it.
+		{"US$1,000,000 or 1.5%", "us $ 1 000 000 or 1 5"},
+		{"US $ 50 and <50 or ≥ 50, x²+½", "us $ 50 and < 50 or ≥ 50 x ² + ½"},
+		{"© 2026 Example™ Ⓝⓞ 🤗 Ⅳ", "© 2026 example ™ ⓝ ⓞ 🤗 ⅳ"},
+		// A run of one sign is one word, whatever its length.
+		{"Title\n=====\n\n==========", "title = ="},
+		{"a ++ b $$ c", "a + b $ c"},
 		{"**Llama 3.1** _Version_", "llama 3 1 version"},
 		{"Ärger über Éléments", "ärger über éléments"},
 		{"本许可协议Tencent混元", "本 许 可 协 议 tencent 混 元"},
-		{"\xff\xfeok", "ok"},
+		// Combining marks stay in their word, spacing ones too.
+		{"e\u0301te\u0301 की", "e\u0301te\u0301 की"},
+		// Bytes that are not valid UTF-8 are a word: they may hide a sign.
+		{"\xff\xfeok", "\ufffd ok"},
+		{"more than \xa350 million", "more than \ufffd 50 million"},
 	} {
 		ws := splitWords(tc.in)
 		if got := joinWords(ws, 0, len(ws)); got != tc.want {
@@ -213,18 +223,18 @@ func TestSentences(t *testing.T) {
 
 func TestFingerprint(t *testing.T) {
 	text := []byte("Show \"Example Model\" on the screen of any Example Model product.")
-	p, err := Fingerprint(text, []SlotValue{{Name: "model", Value: "Example Model"}})
+	p, err := fingerprint(text, []SlotValue{{Name: "model", Value: "Example Model"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Template == nil || len(p.Template.Slots) != 2 || len(p.Template.Segments) != 3 {
-		t.Fatalf("template %+v", p.Template)
+	if p.template == nil || len(p.template.Slots) != 2 || len(p.template.Segments) != 3 {
+		t.Fatalf("template %+v", p.template)
 	}
-	if len(p.Sentences) != 0 {
-		t.Errorf("the only sentence holds a slot, but sentences are %v", p.Sentences)
+	if len(p.sentences) != 0 {
+		t.Errorf("the only sentence holds a slot, but sentences are %v", p.sentences)
 	}
 	ws := splitWords("show other model 2 on the screen of any other model 2 product")
-	if spans, ok := p.Template.match(ws); !ok || len(spans) != 2 || joinWords(ws, spans[0].first, spans[0].last) != "other model 2" {
+	if spans, ok := p.template.match(ws); !ok || len(spans) != 2 || joinWords(ws, spans[0].first, spans[0].last) != "other model 2" {
 		t.Errorf("template does not match a copy with another name: %v %v", spans, ok)
 	}
 	for _, words := range []string{
@@ -233,7 +243,7 @@ func TestFingerprint(t *testing.T) {
 		"show x on the screen of every x product",               // a fixed word changed
 		"show x on the screen of any x product today",           // a word added at the end
 	} {
-		_, ok := p.Template.match(splitWords(words))
+		_, ok := p.template.match(splitWords(words))
 		if want := strings.HasPrefix(words, "show on"); ok != want {
 			t.Errorf("match(%q) = %v, want %v", words, ok, want)
 		}
@@ -241,14 +251,14 @@ func TestFingerprint(t *testing.T) {
 
 	// A model name inside a link is part of the link's slot.
 	link := "Model Hunyuan 7B, from https://example.com/Hunyuan-7B and nowhere else."
-	p, err = Fingerprint([]byte(link), []SlotValue{{Name: "model", Value: "Hunyuan 7B"}, {Name: "links", Value: "https://example.com/Hunyuan-7B", MaxWords: 40}})
+	p, err = fingerprint([]byte(link), []SlotValue{{Name: "model", Value: "Hunyuan 7B"}, {Name: "links", Value: "https://example.com/Hunyuan-7B", MaxWords: 40}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := len(p.Template.Slots); got != 2 || p.Template.Slots[0].Name != "model" || p.Template.Slots[1].MaxWords != 40 {
-		t.Errorf("nested slots: %+v", p.Template.Slots)
+	if got := len(p.template.Slots); got != 2 || p.template.Slots[0].Name != "model" || p.template.Slots[1].MaxWords != 40 {
+		t.Errorf("nested slots: %+v", p.template.Slots)
 	}
-	if spans, ok := p.Template.match(splitWords("Model HY 3, from https://example.com/HY-3 https://example.org/HY-3 and nowhere else.")); !ok || len(spans) != 2 {
+	if spans, ok := p.template.match(splitWords("Model HY 3, from https://example.com/HY-3 https://example.org/HY-3 and nowhere else.")); !ok || len(spans) != 2 {
 		t.Errorf("nested slots do not match another model: %v %v", spans, ok)
 	}
 
@@ -265,8 +275,8 @@ func TestFingerprint(t *testing.T) {
 		{"A text here", []SlotValue{{Name: "a", Value: "a"}, {Name: "b", Value: "text"}}, "no words between"},
 		{"A long text", []SlotValue{{Name: "a", Value: "long", MaxWords: 99}}, "max_words"},
 	} {
-		if _, err := Fingerprint([]byte(tc.text), tc.slots); err == nil || !strings.Contains(err.Error(), tc.want) {
-			t.Errorf("Fingerprint(%q, %v) error %v, want %q", tc.text, tc.slots, err, tc.want)
+		if _, err := fingerprint([]byte(tc.text), tc.slots); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("fingerprint(%q, %v) error %v, want %q", tc.text, tc.slots, err, tc.want)
 		}
 	}
 }
@@ -319,6 +329,12 @@ func TestIdentifyCatalogue(t *testing.T) {
 	nearCopy := strings.Replace(exampleLicense, "more than 50 million", "more than 5 million", 1)
 	lessThanHalf := strings.Join(strings.SplitAfterN(exampleLicense, "\n\n", 5)[:4], "")
 	threshold := strings.Replace(string(withTerm(t, "Example Model 7")), "100 million", "10 million", 1)
+	// Signs are words: a currency or a comparison sign changes a clause,
+	// and a clause can be written in letters that are symbols.
+	euros := strings.Replace(exampleLicense, "more than 50 million", "more than €50 million", 1)
+	fewer := strings.Replace(exampleLicense, "more than 50 million", "<50 million", 1)
+	circled := exampleLicense + "\nⓃⓞ ⓒⓞⓜⓜⓔⓡⓒⓘⓐⓛ ⓤⓢⓔ ⓦⓗⓐⓣⓢⓞⓔⓥⓔⓡ.\n"
+	invalid := strings.Replace(exampleLicense, "more than 50 million", "more than \xa350 million", 1)
 
 	for _, tc := range []struct {
 		name, text, result, how, key, slot string
@@ -335,6 +351,10 @@ func TestIdentifyCatalogue(t *testing.T) {
 		{"MIT itself", string(fx.Text(t, "License/MIT/pristine.txt")), ResultStandard, "", "", ""},
 		{"near copy with a changed threshold", nearCopy, ResultSimilar, "", "example-open-1.0", ""},
 		{"template with a changed threshold", threshold, ResultSimilar, "", "example-modified-mit", ""},
+		{"a currency sign added", euros, ResultSimilar, "", "example-open-1.0", ""},
+		{"a comparison sign in place of words", fewer, ResultSimilar, "", "example-open-1.0", ""},
+		{"a line of circled letters added", circled, ResultSimilar, "", "example-open-1.0", ""},
+		{"a byte that is not UTF-8 added", invalid, ResultSimilar, "", "example-open-1.0", ""},
 		{"less than half of the sentences", lessThanHalf, ResultUnidentified, "", "", ""},
 		{"another text", customLicense, ResultUnidentified, "", "", ""},
 	} {

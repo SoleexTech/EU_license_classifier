@@ -28,9 +28,6 @@ import (
 	"github.com/SoleexTech/EU_license_classifier/internal/cyclonedx"
 )
 
-// Notice goes with every report and every BOM.
-const Notice = "The result is input for a human review, not legal advice."
-
 // BOMOptions configure a CycloneDX bill of materials of the models of a
 // report.
 type BOMOptions struct {
@@ -44,8 +41,9 @@ type BOMOptions struct {
 	Timestamp time.Time
 	// ToolName and ToolVersion name the program that made the BOM.
 	ToolName, ToolVersion string
-	// Location rewrites the path of a model, for example to keep the home
-	// folder out of the BOM; nil writes paths as they are.
+	// Location rewrites the path of a model, and the path a report error
+	// starts with, for example to keep the home folder out of the BOM;
+	// nil writes paths as they are.
 	Location func(path string) string
 	// Catalog is the catalogue the report was made with, for its sources
 	// and to tell use policies from licenses; nil means the embedded one.
@@ -71,8 +69,12 @@ const (
 	PropertyAIActReason = "soleex:model-license:ai-act-reason"
 	PropertyFinding     = "soleex:model-license:finding"
 	PropertyNeedsReview = "soleex:model-license:needs-review"
-	// PropertyLicenseSource is set on a base model: "scan" or
-	// "catalogue", as in BaseLicense.Source.
+	// PropertyLicenseSource is set on a base model. Its value starts with
+	// BaseLicense.Source ("scan" or "catalogue"). After that it says what
+	// the licenses of the ancestor cannot: the alternatives, when the base
+	// model is under one of several licenses and the scanner does not
+	// know which; the models in between, when the license is that of the
+	// base model's own base model; and what is not known of the license.
 	PropertyLicenseSource = "soleex:model-license:license-source"
 )
 
@@ -84,9 +86,12 @@ const (
 // (the identified texts, the conditions, the AI Act flag, the findings) is
 // written as properties whose names start with "soleex:model-license:".
 //
-// A 1.6 BOM may hold one SPDX expression or a list of named licenses, not
-// both, so it lists the concluded license, or else the declared one when
-// there is a single one; the declared values are always in the properties.
+// CycloneDX 1.6 defines the licenses of a component as one of two lists:
+// {license} items only, or exactly one {expression}. It cannot hold a
+// concluded expression next to declared ones, or two expressions. So a 1.6
+// BOM lists the concluded license alone; else the single declared value;
+// else the declared values when all of them are names; else nothing. What
+// is dropped is still in the declared properties. 1.7 allows any mix.
 func BOM(r *Report, opts BOMOptions) ([]byte, error) {
 	bom, err := cyclonedx.New(cyclonedx.Header{
 		SpecVersion:  opts.SpecVersion,
@@ -124,7 +129,7 @@ func BOM(r *Report, opts BOMOptions) ([]byte, error) {
 		addProperty(meta, PropertyAIActReminder, s)
 	}
 	for _, e := range r.Errors {
-		addProperty(meta, PropertyError, e)
+		addProperty(meta, PropertyError, LocateError(e, location))
 	}
 
 	refs := map[string]bool{}
@@ -227,17 +232,9 @@ func modelComponent(m *Model, cat *Catalog, spec string, location func(string) s
 	}
 	for _, b := range m.Lineage {
 		a := cyclonedx.Component{Type: "machine-learning-model", Name: b.Model}
-		var ids []string
-		for _, id := range b.Licenses {
-			if e := cat.byLicense[strings.ToLower(id)]; e != nil && e.Role == RoleUsePolicy {
-				continue
-			}
-			ids = append(ids, id)
-		}
-		if len(ids) > 0 {
-			a.Licenses = []cyclonedx.License{{Expression: allOf(ids)}}
-		}
-		addProperty(&a.Properties, PropertyLicenseSource, b.Source)
+		var source string
+		a.Licenses, source = ancestorLicenses(cat, b)
+		addProperty(&a.Properties, PropertyLicenseSource, source)
 		if c.Pedigree == nil {
 			c.Pedigree = &cyclonedx.Pedigree{}
 		}
@@ -298,7 +295,8 @@ func modelComponent(m *Model, cat *Catalog, spec string, location func(string) s
 	return c
 }
 
-// allOf joins license expressions with AND.
+// allOf joins license expressions with AND. A compound expression (one
+// with OR, AND or WITH) is put in parentheses.
 func allOf(ids []string) string {
 	if len(ids) == 1 {
 		return ids[0]
@@ -313,11 +311,79 @@ func allOf(ids []string) string {
 	return strings.Join(parts, " AND ")
 }
 
+// licenseItems writes licenses that all apply. When every one of them is
+// an SPDX expression (spdxExpression), they become one expression, joined
+// with AND; a declared expression is kept whole. When one of them is not
+// (a license name, a text of the corpus that is not on the SPDX list),
+// each becomes a named license: an expression must not hold a word that is
+// not an identifier. Both shapes are valid in CycloneDX 1.6 and 1.7.
+func licenseItems(ids []string, acknowledgement string) []cyclonedx.License {
+	if len(ids) == 0 {
+		return nil
+	}
+	for _, id := range ids {
+		if _, _, ok := spdxExpression(id); !ok {
+			var out []cyclonedx.License
+			for _, id := range ids {
+				out = append(out, cyclonedx.License{License: &cyclonedx.NamedLicense{Name: id, Acknowledgement: acknowledgement}})
+			}
+			return out
+		}
+	}
+	return []cyclonedx.License{{Expression: allOf(ids), Acknowledgement: acknowledgement}}
+}
+
+// ancestorLicenses writes the licenses of a base model, and the value of
+// its license-source property.
+//
+// Licenses that all apply are written by licenseItems. Use policies are
+// left out, as for the model itself (see concluded).
+//
+// Alternatives (BaseLicense.Alternatives) are the several licenses that
+// a repository has published, or those of copies of the base model that
+// differ: the scanner does not know which one the base model carried.
+// CycloneDX can say "one of" only with an OR expression, and that would
+// read as a choice the licensee may make. So alternatives are not written
+// as licenses at all: the property names them.
+func ancestorLicenses(cat *Catalog, b BaseLicense) ([]cyclonedx.License, string) {
+	ids := baseLicenseIDs(cat, b)
+	source := b.Source
+	var ls []cyclonedx.License
+	if b.Alternatives && len(ids) > 1 {
+		source += ": one of " + strings.Join(ids, ", ")
+	} else {
+		ls = licenseItems(ids, "")
+	}
+	if source == "" {
+		return ls, ""
+	}
+	if len(b.Via) > 0 {
+		source += "; the license of its own base model " + strings.Join(b.Via, ", ")
+	}
+	if b.Unknown != "" {
+		source += "; " + b.Unknown
+	}
+	return ls, source
+}
+
 // concluded returns the licenses of the model's license texts, when every
 // one of them was identified in full: published texts of the catalogue
-// and standard texts. A text that covers only the code (LICENSE-CODE) and
-// use policies are left out; a text that is similar, changed, only a
-// notice, unidentified or not read leaves nothing to conclude.
+// and standard texts. kindOf decides how each text counts. A text that is
+// similar, changed, only a notice, unidentified or not read leaves nothing
+// to conclude, also when it is a use policy: the scanner does not know
+// what it adds.
+//
+// Two kinds of text are left out. LICENSE-CODE licenses the code, not the
+// weights. A use policy adds conditions and grants nothing: joined with
+// AND it would read as a second license. Both stay in the text properties
+// and in the evidence.
+//
+// Several texts are joined with AND (licenseItems). The scanner cannot
+// tell a choice from a combination, and AND is the stricter reading.
+// "Concluded" is the CycloneDX word for what the tool identified from the
+// files. It is not a legal conclusion, and it stays when a label says
+// something else: the label is then listed as declared, and a finding
+// reports the difference.
 func concluded(m *Model) []string {
 	var ids []string
 	add := func(id string) {
@@ -328,23 +394,20 @@ func concluded(m *Model) []string {
 		}
 		ids = append(ids, id)
 	}
-	for _, t := range m.Texts {
-		if t.Role != "license" || t.Covers == "code" {
-			continue
-		}
-		switch t.Result {
-		case ResultCatalogue:
-			if t.Catalogue.Role == RoleLicense {
+	for i := range m.Texts {
+		t := &m.Texts[i]
+		switch kindOf(t) {
+		case textLicense:
+			if t.Result == ResultCatalogue {
 				add(t.Catalogue.License)
+				continue
 			}
-		case ResultStandard:
 			for _, mt := range t.Matches {
-				if mt.Kind == "license" {
+				if mt.Kind == MatchLicense {
 					add(mt.License)
 				}
 			}
-		case ResultEmpty:
-		default:
+		case textSimilar, textUnknown:
 			return nil
 		}
 	}
@@ -392,15 +455,12 @@ func declared(m *Model) []cyclonedx.License {
 // first, then the declared ones (1.7), or what a 1.6 license choice can
 // hold.
 func licenseChoice(m *Model, spec string) []cyclonedx.License {
-	var out []cyclonedx.License
-	if ids := concluded(m); len(ids) > 0 {
-		out = append(out, cyclonedx.License{Expression: allOf(ids), Acknowledgement: cyclonedx.Concluded})
-	}
+	out := licenseItems(concluded(m), cyclonedx.Concluded)
 	decl := declared(m)
 	if spec != "1.6" {
 		return append(out, decl...)
 	}
-	// 1.6: one expression, or a list of named licenses.
+	// 1.6: exactly one expression, or named licenses only (see BOM).
 	if len(out) > 0 {
 		return out
 	}
@@ -440,7 +500,7 @@ func occurrences(m *Model) []cyclonedx.Occurrence {
 	}
 	for _, t := range m.Texts {
 		context := t.Role + " text"
-		if t.Role == "use-policy" {
+		if t.Role == RoleUsePolicy {
 			context = "use policy"
 		}
 		if t.Covers != "" {

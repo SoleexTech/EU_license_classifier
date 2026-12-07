@@ -100,9 +100,10 @@ The types and their fields are explained in
 [docs/model-licenses.md](../../docs/model-licenses.md#conditions-and-the-company-profile).
 The anchor is 3 to 12 words of the sentence that sets the condition, as
 written or in lower case: the generator turns it into words and checks that
-it is found exactly once, inside one sentence, in every copy. Pick words that
-do not change between versions or slots. The summary is in our own words;
-the catalogue never holds the clause itself.
+it is found exactly once, inside one sentence, in every copy. A sign such as
+`$`, `€` or `<` is a word: write "US$50 million" as the text has it, not "US
+50 million". Pick words that do not change between versions or slots. The
+summary is in our own words; the catalogue never holds the clause itself.
 
 ## Updating a source
 

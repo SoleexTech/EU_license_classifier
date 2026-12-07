@@ -880,7 +880,7 @@
         {
           "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3/LICENSE",
           "sha256": "6afe79695ec2b066faaacea47584f8581d5d1f2d0d8078970e52be699a383af5",
-          "normalized_sha256": "b523b6ec93be3b97d0ed8aff5c50b1cbfe0fd3b54a4d49165ba9262946ae6e6d"
+          "normalized_sha256": "e4eb0017dd937c822098369d89e26460ed2b55124e4abf21e39c93cf11ea8472"
         }
       ],
       "sentences": [
@@ -905,6 +905,7 @@
         "3c0482872589a997",
         "413d5bd3679e1566",
         "4191a79dfd896ca1",
+        "443a5349f8774219",
         "46085075c7ef4f82",
         "52cb464c9642f631",
         "554f8f50f70d47cb",
@@ -930,7 +931,6 @@
         "8bfa0cce983873e7",
         "8f5b65ac3d0a07b8",
         "926b73ecaba07f1c",
-        "926cedabeaf843b8",
         "9294154e67bd6932",
         "9318c1472c7e201c",
         "94b096ef0221211b",
@@ -1040,7 +1040,7 @@
         {
           "url": "https://huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct/resolve/8afb486c1db24fe5011ec46dfbe5b5dccdb575c2/LICENSE",
           "sha256": "475211637354ce4c14b9c3dacccbefbaba735fe1b0db97d6c4fd11cd1356819f",
-          "normalized_sha256": "9df64c2b0a94d210be62d1372a4b6cbc4bae8c4469bc0273ad00a79515d2d563"
+          "normalized_sha256": "76523124e770d7a91f6acfe53fdb9c38d0ba6ed5a28431ee26833f7d4dbdb9a5"
         }
       ],
       "sentences": [
@@ -1055,6 +1055,7 @@
         "2f168abc43f9abbf",
         "39f7689776406f4c",
         "3c0482872589a997",
+        "443a5349f8774219",
         "46085075c7ef4f82",
         "52cb464c9642f631",
         "554f8f50f70d47cb",
@@ -1070,7 +1071,6 @@
         "87d7addb6586b81b",
         "8bfa0cce983873e7",
         "8f5b65ac3d0a07b8",
-        "926cedabeaf843b8",
         "9294154e67bd6932",
         "9318c1472c7e201c",
         "94b096ef0221211b",
@@ -1223,12 +1223,12 @@
         {
           "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3_1/LICENSE",
           "sha256": "bf2eac60b81e5c5f779fc3b4849d3bfacfd63f97f3eb68b44e9c6868c5801712",
-          "normalized_sha256": "fd65f04be09770910b4dfefc337acd4e4d1db6d736f518679a82d16f6ce696ab"
+          "normalized_sha256": "4f668a80fb07feaf110f8da9a07e4cd8ccd80b53b3b9ca0ba7e9c43e815ffb49"
         },
         {
           "url": "https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct/resolve/0e9e39f249a16976918f6564b8830bc894c89659/LICENSE",
           "sha256": "64e1b2889b7892e6bbe7a7ed5bfe6ff793c61f9d584345f8f41cf9f5cb30a369",
-          "normalized_sha256": "fd65f04be09770910b4dfefc337acd4e4d1db6d736f518679a82d16f6ce696ab"
+          "normalized_sha256": "4f668a80fb07feaf110f8da9a07e4cd8ccd80b53b3b9ca0ba7e9c43e815ffb49"
         }
       ],
       "sentences": [
@@ -1275,7 +1275,7 @@
         "e8ef4d906e152428",
         "ee889cc62f8d7de5",
         "f2306b98dba569e7",
-        "f434871304d91b0c",
+        "f4280191f704e14a",
         "f463e85ac6f27827"
       ],
       "scancode": {
@@ -1343,12 +1343,13 @@
         {
           "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3_1/USE_POLICY.md",
           "sha256": "f456a3f5b15ab588c84d06cf095a245bfee0bbc1620b48ed00af2cca4a711735",
-          "normalized_sha256": "cf29a99a93258471bcb3b9bc2dec9b57057879e2e0b5272b3638a86a5ab848f6"
+          "normalized_sha256": "6ef954d537a0f40ad8358787fa3cafcf2f9a6c07d715bfa2c4a6276a0ce92563"
         }
       ],
       "sentences": [
         "0b21dfedc1e11514",
         "198a989ef8db03e6",
+        "227e9dbbcea7bdc4",
         "298da65ca5acc2f7",
         "2af7109845dde553",
         "554f071e0bec70a2",
@@ -1358,11 +1359,10 @@
         "a4fd232b851dc8c4",
         "a5f598dc5740b9aa",
         "b25565d4c73406a7",
-        "ba9c1fa5fb412869",
         "d1f224448d784006",
         "d38a698785fff086",
         "d78f548531eaa720",
-        "da6fb25bcad6f58b",
+        "edbbab639d971153",
         "f34eb5b61aec3018"
       ]
     },
@@ -1388,7 +1388,7 @@
         {
           "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3_2/LICENSE",
           "sha256": "8cc15535a8a34b41888f644b339a1a9eb428af793a4f5e24df58a3e5b1487d74",
-          "normalized_sha256": "2ea50793837ad3af5492e51540c4f37b48539d9e19764f7646db15b9e72bf672"
+          "normalized_sha256": "4c84a02ab6ca7deaa4365a3215e014a6ac7a94fae23f000f13be02cb9b4e86d2"
         }
       ],
       "sentences": [
@@ -1413,6 +1413,7 @@
         "64e4d13dfbde4104",
         "722784acb0b23490",
         "72a0f97c961d320a",
+        "7b0ff6c160657184",
         "7bebbd43a6d04a12",
         "8294114a17b868ef",
         "8617079cb0ea3633",
@@ -1422,7 +1423,6 @@
         "9294154e67bd6932",
         "94b096ef0221211b",
         "954dedceae62c227",
-        "96869fb64edfa572",
         "99b1af3d0415d814",
         "9ac6fa56258ff767",
         "9b613ddb660da293",
@@ -1510,7 +1510,7 @@
         {
           "url": "https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct/resolve/0cb88a4f764b7a12671c53f0838cd831a0843b95/LICENSE.txt",
           "sha256": "0b4284c1f87029e67654c7953afa16279961632cf73dcfe33374c4c2f298fa35",
-          "normalized_sha256": "9fdc952e69f808d3b68e1749c0d863d414a4a98790cd1180d51decaeef41942d"
+          "normalized_sha256": "d508ae14a7ce91a8bd1a4a54c3988e1b7ba8a9c8d218a727be3799c6ec897ec1"
         }
       ],
       "sentences": [
@@ -1534,6 +1534,7 @@
         "631f42a6b94d9c90",
         "64e4d13dfbde4104",
         "722784acb0b23490",
+        "7b0ff6c160657184",
         "7bebbd43a6d04a12",
         "8294114a17b868ef",
         "8617079cb0ea3633",
@@ -1543,7 +1544,6 @@
         "9294154e67bd6932",
         "94b096ef0221211b",
         "954dedceae62c227",
-        "96869fb64edfa572",
         "99b1af3d0415d814",
         "9ac6fa56258ff767",
         "9b613ddb660da293",
@@ -1624,7 +1624,7 @@
         {
           "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3_2/USE_POLICY.md",
           "sha256": "40e2777d7faa6beaf98400654170f414d8ab29b921b5163ad4ea0a1d39894201",
-          "normalized_sha256": "3dfc6ff41af50c271e1c2d841512a0afab47632f76cd2f9d350eb97c99776bd4"
+          "normalized_sha256": "943b5232a0b39f53bf35f4e9304cefa09f8fc1b646627fe3b487d81ab61c9108"
         }
       ],
       "sentences": [
@@ -1655,7 +1655,6 @@
         "a350ffca1cec7110",
         "a5b947bf089e2b4d",
         "a92f754db23a3d0d",
-        "adab695261941b89",
         "adbe4ebd2c9859c6",
         "b017e8799f3c35ae",
         "b1ed12a3d7e37dba",
@@ -1671,6 +1670,7 @@
         "db44e285f44307b4",
         "df9128406e6bad52",
         "e1a727c49c2a44cd",
+        "ebfe30ee5d9494ea",
         "f34eb5b61aec3018",
         "f960806ff48b485c"
       ],
@@ -1711,12 +1711,12 @@
         {
           "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3_3/LICENSE",
           "sha256": "fb58d9a630ccc1dc0d08f8c00232de56bc73309020f59c8181d0c12ef28d9f8c",
-          "normalized_sha256": "a167cc385a8b96d1635223f8bc9bc27104cf78d245a0e6b403062cf0b1e4e532"
+          "normalized_sha256": "52b96337a5954e3907dca3b035d1bde8163f948765b9a883102528ab4f239c75"
         },
         {
           "url": "https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct/resolve/6f6073b423013f6a7d4d9f39144961bfbfbc386b/LICENSE",
           "sha256": "fb58d9a630ccc1dc0d08f8c00232de56bc73309020f59c8181d0c12ef28d9f8c",
-          "normalized_sha256": "a167cc385a8b96d1635223f8bc9bc27104cf78d245a0e6b403062cf0b1e4e532"
+          "normalized_sha256": "52b96337a5954e3907dca3b035d1bde8163f948765b9a883102528ab4f239c75"
         }
       ],
       "sentences": [
@@ -1727,7 +1727,6 @@
         "145a8a9039f61c34",
         "244ae6a357735ba3",
         "26ae9b14212ef8cb",
-        "3512dddef4e26469",
         "39f7689776406f4c",
         "3c0482872589a997",
         "46085075c7ef4f82",
@@ -1755,6 +1754,7 @@
         "954dedceae62c227",
         "9ac6fa56258ff767",
         "c087cbbee7530595",
+        "d029ebfaf0763a47",
         "d348516ff012f228",
         "db2e0af8dfd24dc0",
         "dbc538e583f6c08a",
@@ -1831,7 +1831,7 @@
         {
           "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama3_3/USE_POLICY.md",
           "sha256": "fac148bfbd9f515b3a7a9885d5d324187cd2ef9e2dcc9cdde49ef248695f3e07",
-          "normalized_sha256": "a1624233661b10727d67247299c2c0836dba568faf275be06a35e35061027567"
+          "normalized_sha256": "a2659f8c1f606844c3c8df700e77c5fc81acc289233736feae525e0ebc3c1e89"
         }
       ],
       "sentences": [
@@ -1863,7 +1863,6 @@
         "a92f754db23a3d0d",
         "a9d5b437a22b25d2",
         "ab7ab796d191b709",
-        "adab695261941b89",
         "b5d31112dcbdaba9",
         "b8c6138feda981b6",
         "bbd4d7dc0b779c6d",
@@ -1877,6 +1876,7 @@
         "d5313e92af2e07ab",
         "e986c148d5872168",
         "ebc5b1de970a62c4",
+        "ebfe30ee5d9494ea",
         "f0889289278ed0e7",
         "f34eb5b61aec3018",
         "fd7246ab973879bd"
@@ -1918,16 +1918,16 @@
         {
           "url": "https://raw.githubusercontent.com/meta-llama/llama-models/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama4/LICENSE",
           "sha256": "6b346865267ef58a4592287a99e9417178223c9300e9da361ce7801be6dea61f",
-          "normalized_sha256": "4b00eed363b5c5c8c64b2de02d469c33f6f871f9898e8a963c36e1e8f0b87da6"
+          "normalized_sha256": "91108ab0507d33684e43576856e04175d1963c7c493a814d785c47d0bb072038"
         }
       ],
       "sentences": [
         "06add195cb28c423",
         "09a50d557848a4bd",
         "0b80e674651d4d96",
+        "0c69469fe176ea47",
         "0d12ec70a8a26f68",
         "14d7ad29986d0e1a",
-        "20806d85171368d4",
         "244ae6a357735ba3",
         "26ae9b14212ef8cb",
         "2dcfb477a9ebbf0d",
@@ -2039,20 +2039,20 @@
         {
           "url": "https://huggingface.co/meta-llama/Llama-4-Scout-17B-16E-Instruct/resolve/92f3b1597a195b523d8d9e5700e57e4fbb8f20d3/LICENSE",
           "sha256": "f95172ae8c823aebb14f73810fc71ce026e27555a17134d4720233caf8c2b2f0",
-          "normalized_sha256": "018c39f59e541ba81022fcc903ebc7b6eff9b1fd7af01273f0e2639fafe564b1"
+          "normalized_sha256": "07e7ddbde6452cc7b16c548e7a0b80185aae82af84921288c603649d5b4f8bf8"
         },
         {
           "url": "https://huggingface.co/meta-llama/Llama-4-Maverick-17B-128E-Instruct/resolve/73d14711bcc77c16df3470856949c3764056b617/LICENSE",
           "sha256": "f95172ae8c823aebb14f73810fc71ce026e27555a17134d4720233caf8c2b2f0",
-          "normalized_sha256": "018c39f59e541ba81022fcc903ebc7b6eff9b1fd7af01273f0e2639fafe564b1"
+          "normalized_sha256": "07e7ddbde6452cc7b16c548e7a0b80185aae82af84921288c603649d5b4f8bf8"
         }
       ],
       "sentences": [
         "06add195cb28c423",
         "09a50d557848a4bd",
         "0b80e674651d4d96",
+        "0c69469fe176ea47",
         "14d7ad29986d0e1a",
-        "20806d85171368d4",
         "244ae6a357735ba3",
         "26ae9b14212ef8cb",
         "2dcfb477a9ebbf0d",
@@ -2745,16 +2745,15 @@
         {
           "url": "https://huggingface.co/stabilityai/SAME-S/raw/63a63b7193ee9b6ee9836776c5f3c52a2f9600df/LICENSE.md",
           "sha256": "d6f6b1a4dce5c852bd6d7d9482d002baf0ccdb71e662250b73be9eec8764ee8d",
-          "normalized_sha256": "e1546ae99e8d17d6c46ef6b5acc139af7d6f302550c52f2b5ec52eaa58389f41"
+          "normalized_sha256": "3ab9e905290681ce48cbafb3f7f7a0d2af716ffde1f54627e4ab7418271fd85a"
         },
         {
           "url": "https://huggingface.co/stabilityai/sdxl-turbo/raw/71153311d3dbb46851df1931d3ca6e939de83304/LICENSE.md",
           "sha256": "d6f6b1a4dce5c852bd6d7d9482d002baf0ccdb71e662250b73be9eec8764ee8d",
-          "normalized_sha256": "e1546ae99e8d17d6c46ef6b5acc139af7d6f302550c52f2b5ec52eaa58389f41"
+          "normalized_sha256": "3ab9e905290681ce48cbafb3f7f7a0d2af716ffde1f54627e4ab7418271fd85a"
         }
       ],
       "sentences": [
-        "016614a2a676602e",
         "0205a9c7704754cd",
         "027c45c8d19301c7",
         "03bf0f6a9deab3ed",
@@ -2782,6 +2781,7 @@
         "5ed83847725eaa91",
         "603ad0236298b3ef",
         "618ca71b669ae30a",
+        "61955502ca97817f",
         "620cd3d5c0d57a5c",
         "6786edae40aa4cdf",
         "6eccc654a83fea91",
@@ -2790,9 +2790,11 @@
         "79a1b1be90f23871",
         "8266d617e26b5ac1",
         "83eb39458c1e462e",
+        "86a81036ebddd661",
         "88ea54f0f317edc8",
         "8d27639809be336c",
         "90278ac4bd0314be",
+        "941706ad69a1d8a2",
         "943148196115c11a",
         "94cc1b18f27d4d2a",
         "95bb5a108b04c8a3",
@@ -2812,10 +2814,8 @@
         "c270f806f83e31fd",
         "c4572215046ad609",
         "d4baf655367b139d",
-        "dbe9abfe869999ee",
         "e2f2fceb1edd07c0",
         "e6b3db11fb148d6c",
-        "eed06185d8e5ed68",
         "ef438f1d775685cd",
         "ef6667c62008ecea",
         "f2e3adc20e639fee"
@@ -2831,7 +2831,7 @@
       "conditions": [
         {
           "type": "revenue-threshold",
-          "anchor": "generate more than usd 1 000 000 in annual revenue",
+          "anchor": "generate more than usd $ 1 000 000 in annual revenue",
           "summary": "If the licensee and its affiliates together earn over US$1,000,000 a year, from any source, the licenses under the agreement end and an enterprise license must be requested from Stability AI.",
           "when": "always",
           "revenue": 1000000,
@@ -2893,16 +2893,15 @@
         {
           "url": "https://huggingface.co/stabilityai/sp4d/raw/5a6fb69382ab58075de95eb540559d9f52f3b9ef/LICENSE.md",
           "sha256": "9b60b9d0411f54d4087484ad4acf28ca6fd9f6a84c30ddacb04de2c623254749",
-          "normalized_sha256": "c2d8472680cc29e3b6b093f76739a7f8896f820a3916e7cb4122ffb5a0ce398c"
+          "normalized_sha256": "3859cca8beb4558be187ab8d9b9b427f736754c7c4e8d24877e3796891fc158c"
         },
         {
           "url": "https://huggingface.co/stabilityai/stable-diffusion-3.5-large-controlnet-canny/raw/71511b9db86ecc71b307cf122dc4f8029ef212ec/LICENSE.md",
           "sha256": "9b60b9d0411f54d4087484ad4acf28ca6fd9f6a84c30ddacb04de2c623254749",
-          "normalized_sha256": "c2d8472680cc29e3b6b093f76739a7f8896f820a3916e7cb4122ffb5a0ce398c"
+          "normalized_sha256": "3859cca8beb4558be187ab8d9b9b427f736754c7c4e8d24877e3796891fc158c"
         }
       ],
       "sentences": [
-        "016614a2a676602e",
         "0205a9c7704754cd",
         "03bf0f6a9deab3ed",
         "088436e3a73cb7a6",
@@ -2928,6 +2927,7 @@
         "5ed83847725eaa91",
         "603ad0236298b3ef",
         "618ca71b669ae30a",
+        "61955502ca97817f",
         "620cd3d5c0d57a5c",
         "6786edae40aa4cdf",
         "6ae8d9b44aa9036f",
@@ -2938,8 +2938,10 @@
         "8266d617e26b5ac1",
         "83eb39458c1e462e",
         "861a8bc6d28dcc39",
+        "86a81036ebddd661",
         "8d27639809be336c",
         "90278ac4bd0314be",
+        "941706ad69a1d8a2",
         "943148196115c11a",
         "94cc1b18f27d4d2a",
         "9826dcb834fe9f61",
@@ -2960,10 +2962,8 @@
         "c270f806f83e31fd",
         "c4572215046ad609",
         "d4baf655367b139d",
-        "dbe9abfe869999ee",
         "e2f2fceb1edd07c0",
         "e6b3db11fb148d6c",
-        "eed06185d8e5ed68",
         "ef438f1d775685cd",
         "ef6667c62008ecea",
         "f2e3adc20e639fee"
@@ -2979,7 +2979,7 @@
       "conditions": [
         {
           "type": "revenue-threshold",
-          "anchor": "generate more than usd 1 000 000 in annual revenue",
+          "anchor": "generate more than usd $ 1 000 000 in annual revenue",
           "summary": "If the licensee and its affiliates together earn over US$1,000,000 a year, from any source, the licenses under the agreement end and an enterprise license must be requested from Stability AI.",
           "when": "always",
           "revenue": 1000000,
@@ -3043,19 +3043,22 @@
         {
           "url": "https://huggingface.co/xai-org/grok-2/raw/15248a41a1d989c8b43ff6fddef6c2abcef261e7/LICENSE",
           "sha256": "a823c985f7c2e1d06837299599716bd57a0fb241358c315e9e926dbaae70bd44",
-          "normalized_sha256": "bef491f1d1b43b17429c1c07eecc2efa23acad7a304d7cf7dcd5b387a4c6ee8c"
+          "normalized_sha256": "aa7cc74481902b5608262da839333ed3746dbb8b246106f401f334051d5fa445"
         },
         {
           "url": "https://huggingface.co/xai-org/grok-2/raw/0533f67c37c21df05df948777975f8551fa62d48/LICENSE",
           "sha256": "f96ab7c72258e0d92caf55e8bdcece8ef4b2a727c429678fc0c8a2a7f9b81a5c",
-          "normalized_sha256": "bef491f1d1b43b17429c1c07eecc2efa23acad7a304d7cf7dcd5b387a4c6ee8c"
+          "normalized_sha256": "aa7cc74481902b5608262da839333ed3746dbb8b246106f401f334051d5fa445"
         }
       ],
       "sentences": [
+        "00e77691ebad2227",
         "0340a7c3d06524d4",
         "127b2e40955def31",
         "2b5c9d3b2bc128d9",
+        "33a1f176ec46d7ee",
         "352ac029e943851e",
+        "3747626ba4c0f870",
         "399535510d9f7b64",
         "41b240b35b1b7d54",
         "434f41e2af77188b",
@@ -3075,17 +3078,13 @@
         "8fb0c5a44367364b",
         "8ffd7bd506cc883b",
         "93c91f39cdf9cf27",
-        "9adb8bf3c5217f56",
         "a048d930d7629610",
         "a0ee152e2ef68664",
         "a4ac570aa68255a5",
-        "a57af4f9796b4c45",
         "a9f2d4888e41d779",
         "ab1b86c50ef9f6a9",
         "ad869ff7db3d4b47",
-        "afa9c5040b1898b4",
         "b24a0e9dc429a884",
-        "b76f8c2bea7545be",
         "bf080b0b10a0b3b8",
         "c30ee5f7c469d410",
         "c9c098ce3fe052c9",
@@ -3094,6 +3093,7 @@
         "e1926473e6484b53",
         "e3ae99b2a17cae6d",
         "e608f7a0602c9f6e",
+        "e632e7a6f3d1fdd7",
         "faae96c82683d552"
       ],
       "shared_sentences": [
@@ -3165,7 +3165,7 @@
         {
           "url": "https://huggingface.co/xai-org/grok-2/raw/d60cbe267db8bb43be676bc80e200c64268ea8ec/LICENSE",
           "sha256": "5a9564175b2fe798ff34d6ce6379ddddc2ac577d3e3940bf06a46529b2c0acc0",
-          "normalized_sha256": "10a8eebc16d66a749138d52363182173f8a197028b0546688b283699f9698aef"
+          "normalized_sha256": "320e6d4414f66e8af39d9f91b2df96dec664d0d1aa47ee8e7e5b5afdf2ac261e"
         }
       ],
       "sentences": [
@@ -3173,7 +3173,9 @@
         "0947dc2ff0025c8b",
         "127b2e40955def31",
         "2b5c9d3b2bc128d9",
+        "33a1f176ec46d7ee",
         "352ac029e943851e",
+        "3747626ba4c0f870",
         "399535510d9f7b64",
         "41b240b35b1b7d54",
         "434f41e2af77188b",
@@ -3196,14 +3198,11 @@
         "a048d930d7629610",
         "a0ee152e2ef68664",
         "a4ac570aa68255a5",
-        "a57af4f9796b4c45",
         "a9f2d4888e41d779",
         "ab1b86c50ef9f6a9",
         "ad869ff7db3d4b47",
-        "afa9c5040b1898b4",
         "b056bd33fe358b59",
         "b24a0e9dc429a884",
-        "b76f8c2bea7545be",
         "b7d5f95a8ef55583",
         "bf080b0b10a0b3b8",
         "c30ee5f7c469d410",
@@ -3212,7 +3211,8 @@
         "ce142877c36c9250",
         "e1926473e6484b53",
         "e3ae99b2a17cae6d",
-        "e608f7a0602c9f6e"
+        "e608f7a0602c9f6e",
+        "e632e7a6f3d1fdd7"
       ],
       "shared_sentences": [
         "420e612835eef019"
@@ -3276,7 +3276,7 @@
         {
           "url": "https://huggingface.co/xai-org/grok-2/raw/daf4395a80ad177386cfe39641b64fc12b1d70ed/LICENSE",
           "sha256": "2576e2a47e576d18b3f86a9216083c2966bc19391207a80f9cd8faced69542d5",
-          "normalized_sha256": "7ddc0580b31f10ed66e060fa7a5bc87e250ee05b92ac02ae50f2f09745189bd2"
+          "normalized_sha256": "e56a245a9357f256c3be2c17124769d46335cda6d58cb79d943250cc316d76fc"
         }
       ],
       "sentences": [
@@ -3285,6 +3285,8 @@
         "127b2e40955def31",
         "1a12b0cc01ee4c20",
         "2b5c9d3b2bc128d9",
+        "312b8483f1c2d95f",
+        "33a1f176ec46d7ee",
         "352ac029e943851e",
         "399535510d9f7b64",
         "3b24bb99817f2dba",
@@ -3306,14 +3308,12 @@
         "a048d930d7629610",
         "a1f737e49a09aac7",
         "a4ac570aa68255a5",
-        "a57af4f9796b4c45",
         "ab1b86c50ef9f6a9",
         "ad869ff7db3d4b47",
         "afa9c5040b1898b4",
         "b056bd33fe358b59",
         "b591150a264c92e9",
         "b7d5f95a8ef55583",
-        "be257c71fc6553c8",
         "bf080b0b10a0b3b8",
         "c30ee5f7c469d410",
         "c9c098ce3fe052c9",
@@ -3625,7 +3625,7 @@
         {
           "url": "https://huggingface.co/mistralai/Devstral-2-123B-Instruct-2512/raw/9e1ea36ef022e0eeee598f0edbd27a54b8e09334/LICENSE",
           "sha256": "867daee3b68e4e9392c9767fec4f099096fa6ad67adfc9c24020494e97766778",
-          "normalized_sha256": "9e18d16a1f39c95cb52aa314c8a64765ef41d100329a5279c7cfb27065545c9d",
+          "normalized_sha256": "4bae187787895fd82f413001c023ae3d6da813c35ef32da65ae1a59c05c2c7c7",
           "slots": [
             {
               "name": "year",
@@ -3636,7 +3636,7 @@
         {
           "url": "https://huggingface.co/mistralai/Mistral-Medium-3.5-128B/raw/ff62230e1c990bdf05bbf6efa1c73fefe094ebf4/LICENSE",
           "sha256": "648194727930df730890e9f9affdbcc5c930d406d6829559b25ca3d5a973fc8c",
-          "normalized_sha256": "57c0b534fc70b6d0a7242299513e05f813c9badbb125eab14dc58e0508af1200",
+          "normalized_sha256": "9f3606e585d6b9bdfe8d4f81ee51d5cbf1c5de41b9dff0ce6fa192fc2cc87b33",
           "slots": [
             {
               "name": "year",
@@ -3652,8 +3652,8 @@
             "sha256": "f10b3e864dc49d61029d1af1a50d710b5b7e32ab40a5d76873b8c2466197a7e8"
           },
           {
-            "words": 273,
-            "sha256": "4ded42f0f1b8ab4f8af68cd6f0ce6b69a9d248eab88dd94b7076f68023393613"
+            "words": 274,
+            "sha256": "5ad973ea46f4a6d0b5a80193895bd215ed34d89b84c011e24788ce7c28d9e56b"
           }
         ],
         "slots": [
@@ -3666,7 +3666,7 @@
       "sentences": [
         "5162dce75e2ab62e",
         "5a12cb00cd3bdd4a",
-        "88eb6e0e8dc4cbe4",
+        "5e851e4a10931ff5",
         "9ab1fe8e9df17790",
         "a3005bf69298dd06",
         "f10b3e864dc49d61",
@@ -4154,12 +4154,12 @@
         {
           "url": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B/raw/4f885e51d6bbfee5866446d56d3f96f336c39723/LICENSE",
           "sha256": "a136bc4137ef3d7a7a54963164a47270f73e497917728ea0f4407a0115db1290",
-          "normalized_sha256": "78717793853a79fbe2a23beefc618c478ba6ad025f950d4d12d7f1a0832bee2c"
+          "normalized_sha256": "782a9b062e923a37035619b8d324fcf8cd4a3185c4d4b7803134ab1ea2ac7c62"
         },
         {
           "url": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B/raw/1f1e3183c519099f24a29b1e90f6d04d887b3a67/LICENSE",
           "sha256": "f5799ef4f96432f3ea8e0587c34df638a5eab9f91eee69c97b596fc60dca41e0",
-          "normalized_sha256": "78717793853a79fbe2a23beefc618c478ba6ad025f950d4d12d7f1a0832bee2c"
+          "normalized_sha256": "782a9b062e923a37035619b8d324fcf8cd4a3185c4d4b7803134ab1ea2ac7c62"
         }
       ],
       "sentences": [
@@ -4167,8 +4167,8 @@
         "2b0bba612ad04d99",
         "2e8fa21767e82504",
         "3cfc6d5fe2cb03ca",
-        "40e2344af3302126",
         "45d9eba9d8526fed",
+        "4732f335e8f93f0e",
         "473866eb1d8a35d1",
         "5310f65a352dcd1f",
         "56ed2395ec4a2847",
@@ -4176,7 +4176,7 @@
         "90ea59b93fdec31b",
         "a3cb37eaac1e9c5a",
         "ad54e6b74ec6bb4e",
-        "b1385a6f300a21a8",
+        "bb950a76463f2025",
         "bee4e32cfec9ef32",
         "d21932f367e89781",
         "d47cb90b5ded3a74",
@@ -4196,7 +4196,7 @@
         },
         {
           "type": "attribution",
-          "anchor": "us 20 000 000 or equivalent in other currencies monthly revenue",
+          "anchor": "us $ 20 000 000 or equivalent in other currencies monthly revenue",
           "summary": "If the model or a derivative is used in a commercial product or service of the licensee with more than US$20 million monthly revenue, its user interface must prominently show the model name.",
           "when": "commercial-use",
           "revenue": 20000000,
@@ -4206,7 +4206,7 @@
         },
         {
           "type": "hosting-gate",
-          "anchor": "and its affiliates exceeds us 50 000 000",
+          "anchor": "and its affiliates exceeds us $ 50 000 000",
           "summary": "If the licensee or an affiliate runs a Model as a Service or AI Work Assistant business and their combined revenue tops US$50 million in any 12 consecutive months, commercial use requires a separate Qwen license.",
           "when": "third-party-access",
           "revenue": 50000000,
@@ -4236,7 +4236,7 @@
         {
           "url": "https://huggingface.co/Qwen/Qwen3.8-Flash-Next/raw/812d96e10a0dd82b69d749e68693698cf6c36daa/LICENSE",
           "sha256": "a0dc422560841fd68e06d974907f8b4c709bca44a67daad2b528437bdf676c08",
-          "normalized_sha256": "4cb7390bea98d73f16e89be50da59f6c0d6ffaaacd75b43dcdcbe34195b938c1"
+          "normalized_sha256": "c7bd26975bca6dfba722fb7bfae6aff8e98faee077ff5882b54e7eb32df03abe"
         }
       ],
       "sentences": [
@@ -4244,8 +4244,8 @@
         "16f64a916b7bdd66",
         "2b0bba612ad04d99",
         "3cfc6d5fe2cb03ca",
-        "40e2344af3302126",
         "45d9eba9d8526fed",
+        "4732f335e8f93f0e",
         "473866eb1d8a35d1",
         "5310f65a352dcd1f",
         "56ed2395ec4a2847",
@@ -4273,7 +4273,7 @@
         },
         {
           "type": "attribution",
-          "anchor": "us 20 000 000 or equivalent in other currencies monthly revenue",
+          "anchor": "us $ 20 000 000 or equivalent in other currencies monthly revenue",
           "summary": "If the model or a derivative is used in a commercial product or service of the licensee with more than US$20 million monthly revenue, its user interface must prominently show the model name.",
           "when": "commercial-use",
           "revenue": 20000000,
@@ -4482,12 +4482,12 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Tencent-Hunyuan-Large/cdc37358aa7ce74f4883ae639726804a63ea99f6/LICENSE.txt",
           "sha256": "36f4473bbeaf0508fe6e8cfd75e88b62b04d9c830f1846ea562ecb8f73e4d1f5",
-          "normalized_sha256": "87b8d6b1f6db3092cf98603e4b1ad3e8ef6bc75b3c0452a656ed6ec6c1998afe"
+          "normalized_sha256": "2517cc3b5a3af5afa75d29c779eced239602a1834daf88ddb6299af6a8a10abb"
         },
         {
           "url": "https://huggingface.co/tencent/Tencent-Hunyuan-Large/raw/023bb217c7f4fdfabd7308a344994b0e9ac7359c/LICENSE.txt",
           "sha256": "36f4473bbeaf0508fe6e8cfd75e88b62b04d9c830f1846ea562ecb8f73e4d1f5",
-          "normalized_sha256": "87b8d6b1f6db3092cf98603e4b1ad3e8ef6bc75b3c0452a656ed6ec6c1998afe"
+          "normalized_sha256": "2517cc3b5a3af5afa75d29c779eced239602a1834daf88ddb6299af6a8a10abb"
         }
       ],
       "sentences": [
@@ -4502,8 +4502,8 @@
         "167849b3cffd8ec1",
         "18a8f1236340814b",
         "22b4976c28f9b982",
-        "241689319a9f683b",
         "2502c87476bfaf5d",
+        "25c39ea2573593c1",
         "261984f650f115ca",
         "2713a74e0ef57fcd",
         "27c0249aef832313",
@@ -4663,12 +4663,12 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/HunyuanVideo/4eda9cb44c3be82a6b9c4261897cb6bd3cfb084e/LICENSE.txt",
           "sha256": "860d4bf5d8a95634e1c6c0476378a3f8af70850554ee1e3e02b1e5527e2c4ada",
-          "normalized_sha256": "9fc4042e3c27b192cc916a1d63d818d056c4a0f79555c6e1b963f66773cfbfb4"
+          "normalized_sha256": "2d4063508d0a0f5e127a1cb981df562503a95663fd80ccf403c75ad9a11e4b79"
         },
         {
           "url": "https://huggingface.co/tencent/HunyuanVideo/raw/6204ad6aea1a77ff5aba337c88278bb9500eb37d/LICENSE",
           "sha256": "6ba8ea0dc1c464c9ab549b281be5d3afcab93c3308a6967d22240150d844c54d",
-          "normalized_sha256": "9fc4042e3c27b192cc916a1d63d818d056c4a0f79555c6e1b963f66773cfbfb4"
+          "normalized_sha256": "2d4063508d0a0f5e127a1cb981df562503a95663fd80ccf403c75ad9a11e4b79"
         }
       ],
       "sentences": [
@@ -4684,8 +4684,8 @@
         "17e59ed965dabf9f",
         "18a8f1236340814b",
         "22b4976c28f9b982",
-        "241689319a9f683b",
         "2502c87476bfaf5d",
+        "25c39ea2573593c1",
         "261984f650f115ca",
         "2713a74e0ef57fcd",
         "27c0249aef832313",
@@ -4848,7 +4848,7 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan-7B/49c25a00ec7e9cd57b9914408eecad9754c77462/LICENSE.txt",
           "sha256": "0d666200251ceb38448241425d0d7d5d9ccf2f330d5385b8104a2ba98ad748e8",
-          "normalized_sha256": "7dcb17deada180a53d1209ed12130c187a05ceebe11ab4c45468a630d351110c",
+          "normalized_sha256": "311a8ad9af68028efa27c3d818d7c4c9fef4476aa8be139d1ad93d7c085b7bbb",
           "slots": [
             {
               "name": "model",
@@ -4868,7 +4868,7 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan-A13B/2798f3c8b6a69e0ce93950b0d2417203cf950fa0/LICENSE",
           "sha256": "e3e51427556222cb152990f47991eedbd6ffa6561bb9346580d32e841e13530c",
-          "normalized_sha256": "93234ce6bd8174839dc8e3e1c89add0c30c9c233b59636a98ffd66a6bd711647",
+          "normalized_sha256": "2ed32d70547f70bba8a34ce258758b3252dc04b393acf948782dbc742641f719",
           "slots": [
             {
               "name": "model",
@@ -4905,8 +4905,8 @@
             "sha256": "1db3c69f593065db56a1a77712eb45f2232d1917eb585ffcd5c668eb40e3023a"
           },
           {
-            "words": 1923,
-            "sha256": "cc10f031bf0e4219cb85909efcba637ad59282e884e076359a4231a003f2f1b4"
+            "words": 1924,
+            "sha256": "f3dd8eba0302fc0b2ebad80cd10771bcd15d0514dbc33dd1867b5476a6a7b905"
           }
         ],
         "slots": [
@@ -4946,7 +4946,6 @@
         "2713a74e0ef57fcd",
         "27c0249aef832313",
         "27dfe592e3156eb5",
-        "27e43559f9bc6e6a",
         "27ff175e1649a9f9",
         "2860bf6960499f72",
         "2e3a71002591f0ef",
@@ -4968,6 +4967,7 @@
         "5b437cd1c5b600d7",
         "5e25907aacea0bf0",
         "61ccf98a4b46af18",
+        "6558d586af902ce9",
         "67e228cd7571cc24",
         "68a7e7ef760d22b2",
         "6e0c11f984a28568",
@@ -5100,7 +5100,7 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan-MT/23380076a4e52ec332a75bb215db70928a8ed89d/License.txt",
           "sha256": "e06a68c428986ba3fcadbf040f94869088db3779b39e9a734d4018769af84f20",
-          "normalized_sha256": "d77fa6d2077cfbae966e0305cac1947021c5e7223185f8040615b62d90d5abf1"
+          "normalized_sha256": "326ef91ae2ae42ace0baab86a79633483a1632606f73422267c71459cf468e13"
         }
       ],
       "sentences": [
@@ -5120,7 +5120,6 @@
         "2713a74e0ef57fcd",
         "27c0249aef832313",
         "27dfe592e3156eb5",
-        "27e43559f9bc6e6a",
         "27ff175e1649a9f9",
         "2860bf6960499f72",
         "2e3a71002591f0ef",
@@ -5144,6 +5143,7 @@
         "5b437cd1c5b600d7",
         "5e25907aacea0bf0",
         "61ccf98a4b46af18",
+        "6558d586af902ce9",
         "67e228cd7571cc24",
         "68a7e7ef760d22b2",
         "6e0c11f984a28568",
@@ -5280,7 +5280,7 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/HunyuanImage-2.1/307df8801d176740dafb67b2872c831cb9362cf9/LICENSE",
           "sha256": "ceaf628f8054a14fa74594f8b6351ec130bd6447355f0784f0d4b0d03fb1bcc3",
-          "normalized_sha256": "f041ff7441f9d67f7e68b6b2bd7af69314902b2406c6c31ac3104dfd153b62a1",
+          "normalized_sha256": "8d5128900a687d6b4b922733f1bc6b4bcea2b91c1bfc52b472cf3cc8d8482f2a",
           "slots": [
             {
               "name": "model",
@@ -5300,7 +5300,7 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/HunyuanOCR/1ef4179e53cf860f7e6fd8276a292e5d05b3e927/LICENSE",
           "sha256": "fa7c019148a66d26ffd8e94270fd70cd97dfe9b662a7ef3aca1a6ce826007006",
-          "normalized_sha256": "aa7fd87976ecd14afc5d94b11d584ac27ac7b34dbfab9603ea1b8f0cac726d82",
+          "normalized_sha256": "a31a9e731403d87d0d77d10020ded60bb7c7bbaddb372474df10050e02b7dac3",
           "slots": [
             {
               "name": "model",
@@ -5320,7 +5320,7 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/HunyuanVideo-1.5/60783e704160023913bee78f0b47036d393d4dfa/LICENSE",
           "sha256": "c38236952096107a4adbc164f44cd1768745b0a20090ea858e0954c96a6b8391",
-          "normalized_sha256": "a4dd6476656df07f5e0145ce4ab79ac694d1d3ebc551c7a94dd09a9a7399c108",
+          "normalized_sha256": "7bd2adf6ba9f57ca8a554f7aa363fb05ceb33d074a1b3d50765febc7d9866b74",
           "slots": [
             {
               "name": "model",
@@ -5357,8 +5357,8 @@
             "sha256": "1db3c69f593065db56a1a77712eb45f2232d1917eb585ffcd5c668eb40e3023a"
           },
           {
-            "words": 2052,
-            "sha256": "08990420458413e1c9723ba0eb32340c2f125551ac36bb9e197d502499ef4f2f"
+            "words": 2053,
+            "sha256": "472cfe4edd99b8f0d489def7f1a2b329d6bd6b36aadb775588bfdabf02635b27"
           }
         ],
         "slots": [
@@ -5399,7 +5399,6 @@
         "2713a74e0ef57fcd",
         "27c0249aef832313",
         "27dfe592e3156eb5",
-        "27e43559f9bc6e6a",
         "27ff175e1649a9f9",
         "2860bf6960499f72",
         "2e3a71002591f0ef",
@@ -5422,6 +5421,7 @@
         "5e25907aacea0bf0",
         "60547acd5389e1db",
         "61ccf98a4b46af18",
+        "6558d586af902ce9",
         "67e228cd7571cc24",
         "68a7e7ef760d22b2",
         "6e0c11f984a28568",
@@ -5569,12 +5569,12 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/HunyuanImage-3.0/6e9113a692a27a0751d82aba3b2015a876646c03/LICENSE",
           "sha256": "38ee960faee3ab4ca226b0b50d661a4460e4d8c1e8fbc8431d5cd69bc2c363cc",
-          "normalized_sha256": "8a2a15c6909f4412155c9ec0367f0b3fddf1fdc41ec923e579c044edaa09ac22"
+          "normalized_sha256": "96dbc6cfb12bf6986e55406efd91979f61d709b4560d239b6e25acafbe22bef4"
         },
         {
           "url": "https://huggingface.co/tencent/HunyuanImage-3.0/raw/36f21fe74b65614451cc50ffd8a35a5f662dac70/LICENSE",
           "sha256": "dc8bbc52c85d18f9a2e37921b7d843d3f314a38fb214c3311d01cbaa69c88c56",
-          "normalized_sha256": "8a2a15c6909f4412155c9ec0367f0b3fddf1fdc41ec923e579c044edaa09ac22"
+          "normalized_sha256": "96dbc6cfb12bf6986e55406efd91979f61d709b4560d239b6e25acafbe22bef4"
         }
       ],
       "sentences": [
@@ -5596,7 +5596,6 @@
         "2713a74e0ef57fcd",
         "27c0249aef832313",
         "27dfe592e3156eb5",
-        "27e43559f9bc6e6a",
         "27ff175e1649a9f9",
         "2860bf6960499f72",
         "2e3a71002591f0ef",
@@ -5621,6 +5620,7 @@
         "60547acd5389e1db",
         "61ccf98a4b46af18",
         "642761fe7b0f5f95",
+        "6558d586af902ce9",
         "67e228cd7571cc24",
         "68a7e7ef760d22b2",
         "6e0c11f984a28568",
@@ -5777,12 +5777,12 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan3D-2/f8db63096c8282cb27354314d896feba5ba6ff8a/LICENSE",
           "sha256": "94259df223918a5733677965c1bfe1774a2dba25042d9c3b47a3418ea6c1f324",
-          "normalized_sha256": "dee16fdb999b7636eb735deb16c4a42f0c5aa824d1eedf4fbff5155f3778a31a"
+          "normalized_sha256": "afd4126f003f264441fef266ef98028e7a1831fb9887e8bbdc9274eff16b857c"
         },
         {
           "url": "https://huggingface.co/tencent/Hunyuan3D-2/raw/9cd649ba6913f7a852e3286bad86bfa9a2d83dcf/LICENSE",
           "sha256": "eca02cc10abaf520d85c3c523aef0b88f36b935b85635f1e34370688e93da3dd",
-          "normalized_sha256": "dee16fdb999b7636eb735deb16c4a42f0c5aa824d1eedf4fbff5155f3778a31a"
+          "normalized_sha256": "afd4126f003f264441fef266ef98028e7a1831fb9887e8bbdc9274eff16b857c"
         }
       ],
       "sentences": [
@@ -5834,7 +5834,6 @@
         "82505061b5efbdc0",
         "864e6eafc59a47c4",
         "88a69d84e0e35b2c",
-        "8bf1a2d29fd99509",
         "8c7e2f6423327c68",
         "8f8d5b1e9150161e",
         "914a9b61813d9c62",
@@ -5865,6 +5864,7 @@
         "cd1d715364cae99f",
         "cd72981195d4bb02",
         "cf22df285968951e",
+        "d0ec101dbcc4b44a",
         "d3eccaf596d02050",
         "d70cbe750da8af5c",
         "d7fe135c5f3d923d",
@@ -5984,12 +5984,12 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan3D-2.1/82920d643c0dc2f7bfd7255f45f62d386edfe60c/LICENSE",
           "sha256": "b79ac5e11ce063b6c6570dbe9686a45a03ba08bd248aa6aa82fb342a23a81c0c",
-          "normalized_sha256": "a878c673565269850e801d8a57ce6e46f820e30dca21377ae3f6618d0e1e0e8d"
+          "normalized_sha256": "e29669322c038a2078915f1475d03fbe9549b78fc16a2aadd640f7e278ab9571"
         },
         {
           "url": "https://huggingface.co/tencent/Hunyuan3D-2.1/raw/0b94677654c57bb9a6b6845cd7b704ccf551d327/LICENSE",
           "sha256": "5bd08f93b2d280bb26ff3eed5d3996fe47a9698b5f7785163928668d7fd578c6",
-          "normalized_sha256": "a878c673565269850e801d8a57ce6e46f820e30dca21377ae3f6618d0e1e0e8d"
+          "normalized_sha256": "e29669322c038a2078915f1475d03fbe9549b78fc16a2aadd640f7e278ab9571"
         }
       ],
       "sentences": [
@@ -6052,7 +6052,6 @@
         "9510430da21cf569",
         "9517831dcb5201f2",
         "9696eae141173636",
-        "971c1c587f02328a",
         "99e1bd2bc2f81d61",
         "9b48e02e93c498ab",
         "9c870bcc9ec9ca92",
@@ -6079,6 +6078,7 @@
         "cd88381468f75b2a",
         "cf22df285968951e",
         "d3eccaf596d02050",
+        "d4049390f7c929c6",
         "d6eb70383370908e",
         "d70cbe750da8af5c",
         "d7fe135c5f3d923d",
@@ -6193,7 +6193,7 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan3D-Omni/4d47c0cc2bd0c4281963a7314ab330a5af36bfa8/License.txt",
           "sha256": "ccfc4916da352ffc9d01e85e8b0a00ebf5c23b41b97e6ee489a6b34b02f93276",
-          "normalized_sha256": "beafe1d990219ec3d0064f0f0dfef2239f9d97e211405494638599002dc903d7",
+          "normalized_sha256": "3b77354e124e68e79b63f43a52ea85972835983e3650c6e30d1d24d5c784a7b4",
           "slots": [
             {
               "name": "model",
@@ -6213,7 +6213,7 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/HunyuanWorld-1.0/57fa9f3a79eae1079c279968cdb9d82c75fa7c86/LICENSE",
           "sha256": "64d895381aeff6bee0cc43c53767b24ff7807047fad4bee5fa9a350175d78e1a",
-          "normalized_sha256": "f7f9fabf03ba5cc67790f0260a78afb5d77f734b13e544e76db4cf61f299fd36",
+          "normalized_sha256": "6b3b764feb6fc491a3c37f689cfb19374130c61cd94f9e2d592068d97ea10afc",
           "slots": [
             {
               "name": "model",
@@ -6350,8 +6350,8 @@
             "sha256": "b030df93522eab82b72036ddc8548e9adcec545f57ea6de6f3017056958d33a7"
           },
           {
-            "words": 101,
-            "sha256": "d232c4e813f6ddce6de87cdd0f4760edce6e75256b862ccb095ee5a50c4ad483"
+            "words": 102,
+            "sha256": "0c4b118ddbc94fdc26772f2ae7e9d875f919953d6f086e66427119a7e1da7d2d"
           },
           {
             "words": 161,
@@ -6854,7 +6854,7 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/HY-MT/13c207d7ac1f93d54e96385a89bcd076d06a5579/License.txt",
           "sha256": "90e12d37f9bbdba78738465d3bde218036636b60f7609ccfde8a54fc7c338d8b",
-          "normalized_sha256": "530a8541929b7e2389f3ddcef429cbfdf72d294253dbd25d158c3a604390ab5e",
+          "normalized_sha256": "4cd3b4dfef951ffacfe4c16fe03504bfed49f54e69417934b105e25db1dd17f0",
           "slots": [
             {
               "name": "links",
@@ -6866,7 +6866,7 @@
         {
           "url": "https://huggingface.co/tencent/HY-MT1.5-7B/raw/397085d46158ad0b437ffd74228499e8c2a35c76/License.txt",
           "sha256": "d7d9db858500ac9073f4b5decef8e208454357226f535f65079ce4376047569f",
-          "normalized_sha256": "cb4c7f2d2780db0dae483c01614addf13b611f2bf3afd4cba78b172f8bf5f931",
+          "normalized_sha256": "a99e22bf0359c35ab490a2e70f8b5dd7744b33d13473b2152d9fcebf52e53f8b",
           "slots": [
             {
               "name": "links",
@@ -6883,8 +6883,8 @@
             "sha256": "a37064a514f45b0966326256adf1b1fe61d3ed0becfa227bd543206c67e5c833"
           },
           {
-            "words": 2052,
-            "sha256": "276ab2cacc863fb56522c52e26a2e62e2267664274e54a150533fce233603306"
+            "words": 2053,
+            "sha256": "bfa4f49ac00316d53d01bf6a0a0a850d639a625a8a53559fe03b119ce45865c2"
           }
         ],
         "slots": [
@@ -6897,7 +6897,6 @@
       "sentences": [
         "000e2fc4b3c36e10",
         "00932a163697abde",
-        "011555255140df7a",
         "0424b25679759b05",
         "06e13cbd20cddb8b",
         "09a99abb384d83d2",
@@ -6944,6 +6943,7 @@
         "7c302ad767522d5e",
         "7da1937f16c76496",
         "803c53e28634df9a",
+        "85f8d62c88bb5a01",
         "864e6eafc59a47c4",
         "884a502e8400a1ff",
         "88a69d84e0e35b2c",
@@ -7085,13 +7085,12 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hy3-preview/38ac237dc0bf4329f054d09054aaf22fdaf6f553/LICENSE",
           "sha256": "6d0d818b4942a8ef987186a49e52ca21dd7120efe0c173cd2453e2a6fb0ea3dc",
-          "normalized_sha256": "235be1e5d29f6213cef24af95369300b5b8d877b10d474a0e6bf959c29d4366f"
+          "normalized_sha256": "c0ea773d83dc420e2e60ff3214a0a013717db09ee567f7b5cdbae73b4d0071b3"
         }
       ],
       "sentences": [
         "000e2fc4b3c36e10",
         "00932a163697abde",
-        "033cbda6e838792d",
         "0424b25679759b05",
         "06e13cbd20cddb8b",
         "09a99abb384d83d2",
@@ -7161,6 +7160,7 @@
         "b2e64a5ac0973baa",
         "b5e9df388f142bee",
         "b8ac06c9f40f4d69",
+        "bb3b5a17c34df820",
         "bb5fcae248ce3d65",
         "bc25ecc691c11731",
         "c0c7cbfd8c2d036b",
@@ -7281,7 +7281,7 @@
         {
           "url": "https://huggingface.co/tencent/HY-Motion-1.0/raw/620dd559f8d964aac2f82f1204fe6a35ad8ad14d/LICENSE.txt",
           "sha256": "03e846e8bcaae503dbb878cb5b125b9810d8cac8bfc38b0275c4886759afd81b",
-          "normalized_sha256": "ac67fbcdc719c2ad11f1614f1e1bfb189ed25b4aba30e84f80b20ecb95108ad8"
+          "normalized_sha256": "a0840a84ece723e7d25debdb88d6bb5acacfcaf3d887e97eb8ced02765b924ca"
         }
       ],
       "sentences": [
@@ -7289,7 +7289,6 @@
         "00932a163697abde",
         "058e07ff4cc38565",
         "06e13cbd20cddb8b",
-        "0c6a6c35e9afaed2",
         "0f6d62987d4989fd",
         "10e4446009d6174d",
         "160bde24a594d6cb",
@@ -7308,6 +7307,7 @@
         "346fa1e134064ac1",
         "3899cf72a3460db3",
         "3e348e4605789e78",
+        "406882edf78f5ed6",
         "44dd4db36c287d1d",
         "45fdb8787081908e",
         "481f8c79be35c1e1",
@@ -7463,7 +7463,7 @@
         {
           "url": "https://huggingface.co/tencent/HY-World-2.0/raw/d78a16c91c7a56488894a1c8de4f5c7cc28aa8b0/License.txt",
           "sha256": "26a9f951e4097f7f965a4c3f93357beb3605246ba3663bf541593de75a1ecbd0",
-          "normalized_sha256": "dd8958c16a70dbec7a67578189b41a7e19abbf4217201156b04aa0f73de3ead5"
+          "normalized_sha256": "31a32e377186dc17be6a173214a1918ff03e56acf81117e7f5d8e536849f0b72"
         }
       ],
       "sentences": [
@@ -7515,7 +7515,6 @@
         "75aca9cc78ad805a",
         "7c302ad767522d5e",
         "7da1937f16c76496",
-        "7f63ebea45953eaa",
         "8644f42e14be07f6",
         "864e6eafc59a47c4",
         "873162629c7519d4",
@@ -7543,6 +7542,7 @@
         "b354c5e9f4a513c2",
         "b4a488df042c6687",
         "b5e9df388f142bee",
+        "be03a6c52470dab5",
         "bee234b4995205b9",
         "c0c7cbfd8c2d036b",
         "c2115348eee87a7f",
@@ -7662,12 +7662,12 @@
         {
           "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hy4/9d7fb8677529acef64e6dd6a7332ad077f6b126c/LICENSE",
           "sha256": "52755a6786f2f4b83b48cd7246aa9e34f7aac98563e4e60808ab02390799fdbd",
-          "normalized_sha256": "d596145ec077d75706b67f60892ee39bab7e1c2df6e8fa212dccabeb39a9dcd0"
+          "normalized_sha256": "a3a9834c487d1be5f9ba28b70d49438ff72b36a650f0e287b441577c38015617"
         },
         {
           "url": "https://huggingface.co/tencent/Hy4/raw/d5189e504c89ca3bcf58a2d1b58e5a9f2ecdbe3d/LICENSE",
           "sha256": "52755a6786f2f4b83b48cd7246aa9e34f7aac98563e4e60808ab02390799fdbd",
-          "normalized_sha256": "d596145ec077d75706b67f60892ee39bab7e1c2df6e8fa212dccabeb39a9dcd0"
+          "normalized_sha256": "a3a9834c487d1be5f9ba28b70d49438ff72b36a650f0e287b441577c38015617"
         }
       ],
       "sentences": [
@@ -7683,7 +7683,6 @@
         "5e306e2ce112d8e1",
         "72d69b5aa7e80b36",
         "88625c93f78c6dd8",
-        "99b6f4371ca2611b",
         "9da4816093daf6dc",
         "a7d0deb4d419eb76",
         "a85b89d42a973045",
@@ -7692,6 +7691,7 @@
         "d43c7c8173dffb91",
         "df3113bab55d0f04",
         "e524782c7100a26b",
+        "fd630f884cd9773c",
         "fe6bbdcd1e1b566c"
       ],
       "shared_sentences": [
@@ -7746,7 +7746,7 @@
       "conditions": [
         {
           "type": "hosting-gate",
-          "anchor": "aggregate worldwide gross revenue exceeds us 50 million",
+          "anchor": "aggregate worldwide gross revenue exceeds us $ 50 million",
           "summary": "A licensee that runs a model-as-a-service business needs a separate written license from Tencent if its total worldwide revenue, from any source, exceeds US$50 million in any 12 consecutive months.",
           "when": "third-party-access",
           "revenue": 50000000,
@@ -7928,7 +7928,7 @@
         {
           "url": "https://huggingface.co/moonshotai/Kimi-K3/raw/0352df43ab9ad7b90c37b473adbcdda2d4a7a66b/LICENSE",
           "sha256": "20c797ce19af0c17de52c6afb144644768a591c521655f5ebf5712c9850f2887",
-          "normalized_sha256": "cea5f4fa2f9a2f0dc45279aa8d41b4a74328f2d836925749205e68969cd4e0b6",
+          "normalized_sha256": "2327d24a3fac3333785cef9143cfd101d00c18ae9205282e21d9c1932e640363",
           "slots": [
             {
               "name": "model",
@@ -7939,7 +7939,7 @@
         {
           "url": "https://huggingface.co/moonshotai/Kimi-K3.1-Pro/raw/80aff651e9b2d2f5b9f70f92a0a7a77054418e16/LICENSE",
           "sha256": "da05c356f773d22a0e1c6de390f280304d7cee6eb56fa161aa789d30dedba63b",
-          "normalized_sha256": "e1c97cc494a7aaeea77e4e9e27fff1bf03a822ea97160978c142a3d964cb9d27",
+          "normalized_sha256": "e000ad890106fc4e6c9cc6fbd9b68697b758e8d38dc64d6c742e548281e570e8",
           "slots": [
             {
               "name": "model",
@@ -7959,8 +7959,8 @@
             "sha256": "2060dc7235bce66716dd4daf926a733cba534567d4c6c9d9dfa57f228aabce1b"
           },
           {
-            "words": 171,
-            "sha256": "13a8a128118fa387c0192eeac52b85ec6c07aad7b9f680486c7a71c68e2a4861"
+            "words": 173,
+            "sha256": "c3ce216bfd885794a8bab8b7a98e29075e8fc73fc23a8b47ba61e95d8f9b5665"
           }
         ],
         "slots": [
@@ -7984,9 +7984,9 @@
         "87fd3889043137dc",
         "9e6c7908e462e084",
         "9ea1fa1f407c82d8",
+        "ad6f4bddc73ac5fb",
         "af831643b6db2755",
         "b00d40742afe27f1",
-        "cb3378fe28fd5888",
         "cbd18215af6dbf94",
         "cc4607e50f913492",
         "e809c0d4d78a034f",
@@ -8158,7 +8158,7 @@
         {
           "url": "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-M2.5/415f5fa67d4f21150b305dd0830e336df1a150cc/LICENSE-MODEL",
           "sha256": "278b29a14cf6b0cc60519617909af61fa4a6aca4ee928d6178cb9799785c5cc0",
-          "normalized_sha256": "d19aad1dffa0d804f7a5fc5717abe80426fd9b6970da36c987355620a401ffd1"
+          "normalized_sha256": "9111b2ddc0ec7de392220d62e61a065c4b9b4bdfb1326c8fab1f8fe2f7fa61ca"
         }
       ],
       "sentences": [
@@ -8172,6 +8172,7 @@
         "1de9fc7d4f8ba83b",
         "26ae9b14212ef8cb",
         "2a455008ff1f2029",
+        "2b89967eb0a6f388",
         "3058c261a5d720fb",
         "47f2def72cedb3c5",
         "4ae154eb1a34792a",
@@ -8198,7 +8199,6 @@
         "a086c4d600b87db6",
         "a22afb349a4abb3a",
         "b21093365294e569",
-        "b50a78275926567f",
         "b99b7a2304d64101",
         "b9f8f6e6bc21c19e",
         "bce21e3df9560f04",
@@ -8249,7 +8249,7 @@
         {
           "url": "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-01/57cf223b177e99636c7711a0f179e9fdc9c38e8a/LICENSE-MODEL",
           "sha256": "2080d9b869057e9349ea79b623783500c877cd19b66e2d7f7f7f3b0bb62d483b",
-          "normalized_sha256": "65adeb036a45f54c677d10ce8b0dbe4679abd3de633f8066275b53211dd1fe6e"
+          "normalized_sha256": "227fa2fa0c7449f26ca838646e09d9cfd2943ed03bcaf47339d37b44ab90c432"
         }
       ],
       "sentences": [
@@ -8262,6 +8262,7 @@
         "1de9fc7d4f8ba83b",
         "26ae9b14212ef8cb",
         "2a455008ff1f2029",
+        "2b89967eb0a6f388",
         "3058c261a5d720fb",
         "47f2def72cedb3c5",
         "4ae154eb1a34792a",
@@ -8288,7 +8289,6 @@
         "a086c4d600b87db6",
         "a22afb349a4abb3a",
         "b21093365294e569",
-        "b50a78275926567f",
         "b99b7a2304d64101",
         "b9f8f6e6bc21c19e",
         "bce21e3df9560f04",
@@ -8593,7 +8593,7 @@
         {
           "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3/raw/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE",
           "sha256": "59b99642b95ea21630e311198ddbfffbfe05aadba0c2f5d884cbdf4efcc90f44",
-          "normalized_sha256": "f2dbcb4a2def15c8f752a8cfe1b12417f0348dc29a2b9dc22499f2f7978ba542"
+          "normalized_sha256": "05fcc7f4dd1cbcd5846c608057986537769cc8dfc8693c502faecdc3d04c1edd"
         }
       ],
       "sentences": [
@@ -8614,7 +8614,6 @@
         "262a6b799220500f",
         "274fc2a6d75e3fe7",
         "27a291e09c620189",
-        "2880b07800179f3d",
         "29012e59f807cec2",
         "29c72d8cfed2bbf7",
         "2aad3b15f795ade8",
@@ -8680,6 +8679,7 @@
         "c415ee9706bacb34",
         "d42953a8fc8fabca",
         "d4745bf63084187c",
+        "d835e162d10993aa",
         "d8f02c738f042cf0",
         "da8845526c26a385",
         "dc26ac20bdaf9ff6",
@@ -8789,7 +8789,7 @@
         {
           "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/raw/8ced60068623def5b74b4d10558117cb61d6482d/LICENSE",
           "sha256": "0ec3bb5e6d9e885fa2aaf15e84689e50fd51f42b53fa24d3a64ed9d8c76d423b",
-          "normalized_sha256": "b408bb31ac3b1489e5ac9655de554b9e17614e96c5920f178d9fa11ba6bdc601"
+          "normalized_sha256": "124aac9362c6abf138f829642c2e86c263804bc8cca1ecb0753c2f92745d876d"
         }
       ],
       "sentences": [
@@ -8868,6 +8868,7 @@
         "b259006bf226be04",
         "b5b2ae65d26f4a6e",
         "b6990906f0c4c01d",
+        "ba4b77e30bffff85",
         "ba845215d1a25fba",
         "c379ce9dd8d5c23f",
         "ca261fb951c2fd7d",
@@ -8895,7 +8896,6 @@
         "ed9026699e0bb85a",
         "ee45aae17932297c",
         "ee9de95b66dd3373",
-        "f37f54ec8bcbccad",
         "f3b472d82e49acfc",
         "f6904fb29a669d97",
         "f8daf1bc32843c40",
@@ -9726,12 +9726,12 @@
         {
           "url": "https://huggingface.co/naver-hyperclovax/HyperCLOVAX-SEED-Text-Instruct-0.5B/raw/3da5046fb0195d14f2497de198136987d35fd644/LICENSE",
           "sha256": "38ecac78adef21eceff609f917f3cf904b3381ee9a6c83f824b89f4f9d28bbb4",
-          "normalized_sha256": "a009b8978a28a8a77b2f22f9b16070a37aa78f6deed7b83b3864433c653055d3"
+          "normalized_sha256": "221611aab54458ed3c18edacf82a0b573acfe565bec1eaa27ba33913d90cb40e"
         },
         {
           "url": "https://huggingface.co/naver-hyperclovax/HyperCLOVAX-SEED-Vision-Instruct-3B/raw/a78900bdac94cabc4648fe42c9ed31c3f4d522bd/LICENSE",
           "sha256": "38ecac78adef21eceff609f917f3cf904b3381ee9a6c83f824b89f4f9d28bbb4",
-          "normalized_sha256": "a009b8978a28a8a77b2f22f9b16070a37aa78f6deed7b83b3864433c653055d3"
+          "normalized_sha256": "221611aab54458ed3c18edacf82a0b573acfe565bec1eaa27ba33913d90cb40e"
         }
       ],
       "sentences": [
@@ -9793,7 +9793,6 @@
         "cd2342e340ce8ce5",
         "d3b9307d19e8c961",
         "d3c117d3d4a4b4c6",
-        "d41dada01ae4eb0a",
         "d8564d2e9179b1e9",
         "d9e00c286aa4d6b5",
         "db7a59563313e4dc",
@@ -9803,6 +9802,7 @@
         "e79850b0f4274908",
         "f031c978533a87b1",
         "f0f83f8364a1a06c",
+        "f9517919584d6d99",
         "f97760e472596deb",
         "fac7c2acb1d338f4",
         "fbac4676de6a02d4",
@@ -9892,7 +9892,7 @@
         {
           "url": "https://huggingface.co/naver-hyperclovax/HyperCLOVAX-SEED-Think-14B/raw/9b74e35d4c7e4ffec489f4171273caca8948a2b9/LICENSE",
           "sha256": "6e2585c306869a7a22bee3efcb9cba35a9e685447627df1c7e328689a7e80a43",
-          "normalized_sha256": "3d727f9d704a64b078c8ed1ec74aa0dbc13a2d6d8b5848c2a333d1713940e431",
+          "normalized_sha256": "a905969b886eeb4d88c6a2d4f48153aa3ac4cc26710e95bac762c40359fb930d",
           "slots": [
             {
               "name": "model",
@@ -9907,7 +9907,7 @@
         {
           "url": "https://huggingface.co/naver-hyperclovax/HyperCLOVAX-SEED-Think-32B/raw/3c2b6338613c4e5ede30788d868363125a262934/LICENSE",
           "sha256": "bf15be686aa21417522891b13c57e0988c1ebf075ada78b14b2dc25e1524bc4a",
-          "normalized_sha256": "b3ace543b37f73e988bc244a80ffdf847c6c794a25e30543d3e5fb96f831df15",
+          "normalized_sha256": "b64cf69d05a0a7bd9a97f07e289df7214dfbeb153c4e833317e78edb5f752466",
           "slots": [
             {
               "name": "model",
@@ -9922,7 +9922,7 @@
         {
           "url": "https://huggingface.co/naver-hyperclovax/HyperCLOVAX-SEED-Omni-8B/raw/f1240321d60576b3917ad5a64e363f3555d1a4b8/LICENSE",
           "sha256": "0f0980af81d303f29306f8a0c3e44a7feb49c7187accff3655ffd890c7130b25",
-          "normalized_sha256": "99299ae451d3512bf2005769b6cf6c9074bc737b77608fa0b52fc6688683bd0b",
+          "normalized_sha256": "9686c4d6033ff11544fa64b93f9da6b501f0a98778476476ac09494215314b76",
           "slots": [
             {
               "name": "model",
@@ -9958,8 +9958,8 @@
             "sha256": "c7f70e4c450741554c9981940fb2833601ab37be7d61bd543ddfc1a90aaa7051"
           },
           {
-            "words": 1068,
-            "sha256": "7e811920b05a7fbf3a2974eceeab68104d697117081fb2ca71fe28f3d616dc53"
+            "words": 1069,
+            "sha256": "fac928d59c845157d4fd2de6e8c73a534a00d6b1764cf5a1b840a119cd2dee6f"
           },
           {
             "words": 537,
@@ -10176,7 +10176,7 @@
         {
           "url": "https://huggingface.co/baidu/ERNIE-5.5-Flash-Base/raw/028544b2ffceea189b2d8768ed2b9d09b06f2343/LICENSE",
           "sha256": "f896ab9f174d0d55943d6c90ec26ba919ec59e03620982370d27181d4497b254",
-          "normalized_sha256": "30ec0c4b9059afeb0ba6fbede75cbcfcbb6a8091caa7414301e2018decf022d9"
+          "normalized_sha256": "3da2903798b63d4967d9249e46d4b986677f1f3a279f6ce1bbf02a683d2e7c12"
         }
       ],
       "sentences": [
@@ -10188,6 +10188,7 @@
         "086e262134ba8359",
         "09c50756e1a3c9be",
         "0ac68a0f22a25886",
+        "0d4f9a4f6ad949b6",
         "0dd8eaf1e20cd9ca",
         "0f97569929461eaf",
         "14896cab290d5158",
@@ -10200,7 +10201,9 @@
         "27500c97cabd7ead",
         "293a2368e498b06a",
         "2a98567e16489c98",
+        "2b05cbc496d6e4b6",
         "2b483cc60db68d6f",
+        "2d4a76671416e6ba",
         "2e08d18773cd8a99",
         "2efcb05140aec8a8",
         "2f124db5f8b201c2",
@@ -10219,15 +10222,15 @@
         "4176994bd925da77",
         "425a721867773e5d",
         "42bb10fb3af88672",
-        "430df2eec58c1f0a",
         "43d6d2ab7b4d58e1",
         "44c2835bcb133d80",
+        "4707e86eae8520c8",
         "47289ab1a7526baa",
+        "4796d6ce45cf6f88",
         "497356a49d399607",
         "49859588df9a30f1",
         "4b3a586b63b8e9ad",
         "4d0fa2daebc53169",
-        "4ddb4d6de73e18ca",
         "4ecc8d3239297733",
         "52a89a59a298373c",
         "561298f1228abc67",
@@ -10257,7 +10260,6 @@
         "771e6c3b41ff3c2d",
         "789adaf3d4bcbe1b",
         "78e96d8cfad01d2e",
-        "7a7916d7b3f28388",
         "7c6cb2abf88eb328",
         "7d16702a89816f5f",
         "7f2c186a557a0057",
@@ -10274,9 +10276,11 @@
         "902f632a678b6198",
         "913c15ee705d1d48",
         "94f537a74626c5ec",
+        "96a69c133c31bedf",
         "9c1341431b6dd094",
         "9db87767a7129584",
         "9f75ef3c920d9108",
+        "a0443dc06c65b7fa",
         "a0d8e5bed2fd925c",
         "a0ddb8b8e50e29eb",
         "a1adea4ac281a9d0",
@@ -10284,16 +10288,15 @@
         "a31991044f5b3d7d",
         "a4876efe7071f513",
         "a68c10b7a9a30594",
+        "a789d95f904b8e9c",
         "a7989a33f01b6c90",
         "a7f053bbed8a95e8",
-        "a8d80d8a9c771ab0",
         "ae1f22b8042659a0",
         "ae2320bcce872ad6",
         "ae4e98f4d86cdeaa",
         "b1b67ee83fe2ca96",
         "b2d1f649f7ab9169",
         "b4a767b49326a096",
-        "b61db3fc68497a5a",
         "b8918ab593d546f5",
         "bbb80cf1d73bf8b8",
         "bc1e654c6b621e7c",
@@ -10308,10 +10311,8 @@
         "cf2fef9d4709bab5",
         "cf7e36e712245c06",
         "cff8b4415938123d",
-        "d39881576afea9eb",
         "d3a0df3fed2ba275",
         "d3dc884f4e5a7e08",
-        "d469c578d8229685",
         "d6ee968d0bce57f7",
         "d7d59355460d5a22",
         "d7e5d33c8c57ee1e",
@@ -10337,7 +10338,6 @@
         "f113347139405c0b",
         "f1b1eb0da9444619",
         "f2b68af82fc91ce3",
-        "f36c6440a8b74ab4",
         "f41d5bba8f39b786",
         "f45fea8c2de68663",
         "f530e91dee38e8af",
@@ -10366,7 +10366,7 @@
         },
         {
           "type": "revenue-threshold",
-          "anchor": "already exceeds us 50 million when you intend to start",
+          "anchor": "already exceeds us $ 50 million when you intend to start",
           "summary": "Commercial use where related products' revenue over the past 12 months tops US$50 million needs Baidu's prior written authorization; at or below that, a one-time use notice to Baidu suffices.",
           "when": "commercial-use",
           "revenue": 50000000,

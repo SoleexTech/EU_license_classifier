@@ -25,15 +25,26 @@ package modellicense
 //     that change from model to model, such as the model name;
 //   - a short hash of each sentence, to find near copies.
 //
-// A word is a run of letters and digits; each Chinese or Japanese
-// character is a word on its own. Punctuation, markup and blank space are
-// dropped, so line ends, wrapping, Markdown and curly quotes do not change
-// the words.
+// A word is a run of letters, decimal digits and combining marks, in lower
+// case. Each Chinese or Japanese character is a word on its own, and so is
+// each sign that can change what a clause says: a currency sign, a
+// mathematical sign, another symbol, a number that is not a decimal digit
+// (isSign). Punctuation and blank space are dropped, so line ends,
+// wrapping, quotes and most Markdown do not change the words.
+//
+// ATTENTION: the signs are words so that "$50 million", "€50 million" and
+// "<50 million" are three texts, and so that a clause written in circled
+// letters is seen. The price: Markdown that is made of signs (a ">" quote,
+// a "|" table, a "+" bullet) changes the words too. Such a copy is
+// reported as similar to its entry, not as the same text.
+//
+// ATTENTION: Unicode counts "%", "§", "#" and "*" as punctuation, so they
+// are dropped: "5%" and "5" are the same word.
+//
+// This file holds what a scan needs. fingerprint_build.go computes the
+// fingerprints, for the catalogue generator.
 
 import (
-	"errors"
-	"fmt"
-	"sort"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -64,11 +75,26 @@ func isIdeograph(r rune) bool {
 	return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana)
 }
 
+// isSign reports whether r is a sign that is a word on its own: a currency
+// sign ($, €), a mathematical sign (<, =, +), another symbol (©, ®, a
+// circled letter, an emoji) or a number that is not a decimal digit (½, ²,
+// Ⅳ). The replacement character U+FFFD is such a symbol, so a byte that is
+// not valid UTF-8 is a word too.
+func isSign(r rune) bool {
+	return unicode.In(r, unicode.Sc, unicode.Sm, unicode.So, unicode.No, unicode.Nl)
+}
+
+// isWordRune reports whether r is part of a run that makes a word: a
+// letter, a decimal digit or a combining mark.
 func isWordRune(r rune) bool {
-	return r != utf8.RuneError && (unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.Is(unicode.Mn, r))
+	return unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r)
 }
 
 // splitWords cuts s into lower-case words.
+//
+// ATTENTION: every hash in catalog.json depends on splitWords,
+// breaksSentence and sentences. Change them only together with a
+// regenerated catalogue (go -C scripts/modellicense run .).
 func splitWords(s string) []word {
 	var ws []word
 	var b strings.Builder
@@ -78,6 +104,18 @@ func splitWords(s string) []word {
 		case isIdeograph(r):
 			ws = append(ws, word{string(unicode.ToLower(r)), i, i + n})
 			i += n
+		case isSign(r):
+			// A run of one sign is one word, so a ruled line ("=====") is
+			// the same word at any length.
+			start := i
+			for i < len(s) {
+				next, n := utf8.DecodeRuneInString(s[i:])
+				if next != r {
+					break
+				}
+				i += n
+			}
+			ws = append(ws, word{string(unicode.ToLower(r)), start, i})
 		case isWordRune(r):
 			start := i
 			b.Reset()
@@ -188,14 +226,14 @@ func sentenceHash(ws []word, sp span) string {
 }
 
 // quote returns the text of a span as written in s, with blank space
-// collapsed, cut to max bytes.
-func quote(s string, ws []word, sp span, max int) string {
+// collapsed, cut to limit bytes.
+func quote(s string, ws []word, sp span, limit int) string {
 	if sp.first >= sp.last {
 		return ""
 	}
 	q := strings.Join(strings.Fields(s[ws[sp.first].start:ws[sp.last-1].end]), " ")
-	if len(q) > max {
-		q = cutUTF8(q, max) + "…"
+	if len(q) > limit {
+		q = cutUTF8(q, limit) + "…"
 	}
 	return q
 }
@@ -232,6 +270,16 @@ type SlotValue struct {
 
 // match matches the words against the template and returns the span of
 // each slot.
+//
+// The first fixed part must start the text and the last must end it. Each
+// slot ends at the first place, 0 to MaxWords words on, where the next
+// fixed part fits; there is no going back. A slot may be empty. Every
+// fixed word is under a SHA-256, so a wrong choice can only miss a match
+// (the text is then "similar"), never make one.
+//
+// ATTENTION: a slot may hold any words, up to its MaxWords (at most
+// maxSlotWords). A match proves the fixed words only. The report quotes
+// the slot values, cut at maxQuote bytes; a person must read them.
 func (t *Template) match(ws []word) ([]span, bool) {
 	if len(t.Segments) != len(t.Slots)+1 {
 		return nil, false
@@ -262,214 +310,4 @@ func (t *Template) match(ws []word) ([]span, bool) {
 		}
 	}
 	return slots, pos == len(ws)
-}
-
-// Print is the fingerprint of one copy of a text.
-type Print struct {
-	SHA256           string
-	NormalizedSHA256 string
-	// Template is set when the copy has slot values.
-	Template *Template
-	// Sentences are the hashes of the copy's sentences, without those that
-	// hold a slot, in order.
-	Sentences []string
-}
-
-// Fingerprint computes the fingerprint of a copy of a text. Every place
-// where a slot's value occurs becomes that slot.
-func Fingerprint(text []byte, slots []SlotValue) (*Print, error) {
-	if !utf8.Valid(text) {
-		return nil, errors.New("the text is not valid UTF-8")
-	}
-	s := string(text)
-	ws := splitWords(s)
-	if len(ws) == 0 {
-		return nil, errors.New("the text has no words")
-	}
-	p := &Print{SHA256: sha256Hex(text), NormalizedSHA256: hashWords(ws, 0, len(ws))}
-
-	type place struct {
-		span
-		slot Slot
-	}
-	// Longer values first: a value inside a longer one's place (a model
-	// name inside a link) is part of that place.
-	order := make([]SlotValue, len(slots))
-	copy(order, slots)
-	sort.SliceStable(order, func(i, j int) bool {
-		return len(splitWords(order[i].Value)) > len(splitWords(order[j].Value))
-	})
-	var places []place
-	taken := func(first, last int) bool {
-		for _, pl := range places {
-			if pl.first < last && first < pl.last {
-				return true
-			}
-		}
-		return false
-	}
-	for _, sv := range order {
-		vw := splitWords(sv.Value)
-		if len(vw) == 0 {
-			return nil, fmt.Errorf("slot %s: the value has no words", sv.Name)
-		}
-		max := sv.MaxWords
-		if max == 0 {
-			max = defaultSlotWords
-		}
-		if max < len(vw) || max > maxSlotWords {
-			return nil, fmt.Errorf("slot %s: max_words %d does not fit the value (%d words, at most %d)", sv.Name, max, len(vw), maxSlotWords)
-		}
-		want := joinWords(vw, 0, len(vw))
-		n := 0
-		for i := 0; i+len(vw) <= len(ws); i++ {
-			if joinWords(ws, i, i+len(vw)) == want && !taken(i, i+len(vw)) {
-				places = append(places, place{span{i, i + len(vw)}, Slot{sv.Name, max}})
-				i += len(vw) - 1
-				n++
-			}
-		}
-		if n == 0 {
-			return nil, fmt.Errorf("slot %s: %q is not in the text, outside the other slots", sv.Name, sv.Value)
-		}
-	}
-	sort.Slice(places, func(i, j int) bool { return places[i].first < places[j].first })
-	if len(places) > 0 {
-		t := &Template{}
-		pos := 0
-		for i, pl := range places {
-			if i > 0 && pl.first == pos {
-				return nil, fmt.Errorf("slots %s and %s have no words between them", places[i-1].slot.Name, pl.slot.Name)
-			}
-			t.Segments = append(t.Segments, Segment{pl.first - pos, hashWords(ws, pos, pl.first)})
-			t.Slots = append(t.Slots, pl.slot)
-			pos = pl.last
-		}
-		t.Segments = append(t.Segments, Segment{len(ws) - pos, hashWords(ws, pos, len(ws))})
-		p.Template = t
-	}
-
-	for _, sp := range sentences(s, ws) {
-		holdsSlot := false
-		for _, pl := range places {
-			holdsSlot = holdsSlot || (pl.first < sp.last && sp.first < pl.last)
-		}
-		if !holdsSlot {
-			p.Sentences = append(p.Sentences, sentenceHash(ws, sp))
-		}
-	}
-	return p, nil
-}
-
-// SentenceHashes returns the sentence hashes of a text, as Fingerprint
-// computes them; the generator uses it to find the sentences a custom
-// license shares with the SPDX texts.
-func SentenceHashes(text []byte) []string {
-	s := string(text)
-	ws := splitWords(s)
-	var out []string
-	for _, sp := range sentences(s, ws) {
-		out = append(out, sentenceHash(ws, sp))
-	}
-	return out
-}
-
-// BuildEntry computes the fingerprint of an entry from the texts of its
-// copies, given in the order of e.Copies (whose URL and Slots are set). A
-// sentence whose hash is in shared, the sentences of the SPDX texts, goes
-// to SharedSentences. Copies of a text without slots must have the same
-// words; copies of a template must have the same fixed parts.
-func BuildEntry(e *Entry, texts [][]byte, shared map[string]bool) error {
-	if len(texts) == 0 || len(texts) != len(e.Copies) {
-		return fmt.Errorf("entry %s: %d texts for %d copies", e.Key, len(texts), len(e.Copies))
-	}
-	var first *Print
-	for i, text := range texts {
-		p, err := Fingerprint(text, e.Copies[i].Slots)
-		if err != nil {
-			return fmt.Errorf("entry %s, %s: %v", e.Key, e.Copies[i].URL, err)
-		}
-		e.Copies[i].SHA256, e.Copies[i].NormalizedSHA256 = p.SHA256, p.NormalizedSHA256
-		if i == 0 {
-			first = p
-			continue
-		}
-		switch {
-		case (p.Template == nil) != (first.Template == nil):
-			return fmt.Errorf("entry %s: every copy or none must have slots", e.Key)
-		case p.Template == nil && p.NormalizedSHA256 != first.NormalizedSHA256:
-			return fmt.Errorf("entry %s: %s has other words than %s; make it an entry of its own, or give the slots", e.Key, e.Copies[i].URL, e.Copies[0].URL)
-		case p.Template != nil && !sameTemplate(p.Template, first.Template):
-			return fmt.Errorf("entry %s: %s and %s differ outside their slots (%s)", e.Key, e.Copies[i].URL, e.Copies[0].URL, templateDiff(first.Template, p.Template))
-		}
-	}
-	e.Template = first.Template
-	e.Sentences, e.SharedSentences = nil, nil
-	seen := map[string]bool{}
-	for _, h := range first.Sentences {
-		if seen[h] {
-			continue
-		}
-		seen[h] = true
-		if shared[h] {
-			e.SharedSentences = append(e.SharedSentences, h)
-		} else {
-			e.Sentences = append(e.Sentences, h)
-		}
-	}
-	sort.Strings(e.Sentences)
-	sort.Strings(e.SharedSentences)
-	if e.Sentences == nil {
-		e.Sentences = []string{}
-	}
-	if e.Embed == "" {
-		e.Embed = "fingerprint"
-	}
-	return nil
-}
-
-// templateDiff says where two templates first differ.
-func templateDiff(a, b *Template) string {
-	names := func(t *Template) string {
-		var n []string
-		for _, s := range t.Slots {
-			n = append(n, s.Name)
-		}
-		return strings.Join(n, ", ")
-	}
-	if len(a.Slots) != len(b.Slots) {
-		return fmt.Sprintf("slots %s and %s", names(a), names(b))
-	}
-	words := 0
-	for i := range a.Segments {
-		if a.Segments[i] != b.Segments[i] {
-			where := "before the first slot"
-			if i > 0 {
-				where = "after slot " + a.Slots[i-1].Name
-			}
-			return fmt.Sprintf("the fixed words %s, from word %d, differ: %d and %d words", where, words, a.Segments[i].Words, b.Segments[i].Words)
-		}
-		words += a.Segments[i].Words
-		if i < len(a.Slots) && a.Slots[i] != b.Slots[i] {
-			return fmt.Sprintf("slot %d is %+v and %+v", i+1, a.Slots[i], b.Slots[i])
-		}
-	}
-	return "no difference"
-}
-
-func sameTemplate(a, b *Template) bool {
-	if len(a.Segments) != len(b.Segments) || len(a.Slots) != len(b.Slots) {
-		return false
-	}
-	for i := range a.Segments {
-		if a.Segments[i] != b.Segments[i] {
-			return false
-		}
-	}
-	for i := range a.Slots {
-		if a.Slots[i] != b.Slots[i] {
-			return false
-		}
-	}
-	return true
 }

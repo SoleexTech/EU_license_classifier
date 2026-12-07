@@ -309,7 +309,7 @@ func TestScanHuggingFaceCache(t *testing.T) {
 	}
 	// The tokenizer array is skipped; general.* keys are kept.
 	g := m.Files[0].GGUF
-	if g == nil || g.String("general.architecture") != "llama" || g.KeyCount != 8 || g.General["tokenizer.ggml.tokens"] != nil {
+	if g == nil || g.StringValue("general.architecture") != "llama" || g.KeyCount != 8 || g.General["tokenizer.ggml.tokens"] != nil {
 		t.Errorf("GGUF header: %+v", g)
 	}
 	// The link outside the cache was not read.
@@ -392,6 +392,38 @@ func TestDefaultOllamaStores(t *testing.T) {
 	for _, got := range DefaultOllamaStores() {
 		if strings.HasSuffix(got, "missing") {
 			t.Errorf("a store that does not exist is listed: %q", got)
+		}
+	}
+
+	// One store named twice is listed once: $OLLAMA_MODELS set to the
+	// default place, written with a slash at the end or reached by a link.
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	store := filepath.Join(home, ".ollama", "models")
+	if err := os.MkdirAll(store, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	count := func() int {
+		n := 0
+		for _, got := range DefaultOllamaStores() {
+			if a, err := filepath.EvalSymlinks(got); err == nil {
+				if b, err := filepath.EvalSymlinks(store); err == nil && a == b {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	other := filepath.Join(t.TempDir(), "other-name")
+	if err := os.Symlink(store, other); err != nil {
+		t.Skipf("cannot create links here: %v", err)
+	}
+	sep := string(filepath.Separator)
+	for _, named := range []string{store, store + sep, filepath.Join(home, ".ollama") + sep + "." + sep + "models", other} {
+		t.Setenv("OLLAMA_MODELS", named)
+		if n := count(); n != 1 {
+			t.Errorf("OLLAMA_MODELS=%s: the store is listed %d times: %q", named, n, DefaultOllamaStores())
 		}
 	}
 }

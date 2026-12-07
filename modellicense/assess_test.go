@@ -96,6 +96,15 @@ func TestEvaluate(t *testing.T) {
 	outputs := Condition{Type: CondOutputUse, When: WhenTrainingOnOutputs}
 	shared := Condition{Type: CondAttribution, When: WhenRedistOrAccess}
 	law := Condition{Type: CondGoverningLaw, When: WhenAlways, Law: "Exampleland"}
+	research := Condition{Type: CondCommercialUse, When: WhenCommercialUse, Use: "research-only"}
+	evaluation := Condition{Type: CondCommercialUse, When: WhenCommercialUse, Use: "evaluation-only"}
+	nonCommercial := Condition{Type: CondCommercialUse, When: WhenCommercialUse, Use: "non-commercial"}
+	greece := Condition{Type: CondTerritory, When: WhenAlways, Regions: []string{"GR"}, Test: TestPlaceOfBusiness, Scope: "all"}
+	germany := Condition{Type: CondTerritory, When: WhenAlways, Regions: []string{"DE"}, Test: TestPlaceOfBusiness, Scope: "all"}
+	britain := Condition{Type: CondTerritory, When: WhenAlways, Regions: []string{"GB"}, Test: TestPlaceOfUse, Scope: "all"}
+	usedInGermany := germany
+	usedInGermany.Test = TestPlaceOfUse
+	noCommercialUse := func(p *Profile) { p.CommercialUse = ptr(false) }
 
 	for _, tc := range []struct {
 		name    string
@@ -126,6 +135,47 @@ func TestEvaluate(t *testing.T) {
 		{"hosts, does not redistribute", shared, func(p *Profile) { p.OffersModelAccess = ptr(true) }, ConditionApplies, ""},
 		{"always", law, nil, ConditionApplies, ""},
 		{"empty profile", users, func(p *Profile) { *p = Profile{} }, ConditionNeedsReview, "unknown"},
+
+		// "Not commercial" is wider than "research" or "evaluation": a
+		// company's own use may still be outside such a license.
+		{"research only, commercial use", research, nil, ConditionApplies, "commercial use: yes"},
+		{"research only, no commercial use", research, noCommercialUse, ConditionNeedsReview,
+			"commercial use: no; the license allows research use only, and a company's own use may still be outside it"},
+		{"evaluation only, no commercial use", evaluation, noCommercialUse, ConditionNeedsReview, "the license allows evaluation use only"},
+		{"research only, use unknown", research, func(p *Profile) { p.CommercialUse = nil }, ConditionNeedsReview, "commercial use: unknown"},
+		{"non-commercial, no commercial use", nonCommercial, noCommercialUse, ConditionDoesNotApply, "commercial use: no"},
+
+		// At exactly the figure the clause decides: "more than" or "or more".
+		{"users at the threshold", users, func(p *Profile) { p.MonthlyActiveUsers = ptr(700e6) }, ConditionNeedsReview,
+			"700,000,000 monthly active users, exactly the threshold of 700,000,000: read the clause"},
+		{"users one above", users, func(p *Profile) { p.MonthlyActiveUsers = ptr(700e6 + 1) }, ConditionApplies, "700,000,001 monthly active users"},
+		{"users one below", users, func(p *Profile) { p.MonthlyActiveUsers = ptr(700e6 - 1) }, ConditionDoesNotApply, "699,999,999 monthly active users"},
+		{"revenue at the threshold", revenue, func(p *Profile) { p.AnnualRevenueUSD = ptr(1e6) }, ConditionNeedsReview,
+			"annual revenue US$1,000,000, exactly the threshold of US$1,000,000 a year: read the clause"},
+		{"a month's revenue, a year at the figure", display, func(p *Profile) { p.AnnualRevenueUSD = ptr(20e6) }, ConditionNeedsReview,
+			"the threshold is US$20,000,000 a month; the profile gives annual revenue"},
+		{"a month's revenue, a year just below", display, func(p *Profile) { p.AnnualRevenueUSD = ptr(20e6 - 1) }, ConditionDoesNotApply,
+			"annual revenue US$19,999,999, below the threshold of US$20,000,000 a month"},
+
+		// An empty list of places is unknown, not "nowhere".
+		{"no places of use", use, func(p *Profile) { p.PlacesOfUse = []string{} }, ConditionNeedsReview, "places of use unknown"},
+
+		// GB and UK are one country, and so are GR and EL.
+		{"region GB, used in the UK", britain, func(p *Profile) { p.PlacesOfUse = []string{"UK"} }, ConditionApplies, "used in UK, in GB"},
+		{"region GB, used in GB", britain, func(p *Profile) { p.PlacesOfUse = []string{"GB"} }, ConditionApplies, "used in GB, in GB"},
+		{"region GR, based in EL", greece, func(p *Profile) { p.PrincipalPlaceOfBusiness = ptr("EL") }, ConditionApplies, "EL is in GR"},
+		{"region EU, based in EL", business, func(p *Profile) { p.PrincipalPlaceOfBusiness = ptr("EL") }, ConditionApplies, "EL is in EU"},
+		{"region GR, based in the UK", greece, func(p *Profile) { p.PrincipalPlaceOfBusiness = ptr("UK") }, ConditionDoesNotApply, "UK is not in GR"},
+
+		// "EU" does not say which countries: against one member state it
+		// is unknown.
+		{"region DE, based in the EU", germany, func(p *Profile) { p.PrincipalPlaceOfBusiness = ptr("EU") }, ConditionNeedsReview,
+			"principal place of business EU may be in DE: name the country"},
+		{"region DE, used in the EU", usedInGermany, nil, ConditionNeedsReview, "used in EU, which may include DE: name the countries"},
+		{"region DE, used in the EU and Germany", usedInGermany, func(p *Profile) { p.PlacesOfUse = []string{"EU", "DE"} }, ConditionApplies, "used in DE, in DE"},
+		{"region DE, used in France", usedInGermany, func(p *Profile) { p.PlacesOfUse = []string{"FR"} }, ConditionDoesNotApply, "used in FR, none in DE"},
+		{"region KR, used in the EU", Condition{Type: CondTerritory, When: WhenAlways, Regions: []string{"KR"}, Test: TestPlaceOfUse, Scope: "all"},
+			nil, ConditionDoesNotApply, "used in EU, none in KR"},
 	} {
 		p := nlProfile()
 		if tc.profile != nil {
@@ -134,6 +184,47 @@ func TestEvaluate(t *testing.T) {
 		got, reason := tc.c.Evaluate(p)
 		if got != tc.want || !strings.Contains(reason, tc.reason) {
 			t.Errorf("%s: %s (%s), want %s (%s)", tc.name, got, reason, tc.want, tc.reason)
+		}
+	}
+	for _, c := range []Condition{research, evaluation, nonCommercial, greece, germany, britain, usedInGermany} {
+		c.Anchor, c.Summary = "three words here", "A summary."
+		if err := c.Check(); err != nil {
+			t.Errorf("a condition of the test is not valid: %v", err)
+		}
+	}
+}
+
+// TestTri checks the three-valued answers. Unknown is never read as no.
+func TestTri(t *testing.T) {
+	var zero tri
+	if zero != unknown {
+		t.Error("the zero value is not unknown")
+	}
+	for _, tc := range []struct {
+		name      string
+		got, want tri
+	}{
+		{"and of nothing", and(), yes},
+		{"and: yes, yes", and(yes, yes), yes},
+		{"and: yes, unknown", and(yes, unknown), unknown},
+		{"and: unknown, no", and(unknown, no), no},
+		{"and: no, unknown", and(no, unknown), no},
+		{"or of nothing", or(), no},
+		{"or: no, no", or(no, no), no},
+		{"or: no, unknown", or(no, unknown), unknown},
+		{"or: unknown, yes", or(unknown, yes), yes},
+		{"above", above(2, 1), yes},
+		{"below", above(1, 2), no},
+		{"at the figure", above(1, 1), unknown},
+		{"EU in EU", inRegions("EU", []string{"EU"}), yes},
+		{"NL in EU", inRegions("nl", []string{"EU"}), yes},
+		{"CH in EU", inRegions("CH", []string{"EU"}), no},
+		{"EU in DE", inRegions("EU", []string{"DE"}), unknown},
+		{"EU in KR", inRegions("EU", []string{"KR"}), no},
+		{"EU in DE or EU", inRegions("EU", []string{"DE", "EU"}), yes},
+	} {
+		if tc.got != tc.want {
+			t.Errorf("%s: %d, want %d", tc.name, tc.got, tc.want)
 		}
 	}
 }
@@ -168,10 +259,29 @@ func TestParseProfile(t *testing.T) {
 		{`{"commercial_use": "yes"}`, "commercial_use"},
 		{`[]`, "profile"},
 		{`null`, "not a JSON object"},
+		// A second object would be dropped without a word.
+		{`{"commercial_use": true} {"commercial_use": false}`, "data after the JSON object"},
+		{`{"commercial_use": true} x`, "data after the JSON object"},
+		{`{"commercial_use": true}]`, "data after the JSON object"},
+		{`{"annual_revenue_usd": -5}`, "annual_revenue_usd is negative"},
 	} {
 		if _, err := ParseProfile([]byte(tc.in)); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: error %v, want %q", tc.in, err, tc.want)
 		}
+	}
+	if _, err := ParseProfile([]byte("{\"commercial_use\": true}\n\n")); err != nil {
+		t.Errorf("blank space after the object: %v", err)
+	}
+
+	// An empty list of places of use is unknown: a clause that forbids use
+	// in a territory needs review, it is not cleared.
+	p, err = ParseProfile([]byte(`{"places_of_use": []}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	use := Condition{Type: CondTerritory, When: WhenAlways, Regions: []string{"EU"}, Test: TestPlaceOfUse, Scope: "all"}
+	if got, reason := use.Evaluate(p); got != ConditionNeedsReview || reason != "places of use unknown" {
+		t.Errorf("empty places of use: %s (%s)", got, reason)
 	}
 }
 
@@ -250,6 +360,50 @@ func conditionsOf(m *Model) []string {
 	}
 	return out
 }
+
+// reasonsOf lists the reasons of a model's AI Act flag, one "flag: reason"
+// a line.
+func reasonsOf(m *Model) string {
+	if m.AIAct == nil {
+		return ""
+	}
+	var out []string
+	for _, r := range m.AIAct.Reasons {
+		out = append(out, r.Flag+": "+r.Reason)
+	}
+	return strings.Join(out, "\n")
+}
+
+// findingOf returns the message of a model's first finding with the code,
+// or "".
+func findingOf(m *Model, code string) string {
+	for _, f := range m.Findings {
+		if f.Code == code {
+			return f.Message
+		}
+	}
+	return ""
+}
+
+// scanHub writes a Hugging Face cache with one snapshot of each repository
+// and scans it.
+func scanHub(t *testing.T, s *Scanner, repos map[string]map[string][]byte) *Report {
+	t.Helper()
+	cache := filepath.Join(t.TempDir(), "hub")
+	for repo, files := range repos {
+		fx.HFSnapshot(t, cache, repo, "abababababababababababababababababababab", files, "main")
+	}
+	return s.Scan(cache)
+}
+
+// mitText returns the MIT license with a copyright line.
+func mitText(t *testing.T) []byte {
+	t.Helper()
+	return append([]byte("MIT License\n\nCopyright (c) 2026 Example Org\n\n"), fx.Text(t, "License/MIT/pristine.txt")...)
+}
+
+// ownTerms is a text the scanner cannot identify.
+const ownTerms = "These are our own terms, written for tests.\nYou may look at the model.\n"
 
 func findCondition(t *testing.T, m *Model, typ string) *ModelCondition {
 	t.Helper()
@@ -480,8 +634,11 @@ func TestFailureCasesRealCatalogue(t *testing.T) {
 		t.Errorf("relicensed Llama: %v, %+v", conditionsOf(relicensed), relicensed.AIAct)
 	}
 
+	// The label and the text name different licenses. Both are permissive,
+	// but which one applies is open: the flag is not "likely met".
 	mimo := modelNamed(t, r, "example-org/mimo-like")
-	if got := codes(mimo); got != "!label-text-mismatch" || mimo.AIAct.Flag != AIActLikelyMet {
+	if got := codes(mimo); got != "!label-text-mismatch" || mimo.AIAct.Flag != AIActNeedsReview ||
+		!strings.Contains(reasonsOf(mimo), "needs-review: the declared license and the license text name different licenses (see label-text-mismatch)") {
 		t.Errorf("MIT label on Apache-2.0: %q, %+v", got, mimo.AIAct)
 	}
 
@@ -515,7 +672,7 @@ func TestAIActFlag(t *testing.T) {
 			t.Errorf("%s: %+v, want %s", name, m.AIAct, want)
 		}
 	}
-	if len(r.AIActReminders) != len(AIActReminders) || r.Profile != nil {
+	if len(r.AIActReminders) != len(aiActReminders) || r.Profile != nil {
 		t.Errorf("report: %d reminders, profile %+v", len(r.AIActReminders), r.Profile)
 	}
 }

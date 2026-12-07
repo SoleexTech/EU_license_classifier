@@ -177,3 +177,30 @@ func TestResolve(t *testing.T) {
 		}
 	}
 }
+
+// TestSPDXExpression: a value is an SPDX expression only when every
+// identifier in it is a known one. A word that only parses is a name.
+func TestSPDXExpression(t *testing.T) {
+	for _, tc := range []struct {
+		value          string
+		ok, deprecated bool
+	}{
+		{"MIT", true, false},
+		{"Apache-2.0 OR MIT", true, false},
+		{"GPL-2.0-only WITH Classpath-exception-2.0", true, false},
+		{"LicenseRef-example-terms", true, false},
+		{"MIT AND LicenseRef-example-terms", true, false},
+		{"GPL-3.0", true, true},
+		{"example-terms", false, false},
+		{"MIT AND example-terms", false, false},
+		{"my own license", false, false},
+		{"MIT OR", false, false},
+		{"  ", false, false},
+		{"", false, false},
+	} {
+		e, deprecated, ok := spdxExpression(tc.value)
+		if ok != tc.ok || deprecated != tc.deprecated || (e != nil) != tc.ok {
+			t.Errorf("spdxExpression(%q) = %v, deprecated %v, ok %v; want ok %v, deprecated %v", tc.value, e, deprecated, ok, tc.ok, tc.deprecated)
+		}
+	}
+}

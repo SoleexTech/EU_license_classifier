@@ -17,6 +17,7 @@ package modellicense
 import (
 	"fmt"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 
@@ -33,11 +34,16 @@ type Finding struct {
 	Message string `json:"message"`
 }
 
-// The findings. Those marked "review" set Finding.Review.
+// The findings. Those marked "review" set Finding.Review. check adds the
+// first group, from the files of one model. assess adds the second group,
+// which needs the other models of the scan, the catalogue's conditions or
+// the profile.
 const (
-	// CodeNoLicense: no license value and no license text (review).
+	// CodeNoLicense: no license of the model is known: no license value
+	// and no license text, or only a text for the code (review).
 	CodeNoLicense = "no-license"
-	// CodeLabelOnly: a license value but no license text (review).
+	// CodeLabelOnly: a license value but no license text of the model
+	// (review).
 	CodeLabelOnly = "label-without-text"
 	// CodeTextOnly: license texts but no license value.
 	CodeTextOnly = "text-without-label"
@@ -53,11 +59,15 @@ const (
 	// CodeCompanion: the license incorporates a use policy that this copy
 	// does not hold.
 	CodeCompanion = "use-policy-not-included"
+	// CodePolicyAsLicense: a file named as the license holds a use policy
+	// of the catalogue, so the license itself is not in it (review).
+	CodePolicyAsLicense = "use-policy-as-license"
 	// CodeSimilar: a text resembles a catalogue entry but is not one: a
 	// custom license changed, or another version (review).
 	CodeSimilar = "similar-text"
-	// CodeUnidentified: a license or policy text the scanner does not hold
-	// (review).
+	// CodeUnidentified: a license or policy text the scanner does not
+	// hold, or an empty license file (review). A NOTICE file gets it
+	// without review.
 	CodeUnidentified = "unidentified-text"
 	// CodeChanged: a standard text with changes or additional terms
 	// (review).
@@ -80,6 +90,128 @@ const (
 	CodeBaseModel = "base-model"
 )
 
+// Findings of the assessment (assess.go).
+const (
+	// CodeInherited: the model has no license of its own; its base model's
+	// license is reported, unconfirmed.
+	CodeInherited = "inherited-license"
+	// CodeMorePermissive: the base model is under a license that the model
+	// does not carry, and that is a custom license, is not an open-source
+	// license, or sets more conditions than the model's permissive license
+	// (review).
+	CodeMorePermissive = "more-permissive-than-base"
+	// CodeBaseUnknown: the base model is in this scan, and its license is
+	// not fully known: one of its license texts is not identified, or its
+	// copies in this scan are under different licenses (review).
+	CodeBaseUnknown = "base-license-unknown"
+	// CodeConditionsApply: with the profile, a condition that limits the
+	// license (commercial use, a threshold, hosting, a territory) applies
+	// or needs review (review).
+	CodeConditionsApply = "conditions-apply"
+)
+
+// textKind says how one text of a model counts for the license of its
+// weights. kindOf is the only place that decides this. check (which
+// findings), ownLicenses (which licenses and conditions) and concluded
+// (the license of the BOM) all ask it, so that they cannot disagree.
+type textKind int
+
+const (
+	// textSilent: the text says nothing about the license: a NOTICE file,
+	// or an empty file.
+	textSilent textKind = iota
+	// textForCode: a standard license in a file named for the code
+	// (LICENSE-CODE). It licenses the scripts, not the weights.
+	textForCode
+	// textLicense: a license, identified in full: a standard text, or a
+	// custom model license of the catalogue.
+	textLicense
+	// textPolicy: a use policy of the catalogue, identified in full,
+	// whatever the file is called. A policy adds conditions and grants
+	// nothing: it is never the model's license.
+	textPolicy
+	// textSimilar: the text resembles a catalogue entry but is not a
+	// published copy of it. The entry is reported; the text is not
+	// identified in full.
+	textSimilar
+	// textUnknown: a license or use-policy text that is not identified in
+	// full: changed, only a notice, unidentified or not read. The scanner
+	// does not know what it says.
+	textUnknown
+)
+
+// kindOf classifies a text. Two rules need attention.
+//
+// A file named for the code is left out only when it is a standard
+// license. A custom model license or an unidentified text in such a file
+// still counts: the name of a file is weaker evidence than its content,
+// and leaving it out would hide the license of the weights.
+//
+// What is not identified in full is textUnknown or textSimilar, never
+// textSilent. Unknown must lead to a review, not to silence.
+func kindOf(t *Text) textKind {
+	if t.Role != RoleLicense && t.Role != RoleUsePolicy {
+		return textSilent
+	}
+	switch t.Result {
+	case ResultEmpty:
+		return textSilent
+	case ResultStandard:
+		if t.Covers == CoversCode {
+			return textForCode
+		}
+		return textLicense
+	case ResultCatalogue:
+		switch {
+		case t.Catalogue == nil:
+			return textUnknown
+		case t.Catalogue.Role == RoleUsePolicy:
+			return textPolicy
+		}
+		return textLicense
+	case ResultSimilar:
+		if len(t.Similar) == 0 {
+			return textUnknown
+		}
+		return textSimilar
+	}
+	return textUnknown
+}
+
+// holdsLicense says whether a text is, or may be, the license of the
+// model: any text identified as a license, and a file named as a license
+// unless it is known to hold something else (a license for the code, a
+// use policy).
+func holdsLicense(t *Text) bool {
+	switch kindOf(t) {
+	case textLicense:
+		return true
+	case textForCode, textPolicy:
+		return false
+	}
+	return t.Role == RoleLicense
+}
+
+// notTheLicense says, for the license-named files of a model that are not
+// its license, what they are: "LICENSE-CODE covers the code", "LICENSE is
+// a use policy". It is empty when there is no such file.
+func notTheLicense(m *Model) string {
+	var parts []string
+	for i := range m.Texts {
+		t := &m.Texts[i]
+		if t.Role != RoleLicense {
+			continue
+		}
+		switch kindOf(t) {
+		case textForCode:
+			parts = append(parts, t.File+" covers the code")
+		case textPolicy:
+			parts = append(parts, t.File+" is a use policy")
+		}
+	}
+	return strings.Join(parts, "; ")
+}
+
 // check adds the findings of a model, after all its files were read.
 func check(m *Model, cat *Catalog) {
 	sort.SliceStable(m.Texts, func(i, j int) bool { return m.Texts[i].File < m.Texts[j].File })
@@ -97,20 +229,39 @@ func check(m *Model, cat *Catalog) {
 		m.Findings = append(m.Findings, Finding{Code: code, Review: review, Message: fmt.Sprintf(format, args...)})
 	}
 
+	// The license texts of the model: a text for the code only and a use
+	// policy in a file named LICENSE are not among them (kindOf). A model
+	// with only such files has no license text, whatever its file names
+	// say.
 	licenseValues := licenseDeclarations(m)
 	var licenseTexts []Text
-	for _, t := range m.Texts {
-		if t.Role == "license" {
-			licenseTexts = append(licenseTexts, t)
+	for i := range m.Texts {
+		if holdsLicense(&m.Texts[i]) {
+			licenseTexts = append(licenseTexts, m.Texts[i])
 		}
 	}
+	notLicense := notTheLicense(m)
 
 	switch {
+	case len(licenseValues) == 0 && len(licenseTexts) == 0 && notLicense != "":
+		add(CodeNoLicense, true, "no license is declared and no license file of the model was found: %s", notLicense)
 	case len(licenseValues) == 0 && len(licenseTexts) == 0:
 		add(CodeNoLicense, true, "no license is declared and no license file was found")
 	case len(licenseTexts) == 0:
-		add(CodeLabelOnly, true, "%s declares %s, but this copy has no license file; a label does not show the terms",
-			licenseValues[0].File, quoteValues(licenseValues))
+		// One file is the subject when it declares every value; values
+		// from several files belong to the model.
+		subject := licenseValues[0].File
+		for _, d := range licenseValues {
+			if d.File != subject {
+				subject = "the model"
+			}
+		}
+		missing := "no license file"
+		if notLicense != "" {
+			missing = "no license file of the model (" + notLicense + ")"
+		}
+		add(CodeLabelOnly, true, "%s declares %s, but this copy has %s; a label does not show the terms",
+			subject, quoteValues(licenseValues), missing)
 	case len(licenseValues) == 0:
 		add(CodeTextOnly, false, "license files but no declared license")
 	}
@@ -124,19 +275,22 @@ func check(m *Model, cat *Catalog) {
 		add(CodeLabelsDisagree, true, "the declared licenses differ: %s", quoteValues(licenseValues))
 	}
 
-	// Values that name a license whose text is not among the texts
-	// identified.
-	// identified maps the lower-case identifier to the identifier.
+	// A value that names a license must find that license among the texts.
+	//
+	// identified maps a lower-case identifier to the identifier, for each
+	// license text that was identified. A text with changes counts here by
+	// the license it was changed from: the label then agrees with the
+	// text, and the changes have their own finding.
 	identified := map[string]string{}
 	for _, t := range licenseTexts {
 		switch t.Result {
 		case ResultCatalogue:
-			if t.Catalogue.Role == RoleLicense {
+			if t.Catalogue != nil {
 				identified[strings.ToLower(t.Catalogue.License)] = t.Catalogue.License
 			}
 		case ResultStandard, ResultChanged:
 			for _, mt := range t.Matches {
-				if mt.Kind == "license" {
+				if mt.Kind == MatchLicense {
 					identified[strings.ToLower(mt.License)] = mt.License
 				}
 			}
@@ -167,11 +321,8 @@ func check(m *Model, cat *Catalog) {
 		}
 		var other []string
 		for _, t := range licenseTexts {
-			if t.Covers == "code" {
-				continue
-			}
 			switch {
-			case t.Result == ResultCatalogue && t.Catalogue.Role == RoleLicense && !containsString(mn.Entries, t.Catalogue.Key):
+			case t.Result == ResultCatalogue && t.Catalogue != nil && !slices.Contains(mn.Entries, t.Catalogue.Key):
 				other = append(other, fmt.Sprintf("%s is the %s", t.File, t.Catalogue.Title))
 			case t.Result == ResultStandard:
 				other = append(other, fmt.Sprintf("%s is %s", t.File, matchNames(t)))
@@ -190,17 +341,34 @@ func check(m *Model, cat *Catalog) {
 		}
 	}
 	for _, t := range m.Texts {
-		switch t.Result {
+		// A scan always names the entry of a catalogue or similar result. A
+		// text without one was built by hand. It is not identified: say so,
+		// as kindOf does, and never say nothing.
+		result := t.Result
+		if (result == ResultCatalogue && t.Catalogue == nil) || (result == ResultSimilar && len(t.Similar) == 0) {
+			result = ResultUnidentified
+		}
+		switch result {
 		case ResultCatalogue:
-			if t.Catalogue.Role == RoleLicense {
+			switch {
+			case t.Catalogue.Role == RoleLicense:
 				add(CodeCustom, true, "%s is %s: a custom model license; its conditions need review", t.File, describeEntry(t.Catalogue))
+			case t.Role == RoleLicense:
+				// The file is named as the license but holds a use policy.
+				// The policy's conditions are reported; the license itself
+				// is missing, and nothing else would say so.
+				add(CodePolicyAsLicense, true, "%s is %s: a use policy, not a license; the license of the model is not in this file", t.File, describeEntry(t.Catalogue))
 			}
 		case ResultSimilar:
 			add(CodeSimilar, true, "%s", similarMessage(t))
 		case ResultNotRead:
 			add(CodeFileNotRead, true, "%s", t.Error)
 		case ResultUnidentified:
-			if t.Role == "notice" {
+			if t.Role == RoleNotice {
+				// No review for an unidentified NOTICE file. Attribution
+				// notices are never in the corpus, so asking each time
+				// would be noise. Terms added in a file named NOTICE* are
+				// not flagged.
 				add(CodeUnidentified, false, "%s is not a license text the scanner holds (attribution notices usually are not)", t.File)
 			} else {
 				add(CodeUnidentified, true, "%s is not a license text the scanner holds in full: a custom model license needs review", t.File)
@@ -208,11 +376,11 @@ func check(m *Model, cat *Catalog) {
 		case ResultChanged:
 			add(CodeChanged, true, "%s", changedMessage(t))
 		case ResultNoticeOnly:
-			if t.Role == "license" {
+			if t.Role == RoleLicense {
 				add(CodeNoticeOnly, true, "%s holds only a notice of %s, not the license text", t.File, matchNames(t))
 			}
 		case ResultEmpty:
-			if t.Role == "license" {
+			if t.Role == RoleLicense {
 				add(CodeUnidentified, true, "%s is empty", t.File)
 			}
 		}
@@ -247,7 +415,7 @@ func check(m *Model, cat *Catalog) {
 	}
 	var absent []string
 	for _, name := range m.Missing {
-		if role, _, ok := textRole(path.Base(name)); ok && role == "license" {
+		if role, _, ok := textRole(path.Base(name)); ok && role == RoleLicense {
 			absent = append(absent, name)
 		}
 	}
@@ -264,7 +432,7 @@ func check(m *Model, cat *Catalog) {
 	}
 	pickles := 0
 	for _, f := range m.Files {
-		if f.Format == "pytorch" {
+		if f.Format == FormatPyTorch {
 			pickles++
 		}
 	}
@@ -343,7 +511,7 @@ func matchNames(t Text) string {
 	var names []string
 	seen := map[string]bool{}
 	for _, mt := range t.Matches {
-		if mt.Kind != "copyright" && !seen[mt.License] {
+		if mt.Kind != MatchCopyright && !seen[mt.License] {
 			seen[mt.License] = true
 			names = append(names, mt.License)
 		}
@@ -354,7 +522,7 @@ func matchNames(t Text) string {
 func changedMessage(t Text) string {
 	best := 0.0
 	for _, mt := range t.Matches {
-		if mt.Kind != "copyright" && mt.Confidence > best {
+		if mt.Kind != MatchCopyright && mt.Confidence > best {
 			best = mt.Confidence
 		}
 	}
@@ -370,21 +538,14 @@ func changedMessage(t Text) string {
 
 // describeEntry names a catalogue entry and says how the text matched it.
 func describeEntry(c *CatalogueMatch) string {
-	s := "the " + c.Title
-	if c.Version != "" {
-		s += " (" + c.Version + ")"
-	}
+	s := "the " + c.titled()
 	switch c.How {
 	case HowExact:
 		s += ", an exact copy"
 	case HowSameText:
 		s += ", the same text in another layout"
 	case HowTemplate:
-		var vals []string
-		for _, v := range c.Slots {
-			vals = append(vals, fmt.Sprintf("%s %q", v.Name, v.Value))
-		}
-		s += ", from its template with " + strings.Join(vals, ", ")
+		s += ", from its template with " + c.slotValues()
 	}
 	return s
 }
@@ -399,15 +560,6 @@ func similarMessage(t Text) string {
 		}
 	}
 	return msg + ": the changes need review"
-}
-
-func containsString(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }
 
 // entryTitles names the texts of some catalogue entries, each title once.

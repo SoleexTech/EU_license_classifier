@@ -19,7 +19,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"unicode/utf8"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -44,17 +43,25 @@ type Card struct {
 
 // Limits of the model card reader.
 const (
-	maxCardFrontMatter = 256 << 10
-	maxCardValues      = 64
-	maxCardValue       = 4 << 10
+	maxCardFrontMatter = 256 << 10 // bytes of YAML given to the parser
+	maxCardValues      = 64        // values kept of one field
+	maxCardValue       = 4 << 10   // bytes kept of one value
 )
 
 var errNoFrontMatter = errors.New("no YAML front matter")
 
-// frontMatter returns the YAML between a first line "---" and the next line
-// "---" (or "..."), as the Hub reads it.
+// frontMatter returns the YAML block at the start of a model card: the
+// lines between a first line "---" and the next line "---". Blank lines
+// may come before the block, and a line "..." does not end it. This follows
+// the pattern of the Hub's own library (REGEX_YAML_BLOCK in
+// huggingface_hub), so the scanner reads the block that the Hub reads. One
+// difference: blanks after the first "---" are accepted here.
+//
+// A block longer than maxCardFrontMatter is refused, so the YAML parser
+// never gets more.
 func frontMatter(readme []byte) ([]byte, error) {
 	b := bytes.TrimPrefix(readme, []byte("\xef\xbb\xbf"))
+	b = bytes.TrimLeft(b, " \t\r\n")
 	first, rest, ok := bytes.Cut(b, []byte("\n"))
 	if !ok || string(bytes.TrimRight(first, " \t\r")) != "---" {
 		return nil, errNoFrontMatter
@@ -62,7 +69,7 @@ func frontMatter(readme []byte) ([]byte, error) {
 	off := 0
 	for off < len(rest) {
 		line, _, _ := bytes.Cut(rest[off:], []byte("\n"))
-		if t := string(bytes.TrimRight(line, " \t\r")); t == "---" || t == "..." {
+		if string(bytes.TrimRight(line, " \t\r")) == "---" {
 			if off > maxCardFrontMatter {
 				break
 			}
@@ -77,13 +84,16 @@ func frontMatter(readme []byte) ([]byte, error) {
 }
 
 // ParseCard reads the license fields from the front matter of a model
-// card. The YAML is read as a tree of nodes: aliases are not expanded and
-// only scalar values are used.
+// card. Only scalar values are used.
 func ParseCard(readme []byte) (*Card, error) {
 	fm, err := frontMatter(readme)
 	if err != nil {
 		return nil, err
 	}
+	// Decode into a yaml.Node, never into a map or a struct. A Node keeps
+	// an alias as an alias, so a card cannot grow by expansion (the
+	// "billion laughs" attack). The cost: a value given as an alias
+	// ("license: *x") or by a merge key is not read.
 	var doc yaml.Node
 	if err := yaml.Unmarshal(fm, &doc); err != nil {
 		return nil, fmt.Errorf("front matter: %v", err)
@@ -146,15 +156,4 @@ func scalars(n *yaml.Node) []string {
 		}
 	}
 	return out
-}
-
-// cutUTF8 cuts s to at most n bytes without splitting a character.
-func cutUTF8(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	for n > 0 && !utf8.RuneStart(s[n]) {
-		n--
-	}
-	return s[:n]
 }

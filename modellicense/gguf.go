@@ -36,24 +36,42 @@ type GGUF struct {
 	KeyCount    uint64 `json:"key_count"`
 	// General holds the general.* keys: strings (cut at maxGGUFValue bytes),
 	// numbers, booleans, and arrays as lists of at most maxGGUFArrayItems
-	// values.
+	// values. An array in an array is a list in a list.
 	General map[string]any `json:"general,omitempty"`
-	// Truncated lists the general.* keys whose value was cut.
+	// Truncated lists the general.* keys whose value was cut: a string or
+	// an array, at any level.
 	Truncated []string `json:"truncated,omitempty"`
 }
 
-// Limits of the GGUF reader. A header larger than maxGGUFHeader is not a
-// model the scanner reads: real headers, tokenizer included, are a few
-// megabytes.
+// Limits of the GGUF reader. Every count and every length read from the
+// file is checked against one of them before it is used.
 const (
-	maxGGUFHeader     = 64 << 20
-	maxGGUFKeys       = 1 << 16
-	maxGGUFKeyLen     = 1 << 16
-	maxGGUFString     = 16 << 20
-	maxGGUFArrayLen   = 1 << 24
-	maxGGUFDepth      = 4
+	// maxGGUFHeader: bytes parsed from one file. Real headers, tokenizer
+	// included, are a few megabytes. A longer header is an error.
+	maxGGUFHeader = 64 << 20
+	// maxGGUFKeys is checked before the first key is read.
+	maxGGUFKeys = 1 << 16
+	// maxGGUFKeyLen: a longer key is an error, not a cut.
+	maxGGUFKeyLen = 1 << 16
+	// maxGGUFString and maxGGUFArrayLen: lengths no real file has. Data
+	// that is skipped is never held, so they do not bound memory; they
+	// keep the sums in take from overflowing.
+	maxGGUFString   = 16 << 20
+	maxGGUFArrayLen = 1 << 24
+	// maxGGUFDepth bounds the recursion of value.
+	maxGGUFDepth = 4
+	// maxGGUFValue and maxGGUFArrayItems: what is kept of one general.*
+	// string, and of one array at each level.
 	maxGGUFValue      = 64 << 10
 	maxGGUFArrayItems = 64
+	// maxGGUFKept and maxGGUFKeptBytes: what is kept of one file, all
+	// general.* keys together. Every kept value counts, items of arrays
+	// included, so arrays in arrays cannot multiply. A file with more is
+	// an error: it is reported as not read, which needs review.
+	maxGGUFKept      = 4096
+	maxGGUFKeptBytes = 4 << 20
+	// ggufBuffer is the size of the read buffer.
+	ggufBuffer = 64 << 10
 )
 
 // GGUF value types.
@@ -80,13 +98,30 @@ type ggufReader struct {
 	order   binary.ByteOrder
 	version uint32
 	read    int64 // bytes consumed
-	buf     [8]byte
+	// kept and keptBytes count the values and the bytes of keys and
+	// strings that go into GGUF.General.
+	kept, keptBytes int
+	buf             [8]byte
 }
 
+// take counts n bytes against maxGGUFHeader before they are read. Callers
+// pass at most maxGGUFString, or maxGGUFArrayLen (2^24) times 8, so neither
+// the product nor the sum can overflow.
 func (g *ggufReader) take(n int64) error {
 	g.read += n
 	if g.read > maxGGUFHeader {
 		return fmt.Errorf("GGUF header is longer than %d bytes", maxGGUFHeader)
+	}
+	return nil
+}
+
+// keepValue counts one kept value, and n bytes of a key or a string,
+// against what is kept of one file.
+func (g *ggufReader) keepValue(n int) error {
+	g.kept++
+	g.keptBytes += n
+	if g.kept > maxGGUFKept || g.keptBytes > maxGGUFKeptBytes {
+		return fmt.Errorf("GGUF header holds more general.* metadata than is kept of one file (%d values, %d bytes)", maxGGUFKept, maxGGUFKeptBytes)
 	}
 	return nil
 }
@@ -100,13 +135,6 @@ func (g *ggufReader) fixed(n int) ([]byte, error) {
 		return nil, unexpected(err)
 	}
 	return b, nil
-}
-
-func unexpected(err error) error {
-	if err == io.EOF {
-		return io.ErrUnexpectedEOF
-	}
-	return err
 }
 
 func (g *ggufReader) u32() (uint32, error) {
@@ -135,8 +163,9 @@ func (g *ggufReader) length() (uint64, error) {
 	return g.u64()
 }
 
-// str reads a string. When keep is false, or the string is longer than
-// keep bytes, the rest is skipped and truncated is true.
+// str reads a string and keeps at most keep bytes of it; keep is 0 to skip
+// it. The rest is read and dropped, and truncated is true. Only the kept
+// bytes are allocated. A cut never splits a character.
 func (g *ggufReader) str(keep int) (s string, truncated bool, err error) {
 	n, err := g.length()
 	if err != nil {
@@ -182,14 +211,15 @@ var ggufScalarSize = map[uint32]int{
 }
 
 // value reads a value of type t. When keep is false it is read and
-// dropped. truncated is true when a string or an array was cut.
+// dropped. truncated is true when a string or an array was cut. Every
+// value that is kept is counted (keepValue).
 func (g *ggufReader) value(t uint32, keep bool, depth int) (v any, truncated bool, err error) {
 	if size, ok := ggufScalarSize[t]; ok {
 		b, err := g.fixed(size)
 		if err != nil || !keep {
 			return nil, false, err
 		}
-		return g.scalar(t, b), false, nil
+		return g.scalar(t, b), false, g.keepValue(0)
 	}
 	switch t {
 	case ggufString:
@@ -201,7 +231,7 @@ func (g *ggufReader) value(t uint32, keep bool, depth int) (v any, truncated boo
 		if err != nil || !keep {
 			return nil, false, err
 		}
-		return s, cut, nil
+		return s, cut, g.keepValue(len(s))
 	case ggufArray:
 		if depth >= maxGGUFDepth {
 			return nil, false, fmt.Errorf("GGUF arrays nested more than %d deep", maxGGUFDepth)
@@ -241,7 +271,7 @@ func (g *ggufReader) value(t uint32, keep bool, depth int) (v any, truncated boo
 		if !keep {
 			return nil, false, nil
 		}
-		return items, truncated || n > maxGGUFArrayItems, nil
+		return items, truncated || n > maxGGUFArrayItems, g.keepValue(0)
 	}
 	return nil, false, fmt.Errorf("unknown GGUF value type %d", t)
 }
@@ -281,10 +311,11 @@ func finite(f float64) any {
 	return f
 }
 
-// ReadGGUF reads the header of a GGUF file from r. It reads at most
-// maxGGUFHeader bytes.
+// ReadGGUF reads the header of a GGUF file from r. It parses at most
+// maxGGUFHeader bytes and stops before the tensor table. Its buffer may
+// take up to ggufBuffer more bytes from r; those are never looked at.
 func ReadGGUF(r io.Reader) (*GGUF, error) {
-	g := &ggufReader{r: bufio.NewReaderSize(r, 64<<10), order: binary.LittleEndian}
+	g := &ggufReader{r: bufio.NewReaderSize(r, ggufBuffer), order: binary.LittleEndian}
 	magic, err := g.fixed(4)
 	if err != nil || string(magic) != "GGUF" {
 		return nil, errNotGGUF
@@ -325,9 +356,14 @@ func ReadGGUF(r io.Reader) (*GGUF, error) {
 			return nil, err
 		}
 		keep := strings.HasPrefix(key, "general.")
+		if keep {
+			if err := g.keepValue(len(key)); err != nil {
+				return nil, err
+			}
+		}
 		v, truncated, err := g.value(t, keep, 0)
 		if err != nil {
-			return nil, fmt.Errorf("GGUF key %q: %v", key, err)
+			return nil, fmt.Errorf("GGUF key %q: %v", cutUTF8(key, maxQuote), err)
 		}
 		if keep {
 			if out.General == nil {
@@ -342,16 +378,32 @@ func ReadGGUF(r io.Reader) (*GGUF, error) {
 	return out, nil
 }
 
-// String returns a general.* value as a string, or "" if it is absent or
-// not a string.
-func (g *GGUF) String(key string) string {
+// StringValue returns a general.* value as a string, or "" if it is absent
+// or not a string.
+func (g *GGUF) StringValue(key string) string {
 	s, _ := g.General[key].(string)
 	return s
 }
 
-// baseModels returns the general.base_model.N.* keys, by N.
+// count returns a general.* value as a count: a whole number of any width
+// that is not negative. A writer may store a count signed or unsigned.
+func (g *GGUF) count(key string) uint64 {
+	switch n := g.General[key].(type) {
+	case uint64:
+		return n
+	case int64:
+		if n > 0 {
+			return uint64(n)
+		}
+	}
+	return 0
+}
+
+// baseModels returns the general.base_model.N.* keys of each base model
+// that general.base_model.count counts, at most maxGGUFArrayItems. The
+// entry of a base model without any of the keys is empty.
 func (g *GGUF) baseModels() []map[string]string {
-	n, _ := g.General["general.base_model.count"].(uint64)
+	n := g.count("general.base_model.count")
 	if n > maxGGUFArrayItems {
 		n = maxGGUFArrayItems
 	}
@@ -359,13 +411,11 @@ func (g *GGUF) baseModels() []map[string]string {
 	for i := uint64(0); i < n; i++ {
 		m := map[string]string{}
 		for _, f := range []string{"name", "organization", "version", "repo_url", "doi", "uuid"} {
-			if s := g.String(fmt.Sprintf("general.base_model.%d.%s", i, f)); s != "" {
+			if s := g.StringValue(fmt.Sprintf("general.base_model.%d.%s", i, f)); s != "" {
 				m[f] = s
 			}
 		}
-		if len(m) > 0 {
-			out = append(out, m)
-		}
+		out = append(out, m)
 	}
 	return out
 }

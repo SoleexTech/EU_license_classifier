@@ -27,22 +27,23 @@ import (
 	"encoding/json"
 	"math"
 	"os"
-	"path"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/SoleexTech/EU_license_classifier/corpus"
 )
 
-// KV is a GGUF metadata key and its value: a string, uint32, uint64, bool,
-// float32 or []string.
+// KV is a GGUF metadata key and its value: a string, uint32, int32, uint64,
+// bool, float32 or []string.
 type KV struct {
 	Key   string
 	Value any
 }
 
-// GGUF returns a little-endian GGUF version 3 file with the given keys,
-// one tensor described and a few bytes of tensor data.
+// GGUF returns a little-endian GGUF version 3 file with the given keys. The
+// header counts one tensor; where the tensor table would start, the file
+// holds a tensor name and 64 zero bytes, which the scanner never reads.
 func GGUF(kvs ...KV) []byte {
 	return GGUFWith(binary.LittleEndian, 3, kvs...)
 }
@@ -73,6 +74,9 @@ func GGUFWith(order binary.ByteOrder, version uint32, kvs ...KV) []byte {
 		case uint32:
 			w(uint32(4))
 			w(v)
+		case int32:
+			w(uint32(5))
+			w(v)
 		case uint64:
 			w(uint32(10))
 			w(v)
@@ -97,7 +101,7 @@ func GGUFWith(order binary.ByteOrder, version uint32, kvs ...KV) []byte {
 			panic("modelfixture: unsupported GGUF value")
 		}
 	}
-	// Tensor info and data follow; the scanner never reads them.
+	// The tensor table would follow; the scanner never reads it.
 	str("token_embd.weight")
 	b.Write(make([]byte, 64))
 	return b.Bytes()
@@ -154,11 +158,11 @@ func sum(b []byte) string {
 	return hex.EncodeToString(s[:])
 }
 
-// RepoDir returns the folder of a repository ("org/name") in a Hugging Face
-// cache.
+// RepoDir returns the folder of a repository in a Hugging Face cache:
+// models--org--name for "org/name", models--name for a repository without
+// an organisation, such as "gpt2".
 func RepoDir(cache, repoID string) string {
-	org, name := path.Split(repoID)
-	return filepath.Join(cache, "models--"+path.Clean(org)+"--"+name)
+	return filepath.Join(cache, "models--"+strings.ReplaceAll(repoID, "/", "--"))
 }
 
 // HFSnapshot writes the files of one commit of a repository into a Hugging
@@ -209,8 +213,8 @@ const (
 )
 
 // Layer is a layer of an Ollama model. Digest, when set, is written to the
-// manifest instead of the digest of Data, to test a blob that does not
-// match its digest.
+// manifest instead of the digest of Data, and the blob is stored under it,
+// to test a blob that does not match its digest.
 type Layer struct {
 	MediaType string
 	Data      []byte
@@ -237,12 +241,11 @@ func OllamaManifest(t testing.TB, store, tree, name string, layers ...Layer) str
 		desc{"application/vnd.docker.container.image.v1+json", "sha256:" + sum(config), len(config)}, nil}
 	blobs := map[string][]byte{"sha256-" + sum(config): config}
 	for _, l := range layers {
-		blobs["sha256-"+sum(l.Data)] = l.Data
 		d := "sha256:" + sum(l.Data)
 		if l.Digest != "" {
 			d = l.Digest
-			blobs["sha256-"+l.Digest[len("sha256:"):]] = l.Data
 		}
+		blobs["sha256-"+strings.TrimPrefix(d, "sha256:")] = l.Data
 		mf.Layers = append(mf.Layers, desc{l.MediaType, d, len(l.Data)})
 	}
 	WriteFiles(t, filepath.Join(store, "blobs"), blobs)

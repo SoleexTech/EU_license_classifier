@@ -148,6 +148,41 @@ All notable changes to this project are documented here. The format follows
   in Blender's Cycles from the Soleex 3D kit and the scenes of
   `scripts/brand/scene3d.py`; the binary-wordmark footer is gone.
 - The mind map has two new cards, Cryptography and Output.
+- `identify_model_license`, reviewed before its first release. What it does
+  not know is never reported as fine:
+  - A license file is standard text only when it matches the corpus text
+    word for word. A copyright line, "All rights reserved", a title made of
+    the license's name, list numbers and filled-in placeholders are
+    forgiven; any other word, also one in a title or a copyright line,
+    gives "with changes", which needs review. A file with only a license's
+    title or preface is `notice-only`. The usual BSD-3-Clause, ISC and NTP
+    files now read as standard text.
+  - Signs such as `$`, `€` and `©` count as words, so a catalogue copy that
+    differs only in them is similar, not the same text.
+  - New findings `use-policy-as-license` and `base-license-unknown`;
+    `more-permissive-than-base` also covers a base model under other terms.
+    A license text that is not identified keeps the license from being
+    concluded, and the AI Act flag then needs review.
+  - Profile: `commercial_use: false` next to a research-only license, a
+    number exactly at a threshold and an empty `places_of_use` need review;
+    GB and UK, GR and EL are read as the same country.
+  - Every limit of the readers gives a `file-not-read` finding: more than 64
+    texts, 1,024 weight files or 256 Ollama layers in a model, an Ollama
+    manifest that is not read, a folder that cannot be listed. More than
+    20,000 files and folders under one path gives one error and stops that
+    path.
+  - A file is opened without following a link put in its place and without
+    waiting for a pipe, and a file that changes while it is opened is
+    refused. A pipe, a socket or a device named like a license file is
+    reported as not read, not taken for a missing license.
+  - `-huggingface` and `-ollama` skip a store that is not there. Datasets
+    and Spaces of a Hugging Face cache are skipped, and an Ollama store
+    reached by two names is scanned once.
+  - The BOM keeps a declared SPDX expression whole and writes other names
+    as named licenses. The JSON report gains `clause`, `via`, `unknown` and
+    `alternatives`.
+  - Go API: the package variable `AIActReminders` is gone (each report has
+    its own copy) and `(*GGUF).String` is now `StringValue`.
 - The CycloneDX schemas moved to `internal/cyclonedx/schemas` and the BOM
   validator to `scripts/cyclonedx/validate_bom.py`, because the cryptography
   BOM and the model BOM both use them.

@@ -17,6 +17,7 @@ package modellicense
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -91,10 +92,21 @@ type Declared struct {
 	Meaning *Meaning `json:"meaning,omitempty"`
 }
 
+// The formats of a weight file that the scanner knows by name. A weight
+// file that is only listed has its extension as format ("onnx", "h5").
+const (
+	FormatGGUF        = "gguf"
+	FormatSafetensors = "safetensors"
+	// FormatPyTorch: a pickle (.bin, .pt, .pth, .ckpt, .pkl, .pickle). It
+	// is never opened.
+	FormatPyTorch = "pytorch"
+)
+
 // ModelFile is a weight file.
 type ModelFile struct {
 	File string `json:"file"`
-	// Format is gguf, safetensors, pytorch or the file's extension.
+	// Format is FormatGGUF, FormatSafetensors, FormatPyTorch or, for a file
+	// that is only listed, its extension.
 	Format      string       `json:"format"`
 	Size        int64        `json:"size"`
 	GGUF        *GGUF        `json:"gguf,omitempty"`
@@ -137,6 +149,8 @@ type Scanner struct {
 	opts       Options
 	classifier *classifier.Classifier
 	catalog    *Catalog
+	// maxEntries is the const of that name; tests set a smaller one.
+	maxEntries int
 }
 
 // New returns a scanner. It loads the corpus, which takes about a second.
@@ -154,42 +168,199 @@ func New(opts Options) (*Scanner, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Scanner{opts: opts, classifier: c, catalog: cat}, nil
+	return &Scanner{opts: opts, classifier: c, catalog: cat, maxEntries: maxEntries}, nil
 }
 
-// Limits of the walk and of the files read.
+// Limits of the walk and of the files read. What a limit leaves out is
+// said in the report: as a finding of the model that needs review, or as
+// an error of the report. The one exception is maxWalkDepth.
 const (
-	maxTextFile   = 1 << 20  // a license, notice or policy text
-	maxCardFile   = 1 << 20  // README.md
-	maxSmallFile  = 1 << 20  // refs, manifests
-	maxWalkDepth  = 8        // folders below the scanned one
-	maxModelDepth = 4        // folders below a model folder
-	maxEntries    = 20000    // files and folders looked at below one path
-	maxTexts      = 64       // texts per model
-	maxListed     = 1 << 10  // weight files and missing names per model
-	maxHashBlob   = 64 << 30 // largest Ollama blob hashed with VerifyAllBlobs
+	// The largest files read whole. A larger one is reported as not read.
+	maxTextFile  = 1 << 20 // a license, notice or policy text
+	maxCardFile  = 1 << 20 // README.md
+	maxSmallFile = 1 << 20 // an Ollama manifest or manifest blob
+	// maxRefFile: a ref of a Hugging Face repository holds one commit
+	// hash. 256 bytes is room for a SHA-256 hash and a line end; a longer
+	// file is not a ref.
+	maxRefFile = 256
+
+	// maxWalkDepth: folders below the scanned one in which a model is
+	// looked for. ATTENTION: deeper folders are not looked at, and nothing
+	// says so.
+	maxWalkDepth = 8
+	// maxModelDepth: folders below a model folder that belong to the model.
+	maxModelDepth = 4
+	// maxRefDepth: folders below refs/ of a Hugging Face repository
+	// (refs/pr/1, refs/tags/v1).
+	maxRefDepth = 3
+	// maxManifestDepth: folders below manifests/ of an Ollama store. A
+	// manifest is at host/namespace/model/tag; a registry path can be
+	// longer.
+	maxManifestDepth = 5
+
+	// maxEntries: files and folders listed below one path given to Scan,
+	// all its models together. The scan of the path stops there, with an
+	// error of the report.
+	maxEntries = 20000
+	// dirBatch: entries of a folder listed in one step, so that a huge
+	// folder is not read whole before the count is checked.
+	dirBatch = 1024
+
+	// maxTexts: texts read per model, at most 64 files of 1 MiB to
+	// identify. maxListed: weight files and missing names per model. What
+	// is left out gives a finding that needs review.
+	maxTexts  = 64
+	maxListed = 1 << 10
+
+	// maxOllamaManifests: manifests that a manifest list of an Ollama model
+	// may name. maxOllamaLayers: layers of one Ollama model that are looked
+	// at, of all its manifests together. A real model has fewer than ten.
+	maxOllamaManifests = 16
+	maxOllamaLayers    = 256
+	// maxHashBlob: the largest Ollama blob hashed with VerifyAllBlobs.
+	maxHashBlob = 64 << 30
 )
 
 // scan is the state of one Scan call for one path.
 type scan struct {
-	s       *Scanner
-	root    *root
-	report  *Report
+	s      *Scanner
+	root   *root
+	report *Report
+	// given is the path as it was passed to Scan, abs the same path made
+	// absolute. Files are read by absolute path and shown by the given one.
+	given, abs string
+	// entries counts the files and folders listed; full is set when it
+	// passed maxEntries.
 	entries int
+	full    bool
+	// What was read from the blobs of an Ollama store, by digest: models
+	// of one family share their license layer and often their weights.
+	ollamaManifests map[string]ollamaSub
+	ollamaTexts     map[string]Text
+	ollamaFiles     map[string]ModelFile
+}
+
+// newScan starts the scan of one path given to Scan. abs is the path made
+// absolute; reads are confined to rootDir. It returns nil, after recording
+// the error, when rootDir cannot be resolved.
+func (s *Scanner) newScan(r *Report, given, abs, rootDir string) *scan {
+	rt, err := newRoot(rootDir)
+	if err != nil {
+		r.Errors = append(r.Errors, fileError(given, err))
+		return nil
+	}
+	return &scan{
+		s: s, root: rt, report: r, given: given, abs: abs,
+		ollamaManifests: map[string]ollamaSub{},
+		ollamaTexts:     map[string]Text{},
+		ollamaFiles:     map[string]ModelFile{},
+	}
 }
 
 func (sc *scan) errorf(format string, args ...any) {
 	sc.report.Errors = append(sc.report.Errors, fmt.Sprintf(format, args...))
 }
 
-// readDir lists a folder, counting the entries against maxEntries.
-func (sc *scan) readDir(dir string) ([]os.DirEntry, error) {
-	if sc.entries > maxEntries {
-		return nil, fmt.Errorf("more than %d files and folders; the rest is not scanned", maxEntries)
+// shown returns the absolute path p as the report shows it: the path given
+// to Scan stays as it was written, and so does what is below it.
+func (sc *scan) shown(p string) string {
+	rel, err := filepath.Rel(sc.abs, p)
+	switch {
+	case err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)):
+		return p
+	case rel == ".":
+		return sc.given
 	}
-	es, err := os.ReadDir(dir)
-	sc.entries += len(es)
-	return es, err
+	return filepath.Join(sc.given, rel)
+}
+
+// failed records, as an error of the report, that the file or folder p
+// could not be read.
+func (sc *scan) failed(p string, err error) {
+	if errors.Is(err, errEntryLimit) {
+		return // readDir reported it, once, when the limit was reached
+	}
+	sc.errorf("%s", fileError(sc.shown(p), err))
+}
+
+// notRead adds a finding that needs review: a part of the model was not
+// read, so the report may lack a license text or a declared value.
+func notRead(m *Model, format string, args ...any) {
+	m.Findings = append(m.Findings, Finding{Code: CodeFileNotRead, Review: true, Message: fmt.Sprintf(format, args...)})
+}
+
+// readDir lists the folder dir, sorted by name, and counts its entries
+// against maxEntries.
+//
+// dir goes through root.openDir first. A folder found in a listing is
+// never a link (IsDir is false for one), but a path built from names is
+// not checked that way: .no_exist/<commit>, refs or a snapshot may be a
+// link to any folder, and os.ReadDir would follow it.
+//
+// When the count passes maxEntries the scan of this path is over: readDir
+// records one error in the report, and this call and every later one
+// return errEntryLimit.
+func (sc *scan) readDir(dir string) ([]os.DirEntry, error) {
+	if sc.full {
+		return nil, errEntryLimit
+	}
+	f, err := sc.root.openDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	var entries []os.DirEntry
+	for {
+		batch, err := f.ReadDir(dirBatch)
+		entries = append(entries, batch...)
+		sc.entries += len(batch)
+		if sc.entries > sc.s.maxEntries {
+			sc.full = true
+			sc.errorf("%s holds more than %d files and folders: the scan stopped in %s; what comes after it was not read", sc.given, sc.s.maxEntries, sc.shown(dir))
+			return nil, errEntryLimit
+		}
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
+	return entries, nil
+}
+
+// walkFolders lists dir and the folders below it, at most maxDepth folders
+// down, and calls each for every folder it listed. rel is the folder's path
+// below dir, with slashes, and "." for dir itself. each returns false to
+// leave the folders below that one alone. top holds the entries of dir if
+// the caller has listed it already, and is nil otherwise.
+//
+// Hidden folders (.git, .cache) are not entered. A link to a folder is not
+// followed: IsDir is false for a link. A folder that cannot be listed is
+// passed to failed and left out; when the reason is the entry limit, the
+// walk ends there.
+func (sc *scan) walkFolders(dir string, top []os.DirEntry, maxDepth int, each func(rel string, entries []os.DirEntry) bool, failed func(rel string, err error)) {
+	var visit func(rel string, entries []os.DirEntry, depth int) bool
+	visit = func(rel string, entries []os.DirEntry, depth int) bool {
+		if entries == nil {
+			var err error
+			if entries, err = sc.readDir(filepath.Join(dir, filepath.FromSlash(rel))); err != nil {
+				failed(rel, err)
+				return !errors.Is(err, errEntryLimit)
+			}
+		}
+		if !each(rel, entries) || depth >= maxDepth {
+			return true
+		}
+		for _, e := range entries {
+			if e.IsDir() && !strings.HasPrefix(e.Name(), ".") && !visit(path.Join(rel, e.Name()), nil, depth+1) {
+				return false
+			}
+		}
+		return true
+	}
+	visit(".", top, 0)
 }
 
 // Scan finds the models under each path and reads their evidence. A path
@@ -206,7 +377,6 @@ func (s *Scanner) Scan(paths ...string) *Report {
 	}
 	assess(r, s.catalog, s.opts.Profile)
 	r.Profile = s.opts.Profile
-	r.AIActReminders = AIActReminders
 	sort.SliceStable(r.Models, func(i, j int) bool {
 		a, b := r.Models[i], r.Models[j]
 		if a.Path != b.Path {
@@ -226,42 +396,52 @@ func (s *Scanner) scanPath(r *Report, p string) {
 		r.Errors = append(r.Errors, fileError(p, err))
 		return
 	}
-	if !fi.IsDir() {
-		// A file named on the command line may be a link: read it where it is.
-		real, err := filepath.EvalSymlinks(p)
-		if err != nil {
-			r.Errors = append(r.Errors, fileError(p, err))
-			return
-		}
-		rt, err := newRoot(filepath.Dir(real))
-		if err != nil {
-			r.Errors = append(r.Errors, fileError(p, err))
-			return
-		}
-		sc := &scan{s: s, root: rt, report: r}
-		sc.scanFile(p)
-		return
-	}
-	dir := p
-	// A snapshot links to blobs/ two levels up: scan from the repository.
-	if parent := filepath.Dir(filepath.Clean(dir)); filepath.Base(parent) == "snapshots" && isHFRepoName(filepath.Base(filepath.Dir(parent))) {
-		repo := filepath.Dir(parent)
-		rt, err := newRoot(repo)
-		if err != nil {
-			r.Errors = append(r.Errors, fileError(p, err))
-			return
-		}
-		sc := &scan{s: s, root: rt, report: r}
-		sc.scanHFRepo(repo, filepath.Base(dir))
-		return
-	}
-	rt, err := newRoot(dir)
+	// The names of the path say what it is (models--org--name, snapshots),
+	// so they are read from the absolute path: "." has no names.
+	//
+	// ATTENTION: the links of the path are not resolved for this. A link
+	// to a snapshot, under another name, is scanned as a plain folder: its
+	// files lead out of it, to blobs/, and are reported as not read.
+	abs, err := filepath.Abs(p)
 	if err != nil {
 		r.Errors = append(r.Errors, fileError(p, err))
 		return
 	}
-	sc := &scan{s: s, root: rt, report: r}
-	sc.walk(dir, 0)
+	if !fi.IsDir() {
+		// A file named on the command line may be a link: read it where it
+		// is. It keeps the name it was given by: a file of a snapshot is a
+		// link to a blob, whose name is a hash.
+		real, err := filepath.EvalSymlinks(abs)
+		if err != nil {
+			r.Errors = append(r.Errors, fileError(p, err))
+			return
+		}
+		if sc := s.newScan(r, p, abs, filepath.Dir(real)); sc != nil {
+			sc.scanFile(abs)
+		}
+		return
+	}
+	name, parent := filepath.Base(abs), filepath.Dir(abs)
+	switch {
+	case filepath.Base(parent) == "snapshots" && isHFRepoName(filepath.Base(filepath.Dir(parent))):
+		// A snapshot links to blobs/ two levels up: scan from the repository.
+		repo := filepath.Dir(parent)
+		if sc := s.newScan(r, p, abs, repo); sc != nil {
+			sc.scanHFRepo(repo, name)
+		}
+	case name == "snapshots" && isHFRepoName(filepath.Base(parent)):
+		// The snapshots folder of a repository: scan the repository.
+		if sc := s.newScan(r, p, abs, parent); sc != nil {
+			sc.scanHFRepo(parent, "")
+		}
+	case (name == "snapshots" && isHFOtherRepoName(filepath.Base(parent))) ||
+		(filepath.Base(parent) == "snapshots" && isHFOtherRepoName(filepath.Base(filepath.Dir(parent)))):
+		r.Errors = append(r.Errors, notAModel(p))
+	default:
+		if sc := s.newScan(r, p, abs, abs); sc != nil {
+			sc.walk(abs, name, 0)
+		}
+	}
 }
 
 func isHFRepoName(name string) bool {
@@ -275,53 +455,75 @@ func isHFOtherRepoName(name string) bool {
 	return strings.HasPrefix(name, "datasets--") || strings.HasPrefix(name, "spaces--")
 }
 
-func isDir(p string) bool {
+// notAModel is the error for a dataset or a Space that was asked for.
+func notAModel(p string) string {
+	return p + " is a dataset or a Space of a Hugging Face cache, not a model"
+}
+
+// isRealDir reports whether p is a folder, and not a link to one: it does
+// not follow a link (Lstat). The walk uses it to tell a store by the
+// folders it holds, without leaving the scanned folder.
+func isRealDir(p string) bool {
 	fi, err := os.Lstat(p)
 	return err == nil && fi.IsDir()
 }
 
-// walk looks for model stores and model folders under dir.
-func (sc *scan) walk(dir string, depth int) {
+// walk looks for model stores and model folders under dir, a folder at
+// depth folders below the scanned path. name is the name of dir.
+func (sc *scan) walk(dir, name string, depth int) {
+	if sc.full {
+		return
+	}
 	switch {
-	case isHFRepoName(filepath.Base(dir)) && isDir(filepath.Join(dir, "snapshots")):
+	case isHFRepoName(name) && isRealDir(filepath.Join(dir, "snapshots")):
 		sc.scanHFRepo(dir, "")
 		return
-	case isDir(filepath.Join(dir, "blobs")) && (isDir(filepath.Join(dir, "manifests")) || isDir(filepath.Join(dir, "manifests-v2"))):
+	case isRealDir(filepath.Join(dir, "blobs")) && (isRealDir(filepath.Join(dir, "manifests")) || isRealDir(filepath.Join(dir, "manifests-v2"))):
 		sc.scanOllama(dir)
 		return
-	case isHFOtherRepoName(filepath.Base(dir)) && isDir(filepath.Join(dir, "snapshots")):
+	case isHFOtherRepoName(name) && isRealDir(filepath.Join(dir, "snapshots")):
 		// A dataset has a card and often a license file, so its snapshot
 		// would pass for a model folder. It is not a model: skip it, and
 		// say so only when it is the path that was asked for.
 		if depth == 0 {
-			sc.errorf("%s is a dataset or a Space of a Hugging Face cache, not a model", dir)
+			sc.errorf("%s", notAModel(sc.shown(dir)))
 		}
 		return
 	}
 	entries, err := sc.readDir(dir)
 	if err != nil {
-		sc.errorf("%s", fileError(dir, err))
+		sc.failed(dir, err)
 		return
 	}
 	if looksLikeModel(entries) {
-		m := &Model{Store: StoreFolder, Path: dir, Name: filepath.Base(dir)}
-		sc.scanTree(m, dir)
-		sc.report.Models = append(sc.report.Models, m)
+		sc.scanFolderModel(dir, name, entries, depth)
 		return
 	}
 	if depth >= maxWalkDepth {
 		return
 	}
 	for _, e := range entries {
+		// Hidden folders (.git, .cache, .locks) are skipped. Links to
+		// folders are not followed while walking: IsDir is false for a
+		// link.
 		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
-			continue // links to folders are not followed while walking
+			continue
 		}
-		sc.walk(filepath.Join(dir, e.Name()), depth+1)
+		sc.walk(filepath.Join(dir, e.Name()), e.Name(), depth+1)
 	}
 }
 
+// scanFolderModel scans the plain folder dir, whose entries are listed, as
+// one model.
+func (sc *scan) scanFolderModel(dir, name string, entries []os.DirEntry, depth int) {
+	m := &Model{Store: StoreFolder, Path: sc.shown(dir), Name: name}
+	sc.report.Models = append(sc.report.Models, m)
+	sc.scanTree(m, dir, entries, true, depth)
+}
+
 // looksLikeModel reports whether a folder holds a model: a weight file, or
-// a model card or config.json next to a license file.
+// a model card, config.json or model_index.json next to a license, notice
+// or policy file.
 func looksLikeModel(entries []os.DirEntry) bool {
 	var card, license bool
 	for _, e := range entries {
@@ -343,17 +545,37 @@ func looksLikeModel(entries []os.DirEntry) bool {
 	return card && license
 }
 
+// ownModel reports whether a folder below a model folder is a model of its
+// own: it holds a weight file and its own README.md or its own license,
+// notice or policy text. A folder with only weights and config.json (unet/
+// and text_encoder/ of a pipeline, onnx/) is part of the model above it.
+func ownModel(entries []os.DirEntry) bool {
+	var weights, evidence bool
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		name := e.Name()
+		if format, _ := weightFormat(name); format != "" {
+			weights = true
+		} else if _, _, ok := textRole(name); ok || strings.EqualFold(name, "README.md") {
+			evidence = true
+		}
+	}
+	return weights && evidence
+}
+
 // weightFormat says whether a file name is a weight file, and what is done
 // with it.
 func weightFormat(name string) (format, note string) {
 	n := strings.ToLower(name)
 	switch ext := path.Ext(n); ext {
 	case ".gguf":
-		return "gguf", ""
+		return FormatGGUF, ""
 	case ".safetensors":
-		return "safetensors", ""
+		return FormatSafetensors, ""
 	case ".bin", ".pt", ".pth", ".ckpt", ".pkl", ".pickle":
-		return "pytorch", "not opened: PyTorch files are pickles, and unpickling runs code"
+		return FormatPyTorch, "not opened: PyTorch files are pickles, and unpickling runs code"
 	case ".onnx", ".h5", ".msgpack", ".tflite", ".mlmodel", ".npz", ".keras", ".pb", ".nemo", ".llamafile":
 		return strings.TrimPrefix(ext, "."), "listed only"
 	}
@@ -362,6 +584,10 @@ func weightFormat(name string) (format, note string) {
 
 // textExtensionsSkipped are extensions of files whose name mentions a
 // license but which are code or data, not a license text.
+//
+// ATTENTION: a license kept as LICENSE.pdf or LICENSE.html is not read and
+// not listed. The model then shows as having no license text, which needs
+// review.
 var textExtensionsSkipped = map[string]bool{
 	".py": true, ".json": true, ".jsonl": true, ".yaml": true, ".yml": true, ".toml": true,
 	".js": true, ".ts": true, ".go": true, ".sh": true, ".ipynb": true, ".html": true,
@@ -370,7 +596,9 @@ var textExtensionsSkipped = map[string]bool{
 }
 
 // textRole says whether a file name is a license, notice or use-policy
-// text, and which part of the repository it covers.
+// text, and which part of the repository it covers. A name counts when it
+// holds "license" or "licence" anywhere, starts with "copying" or "notice",
+// or names a use policy.
 func textRole(name string) (role, covers string, ok bool) {
 	n := strings.ToLower(name)
 	if f, _ := weightFormat(n); f != "" || textExtensionsSkipped[path.Ext(n)] {
@@ -378,19 +606,19 @@ func textRole(name string) (role, covers string, ok bool) {
 	}
 	switch {
 	case containsAny(n, "use_policy", "use-policy", "usepolicy", "acceptable_use", "acceptable-use", "prohibited_use", "prohibited-use"):
-		role = "use-policy"
+		role = RoleUsePolicy
 	case strings.HasPrefix(n, "notice"):
-		role = "notice"
+		role = RoleNotice
 	case containsAny(n, "license", "licence") || strings.HasPrefix(n, "copying"):
-		role = "license"
+		role = RoleLicense
 	default:
 		return "", "", false
 	}
 	switch {
 	case containsAny(n, "model", "weight"):
-		covers = "model"
+		covers = CoversModel
 	case hasWord(n, "code", "software"):
-		covers = "code"
+		covers = CoversCode
 	}
 	return role, covers, true
 }
@@ -413,45 +641,82 @@ func hasWord(name string, words ...string) bool {
 	return false
 }
 
-func containsAny(s string, subs ...string) bool {
-	for _, sub := range subs {
-		if strings.Contains(s, sub) {
-			return true
-		}
-	}
-	return false
+// mainLicenseFile reports whether a file name starts as the license of a
+// repository usually does: LICENSE, LICENCE, COPYING.
+func mainLicenseFile(name string) bool {
+	n := strings.ToLower(name)
+	return strings.HasPrefix(n, "license") || strings.HasPrefix(n, "licence") || strings.HasPrefix(n, "copying")
 }
 
-// scanTree reads the evidence in a model folder and its subfolders.
-func (sc *scan) scanTree(m *Model, dir string) {
-	var visit func(rel string, depth int)
-	visit = func(rel string, depth int) {
-		full := filepath.Join(dir, filepath.FromSlash(rel))
-		entries, err := sc.readDir(full)
-		if err != nil {
-			m.Files = append(m.Files, ModelFile{File: rel, Format: "folder", Error: fileError(rel, err)})
-			return
+// leftOut counts the files of a model that a limit left out, and names the
+// first.
+type leftOut struct {
+	count int
+	first string
+}
+
+func (l *leftOut) add(name string) {
+	if l.count == 0 {
+		l.first = name
+	}
+	l.count++
+}
+
+// scanTree reads the evidence in the model folder dir, whose entries are
+// top, and in the folders below it, maxModelDepth deep.
+//
+// split is true for a plain folder, depth folders below the scanned path.
+// There a folder that is a model of its own (ownModel) is not part of m: it
+// is scanned as another model. In a Hugging Face snapshot every folder is
+// part of the repository.
+func (sc *scan) scanTree(m *Model, dir string, top []os.DirEntry, split bool, depth int) {
+	var texts, files leftOut
+	sc.walkFolders(dir, top, maxModelDepth, func(rel string, entries []os.DirEntry) bool {
+		if split && rel != "." && ownModel(entries) {
+			if below := depth + strings.Count(rel, "/") + 1; below > maxWalkDepth {
+				notRead(m, "%s looks like a model of its own, more than %d folders below the scanned one; it was not read", rel, maxWalkDepth)
+			} else {
+				sc.scanFolderModel(filepath.Join(dir, filepath.FromSlash(rel)), path.Base(rel), entries, below)
+			}
+			return false
 		}
-		for _, e := range entries {
-			name := path.Join(rel, e.Name())
-			if e.IsDir() {
-				if depth < maxModelDepth && !strings.HasPrefix(e.Name(), ".") {
-					visit(name, depth+1)
+		// The license files first: when the model has more texts than
+		// maxTexts, the ones left out are not the license of the model.
+		for _, first := range []bool{true, false} {
+			for _, e := range entries {
+				// Every entry but a folder goes to scanEntry, so that a
+				// pipe, a socket or a device named LICENSE is reported as
+				// not read instead of passing for a missing license.
+				// root.open checks the type before it opens: they are
+				// never opened. A link is resolved there and refused if it
+				// leaves the root.
+				if e.IsDir() || mainLicenseFile(e.Name()) != first {
+					continue
 				}
-				continue
+				name := path.Join(rel, e.Name())
+				sc.scanEntry(m, filepath.Join(dir, filepath.FromSlash(name)), name, rel == ".", &texts, &files)
 			}
-			if !e.Type().IsRegular() && e.Type()&os.ModeSymlink == 0 {
-				continue
-			}
-			sc.scanEntry(m, filepath.Join(dir, filepath.FromSlash(name)), name, depth == 0)
 		}
+		return true
+	}, func(rel string, err error) {
+		// The folder may hold a license text or a weight file.
+		if rel == "." {
+			rel = "the model folder"
+		}
+		notRead(m, "%s", fileError(rel, err))
+	})
+	if texts.count > 0 {
+		notRead(m, "the model has more than %d license, notice and policy texts: %d were not read, the first is %s", maxTexts, texts.count, texts.first)
 	}
-	visit(".", 0)
+	if files.count > 0 {
+		notRead(m, "the model has more than %d weight files: %d are not listed, the first is %s", maxListed, files.count, files.first)
+	}
 }
 
-// scanEntry reads one file of a model folder.
-func (sc *scan) scanEntry(m *Model, full, rel string, top bool) {
-	rel = strings.TrimPrefix(rel, "./")
+// scanEntry reads one file of a model folder: the card (README.md at the
+// top of the folder), a license, notice or policy text, or a weight file.
+// A file that a limit leaves out is counted in texts or files.
+func (sc *scan) scanEntry(m *Model, full, rel string, top bool, texts, files *leftOut) {
 	base := path.Base(rel)
 	if top && strings.EqualFold(base, "README.md") {
 		sc.readCard(m, full, rel)
@@ -459,6 +724,7 @@ func (sc *scan) scanEntry(m *Model, full, rel string, top bool) {
 	}
 	if role, covers, ok := textRole(base); ok {
 		if len(m.Texts) >= maxTexts {
+			texts.add(rel)
 			return
 		}
 		t := Text{File: rel, Role: role, Covers: covers}
@@ -474,7 +740,11 @@ func (sc *scan) scanEntry(m *Model, full, rel string, top bool) {
 		m.Texts = append(m.Texts, t)
 		return
 	}
-	if format, note := weightFormat(base); format != "" && len(m.Files) < maxListed {
+	if format, note := weightFormat(base); format != "" {
+		if len(m.Files) >= maxListed {
+			files.add(rel)
+			return
+		}
 		mf := ModelFile{File: rel, Format: format, Note: note}
 		sc.readWeights(m, &mf, full)
 		m.Files = append(m.Files, mf)
@@ -484,7 +754,7 @@ func (sc *scan) scanEntry(m *Model, full, rel string, top bool) {
 // readWeights reads the header of a GGUF or safetensors file and adds its
 // license keys to the model.
 func (sc *scan) readWeights(m *Model, mf *ModelFile, full string) {
-	if mf.Format != "gguf" && mf.Format != "safetensors" {
+	if mf.Format != FormatGGUF && mf.Format != FormatSafetensors {
 		if _, fi, err := sc.root.stat(full); err != nil {
 			mf.Error = fileError(mf.File, err)
 		} else {
@@ -500,7 +770,7 @@ func (sc *scan) readWeights(m *Model, mf *ModelFile, full string) {
 	defer f.Close()
 	mf.Size = fi.Size()
 	switch mf.Format {
-	case "gguf":
+	case FormatGGUF:
 		g, err := ReadGGUF(f)
 		if err != nil {
 			mf.Error = mf.File + ": " + err.Error()
@@ -508,7 +778,7 @@ func (sc *scan) readWeights(m *Model, mf *ModelFile, full string) {
 		}
 		mf.GGUF = g
 		sc.addGGUF(m, mf.File, g)
-	case "safetensors":
+	case FormatSafetensors:
 		st, err := ReadSafetensors(f, fi.Size())
 		if err != nil {
 			mf.Error = mf.File + ": " + err.Error()
@@ -521,7 +791,7 @@ func (sc *scan) readWeights(m *Model, mf *ModelFile, full string) {
 // addGGUF adds the license and base model keys of a GGUF header.
 func (sc *scan) addGGUF(m *Model, file string, g *GGUF) {
 	for _, key := range []string{"general.license", "general.license.name", "general.license.link"} {
-		v := strings.TrimSpace(g.String(key))
+		v := strings.TrimSpace(g.StringValue(key))
 		if v == "" {
 			continue
 		}
@@ -535,6 +805,9 @@ func (sc *scan) addGGUF(m *Model, file string, g *GGUF) {
 		v := b["repo_url"]
 		if v == "" {
 			v = strings.Trim(b["organization"]+"/"+b["name"], "/")
+		}
+		if v == "" {
+			continue // the header counts a base model and does not name it
 		}
 		m.BaseModels = append(m.BaseModels, Declared{File: file, Field: fmt.Sprintf("general.base_model.%d", i), Value: v})
 	}
@@ -598,11 +871,11 @@ func (sc *scan) readCard(m *Model, full, rel string) {
 func (sc *scan) scanFile(p string) {
 	base := filepath.Base(p)
 	format, note := weightFormat(base)
-	if format != "gguf" && format != "safetensors" {
-		sc.errorf("%s is not a GGUF or safetensors file, or a folder", p)
+	if format != FormatGGUF && format != FormatSafetensors {
+		sc.errorf("%s is not a GGUF or safetensors file, or a folder", sc.shown(p))
 		return
 	}
-	m := &Model{Store: StoreFile, Path: p, Name: base}
+	m := &Model{Store: StoreFile, Path: sc.shown(p), Name: base}
 	mf := ModelFile{File: base, Format: format, Note: note}
 	sc.readWeights(m, &mf, p)
 	m.Files = append(m.Files, mf)

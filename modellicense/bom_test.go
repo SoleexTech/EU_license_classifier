@@ -166,7 +166,7 @@ func TestBOM(t *testing.T) {
 			if got := propertyValues(md.Properties, PropertyProfile+"places_of_use"); len(got) != 1 || got[0] != "EU" {
 				t.Errorf("profile places of use: %q", got)
 			}
-			if got := propertyValues(md.Properties, PropertyAIActReminder); len(got) != len(AIActReminders) {
+			if got := propertyValues(md.Properties, PropertyAIActReminder); len(got) != len(aiActReminders) {
 				t.Errorf("%d reminders", len(got))
 			}
 
@@ -472,5 +472,146 @@ func TestBOMOptions(t *testing.T) {
 	b, err = BOM(&Report{}, BOMOptions{SpecVersion: "1.6"})
 	if err != nil || !strings.Contains(string(b), `"components": []`) {
 		t.Errorf("empty report: %v\n%s", err, b)
+	}
+
+	// Location also rewrites the path that an error starts with.
+	b, err = BOM(&Report{Models: []*Model{m}, Errors: []string{"/models/y: permission denied", "/models/z is not a folder"}},
+		BOMOptions{Location: func(p string) string { return "shown:" + filepath.Base(p) }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bom = decodeBOM(t, b)
+	if got := propertyValues(bom.Metadata.Properties, PropertyError); strings.Join(got, "|") != "shown:y: permission denied|shown:z is not a folder" {
+		t.Errorf("errors with a location: %q", got)
+	}
+	if got := propertyValues(bom.Components[0].Properties, PropertyPath); len(got) != 1 || got[0] != "shown:x" {
+		t.Errorf("path with a location: %q", got)
+	}
+}
+
+// TestLicenseItems checks how licenses that all apply are written: as one
+// expression when each of them is an SPDX expression, and as named
+// licenses when one of them is not.
+func TestLicenseItems(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		ids  []string
+		want string
+	}{
+		{"nothing", nil, ""},
+		{"an identifier", []string{"Apache-2.0"}, "Apache-2.0/concluded"},
+		{"a LicenseRef- name", []string{"LicenseRef-Example-Open-1.0"}, "LicenseRef-Example-Open-1.0/concluded"},
+		{"a deprecated identifier", []string{"GPL-3.0"}, "GPL-3.0/concluded"},
+		{"a choice is kept whole", []string{"Apache-2.0 OR MIT"}, "Apache-2.0 OR MIT/concluded"},
+		{"an exception is kept", []string{"GPL-2.0-only WITH Classpath-exception-2.0"}, "GPL-2.0-only WITH Classpath-exception-2.0/concluded"},
+		{"several are joined with AND", []string{"MIT", "Apache-2.0 OR GPL-2.0-only"}, "MIT AND (Apache-2.0 OR GPL-2.0-only)/concluded"},
+		{"a license name is not an expression", []string{"tencent-hunyuan-community"}, "name:tencent-hunyuan-community/concluded"},
+		{"words are not an expression", []string{"example terms"}, "name:example terms/concluded"},
+		{"one name makes them all names", []string{"MIT", "example-terms"}, "name:MIT/concluded, name:example-terms/concluded"},
+	} {
+		ls := licenseItems(tc.ids, cyclonedx.Concluded)
+		if got := licenseString(ls); got != tc.want {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+		checkLicenseChoice(t, tc.name, "1.7", ls)
+		checkLicenseChoice(t, tc.name, "1.6", ls)
+	}
+}
+
+// TestAncestorLicenses checks the licenses of a base model in the BOM, and
+// its license-source property.
+func TestAncestorLicenses(t *testing.T) {
+	cat := testCatalog(t)
+	scan := func(ids ...string) BaseLicense {
+		return BaseLicense{Model: "org/x", Source: BaseFromScan, Licenses: ids}
+	}
+	for _, tc := range []struct {
+		name         string
+		b            BaseLicense
+		want, source string
+	}{
+		{"not known", BaseLicense{Model: "org/x"}, "", ""},
+		{"found in the scan", scan("Apache-2.0"), "Apache-2.0/", "scan"},
+		{"a declared choice is kept whole", scan("Apache-2.0 OR MIT"), "Apache-2.0 OR MIT/", "scan"},
+		{"an exception is kept", scan("GPL-2.0-only WITH Classpath-exception-2.0"), "GPL-2.0-only WITH Classpath-exception-2.0/", "scan"},
+		{"licenses that all apply", scan("MIT", "Apache-2.0 OR GPL-2.0-only"), "MIT AND (Apache-2.0 OR GPL-2.0-only)/", "scan"},
+		{"a license name", scan("tencent-hunyuan-community"), "name:tencent-hunyuan-community/", "scan"},
+		{"a use policy is left out", scan("LicenseRef-Example-Open-1.0", "LicenseRef-Example-AUP"), "LicenseRef-Example-Open-1.0/", "scan"},
+		{"one license of the catalogue", BaseLicense{Source: BaseFromCatalogue, Licenses: []string{"LicenseRef-Example-Open-1.0"}},
+			"LicenseRef-Example-Open-1.0/", "catalogue"},
+		// Alternatives are named in the property, not written as licenses.
+		{"alternatives of the catalogue", BaseLicense{Source: BaseFromCatalogue, Licenses: []string{"LicenseRef-A", "LicenseRef-B"}, Alternatives: true},
+			"", "catalogue: one of LicenseRef-A, LicenseRef-B"},
+		{"copies that differ", BaseLicense{Source: BaseFromScan, Licenses: []string{"MIT", "CC-BY-NC-4.0"}, Alternatives: true, Unknown: "this scan holds 2 copies of it, under different licenses"},
+			"", "scan: one of MIT, CC-BY-NC-4.0; this scan holds 2 copies of it, under different licenses"},
+		{"up the chain", BaseLicense{Source: BaseFromScan, Licenses: []string{"MIT"}, Via: []string{"org/y", "org/z"}},
+			"MIT/", "scan; the license of its own base model org/y, org/z"},
+		{"not fully known", BaseLicense{Source: BaseFromScan, Unknown: "one of its license texts is not identified in full"},
+			"", "scan; one of its license texts is not identified in full"},
+	} {
+		ls, source := ancestorLicenses(cat, tc.b)
+		if got := licenseString(ls); got != tc.want || source != tc.source {
+			t.Errorf("%s: %q, source %q; want %q, source %q", tc.name, got, source, tc.want, tc.source)
+		}
+		checkLicenseChoice(t, tc.name, "1.7", ls)
+		checkLicenseChoice(t, tc.name, "1.6", ls)
+	}
+
+	// With the real catalogue: the repository of Grok 2 has published more
+	// than one license. No license text is used here.
+	r := scanHub(t, newTestScanner(t), map[string]map[string][]byte{
+		"example-org/grok-tune": {"README.md": fx.Card("license: mit\nbase_model: xai-org/grok-2"), "LICENSE": mitText(t)},
+	})
+	m := r.Models[0]
+	if len(m.Lineage) != 1 || !m.Lineage[0].Alternatives || len(m.Lineage[0].Licenses) < 2 ||
+		!strings.Contains(findingOf(m, CodeMorePermissive), "is under one of ") {
+		t.Fatalf("Grok 2 fine-tune: %+v, %q", m.Lineage, findingOf(m, CodeMorePermissive))
+	}
+	for _, spec := range []string{"1.7", "1.6"} {
+		b, err := BOM(r, BOMOptions{SpecVersion: spec})
+		if err != nil {
+			t.Fatal(err)
+		}
+		base := decodeBOM(t, b).Components[0].Pedigree.Ancestors[0]
+		source := propertyValues(base.Properties, PropertyLicenseSource)
+		if len(base.Licenses) != 0 || len(source) != 1 || source[0] != "catalogue: one of "+strings.Join(m.Lineage[0].Licenses, ", ") {
+			t.Errorf("%s: Grok 2 as a base model: %s, %q", spec, licenseString(base.Licenses), source)
+		}
+	}
+}
+
+// TestHandBuiltTexts: a report that no scan made may hold a text whose
+// result names no catalogue entry. It must not stop the program, and it
+// must not pass as identified.
+func TestHandBuiltTexts(t *testing.T) {
+	cat := testCatalog(t)
+	m := &Model{Store: StoreFolder, Path: "models/x", Name: "x", Texts: []Text{
+		{File: "LICENSE", Role: "license", Result: ResultCatalogue},
+		{File: "LICENSE-MODEL", Role: "license", Result: ResultSimilar},
+	}}
+	r := &Report{Models: []*Model{m}}
+	check(m, cat)
+	assess(r, cat, nlProfile())
+	if got := codes(m); got != "text-without-label !unidentified-text !unidentified-text" || !m.NeedsReview {
+		t.Errorf("findings %q, needs review %v", got, m.NeedsReview)
+	}
+	if m.AIAct.Flag != AIActNeedsReview || reasonsOf(m) != "needs-review: a license text that is not identified in full" {
+		t.Errorf("AI Act %s\n%s", m.AIAct.Flag, reasonsOf(m))
+	}
+	for _, spec := range []string{"1.7", "1.6"} {
+		b, err := BOM(r, BOMOptions{SpecVersion: spec, Catalog: cat})
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := decodeBOM(t, b).Components[0]
+		if len(c.Licenses) != 0 || strings.Join(propertyValues(c.Properties, PropertyText), "|") != "LICENSE: catalogue|LICENSE-MODEL: similar" {
+			t.Errorf("%s: licenses %s, texts %q", spec, licenseString(c.Licenses), propertyValues(c.Properties, PropertyText))
+		}
+	}
+
+	// Evaluate with no profile knows nothing.
+	c := Condition{Type: CondUserThreshold, When: WhenAlways, Users: 10}
+	if result, reason := c.Evaluate(nil); result != ConditionNeedsReview || reason != "monthly active users unknown" {
+		t.Errorf("Evaluate(nil): %s (%s)", result, reason)
 	}
 }

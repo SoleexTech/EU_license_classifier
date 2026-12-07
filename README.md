@@ -396,7 +396,8 @@ and says which license each is under and what that license asks of you.
 - **What it reads.** Hugging Face caches, model folders, GGUF and
   safetensors files and the Ollama store. It reads headers and small text
   files only: weights are never loaded, PyTorch files are never opened, and
-  nothing is fetched.
+  nothing is fetched. Only `-verify_blobs` reads an Ollama model layer in
+  full, once, to check its digest; nothing of it is parsed.
 - **Label and text.** Every license a model declares (model card, GGUF
   header) and every license text it ships, side by side. SPDX and OpenMDW
   texts are identified with the corpus.
@@ -411,8 +412,11 @@ and says which license each is under and what that license asks of you.
   exemption, with its reasons.
 - **Output.** Text, JSON, and a CycloneDX bill of materials (1.7 or 1.6)
   with one `machine-learning-model` component per model.
-- **What needs a person.** A custom license, a changed copy, a label with no
-  text, labels that disagree, a fine-tune more permissive than its base.
+- **What needs a person.** A custom license, a changed copy, a text the
+  scanner does not identify, a label with no text, labels that disagree, a
+  use policy in the place of the license, and a fine-tune whose base model
+  is under other terms or under a license that is not fully known. What the
+  scanner does not know is never reported as fine.
 
 ```bash
 identify_model_license -huggingface -ollama ~/models

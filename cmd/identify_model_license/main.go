@@ -20,11 +20,14 @@
 // the Ollama model store. It never loads weights and never uses the
 // network.
 //
-//	$ identify_model_license -huggingface
-//	example-org/tiny-model @ 0123456789ab (main)
+//	$ identify_model_license models
+//	tiny-model
+//	  path       models/tiny-model (folder)
 //	  declared   license: apache-2.0 → Apache-2.0, permissive (README.md)
 //	  text       LICENSE: Apache-2.0, permissive, standard text
 //	  files      model.safetensors
+//	  AI Act     license condition likely met
+//	             likely met: Apache-2.0, a permissive license; Art. 53(2); recital 102; Guidelines paras 78, 80 and 82
 //	  result     identified
 //
 // For a custom model license of its catalogue it lists the conditions,
@@ -36,15 +39,19 @@
 // -bom writes a CycloneDX bill of materials (1.7, or 1.6 with -bom_spec
 // 1.6) with one machine-learning-model component per model.
 //
-// A model needs review when a label has no text, a label and a text
-// disagree, a text is a custom license or a standard text with changes,
-// a model is more permissive than its base model, a condition that limits
-// the license applies or needs review, or a file could not be read. The
-// result is input for a human review, not legal advice.
+// A model needs review when no license of the model is known, a label has
+// no text, a label and a text disagree, a text is a custom license, is
+// not identified or is a standard text with changes, its base model is
+// under other terms or under terms that are not fully known, a condition
+// that limits the license applies or needs review, or a file could not be
+// read. "Identified" means that none of these was found. It does not mean
+// that the model may be used. The result is input for a human review, not
+// legal advice.
 //
 // The exit status is 0 when models were found and none needs review, 3
 // when at least one needs review, 1 when no model was found or a path
-// could not be read, and 2 for a usage error.
+// could not be read, and 2 for a usage error, which includes a profile
+// that cannot be read.
 package main
 
 import (
@@ -98,7 +105,7 @@ safetensors file. Weights are never loaded and nothing is fetched.
 
 Exit status: 0 when models were found and none needs review, 3 when at least
 one needs review, 1 when no model was found or a path could not be read, 2
-for a usage error.
+for a usage error (a profile that cannot be read is one).
 
 Flags:
 `, filepath.Base(os.Args[0]), disclaimer)
@@ -198,6 +205,10 @@ func isDir(p string) bool {
 	return p != "" && err == nil && fi.IsDir()
 }
 
+// exitStatus returns the exit status of a scan. An error wins over "needs
+// review": the scan is then incomplete, and a model that could not be read
+// may be missing from the report. Status 1 says so; the models that need
+// review are still listed.
 func exitStatus(r *modellicense.Report) int {
 	if len(r.Errors) > 0 || len(r.Models) == 0 {
 		return exitFailed
@@ -218,8 +229,9 @@ func catalogSources() []modellicense.Source {
 	return c.Sources
 }
 
-// display shortens a path for the text report: relative to the current
-// folder when it is inside it, else with the home folder as "~".
+// display shortens a path for the text report and the BOM: relative to
+// the current folder when it is inside it, else with the home folder as
+// "~". Both also show the path of an error this way.
 func display(p string) string {
 	abs, err := filepath.Abs(p)
 	if err != nil {
@@ -252,7 +264,7 @@ func writeText(w io.Writer, r *modellicense.Report, quiet bool) {
 		fmt.Fprintln(w)
 	}
 	for _, e := range r.Errors {
-		fmt.Fprintf(w, "error: %s\n", e)
+		fmt.Fprintf(w, "error: %s\n", modellicense.LocateError(e, display))
 	}
 	fmt.Fprintf(w, "%d model(s): %d identified, %d need review. %s\n", len(r.Models), len(r.Models)-review, review, disclaimer)
 	if len(r.Models) == 0 {

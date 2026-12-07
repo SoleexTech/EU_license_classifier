@@ -147,6 +147,49 @@ func TestCommand(t *testing.T) {
 	}
 }
 
+// TestErrorPaths: the path that an error starts with is shown like the path
+// of a model, in the text report and in the BOM. An error decides the exit
+// status, also when a model was found.
+func TestErrorPaths(t *testing.T) {
+	home := t.TempDir()
+	fx.WriteFiles(t, filepath.Join(home, "models", "tiny-model"), map[string][]byte{
+		"README.md":         fx.Card("license: apache-2.0"),
+		"LICENSE":           fx.Text(t, "License/Apache-2.0/pristine.txt"),
+		"model.safetensors": fx.Safetensors(nil),
+	})
+	bomFile := filepath.Join(t.TempDir(), "bom.json")
+	out, _, status := run(t, []string{"HOME=" + home}, "-bom", bomFile, filepath.Join(home, "models"), filepath.Join(home, "missing"))
+	if status != exitFailed {
+		t.Errorf("exit status %d, want %d", status, exitFailed)
+	}
+	// The lines of the example in the package comment.
+	for _, want := range []string{
+		"tiny-model\n",
+		"path       ~/models/tiny-model (folder)",
+		"declared   license: apache-2.0 → Apache-2.0, permissive (README.md)",
+		"text       LICENSE: Apache-2.0, permissive, standard text",
+		"files      model.safetensors",
+		"AI Act     license condition likely met",
+		"likely met: Apache-2.0, a permissive license; Art. 53(2); recital 102; Guidelines paras 78, 80 and 82",
+		"result     identified",
+		"error: ~/missing: ",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q", want)
+		}
+	}
+	b, err := os.ReadFile(bomFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"value": "~/missing: `) {
+		t.Errorf("the BOM lacks the error:\n%s", b)
+	}
+	if strings.Contains(out, home) || strings.Contains(string(b), home) {
+		t.Errorf("the home folder is in the output:\n%s\n%s", out, b)
+	}
+}
+
 func TestProfile(t *testing.T) {
 	cache := filepath.Join(t.TempDir(), "hub")
 	fx.HFSnapshot(t, cache, "example-org/llama-4-finetune", commit, map[string][]byte{

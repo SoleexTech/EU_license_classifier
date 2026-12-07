@@ -1962,7 +1962,7 @@
       },
       {
         "type": "revenue-threshold",
-        "anchor": "already exceeds US 50 million when you intend to start",
+        "anchor": "already exceeds US$50 million when you intend to start",
         "summary": "Commercial use where related products' revenue over the past 12 months tops US$50 million needs Baidu's prior written authorization; at or below that, a one-time use notice to Baidu suffices.",
         "when": "commercial-use",
         "revenue": 50000000,

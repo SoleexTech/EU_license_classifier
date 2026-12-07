@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"sort"
 	"strings"
 )
@@ -30,8 +31,11 @@ type Profile struct {
 	// PrincipalPlaceOfBusiness is a country code ("NL") or "EU".
 	PrincipalPlaceOfBusiness *string `json:"principal_place_of_business,omitempty"`
 	// PlacesOfUse are the countries or regions where the models are used
-	// or offered ("EU", "US").
-	PlacesOfUse        []string `json:"places_of_use,omitempty"`
+	// or offered ("EU", "US"). An empty list is unknown, not "nowhere". A
+	// list with places in it is taken as complete.
+	PlacesOfUse []string `json:"places_of_use,omitempty"`
+	// MonthlyActiveUsers and AnnualRevenueUSD are today's figures.
+	// AnnualRevenueUSD covers the last 12 months.
 	MonthlyActiveUsers *float64 `json:"monthly_active_users,omitempty"`
 	AnnualRevenueUSD   *float64 `json:"annual_revenue_usd,omitempty"`
 	// CommercialUse: the models are used for a commercial purpose.
@@ -47,8 +51,12 @@ type Profile struct {
 	UsesOutputsToTrainModels *bool `json:"uses_outputs_to_train_models,omitempty"`
 }
 
-// ParseProfile reads a profile. A field may be left out or set to
-// "unknown"; a field the profile does not know is an error.
+// ParseProfile reads a profile. A field may be left out, null or
+// "unknown": all three mean the fact is not known, and a condition that
+// depends on it needs review. An empty list of places of use means the
+// same. A field name that is not one of the profile's is an error, so that
+// a misspelt field is not read as unknown. So is anything after the JSON
+// object: a second object would be dropped without a word.
 func ParseProfile(b []byte) (*Profile, error) {
 	var fields map[string]json.RawMessage
 	dec := json.NewDecoder(bytes.NewReader(b))
@@ -57,6 +65,9 @@ func ParseProfile(b []byte) (*Profile, error) {
 	}
 	if fields == nil {
 		return nil, fmt.Errorf("profile: not a JSON object")
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, fmt.Errorf("profile: data after the JSON object")
 	}
 	p := &Profile{}
 	targets := map[string]any{
@@ -100,10 +111,11 @@ func ParseProfile(b []byte) (*Profile, error) {
 		}
 		p.PlacesOfUse[i] = s
 	}
-	for name, n := range map[string]*float64{"monthly_active_users": p.MonthlyActiveUsers, "annual_revenue_usd": p.AnnualRevenueUSD} {
-		if n != nil && *n < 0 {
-			return nil, fmt.Errorf("profile: %s is negative", name)
-		}
+	if n := p.MonthlyActiveUsers; n != nil && *n < 0 {
+		return nil, fmt.Errorf("profile: monthly_active_users is negative")
+	}
+	if n := p.AnnualRevenueUSD; n != nil && *n < 0 {
+		return nil, fmt.Errorf("profile: annual_revenue_usd is negative")
 	}
 	return p, nil
 }

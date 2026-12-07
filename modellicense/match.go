@@ -31,6 +31,13 @@ const (
 const (
 	// minSimilar is the share of an entry's own sentences (those in no
 	// SPDX text) a file must hold to be reported as similar to it.
+	//
+	// 0.5 is a choice, not a measured value. The catalogue generator
+	// (scripts/modellicense) tests it on every run: a copy of each entry
+	// with one word changed, one sentence left out or one sentence added
+	// must come out as similar to the entry, when the entry has four own
+	// sentences or more. A lower value only adds "similar" results, which
+	// need review anyway.
 	minSimilar = 0.5
 	// maxSimilar is how many similar entries a text lists.
 	maxSimilar = 3
