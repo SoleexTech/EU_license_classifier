@@ -347,9 +347,9 @@ The limits of the other two scanners are in their documents:
 `identify_cryptography` lists the cryptography a Go program uses, so that
 you can find what is weak today and what a quantum computer could break.
 
-- **What it reads.** Go source code: every use of the standard library's
+- **What it reads.** Go source code: the uses of the standard library's
   `crypto/...` packages and of `golang.org/x/crypto` (61 packages
-  catalogued).
+  catalogued). It reads the code as text, without running or compiling it.
 - **What it reports.** Each algorithm or protocol with the parameters the
   code shows: `AES-256-GCM`, `RSA-PSS-SHA-256`, `ECDSA-P-384`, TLS cipher
   suites with their IANA identifiers, SSH algorithms with their SSH names.

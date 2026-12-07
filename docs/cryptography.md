@@ -35,6 +35,7 @@ Each line is one use: the position, the algorithm or protocol, its
 CycloneDX primitive (`ae` is authenticated encryption, `pke` public-key
 encryption), the details the code shows, and the Go identifier that names it.
 
+- [Running it](#running-it)
 - [What it detects](#what-it-detects)
 - [Where the knowledge comes from](#where-the-knowledge-comes-from)
 - [Status: broken, insecure, deprecated](#status-broken-insecure-deprecated)
@@ -44,15 +45,82 @@ encryption), the details the code shows, and the Go identifier that names it.
 - [Limits](#limits)
 - [Updating the catalogue](#updating-the-catalogue)
 
+## Running it
+
+```text
+identify_cryptography [flags] <file or directory> ...
+```
+
+Directories are scanned recursively, with or without a trailing `/...`.
+
+| Flag | What it does |
+| --- | --- |
+| `-cbom FILE` | Write a CycloneDX CBOM (see [The CBOM](#the-cbom)) |
+| `-cbom_spec 1.6` | The CycloneDX version of that file: `1.7` (the default) or `1.6` |
+| `-name NAME` | The name of the scanned software in the CBOM. The default is the name of the first directory given |
+| `-json FILE` | Write the assets, with every place each is used, in the scanner's own format |
+| `-tests` | Also scan `_test.go` files |
+| `-quiet` | Print only the summary |
+| `-ignore_paths_re LIST` | Skip paths. The list is regular expressions separated by commas, so an expression cannot contain a comma. A directory is skipped when an expression matches its whole name (`vendor`), a file when one matches its whole absolute path (`.*_gen\.go`) |
+
+### What is scanned
+
+Every `.go` file under the paths given. These are skipped:
+
+- `_test.go` files, unless `-tests` is given;
+- directories named `testdata`, and directories whose name starts with `.` or
+  `_`, as the `go` command skips them;
+- what `-ignore_paths_re` matches.
+
+A file or directory named on the command line is always scanned, whatever
+its name. Vendored code is scanned: it is part of the program.
+
+A symbolic link given on the command line is followed. Inside a directory, a
+link to a directory is not followed, and a link to a file is read. Only
+regular files are read: a named pipe or a device with a `.go` name is passed
+over, so it cannot block the scan. A file that several paths lead to is
+scanned once. When a path leads to no Go file,
+a note on standard error says so.
+
+### How files are named
+
+The output never names a file by its absolute path: a report does not
+record where the scan ran. This holds for the text output, the JSON and the
+CBOM. Error messages name a file the same way, and a path of the command
+line as it was typed.
+
+- A file in the current directory or below it is named relative to it:
+  `internal/seal.go`.
+- Any other file is named from the path given. Scanning `/src/app` names its
+  files `app/main.go`. A file given by itself is named by its base name.
+
+Two directories of the same name, both outside the current directory, give
+the same names. Run the scan from a directory above both to tell them apart.
+
+### Exit status
+
+| Status | Meaning |
+| --- | --- |
+| 0 | Cryptography was found |
+| 1 | Nothing was found, or something could not be scanned: a path that cannot be read, or a file that does not parse |
+| 2 | Usage error: no path, an unknown flag, or a flag value that is not valid |
+
+A path that cannot be read and a file that does not parse are reported on
+standard error. A file does not parse when it is not valid Go for the Go
+release the tool was built with; nothing of that file is reported. The other
+paths and files are still scanned. Their results are printed and written,
+`-json` and `-cbom` included, and the exit status is 1. So a status of 1
+with output means: the report is not complete.
+
 ## What it detects
 
 Every use of an identifier of the **official Go cryptography packages**: the
 standard library's `crypto/...` packages (25) and
 [`golang.org/x/crypto`](https://pkg.go.dev/golang.org/x/crypto) (36
 packages). A use is a call (`aes.NewCipher(key)`), a reference
-(`crypto.SHA256`, `tls.TLS_RSA_WITH_RC4_128_SHA`), a type
-(`*rsa.PrivateKey`) or an import whose only purpose is a side effect
-(`import _ "crypto/sha512"`).
+(`crypto.SHA256`, `tls.TLS_RSA_WITH_RC4_128_SHA`) or a type
+(`*rsa.PrivateKey`). An import that names no identifier, such as
+`import _ "crypto/sha512"`, is reported once, at the import.
 
 | Kind | Examples |
 | --- | --- |
@@ -63,7 +131,7 @@ packages). A use is a call (`aes.NewCipher(key)`), a reference
 | Public-key | RSA (PKCS #1 v1.5, PSS, OAEP), ECDSA, Ed25519, X25519, ECDH, DSA |
 | Post-quantum | ML-KEM-768/1024, ML-DSA-44/65/87, and the hybrid key exchanges of TLS (X25519MLKEM768) and SSH (mlkem768x25519-sha256) |
 | Protocols | TLS: versions, cipher suites with their IANA identifiers, key-exchange groups; SSH: ciphers, MACs, key exchanges and key algorithms with their SSH names |
-| Insecure configuration | `tls.Config{InsecureSkipVerify: true}` (also as an assignment), `ssh.InsecureIgnoreHostKey()` |
+| Insecure configuration | `tls.Config{InsecureSkipVerify: true}` (also as an assignment, see [below](#insecureskipverify)), `ssh.InsecureIgnoreHostKey()` |
 
 ### Parameters from the arguments
 
@@ -74,7 +142,7 @@ call, in the same file:
 
 | The code | Reported |
 | --- | --- |
-| `key := make([]byte, 32)` … `aes.NewCipher(key)` … `cipher.NewGCM(block)` | `AES-256-GCM` (one asset: the cipher is folded into the mode) |
+| `key := make([]byte, 32)` … `aes.NewCipher(key)` … `cipher.NewGCM(block)` | `AES-256-GCM` (one finding: the cipher is part of the mode) |
 | `aes.NewCipher([]byte("0123456789abcdef"))`, `var k [24]byte` … `aes.NewCipher(k[:])` | `AES-128`, `AES-192` |
 | `const bits = 2048` … `rsa.GenerateKey(rand.Reader, bits)` | `RSA-2048` |
 | `rsa.SignPSS(rand.Reader, key, crypto.SHA256, digest, nil)` | `RSA-PSS-SHA-256` |
@@ -89,9 +157,63 @@ value. When the file does not show it (a parameter of the function, a struct
 field), the name stays general: `RSA`, `AES-GCM`, or `GCM` when even the block
 cipher is unknown.
 
+A variable is read from its declaration, and only when nothing else in the
+file can change it. When it is assigned again anywhere in the file (`=`,
+`+=`, `++`, a `range` loop), or its address is taken, the scanner cannot tell
+which value reaches the call. The name then stays general too. Naming the
+first value could report a stronger key or hash than the program uses:
+
+```go
+bits := 4096
+if legacy {
+	bits = 1024
+}
+rsa.GenerateKey(rand.Reader, bits) // reported as RSA, not as RSA-4096
+```
+
+A cipher or a hash that is only the argument of another call is part of that
+finding: `AES-256-GCM`, not `AES-256` and `GCM`. When its variable is also
+used in another way (`block.BlockSize()`, or calling the hash by itself), it
+is reported by itself as well, so that no use is hidden:
+
+```go
+h := sha1.New
+mac := hmac.New(h, key) // HMAC-SHA-1
+sum := h()              // and SHA-1, with its "broken" notice
+```
+
 Import names are resolved as Go resolves them: an alias
-(`stdaes "crypto/aes"`) is followed, a local variable that shadows a package
-name is not mistaken for the package, and dot imports are read.
+(`stdaes "crypto/aes"`) is followed, and a local variable that shadows a
+package name is not mistaken for the package. A dot import
+(`import . "crypto/md5"`) and a blank import give the scanner no package name
+to look for. Each is reported once, at the import, with the general name of
+its package (see [Limits](#limits)).
+
+### InsecureSkipVerify
+
+`InsecureSkipVerify` of `crypto/tls.Config` is reported when the file sets
+it to `true`:
+
+- in a literal: `tls.Config{InsecureSkipVerify: true}`, also for the
+  elements of a slice, an array or a map
+  (`[]*tls.Config{{InsecureSkipVerify: true}}`);
+- in an assignment: `config.InsecureSkipVerify = true`.
+
+`true` may be in parentheses, or be a constant declared in the same file. A
+variable, a parameter or the result of a call is not followed: the value is
+not known, and nothing is reported.
+
+The scanner does not check types. For an assignment it looks at how the
+variable is declared in the file:
+
+| The variable is | Reported |
+| --- | --- |
+| a `tls.Config` or a `*tls.Config`: a parameter, `var c tls.Config`, `c := &tls.Config{}`, `c := new(tls.Config)` | yes |
+| of a type of the file that is declared from `tls.Config` or embeds it | yes |
+| of a type the file does not show, such as the result of a call | yes, when the file imports `crypto/tls`. The field can then belong to another type: the scanner cannot tell |
+| of another type, such as a struct of the program with a field of the same name | no |
+
+An assignment in a file that does not import `crypto/tls` is not reported.
 
 ## Where the knowledge comes from
 
@@ -111,18 +233,22 @@ All of it is compiled into the catalogue
 the binary: scanning needs no network access. What is written by hand is
 [`scripts/cryptography/mapping.json`](../scripts/cryptography/mapping.json):
 which algorithm each identifier names (that `aes.NewCipher` is AES and
-`cipher.NewGCM` is the GCM mode). The generator refuses to write the
-catalogue unless:
+`cipher.NewGCM` is the GCM mode), and the few notices the generator does not
+find by itself (see [Status](#status-broken-insecure-deprecated)). The
+generator refuses to write the catalogue unless:
 
 - every public package of `crypto/...` and `golang.org/x/crypto/...` is mapped
   or excluded with a reason (`crypto/subtle`, for instance, names no
   algorithm);
 - every mapped identifier exists in that version;
 - every value is allowed by both CycloneDX schemas or by the registry;
-- every TLS cipher suite and every SSH algorithm constant is mapped, and an
-  SSH identifier equals the constant's value;
-- every hand-written notice is a sentence that appears in the identifier's
-  documentation.
+- every TLS cipher suite constant is in the lists `crypto/tls` returns. The
+  suites are generated from those lists; the mapping must not name them;
+- every SSH algorithm constant is mapped, and its identifier equals the
+  constant's value;
+- every notice written in the mapping has a status (`broken`, `insecure` or
+  `deprecated`) and a quote, and the quote is one or more whole sentences of
+  the documentation: of the identifier or its package, or of the struct field.
 
 The CycloneDX schemas used for these checks are in
 [`cryptography/testdata/cyclonedx`](../cryptography/testdata/cyclonedx), copied
@@ -138,8 +264,15 @@ sentence is quoted with its source in the output and in the CBOM.
 | Status | When | Example |
 | --- | --- | --- |
 | `broken` | The package or identifier documentation says it "is cryptographically broken" | `crypto/md5`, `crypto/sha1`, `crypto/des`, `crypto/rc4`, `tls.VersionSSL30` |
-| `insecure` | `tls.InsecureCipherSuites()` or `ssh.InsecureAlgorithms()` lists it, or the documentation warns against it | `TLS_RSA_WITH_RC4_128_SHA`, SSH `aes128-cbc`, `InsecureSkipVerify: true`, `ssh.InsecureIgnoreHostKey` |
-| `deprecated` | A `Deprecated:` paragraph | `crypto/dsa`, `cipher.NewCFBEncrypter`, `x509.EncryptPEMBlock`, `golang.org/x/crypto/blowfish` |
+| `insecure` | `tls.InsecureCipherSuites()` or `ssh.InsecureAlgorithms()` lists it, or the mapping quotes the sentence of the documentation that warns against it | `TLS_RSA_WITH_RC4_128_SHA`, SSH `aes128-cbc`, `InsecureSkipVerify: true`, `ssh.InsecureIgnoreHostKey` |
+| `deprecated` | A `Deprecated:` paragraph, or the mapping quotes the sentence of the documentation that says so | `crypto/dsa`, `cipher.NewCFBEncrypter`, `x509.EncryptPEMBlock`, `golang.org/x/crypto/blowfish`; quoted: `golang.org/x/crypto/otr` |
+
+The generator finds most notices by itself: the first sentence of a
+`Deprecated:` paragraph, the sentence with "is cryptographically broken",
+and the two lists. Three notices are written in the mapping, because the
+documentation warns in other words: `InsecureSkipVerify`,
+`ssh.InsecureIgnoreHostKey` and `golang.org/x/crypto/otr`. Each quotes whole
+sentences, and the generator checks that the documentation has them.
 
 When an asset has several notices the worst one is its status (broken, then
 insecure, then deprecated). A notice carries over where the weakness does:
@@ -189,19 +322,22 @@ Each asset becomes one component of type `cryptographic-asset`:
 | `algorithmProperties.algorithmFamily`, `ellipticCurve` (1.7) | registry identifiers: `AES`, `ML-KEM`, `nist/P-256`, `other/Curve25519` |
 | `algorithmProperties.curve` (1.6) | the same curve identifier |
 | `algorithmProperties.nistQuantumSecurityLevel` | see [Quantum](#quantum-vulnerable-hybrid-resistant) |
-| `protocolProperties.type`, `version`, `cipherSuites` | `tls`, `1.2`, the suite with its IANA identifiers (`0xC0`, `0x2F`) |
-| `evidence.occurrences` | every use: file, line, offset and Go identifier |
+| `protocolProperties.type`, `version`, `cipherSuites` | `tls`, `1.2`, the suite with its IANA identifiers (`0xC0`, `0x2F`). SSL 3.0 has the type `tls`, because CycloneDX has no type for SSL, and the version `SSL 3.0` |
+| `evidence.occurrences` | every use: `location` (the file, [named as in the text output](#how-files-are-named)), `line`, `offset` (the column in the line, in bytes, counted from 0) and `symbol` (the Go identifier) |
 
 What CycloneDX has no field for goes in properties named `soleex:cryptography:*`:
 `status`, each `notice` (status, quoted sentence, source), `quantum`, the
-protocol's own `identifier` (`aes256-gcm@openssh.com`) and `tls-versions`. The
-metadata records the scanned software as the BOM's component (which
-`provides` every asset), the tool, and the catalogue's sources.
+protocol's own `identifier` (`aes256-gcm@openssh.com`) and `tls-versions`
+(for a cipher suite that several TLS versions support: `version` holds one
+only). The metadata records the scanned software as the BOM's component
+(which `provides` every asset), the tool, and the catalogue's sources.
 
 The same algorithm used with different notices or identifiers is a separate
 asset: AES-128-CBC in `crypto/cipher` and SSH's `aes128-cbc`, which SSH
 lists as insecure, are two components. The `bom-ref` of an asset is derived
-from its properties, so it stays the same from one scan to the next.
+from its properties and its notices, so it stays the same from one scan to
+the next. A new version of the catalogue can change it: when Go rewords a
+notice, the asset gets a new `bom-ref`.
 
 To check a BOM against the schemas:
 
@@ -225,10 +361,10 @@ the asset lists reviewed by hand:
 
 | Module | Go files | Uses | Assets | What the review found |
 | --- | ---: | ---: | ---: | --- |
-| `github.com/golang-jwt/jwt/v5` v5.4.0 | 27 | 80 | 11 | HMAC, RSA PKCS #1 v1.5 and PSS, ECDSA, Ed25519; `x509.DecryptPEMBlock` reported as deprecated. The hash of each signing method is a struct field, so the signatures are reported without it |
-| `github.com/go-jose/go-jose/v4` v4.1.9 | 44 | 247 | 30 | RSA-OAEP-SHA-1 and -SHA-256, ECDSA-P-256/384/521, ML-DSA-44/65/87, PBKDF2; `rsa.EncryptPKCS1v15` deprecated; SHA-1 broken. The AES-CBC of JWE builds the block in another function, so it is reported as `CBC` |
+| `github.com/golang-jwt/jwt/v5` v5.4.0 | 27 | 81 | 12 | HMAC, RSA PKCS #1 v1.5 and PSS, ECDSA, Ed25519; `x509.DecryptPEMBlock` reported as deprecated. The hash of each signing method is a struct field, so the signatures are reported without it |
+| `github.com/go-jose/go-jose/v4` v4.1.9 | 44 | 248 | 30 | RSA-OAEP-SHA-1 and -SHA-256, ECDSA-P-256/384/521, ML-DSA-44/65/87, PBKDF2; `rsa.EncryptPKCS1v15` deprecated; SHA-1 broken. The AES-CBC of JWE builds the block in another function, so it is reported as `CBC` |
 | `github.com/minio/minio-go/v7` v7.4.1 | 107 | 27 | 9 | MD5 and SHA-1 (broken), HMAC-SHA-1 and -SHA-256 (S3 signatures), Argon2id, TLS 1.2 |
-| `golang.org/x/crypto` v0.59.0, `ssh/...` | 33 | 345 | 65 | Every SSH algorithm by its SSH name, `ssh-rsa` insecure, ML-KEM-768, the deprecated `elliptic.Marshal` |
+| `golang.org/x/crypto` v0.59.0, `ssh/...` | 33 | 348 | 66 | Every SSH algorithm by its SSH name, `ssh-rsa` insecure, ML-KEM-768, the deprecated `elliptic.Marshal` |
 
 The asset lists, and 28 occurrences picked at random and compared with their
 source lines, showed no wrong name and nothing reported that is not a use of
@@ -246,8 +382,19 @@ appears as `AES`.
 - **One file at a time, without types.** Parameters are followed within a
   file. A key size, hash or block cipher that comes from another function,
   another file, a struct field or a configuration file is not, and the asset
-  keeps its general name. A method on a returned value
+  keeps its general name. So does one that comes from a variable the file
+  assigns more than once. A method on a returned value
   (`ecdh.X25519().GenerateKey(...)`) is not linked to the algorithm.
+- **Dot and blank imports are reported once.** After
+  `import . "crypto/sha256"` the scanner cannot tell `Sum224` from a name of
+  the program. It reports the import with the general name of the package
+  (`SHA-256`, also when the program calls `Sum224`), and not each use. A
+  package without a general name (`crypto`, `crypto/cipher`, `crypto/x509`)
+  is then not reported at all.
+- **`InsecureSkipVerify` is reported only when the file shows `true`.** A
+  value that comes from a variable or a parameter is not followed, and an
+  assignment in a file that does not import `crypto/tls` is not seen (see
+  [above](#insecureskipverify)).
 - **Code that is present, not code that runs.** Every use in the scanned
   files is reported, including code that is never called. Build tags are not
   evaluated.

@@ -362,6 +362,294 @@ var c = tls.Config{InsecureSkipVerify: false}`, []string{"TLS"}},
 	}
 }
 
+// TestChangedVariables checks that the scanner does not name a key size, a
+// key length or a hash from a variable whose value can change. Naming the
+// value of the declaration could report a stronger algorithm than the
+// program uses.
+func TestChangedVariables(t *testing.T) {
+	for _, c := range []struct {
+		name, src string
+		want      []string
+	}{
+		{"key size assigned again", `import "crypto/rsa"
+func f() { bits := 4096; bits = 1024; rsa.GenerateKey(nil, bits) }`, []string{"RSA"}},
+		{"key size assigned again after the call", `import "crypto/rsa"
+func f() { bits := 4096; rsa.GenerateKey(nil, bits); bits = 1024; _ = bits }`, []string{"RSA"}},
+		{"key size changed with an operator", `import "crypto/rsa"
+func f() { bits := 4096; bits /= 4; rsa.GenerateKey(nil, bits) }`, []string{"RSA"}},
+		{"key size incremented", `import "crypto/rsa"
+func f() { bits := 2047; bits++; rsa.GenerateKey(nil, bits) }`, []string{"RSA"}},
+		{"key size changed by a loop", `import "crypto/rsa"
+func f() { for bits := 1024; bits <= 4096; bits *= 2 { rsa.GenerateKey(nil, bits) } }`, []string{"RSA"}},
+		{"key size set by a range statement", `import "crypto/rsa"
+func f(sizes []int) { bits := 4096; for _, bits = range sizes { rsa.GenerateKey(nil, bits) } }`, []string{"RSA"}},
+		{"key size whose address is taken", `import "crypto/rsa"
+func f(set func(*int)) { bits := 4096; set(&bits); rsa.GenerateKey(nil, bits) }`, []string{"RSA"}},
+		{"key size assigned again in a := statement", `import "crypto/rsa"
+func f() { bits, a := 4096, 1; bits, b := 1024, 2; _, _ = a, b; rsa.GenerateKey(nil, bits) }`, []string{"RSA"}},
+		{"key size computed from a variable that changes", `import "crypto/rsa"
+func f() { n := 2; n = 1; bits := n * 2048; rsa.GenerateKey(nil, bits) }`, []string{"RSA"}},
+		{"key assigned again", `import "crypto/aes"
+func f(short bool) { key := make([]byte, 32); if short { key = make([]byte, 16) }; aes.NewCipher(key) }`, []string{"AES"}},
+		// The hashes are reported where they are named: SHA-1 is not hidden.
+		{"hash assigned again", `import ("crypto/hmac"; "crypto/sha1"; "crypto/sha256")
+func f(k []byte, old bool) { h := sha256.New; if old { h = sha1.New }; hmac.New(h, k) }`, []string{"SHA-256", "SHA-1", "HMAC"}},
+
+		// What still gives a value.
+		{"a variable declared again in an inner block is another variable", `import "crypto/rsa"
+func f() { bits := 4096; { bits := 1024; rsa.GenerateKey(nil, bits) }; _ = bits }`, []string{"RSA-1024"}},
+		{"a constant", `import "crypto/rsa"
+const bits = 3072
+func f() { rsa.GenerateKey(nil, bits) }`, []string{"RSA-3072"}},
+		{"an array keeps its length when it is assigned again", `import "crypto/aes"
+func f() { var k [32]byte; k = [32]byte{1}; aes.NewCipher(k[:]) }`, []string{"AES-256"}},
+		{"key size with an underscore", `import "crypto/rsa"
+func f() { rsa.GenerateKey(nil, 2_048) }`, []string{"RSA-2048"}},
+		{"key size in hexadecimal", `import "crypto/rsa"
+func f() { rsa.GenerateKey(nil, 0x800) }`, []string{"RSA-2048"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got := names(scan(t, c.src))
+			if strings.Join(got, ",") != strings.Join(c.want, ",") {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+// TestFoldedArguments checks when a hash or a cipher that is the argument of
+// another call is reported by itself. It is part of the other finding
+// (HMAC-SHA-1) when the program does nothing else with it. A variable that
+// is also used in another way is reported too: folding it would hide that
+// use, and with it the notices of a broken algorithm.
+func TestFoldedArguments(t *testing.T) {
+	for _, c := range []struct {
+		name, src string
+		want      []string
+	}{
+		{"hash named in the call", `import ("crypto/hmac"; "crypto/sha1")
+func f(k []byte) { hmac.New(sha1.New, k) }`, []string{"HMAC-SHA-1"}},
+		{"hash in a variable that is only an argument", `import ("crypto/hmac"; "crypto/sha1")
+func f(k []byte) { h := sha1.New; hmac.New(h, k); hmac.New(h, k) }`, []string{"HMAC-SHA-1", "HMAC-SHA-1"}},
+		{"hash in a variable that is also called", `import ("crypto/hmac"; "crypto/sha1")
+func f(k, m []byte) []byte { h := sha1.New; hmac.New(h, k); d := h(); d.Write(m); return d.Sum(nil) }`, []string{"SHA-1", "HMAC-SHA-1"}},
+		{"cipher in a variable that is only an argument", `import ("crypto/aes"; "crypto/cipher")
+func f(iv []byte) { b, _ := aes.NewCipher(make([]byte, 32)); cipher.NewCBCEncrypter(b, iv) }`, []string{"AES-256-CBC"}},
+		{"cipher in a variable that is also used directly", `import ("crypto/aes"; "crypto/cipher")
+func f(iv, buf []byte) { b, _ := aes.NewCipher(make([]byte, 32)); cipher.NewCBCEncrypter(b, iv); b.Encrypt(buf, buf) }`, []string{"AES-256", "AES-256-CBC"}},
+		{"cipher passed through a second variable", `import ("crypto/aes"; "crypto/cipher")
+func f(iv []byte) { b, _ := aes.NewCipher(make([]byte, 16)); c := b; cipher.NewCTR(c, iv) }`, []string{"AES-128-CTR"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			fs := scan(t, c.src)
+			got := names(fs)
+			if strings.Join(got, ",") != strings.Join(c.want, ",") {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+			for _, f := range fs {
+				if f.Name == "SHA-1" && f.Status != StatusBroken {
+					t.Errorf("SHA-1 has status %q, want %q", f.Status, StatusBroken)
+				}
+			}
+		})
+	}
+}
+
+// TestFields covers the struct field the catalogue reports:
+// crypto/tls.Config.InsecureSkipVerify set to true.
+func TestFields(t *testing.T) {
+	const noVerify = "TLS without certificate verification"
+	for _, c := range []struct {
+		name, src string
+		want      []string
+	}{
+		// In a composite literal.
+		{"true", `import "crypto/tls"
+var c = tls.Config{InsecureSkipVerify: true}`, []string{"TLS", noVerify}},
+		{"true in parentheses", `import "crypto/tls"
+var c = &tls.Config{InsecureSkipVerify: (true)}`, []string{"TLS", noVerify}},
+		{"a constant of the file", `import "crypto/tls"
+const skip = true
+var c = tls.Config{InsecureSkipVerify: skip}`, []string{"TLS", noVerify}},
+		{"a constant equal to another constant", `import "crypto/tls"
+const (
+	yes  = true
+	skip = (yes)
+)
+var c = tls.Config{InsecureSkipVerify: skip}`, []string{"TLS", noVerify}},
+		{"false", `import "crypto/tls"
+var c = tls.Config{InsecureSkipVerify: false}`, []string{"TLS"}},
+		{"a constant that is false", `import "crypto/tls"
+const skip = false
+var c = tls.Config{InsecureSkipVerify: skip}`, []string{"TLS"}},
+		{"a variable is not followed", `import "crypto/tls"
+var skip = true
+var c = tls.Config{InsecureSkipVerify: skip}`, []string{"TLS"}},
+		{"a parameter is not followed", `import "crypto/tls"
+func f(skip bool) *tls.Config { return &tls.Config{InsecureSkipVerify: skip} }`, []string{"TLS", "TLS"}},
+		{"elements of a slice", `import "crypto/tls"
+var cs = []tls.Config{{InsecureSkipVerify: true}, {InsecureSkipVerify: false}, {InsecureSkipVerify: true}}`, []string{"TLS", noVerify, noVerify}},
+		{"elements of a slice of pointers", `import "crypto/tls"
+var cs = []*tls.Config{{InsecureSkipVerify: true}}`, []string{"TLS", noVerify}},
+		{"elements of an array", `import "crypto/tls"
+var cs = [...]tls.Config{{InsecureSkipVerify: true}}`, []string{"TLS", noVerify}},
+		{"values of a map", `import "crypto/tls"
+var cs = map[string]*tls.Config{"test": {InsecureSkipVerify: true}}`, []string{"TLS", noVerify}},
+		{"elements of a slice of slices", `import "crypto/tls"
+var cs = [][]tls.Config{{{InsecureSkipVerify: true}}}`, []string{"TLS", noVerify}},
+		{"a literal of another type", `import "crypto/tls"
+type options struct{ InsecureSkipVerify bool }
+var o = []options{{InsecureSkipVerify: true}}
+var _ tls.Config`, []string{"TLS"}},
+
+		// In an assignment.
+		{"assigned to a parameter", `import "crypto/tls"
+func f(c *tls.Config) { c.InsecureSkipVerify = true }`, []string{"TLS", noVerify}},
+		{"assigned to a variable made with a literal", `import "crypto/tls"
+func f() { c := &tls.Config{}; c.InsecureSkipVerify = true }`, []string{"TLS", noVerify}},
+		{"assigned to a variable made with new", `import "crypto/tls"
+func f() { c := new(tls.Config); c.InsecureSkipVerify = (true) }`, []string{"TLS", noVerify}},
+		{"assigned to a declared variable", `import "crypto/tls"
+func f() { var c tls.Config; c.InsecureSkipVerify = true }`, []string{"TLS", noVerify}},
+		{"assigned false", `import "crypto/tls"
+func f(c *tls.Config) { c.InsecureSkipVerify = false }`, []string{"TLS"}},
+		{"assigned to a type declared from tls.Config", `import "crypto/tls"
+type config tls.Config
+func f(c *config) { c.InsecureSkipVerify = true }`, []string{"TLS", noVerify}},
+		{"assigned to a type that embeds tls.Config", `import "crypto/tls"
+type options struct {
+	*tls.Config
+	name string
+}
+func f(o options) { o.InsecureSkipVerify = true }`, []string{"TLS", noVerify}},
+		// The type of the value is not written in the file. The file
+		// imports crypto/tls, so the field is taken to be its field.
+		{"assigned to a value of an unknown type", `import "crypto/tls"
+func f() { c := tls.Client(nil, nil).ConnectionState; _ = c; d := defaults(); d.InsecureSkipVerify = true }`, []string{"TLS", noVerify}},
+		// A field of the same name in a type of the program is not the
+		// field of crypto/tls.
+		{"own type as a parameter", `import "crypto/tls"
+type options struct{ InsecureSkipVerify bool }
+func f(o *options) { o.InsecureSkipVerify = true }
+var _ tls.Config`, []string{"TLS"}},
+		{"own type made with a literal", `import "crypto/tls"
+type options struct{ InsecureSkipVerify bool }
+func f() { o := &options{}; o.InsecureSkipVerify = true }
+var _ tls.Config`, []string{"TLS"}},
+		{"own type as a declared variable", `import "crypto/tls"
+type options struct{ InsecureSkipVerify bool }
+func f() { var o options; o.InsecureSkipVerify = true }
+var _ tls.Config`, []string{"TLS"}},
+		{"a type of another package", `import ("crypto/tls"; "example.com/client")
+func f(o *client.Options) { o.InsecureSkipVerify = true }
+var _ tls.Config`, []string{"TLS"}},
+		// A limit: without the import, the scanner does not know that the
+		// field can be the one of crypto/tls.
+		{"a file that does not import crypto/tls", `import "example.com/client"
+func f() { c := client.TLS(); c.InsecureSkipVerify = true }`, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			fs := scan(t, c.src)
+			got := names(fs)
+			if strings.Join(got, ",") != strings.Join(c.want, ",") {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+			for _, f := range fs {
+				if f.Name != noVerify {
+					continue
+				}
+				if f.Symbol != "crypto/tls.Config.InsecureSkipVerify" || f.Status != StatusInsecure {
+					t.Errorf("symbol %q, status %q", f.Symbol, f.Status)
+				}
+			}
+		})
+	}
+}
+
+// TestImportsWithoutAName covers a limit of the scanner. A dot import and a
+// blank import give the scanner no package name to look for, so each is
+// reported once, at the import, as the default of its package. The uses are
+// not reported one by one.
+func TestImportsWithoutAName(t *testing.T) {
+	for _, c := range []struct {
+		name, src string
+		want      []string
+	}{
+		{"dot import", `import . "crypto/md5"
+func f(b []byte) { _ = Sum(b); _ = New() }`, []string{"MD5"}},
+		{"blank import", `import _ "crypto/sha512"`, []string{"SHA-512"}},
+		{"a package without a default", `import . "crypto/cipher"
+func f(b Block) { NewGCM(b) }`, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			fs := scan(t, c.src)
+			if got := names(fs); strings.Join(got, ",") != strings.Join(c.want, ",") {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+			for _, f := range fs {
+				if f.Line != 3 || strings.Contains(strings.TrimPrefix(f.Symbol, "crypto/"), ".") {
+					t.Errorf("reported at line %d with symbol %q, want the import at line 3", f.Line, f.Symbol)
+				}
+			}
+		})
+	}
+}
+
+// TestLineDirective checks that a finding gives the place in the file that
+// was scanned. A //line comment, as generated code has, must not move it to
+// another file.
+func TestLineDirective(t *testing.T) {
+	fs := scan(t, `import "crypto/md5"
+
+//line generated.y:100
+var _ = md5.New`)
+	if len(fs) != 1 {
+		t.Fatalf("got %d findings, want 1", len(fs))
+	}
+	if f := fs[0]; f.Path != "x.go" || f.Line != 6 || f.Column != 9 {
+		t.Errorf("found at %s:%d:%d, want x.go:6:9", f.Path, f.Line, f.Column)
+	}
+}
+
+// TestSeverity checks that Statuses is in the order Severity gives.
+func TestSeverity(t *testing.T) {
+	for i, s := range Statuses {
+		if Severity(s) == 0 {
+			t.Errorf("Severity(%q) is 0", s)
+		}
+		if i > 0 && Severity(Statuses[i-1]) <= Severity(s) {
+			t.Errorf("%q is not more severe than %q", Statuses[i-1], s)
+		}
+	}
+	for _, s := range []string{"", "unknown"} {
+		if Severity(s) != 0 {
+			t.Errorf("Severity(%q) is %d, want 0", s, Severity(s))
+		}
+	}
+}
+
+// TestCatalogField checks the lookup of a reported struct field with and
+// without the name of its type.
+func TestCatalogField(t *testing.T) {
+	c := newScanner(t).Catalog()
+	const symbol = "crypto/tls.Config.InsecureSkipVerify"
+	for _, typeName := range []string{"Config", ""} {
+		if spec, got := c.Field("crypto/tls", typeName, "InsecureSkipVerify"); spec == nil || got != symbol {
+			t.Errorf("Field with type %q: spec %v, symbol %q", typeName, spec, got)
+		}
+	}
+	for _, q := range [][3]string{
+		{"crypto/tls", "Certificate", "InsecureSkipVerify"}, // another type
+		{"crypto/tls", "", "ServerName"},                    // a field that is not reported
+		{"crypto/sha256", "", "InsecureSkipVerify"},         // a package without fields
+		{"example.com/client", "", "InsecureSkipVerify"},    // not in the catalogue
+	} {
+		if spec, got := c.Field(q[0], q[1], q[2]); spec != nil || got != "" {
+			t.Errorf("Field(%q, %q, %q): spec %v, symbol %q, want none", q[0], q[1], q[2], spec, got)
+		}
+	}
+}
+
 func TestInheritedNotices(t *testing.T) {
 	fs := scan(t, `import ("crypto/cipher"; "crypto/des"; "crypto/hmac"; "crypto/sha1"; "crypto/rsa"; "crypto")
 func f(k, iv []byte) {

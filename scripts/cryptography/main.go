@@ -26,12 +26,16 @@
 //   - every value is one of the CycloneDX 1.6 and 1.7 schemas (primitive,
 //     mode, padding, function, protocol type) or of the CycloneDX 1.7
 //     cryptography registry (algorithm family, elliptic curve);
-//   - every quoted status is in the documentation.
+//   - every notice stated in mapping.json quotes whole sentences of the
+//     documentation.
 //
-// Notices come from the documentation only: a "Deprecated:" paragraph, a
-// sentence saying the algorithm "is cryptographically broken", the cipher
-// suites crypto/tls.InsecureCipherSuites lists, and the algorithms
-// golang.org/x/crypto/ssh.InsecureAlgorithms lists.
+// Notices come from the documentation only. The generator finds four kinds
+// by itself: a "Deprecated:" paragraph, a sentence saying the algorithm "is
+// cryptographically broken", the cipher suites
+// crypto/tls.InsecureCipherSuites lists, and the algorithms
+// golang.org/x/crypto/ssh.InsecureAlgorithms lists. When the documentation
+// warns in other words, mapping.json states the notice: a status and the
+// sentences it quotes. The generator refuses a quote it does not find.
 //
 // Run it from the repository root:
 //
@@ -56,6 +60,7 @@ import (
 	"regexp"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -83,8 +88,9 @@ var (
 type entry struct {
 	cryptography.Spec
 	// Status and Quote state a notice the documentation makes in words
-	// the generator does not detect by itself; Quote must be in the
-	// documentation of the identifier, of its package or of the field.
+	// the generator does not detect by itself. Both are needed. Quote must
+	// be one or more whole sentences of the documentation: of the
+	// identifier or its package, or of the field for a field.
 	Status string `json:"status,omitempty"`
 	Quote  string `json:"quote,omitempty"`
 	// StatusFrom names packages ("crypto/sha1") or identifiers
@@ -107,7 +113,7 @@ type mapping struct {
 type pkgDoc struct {
 	path, name, module, synopsis string
 	doc                          string            // package documentation
-	symbols                      map[string]string // exported identifier -> its documentation
+	symbols                      map[string]string // exported identifier -> its documentation, with that of its declaration
 	fields                       map[string]string // "Type.Field" -> documentation
 	values                       map[string]string // exported string constant -> value
 	aliases                      map[string]string // exported constant -> the constant it equals
@@ -116,6 +122,8 @@ type pkgDoc struct {
 
 func main() {
 	flag.Parse()
+	// GOTOOLCHAIN is checked so that the generator runs itself again once
+	// only: when the pinned release cannot be used, run reports it.
 	if runtime.Version() != pinnedGo && os.Getenv("GOTOOLCHAIN") != pinnedGo {
 		os.Exit(rerun())
 	}
@@ -165,33 +173,8 @@ func run() error {
 		return err
 	}
 
-	var problems []string
-	fail := func(format string, args ...any) { problems = append(problems, fmt.Sprintf(format, args...)) }
-
-	// Every package is mapped or excluded, and nothing else is named.
-	for path := range docs {
-		_, mapped := m.Packages[path]
-		_, excluded := m.Excluded[path]
-		switch {
-		case mapped && excluded:
-			fail("%s is both mapped and excluded", path)
-		case !mapped && !excluded:
-			fail("%s is neither mapped nor excluded", path)
-		}
-	}
-	for path := range m.Packages {
-		if docs[path] == nil {
-			fail("mapped package %s does not exist", path)
-		}
-	}
-	for path, reason := range m.Excluded {
-		if docs[path] == nil {
-			fail("excluded package %s does not exist", path)
-		}
-		if strings.TrimSpace(reason) == "" {
-			fail("excluded package %s has no reason", path)
-		}
-	}
+	g := &generator{docs: docs, enums: enums}
+	g.checkCoverage(&m)
 
 	cat := &cryptography.Catalog{
 		Sources: map[string]string{
@@ -201,104 +184,19 @@ func run() error {
 		},
 		Packages: map[string]*cryptography.Package{},
 	}
-	resolve := func(path, name string, e *entry, where string) *cryptography.Spec {
-		if e == nil {
-			return nil
-		}
-		d := docs[path]
-		s := e.Spec
-		notices := append([]cryptography.Notice(nil), d.notices...)
-		if name != "" {
-			notices = append(notices, symbolNotices(path, name, d.symbols[name])...)
-		}
-		if e.Quote != "" || e.Status != "" {
-			n, err := quoted(d, name, e.Status, e.Quote)
-			if err != nil {
-				fail("%s: %v", where, err)
-			} else {
-				notices = append(notices, n)
-			}
-		}
-		for _, from := range e.StatusFrom {
-			ns, err := noticesOf(docs, from)
-			if err != nil {
-				fail("%s: %v", where, err)
-			}
-			notices = append(notices, ns...)
-		}
-		s.Notices = dedupe(notices)
-		if s.Quantum == "vulnerable" && s.NISTQuantumLevel == nil {
-			zero := 0
-			s.NISTQuantumLevel = &zero
-		}
-		for _, p := range validate(&s, enums) {
-			fail("%s: %s", where, p)
-		}
-		return &s
-	}
-
 	for path, mp := range m.Packages {
-		d := docs[path]
-		if d == nil {
-			continue
+		if docs[path] != nil { // checkCoverage reports a package that does not exist
+			cat.Packages[path] = g.buildPackage(path, mp)
 		}
-		p := &cryptography.Package{Name: d.name, Module: d.module, Synopsis: d.synopsis, Symbols: map[string]*cryptography.Spec{}}
-		p.Default = resolve(path, "", mp.Default, path+" default")
-		for name, e := range mp.Symbols {
-			if _, ok := d.symbols[name]; !ok {
-				fail("%s.%s does not exist", path, name)
-				continue
-			}
-			p.Symbols[name] = resolve(path, name, e, path+"."+name)
-		}
-		// Identifiers left to the default keep their own notices.
-		if p.Default != nil {
-			for name, text := range d.symbols {
-				if _, ok := mp.Symbols[name]; ok {
-					continue
-				}
-				if ns := symbolNotices(path, name, text); len(ns) > 0 {
-					s := *p.Default
-					s.Notices = dedupe(append(append([]cryptography.Notice(nil), p.Default.Notices...), ns...))
-					p.Symbols[name] = &s
-				}
-			}
-		}
-		for name, e := range mp.Fields {
-			text, ok := d.fields[name]
-			if !ok {
-				fail("%s field %s does not exist", path, name)
-				continue
-			}
-			if e.Quote != "" && !strings.Contains(normalize(text), normalize(e.Quote)) {
-				fail("%s field %s: quote is not in its documentation", path, name)
-				continue
-			}
-			field := *e
-			field.Quote = "" // checked against the field's own documentation
-			field.Status = ""
-			s := resolve(path, "", &field, path+" field "+name)
-			if e.Status != "" {
-				s.Notices = dedupe(append(s.Notices, cryptography.Notice{Status: e.Status, Text: e.Quote, Source: path + "." + name}))
-			}
-			if p.Fields == nil {
-				p.Fields = map[string]*cryptography.Spec{}
-			}
-			p.Fields[name] = s
-		}
-		if len(p.Symbols) == 0 {
-			p.Symbols = nil
-		}
-		cat.Packages[path] = p
 	}
-
-	if err := addTLSSuites(cat, docs["crypto/tls"], m.Packages["crypto/tls"], fail); err != nil {
+	if err := addTLSSuites(cat, docs["crypto/tls"], m.Packages["crypto/tls"], g.fail); err != nil {
 		return err
 	}
-	if err := checkSSH(cat, docs["golang.org/x/crypto/ssh"], m.Packages["golang.org/x/crypto/ssh"], fail); err != nil {
+	if err := markSSHAlgorithms(cat, docs["golang.org/x/crypto/ssh"], m.Packages["golang.org/x/crypto/ssh"], g.fail); err != nil {
 		return err
 	}
 
+	problems := g.problems
 	if len(problems) > 0 {
 		sort.Strings(problems)
 		return errors.New("the mapping does not match the documentation:\n  " + strings.Join(problems, "\n  "))
@@ -325,6 +223,150 @@ func run() error {
 	}
 	fmt.Printf("wrote %s (%d packages, Go %s, golang.org/x/crypto %s)\n", *outPath, len(cat.Packages), pinnedGo, xcrypto)
 	return nil
+}
+
+// generator holds what the steps of a run share: the documentation, the
+// values the schemas allow, and the problems found so far. A problem does
+// not stop the run, so one run lists them all.
+type generator struct {
+	docs     map[string]*pkgDoc
+	enums    *enums
+	problems []string
+}
+
+func (g *generator) fail(format string, args ...any) {
+	g.problems = append(g.problems, fmt.Sprintf(format, args...))
+}
+
+// checkCoverage checks that every package is either mapped or excluded with
+// a reason, and that mapping.json names no package that does not exist. A
+// new package in a later release therefore stops the generator until someone
+// decides what it is.
+func (g *generator) checkCoverage(m *mapping) {
+	for path := range g.docs {
+		_, mapped := m.Packages[path]
+		_, excluded := m.Excluded[path]
+		switch {
+		case mapped && excluded:
+			g.fail("%s is both mapped and excluded", path)
+		case !mapped && !excluded:
+			g.fail("%s is neither mapped nor excluded", path)
+		}
+	}
+	for path := range m.Packages {
+		if g.docs[path] == nil {
+			g.fail("mapped package %s does not exist", path)
+		}
+	}
+	for path, reason := range m.Excluded {
+		if g.docs[path] == nil {
+			g.fail("excluded package %s does not exist", path)
+		}
+		if strings.TrimSpace(reason) == "" {
+			g.fail("excluded package %s has no reason", path)
+		}
+	}
+}
+
+// buildPackage returns the catalogue's entry for a mapped package: its
+// default, its identifiers and its struct fields.
+func (g *generator) buildPackage(path string, mp *mappedPackage) *cryptography.Package {
+	d := g.docs[path]
+	p := &cryptography.Package{Name: d.name, Module: d.module, Synopsis: d.synopsis, Symbols: map[string]*cryptography.Spec{}}
+	p.Default = g.spec(path, "", mp.Default, path+" default")
+	for name, e := range mp.Symbols {
+		if _, ok := d.symbols[name]; !ok {
+			g.fail("%s.%s does not exist", path, name)
+			continue
+		}
+		p.Symbols[name] = g.spec(path, name, e, path+"."+name)
+	}
+	// Identifiers left to the default keep their own notices.
+	if p.Default != nil {
+		for name, text := range d.symbols {
+			if _, ok := mp.Symbols[name]; ok {
+				continue
+			}
+			if ns := symbolNotices(path, name, text); len(ns) > 0 {
+				s := *p.Default
+				s.Notices = dedupe(append(append([]cryptography.Notice(nil), p.Default.Notices...), ns...))
+				p.Symbols[name] = &s
+			}
+		}
+	}
+	for name, e := range mp.Fields {
+		text, ok := d.fields[name]
+		if !ok {
+			g.fail("%s field %s does not exist", path, name)
+			continue
+		}
+		where := path + " field " + name
+		// A notice stated for a field quotes the field's own documentation,
+		// not the package's: spec is given the entry without it.
+		field := *e
+		field.Status, field.Quote = "", ""
+		s := g.spec(path, "", &field, where)
+		if e.Status != "" || e.Quote != "" {
+			n, err := quoted(e.Status, e.Quote, sourceText{path + "." + name, text})
+			if err != nil {
+				g.fail("%s: %v", where, err)
+			} else {
+				s.Notices = dedupe(append(s.Notices, n))
+			}
+		}
+		if p.Fields == nil {
+			p.Fields = map[string]*cryptography.Spec{}
+		}
+		p.Fields[name] = s
+	}
+	if len(p.Symbols) == 0 {
+		p.Symbols = nil
+	}
+	return p
+}
+
+// spec turns an entry of mapping.json into a Spec of the catalogue. It adds
+// the notices: those of the package, those of the identifier (name is empty
+// for a package default or a field), the one the entry states, and those of
+// the packages and identifiers the entry names in statusFrom. where names
+// the entry in the problems.
+func (g *generator) spec(path, name string, e *entry, where string) *cryptography.Spec {
+	if e == nil {
+		return nil
+	}
+	d := g.docs[path]
+	s := e.Spec
+	notices := append([]cryptography.Notice(nil), d.notices...)
+	var texts []sourceText
+	if name != "" {
+		notices = append(notices, symbolNotices(path, name, d.symbols[name])...)
+		texts = append(texts, sourceText{path + "." + name, d.symbols[name]})
+	}
+	texts = append(texts, sourceText{path, d.doc})
+	if e.Quote != "" || e.Status != "" {
+		n, err := quoted(e.Status, e.Quote, texts...)
+		if err != nil {
+			g.fail("%s: %v", where, err)
+		} else {
+			notices = append(notices, n)
+		}
+	}
+	for _, from := range e.StatusFrom {
+		ns, err := noticesOf(g.docs, from)
+		if err != nil {
+			g.fail("%s: %v", where, err)
+		}
+		notices = append(notices, ns...)
+	}
+	s.Notices = dedupe(notices)
+	if s.Quantum == cryptography.QuantumVulnerable && s.NISTQuantumLevel == nil {
+		zero := 0
+		s.NISTQuantumLevel = &zero
+	}
+	for _, p := range validate(&s, g.enums) {
+		g.fail("%s: %s", where, p)
+	}
+	return &s
 }
 
 // moduleVersion returns the version of a dependency of this program.
@@ -358,7 +400,10 @@ func readJSON(path string, v any) error {
 }
 
 // readPackages reads the documentation of every public package of the
-// standard library's crypto tree and of golang.org/x/crypto.
+// standard library's crypto tree and of golang.org/x/crypto. GOOS, GOARCH
+// and CGO_ENABLED are fixed, so the files that go list names, and with them
+// the catalogue, do not depend on the machine the generator runs on.
+// Identifiers and documentation in files for other platforms are not read.
 func readPackages() (map[string]*pkgDoc, error) {
 	cmd := exec.Command("go", "list", "-e", "-json=ImportPath,Name,Dir,GoFiles,CgoFiles,Standard", "std", "golang.org/x/crypto/...")
 	cmd.Env = append(os.Environ(), "GOTOOLCHAIN="+pinnedGo, "GOOS=linux", "GOARCH=amd64", "CGO_ENABLED=1")
@@ -469,11 +514,16 @@ func readPackage(path, dir string, names []string) (*pkgDoc, error) {
 		values:   values,
 		aliases:  aliases,
 	}
+	// The documentation of a constant or variable is the comment of its
+	// declaration (v.Doc: the only one when the declaration has no
+	// parentheses, and the one of the whole group when it has), the comment
+	// above its own line, and the comment at the end of that line. Each is
+	// a paragraph of its own.
 	addValues := func(vals []*doc.Value) {
 		for _, v := range vals {
 			for _, spec := range v.Decl.Specs {
 				vs := spec.(*ast.ValueSpec)
-				text := vs.Doc.Text() + " " + vs.Comment.Text()
+				text := v.Doc + "\n\n" + vs.Doc.Text() + "\n\n" + vs.Comment.Text()
 				for _, n := range vs.Names {
 					if n.IsExported() {
 						d.symbols[n.Name] = text
@@ -536,7 +586,10 @@ func paragraphs(text string) []string {
 	return out
 }
 
-// firstSentence returns the first sentence of a normalized paragraph.
+// firstSentence returns the first sentence of a normalized paragraph. A
+// sentence ends at the first period that a space follows, so an abbreviation
+// ("e.g. this") would cut it short. No notice has one today: read the
+// notices that change in catalog.json when the pinned releases change.
 func firstSentence(p string) string {
 	if i := strings.Index(p, ". "); i >= 0 {
 		return p[:i+1]
@@ -544,62 +597,114 @@ func firstSentence(p string) string {
 	return p
 }
 
+// deprecatedPrefix starts the paragraph that deprecates an identifier or a
+// package in Go documentation.
+const deprecatedPrefix = "Deprecated:"
+
+// brokenWords is how the Go documentation says an algorithm is broken.
+const brokenWords = "is cryptographically broken"
+
 // deprecation returns the first sentence of the "Deprecated:" paragraph.
 func deprecation(text string) (string, bool) {
 	for _, p := range paragraphs(text) {
-		if strings.HasPrefix(p, "Deprecated:") {
-			return firstSentence(strings.TrimSpace(strings.TrimPrefix(p, "Deprecated:"))), true
+		if strings.HasPrefix(p, deprecatedPrefix) {
+			return firstSentence(strings.TrimSpace(strings.TrimPrefix(p, deprecatedPrefix))), true
 		}
 	}
 	return "", false
 }
 
-// packageNotices reads the notices of a package's documentation.
+// packageNotices reads the notices of a package's documentation: the
+// sentence that says the algorithm is broken, and the first sentence of the
+// "Deprecated:" paragraph unless it is that same sentence.
 func packageNotices(path, text string) []cryptography.Notice {
 	var out []cryptography.Notice
 	broken := ""
 	for _, p := range paragraphs(text) {
-		p = strings.TrimSpace(strings.TrimPrefix(p, "Deprecated:"))
-		i := strings.Index(p, "is cryptographically broken")
+		p = strings.TrimSpace(strings.TrimPrefix(p, deprecatedPrefix))
+		i := strings.Index(p, brokenWords)
 		if i < 0 {
 			continue
 		}
 		start := strings.LastIndex(p[:i], ". ") + 1
 		broken = firstSentence(strings.TrimSpace(p[start:]))
-		out = append(out, cryptography.Notice{Status: "broken", Text: broken, Source: path})
+		out = append(out, cryptography.Notice{Status: cryptography.StatusBroken, Text: broken, Source: path})
 		break
 	}
 	if dep, ok := deprecation(text); ok && dep != broken {
-		out = append(out, cryptography.Notice{Status: "deprecated", Text: dep, Source: path})
+		out = append(out, cryptography.Notice{Status: cryptography.StatusDeprecated, Text: dep, Source: path})
 	}
 	return out
 }
 
-// symbolNotices reads the notices of an identifier's documentation.
+// symbolNotices reads the notice of an identifier's documentation: the first
+// sentence of its "Deprecated:" paragraph. The status is broken when that
+// sentence says so, and deprecated otherwise.
 func symbolNotices(path, name, text string) []cryptography.Notice {
 	if dep, ok := deprecation(text); ok {
-		status := "deprecated"
-		if strings.Contains(dep, "is cryptographically broken") {
-			status = "broken"
+		status := cryptography.StatusDeprecated
+		if strings.Contains(dep, brokenWords) {
+			status = cryptography.StatusBroken
 		}
 		return []cryptography.Notice{{Status: status, Text: dep, Source: path + "." + name}}
 	}
 	return nil
 }
 
-// quoted checks a hand-stated notice against the documentation.
-func quoted(d *pkgDoc, name, status, quote string) (cryptography.Notice, error) {
+// sourceText is a documentation text and the name a notice cites it by: an
+// import path, or an import path with an identifier or a field.
+type sourceText struct {
+	source, text string
+}
+
+// quoted checks a notice stated in mapping.json and returns it. The notice
+// needs a status the scanner knows and a quote. The quote must be one or
+// more whole sentences of one of the texts, which are tried in order: the
+// notice cites the first that has it. A notice in the catalogue is therefore
+// always the documentation's own words, never a fragment that could change
+// their meaning.
+func quoted(status, quote string, texts ...sourceText) (cryptography.Notice, error) {
 	if status == "" || quote == "" {
-		return cryptography.Notice{}, errors.New("a stated status needs both status and quote")
+		return cryptography.Notice{}, errors.New("a stated notice needs both a status and a quote")
+	}
+	if cryptography.Severity(status) == 0 {
+		return cryptography.Notice{}, fmt.Errorf("status %q is not one of %s", status, strings.Join(cryptography.Statuses, ", "))
 	}
 	q := normalize(quote)
-	if name != "" && strings.Contains(normalize(d.symbols[name]), q) {
-		return cryptography.Notice{Status: status, Text: q, Source: d.path + "." + name}, nil
+	for _, t := range texts {
+		if wholeSentences(t.text, q) {
+			return cryptography.Notice{Status: status, Text: q, Source: t.source}, nil
+		}
 	}
-	if strings.Contains(normalize(d.doc), q) {
-		return cryptography.Notice{Status: status, Text: q, Source: d.path}, nil
+	return cryptography.Notice{}, fmt.Errorf("quote %q is not one or more whole sentences of the documentation", quote)
+}
+
+// wholeSentences reports whether q is one or more whole sentences of a
+// paragraph of text. q must start where the paragraph starts, after
+// "Deprecated:" or after the period and space that end a sentence. It must
+// end where the paragraph ends, or with a period that a space follows.
+func wholeSentences(text, q string) bool {
+	if q == "" {
+		return false
 	}
-	return cryptography.Notice{}, fmt.Errorf("quote %q is not in the documentation", quote)
+	for _, p := range paragraphs(text) {
+		for from := 0; from < len(p); {
+			i := strings.Index(p[from:], q)
+			if i < 0 {
+				break
+			}
+			start := from + i
+			end := start + len(q)
+			before := p[:start]
+			starts := start == 0 || strings.HasSuffix(before, ". ") || before == deprecatedPrefix+" "
+			ends := end == len(p) || (strings.HasSuffix(q, ".") && p[end] == ' ')
+			if starts && ends {
+				return true
+			}
+			from = start + 1
+		}
+	}
+	return false
 }
 
 // noticesOf returns the notices of a package or of an identifier.
@@ -743,14 +848,14 @@ func validate(s *cryptography.Spec, e *enums) []string {
 		bad("no name")
 	}
 	switch s.AssetType {
-	case "", "algorithm":
+	case "", cryptography.AssetAlgorithm:
 		if s.Protocol != nil {
 			bad("an algorithm has no protocol")
 		}
 		if !e.primitive[s.Primitive] {
 			bad("primitive %q is not a CycloneDX primitive", s.Primitive)
 		}
-	case "protocol":
+	case cryptography.AssetProtocol:
 		if s.Protocol == nil || !e.protocol[s.Protocol.Type] {
 			bad("a protocol needs a CycloneDX protocol type")
 		}
@@ -777,10 +882,8 @@ func validate(s *cryptography.Spec, e *enums) []string {
 	if s.Curve != "" && s.Curve != "{curve}" && !e.curve[s.Curve] {
 		bad("curve %q is not in the CycloneDX registry", s.Curve)
 	}
-	switch s.Quantum {
-	case "", "vulnerable", "resistant", "hybrid":
-	default:
-		bad("quantum %q is not vulnerable, resistant or hybrid", s.Quantum)
+	if s.Quantum != "" && !slices.Contains(cryptography.QuantumValues, s.Quantum) {
+		bad("quantum %q is not one of %s", s.Quantum, strings.Join(cryptography.QuantumValues, ", "))
 	}
 	if l := s.NISTQuantumLevel; l != nil && (*l < 0 || *l > 6) {
 		bad("NIST quantum security level %d is out of range", *l)
@@ -793,6 +896,12 @@ func validate(s *cryptography.Spec, e *enums) []string {
 		}
 	}
 	for _, k := range s.Inherit {
+		// The scanner inherits notices only from a hash and from a block
+		// cipher: the other kinds are values, not algorithms.
+		if k != "hash" && k != "block" {
+			bad("cannot inherit %q: only a hash or a block argument has notices to inherit", k)
+			continue
+		}
 		if _, ok := s.Args[k]; !ok {
 			bad("inherits %q without such an argument", k)
 		}
@@ -827,7 +936,9 @@ func validate(s *cryptography.Spec, e *enums) []string {
 }
 
 // addTLSSuites adds a Spec for every cipher suite constant of crypto/tls,
-// from the lists crypto/tls itself returns.
+// from the lists crypto/tls itself returns: the name, the identifier, the
+// TLS versions, and whether the suite is insecure. mapping.json must not map
+// them.
 func addTLSSuites(cat *cryptography.Catalog, d *pkgDoc, mp *mappedPackage, fail func(string, ...any)) error {
 	if d == nil || mp == nil {
 		return errors.New("crypto/tls is not mapped")
@@ -884,10 +995,15 @@ func addTLSSuites(cat *cryptography.Catalog, d *pkgDoc, mp *mappedPackage, fail 
 		if len(versions) == 1 {
 			proto.Version = versions[0]
 		}
-		spec := &cryptography.Spec{Name: su.s.Name, AssetType: "protocol", Protocol: proto}
+		spec := &cryptography.Spec{Name: su.s.Name, AssetType: cryptography.AssetProtocol, Protocol: proto}
+		// A suite keeps the notices of the package and of its own
+		// documentation, as every other identifier does.
+		notices := append([]cryptography.Notice(nil), d.notices...)
+		notices = append(notices, symbolNotices(d.path, name, d.symbols[name])...)
 		if su.insecure {
-			spec.Notices = []cryptography.Notice{{Status: "insecure", Text: insecureDoc, Source: "crypto/tls.InsecureCipherSuites"}}
+			notices = append(notices, cryptography.Notice{Status: cryptography.StatusInsecure, Text: insecureDoc, Source: "crypto/tls.InsecureCipherSuites"})
 		}
+		spec.Notices = dedupe(notices)
 		if p.Symbols == nil {
 			p.Symbols = map[string]*cryptography.Spec{}
 		}
@@ -896,10 +1012,11 @@ func addTLSSuites(cat *cryptography.Catalog, d *pkgDoc, mp *mappedPackage, fail 
 	return nil
 }
 
-// checkSSH checks that every SSH algorithm constant is mapped, that its
-// identifier is the constant's value, and marks those
-// golang.org/x/crypto/ssh.InsecureAlgorithms lists.
-func checkSSH(cat *cryptography.Catalog, d *pkgDoc, mp *mappedPackage, fail func(string, ...any)) error {
+// markSSHAlgorithms adds the "insecure" notice to the SSH algorithms that
+// golang.org/x/crypto/ssh.InsecureAlgorithms lists. It also checks that
+// every SSH algorithm constant is mapped and that its identifier is the
+// constant's value.
+func markSSHAlgorithms(cat *cryptography.Catalog, d *pkgDoc, mp *mappedPackage, fail func(string, ...any)) error {
 	if d == nil || mp == nil {
 		return errors.New("golang.org/x/crypto/ssh is not mapped")
 	}
@@ -935,7 +1052,7 @@ func checkSSH(cat *cryptography.Catalog, d *pkgDoc, mp *mappedPackage, fail func
 		}
 		if insecure[value] {
 			s := p.Symbols[name]
-			s.Notices = dedupe(append(s.Notices, cryptography.Notice{Status: "insecure", Text: insecureDoc, Source: "golang.org/x/crypto/ssh.InsecureAlgorithms"}))
+			s.Notices = dedupe(append(s.Notices, cryptography.Notice{Status: cryptography.StatusInsecure, Text: insecureDoc, Source: "golang.org/x/crypto/ssh.InsecureAlgorithms"}))
 		}
 	}
 	return nil

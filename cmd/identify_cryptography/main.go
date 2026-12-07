@@ -34,8 +34,10 @@
 // directories named testdata or starting with "." or "_", as the go command
 // skips them. A file or directory named on the command line is always
 // scanned. Vendored code is scanned: it is part of the program. A symbolic
-// link given on the command line is followed; links inside a directory are
-// not. A file that is reached twice is scanned once.
+// link given on the command line is followed. Inside a directory, a link to
+// a directory is not followed and a link to a file is read. Only regular
+// files are read, never a pipe or a device. A file that is reached twice is
+// scanned once.
 //
 // The output never names a file by its absolute path. A file in the current
 // directory or below it is named relative to it. Any other file is named
@@ -435,9 +437,11 @@ func matchesAny(rs []*regexp.Regexp, s string) bool {
 // A path may end in "/...", as in the go command; directories are scanned
 // recursively either way. A file or directory named on the command line is
 // scanned even when its name would be skipped inside a directory (a test
-// file, testdata). A symbolic link named on the command line is followed;
-// links inside a directory are not. A file reached twice, because two paths
-// overlap, is returned once.
+// file, testdata). A symbolic link named on the command line is followed.
+// Inside a directory, a link to a directory is not followed and a link to a
+// file is read. Only regular files are returned: a pipe or a device with a
+// .go name is passed over. A file reached twice, because two paths overlap
+// or a link leads to it, is returned once.
 func goFiles(args []string, cwd string, ignore []*regexp.Regexp, tests bool) (files []sourceFile, unread int) {
 	seen := map[string]bool{} // by the path without symbolic links
 	for _, arg := range args {
@@ -463,10 +467,10 @@ func goFiles(args []string, cwd string, ignore []*regexp.Regexp, tests bool) (fi
 			return filepath.Join(root, rel)
 		}
 		found, problems := 0, 0
-		add := func(path string) {
+		add := func(path, real string) {
 			found++
-			if !seen[path] {
-				seen[path] = true
+			if !seen[real] {
+				seen[real] = true
 				files = append(files, sourceFile{path: path, name: shownName(cwd, root, underRoot(path))})
 			}
 		}
@@ -479,12 +483,6 @@ func goFiles(args []string, cwd string, ignore []*regexp.Regexp, tests bool) (fi
 				}
 				return nil
 			}
-			if path == target && !d.IsDir() {
-				if strings.HasSuffix(path, ".go") {
-					add(path)
-				}
-				return nil
-			}
 			if d.IsDir() {
 				if path != target {
 					n := d.Name()
@@ -494,10 +492,32 @@ func goFiles(args []string, cwd string, ignore []*regexp.Regexp, tests bool) (fi
 				}
 				return nil
 			}
-			if !strings.HasSuffix(path, ".go") || (!tests && strings.HasSuffix(path, "_test.go")) || matchesAny(ignore, underRoot(path)) {
+			name := underRoot(path)
+			if !strings.HasSuffix(name, ".go") {
 				return nil
 			}
-			add(path)
+			// A file named on the command line is scanned whatever its name.
+			if path != target && ((!tests && strings.HasSuffix(name, "_test.go")) || matchesAny(ignore, name)) {
+				return nil
+			}
+			// Only regular files are read. Reading a named pipe would block
+			// the scan, and a device such as /dev/zero never ends: a source
+			// tree from someone else can hold either under a .go name. A
+			// link is judged by what it leads to.
+			real, mode := path, d.Type()
+			if mode&fs.ModeSymlink != 0 {
+				fi, err := os.Stat(path)
+				resolved, err2 := filepath.EvalSymlinks(path)
+				if err != nil || err2 != nil {
+					add(path, path) // a link that leads nowhere: scanFiles reports it
+					return nil
+				}
+				real, mode = resolved, fi.Mode().Type()
+			}
+			if !mode.IsRegular() {
+				return nil // a pipe, a device, a socket, or a link to a directory
+			}
+			add(path, real)
 			return nil
 		})
 		unread += problems

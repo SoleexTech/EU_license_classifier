@@ -146,6 +146,8 @@ func TestArguments(t *testing.T) {
 		{"file named on the command line", []string{"testdata/t.go"}, "1 use of 1 algorithm and 0 protocols in 1 Go file.", []string{"testdata/t.go:5:9 DES"}, nil},
 		{"ignored paths", []string{"-ignore_paths_re", `vendor,.*_gen\.go`, "."}, "2 uses of 2 algorithms and 0 protocols in 1 Go file.", nil, []string{"RC4", "RSA"}},
 		{"quiet", []string{"-quiet", "."}, "4 uses of 4 algorithms and 0 protocols in 3 Go files.", nil, []string{"main.go:", "Notices"}},
+		// A file is scanned once, however many arguments lead to it.
+		{"arguments that overlap", []string{".", "./...", "main.go", "gen"}, "4 uses of 4 algorithms and 0 protocols in 3 Go files.", nil, nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			out, _, status := identifyCryptography(t, dir, c.args...)
@@ -172,11 +174,14 @@ func TestArguments(t *testing.T) {
 func TestJSONAndCBOM(t *testing.T) {
 	dir := project(t, app)
 	out := t.TempDir()
-	assetsFile, cbom17, cbom16 := filepath.Join(out, "assets.json"), filepath.Join(out, "cbom.json"), filepath.Join(out, "cbom16.json")
+	assetsFile, cbom17, cbom16, cbomPattern := filepath.Join(out, "assets.json"), filepath.Join(out, "cbom.json"), filepath.Join(out, "cbom16.json"), filepath.Join(out, "cbom-pattern.json")
 	if _, _, status := identifyCryptography(t, dir, "-quiet", "-json", assetsFile, "-cbom", cbom17, "."); status != 0 {
 		t.Fatalf("exit status %d, want 0", status)
 	}
 	if _, _, status := identifyCryptography(t, dir, "-quiet", "-cbom", cbom16, "-cbom_spec", "1.6", "-name", "Example App", "."); status != 0 {
+		t.Fatalf("exit status %d, want 0", status)
+	}
+	if _, _, status := identifyCryptography(t, dir, "-quiet", "-cbom", cbomPattern, "./..."); status != 0 {
 		t.Fatalf("exit status %d, want 0", status)
 	}
 
@@ -229,6 +234,7 @@ func TestJSONAndCBOM(t *testing.T) {
 	}{
 		{cbom17, "1.7", "app"}, // the name of the directory given
 		{cbom16, "1.6", "Example App"},
+		{cbomPattern, "1.7", "app"}, // "./..." names the directory too, not "..."
 	} {
 		var b bom
 		readJSON(t, c.file, &b)
@@ -298,5 +304,260 @@ func TestExitStatus(t *testing.T) {
 				t.Error("the files that parse were not reported")
 			}
 		})
+	}
+}
+
+// TestUnreadablePath checks that a path that cannot be read is reported, and
+// that the other paths are still scanned, printed and written.
+func TestUnreadablePath(t *testing.T) {
+	dir := project(t, app)
+	out := t.TempDir()
+	assetsFile, cbomFile := filepath.Join(out, "assets.json"), filepath.Join(out, "cbom.json")
+	stdout, stderr, status := identifyCryptography(t, dir, "-json", assetsFile, "-cbom", cbomFile, "missing", ".")
+	if status != 1 {
+		t.Errorf("exit status %d, want 1", status)
+	}
+	if !strings.Contains(stderr, "cannot read input: missing: ") {
+		t.Errorf("stderr does not name the missing path: %q", stderr)
+	}
+	if strings.Contains(stderr, dir) {
+		t.Errorf("stderr has an absolute path: %q", stderr)
+	}
+	for _, want := range []string{
+		"main.go:16:38 MD5 (hash, status: broken, symbol: crypto/md5.Sum)\n",
+		"4 uses of 4 algorithms and 0 protocols in 3 Go files.",
+	} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("output has no %q", want)
+		}
+	}
+	for _, file := range []string{assetsFile, cbomFile} {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(b), `"MD5"`) {
+			t.Errorf("%s has no MD5", filepath.Base(file))
+		}
+	}
+}
+
+// TestNoGoFile checks the note for an argument that leads to no Go file.
+func TestNoGoFile(t *testing.T) {
+	dir := project(t, app)
+	if err := os.MkdirAll(filepath.Join(dir, "docs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "docs", "notes.txt"), []byte("notes\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, stderr, status := identifyCryptography(t, dir, "-quiet", "docs", "gen")
+	if status != 0 {
+		t.Errorf("exit status %d, want 0", status)
+	}
+	if !strings.Contains(stderr, "no Go file to scan in docs\n") {
+		t.Errorf("stderr has no note about docs: %q", stderr)
+	}
+	if strings.Contains(stderr, "gen") {
+		t.Errorf("stderr has a note about gen, which has a Go file: %q", stderr)
+	}
+}
+
+// TestOutsideCurrentDirectory checks the names of files that are not in the
+// current directory: they start with the name of the directory given, and no
+// output has an absolute path.
+func TestOutsideCurrentDirectory(t *testing.T) {
+	dir := project(t, map[string]string{
+		"main.go":    app["main.go"],
+		"sub/sub.go": `import "crypto/sha256"` + "\n\nvar _ = sha256.Sum256",
+		"bad.go":     "func {",
+	})
+	parent := filepath.Dir(dir)
+	elsewhere := t.TempDir()
+	assetsFile, cbomFile := filepath.Join(elsewhere, "assets.json"), filepath.Join(elsewhere, "cbom.json")
+
+	stdout, stderr, status := identifyCryptography(t, elsewhere, "-json", assetsFile, "-cbom", cbomFile, dir)
+	if status != 1 { // bad.go does not parse
+		t.Errorf("exit status %d, want 1", status)
+	}
+	for _, want := range []string{
+		"app/main.go:12:10 AES-256-GCM (ae, mode: gcm, symbol: crypto/cipher.NewGCM)\n",
+		"app/sub/sub.go:5:9 SHA-256 (hash, symbol: crypto/sha256.Sum256)\n",
+	} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("output has no %q", want)
+		}
+	}
+	if !strings.Contains(stderr, "cannot scan app/bad.go:3:") {
+		t.Errorf("stderr does not name app/bad.go: %q", stderr)
+	}
+
+	var assets struct {
+		Assets []struct {
+			Occurrences []struct {
+				Path string `json:"path"`
+			} `json:"occurrences"`
+		} `json:"assets"`
+	}
+	readJSON(t, assetsFile, &assets)
+	var bom struct {
+		Components []struct {
+			Evidence struct {
+				Occurrences []struct {
+					Location string `json:"location"`
+				} `json:"occurrences"`
+			} `json:"evidence"`
+		} `json:"components"`
+	}
+	readJSON(t, cbomFile, &bom)
+	var paths []string
+	for _, a := range assets.Assets {
+		for _, o := range a.Occurrences {
+			paths = append(paths, o.Path)
+		}
+	}
+	for _, c := range bom.Components {
+		for _, o := range c.Evidence.Occurrences {
+			paths = append(paths, o.Location)
+		}
+	}
+	if len(paths) != 6 { // three uses, in the JSON and in the CBOM
+		t.Errorf("%d paths in the JSON and the CBOM, want 6: %v", len(paths), paths)
+	}
+	for _, p := range paths {
+		if !strings.HasPrefix(p, "app/") {
+			t.Errorf("path %q does not start with app/", p)
+		}
+	}
+
+	// Nothing the command printed or wrote says where the project is.
+	written := stdout + stderr
+	for _, file := range []string{assetsFile, cbomFile} {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		written += string(b)
+	}
+	places := []string{parent}
+	if resolved, err := filepath.EvalSymlinks(parent); err == nil {
+		places = append(places, resolved)
+	}
+	for _, place := range places {
+		if strings.Contains(written, place) {
+			t.Errorf("the output names the directory %s", place)
+		}
+	}
+
+	// A file given by itself is named by its base name.
+	stdout, _, _ = identifyCryptography(t, elsewhere, filepath.Join(dir, "sub", "sub.go"))
+	if want := "sub.go:5:9 SHA-256 (hash, symbol: crypto/sha256.Sum256)\n"; !strings.HasPrefix(stdout, want) {
+		t.Errorf("output does not start with %q", want)
+	}
+}
+
+// TestSymbolicLinks checks that a link given on the command line is
+// followed, that a link to a directory inside a scanned directory is not,
+// and that a file a link leads to is scanned once.
+func TestSymbolicLinks(t *testing.T) {
+	dir := project(t, app)
+	parent := filepath.Dir(dir)
+	other := project(t, map[string]string{"other.go": `import "crypto/des"` + "\n\nvar _ = des.NewCipher"})
+	for link, target := range map[string]string{
+		filepath.Join(parent, "link"):    dir,
+		filepath.Join(dir, "elsewhere"):  other,
+		filepath.Join(dir, "zz_copy.go"): filepath.Join(dir, "main.go"),
+	} {
+		if err := os.Symlink(target, link); err != nil {
+			t.Skipf("cannot make a symbolic link: %v", err)
+		}
+	}
+	stdout, _, status := identifyCryptography(t, parent, "link")
+	if status != 0 {
+		t.Errorf("exit status %d, want 0", status)
+	}
+	for _, want := range []string{
+		"link/main.go:12:10 AES-256-GCM (ae, mode: gcm, symbol: crypto/cipher.NewGCM)\n",
+		"4 uses of 4 algorithms and 0 protocols in 3 Go files.",
+	} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("output has no %q", want)
+		}
+	}
+	for _, unwanted := range []string{"DES", "zz_copy.go"} {
+		if strings.Contains(stdout, unwanted) {
+			t.Errorf("output has %q", unwanted)
+		}
+	}
+}
+
+// TestSSL30 checks that SSL 3.0 is not shown as a version of TLS. CycloneDX
+// has no protocol type for SSL, so the type stays "tls".
+// TestSpecialFiles checks that only regular files are read. A named pipe
+// with a .go name would block the scan, and a link to /dev/zero would never
+// end.
+func TestSpecialFiles(t *testing.T) {
+	dir := project(t, app)
+	if err := os.Symlink(os.DevNull, filepath.Join(dir, "device.go")); err != nil {
+		t.Skipf("cannot make a symbolic link: %v", err)
+	}
+	if _, err := os.Stat("/dev/zero"); err == nil {
+		if err := os.Symlink("/dev/zero", filepath.Join(dir, "endless.go")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	makePipe(t, filepath.Join(dir, "pipe.go"))
+
+	stdout, stderr, status := identifyCryptography(t, filepath.Dir(dir), filepath.Base(dir))
+	if status != 0 {
+		t.Errorf("exit status %d, want 0; stderr: %s", status, stderr)
+	}
+	if want := "4 uses of 4 algorithms and 0 protocols in 3 Go files."; !strings.Contains(stdout, want) {
+		t.Errorf("output has no %q:\n%s", want, stdout)
+	}
+	for _, unwanted := range []string{"device.go", "endless.go", "pipe.go"} {
+		if strings.Contains(stdout+stderr, unwanted) {
+			t.Errorf("output names %s", unwanted)
+		}
+	}
+}
+
+func TestSSL30(t *testing.T) {
+	dir := project(t, map[string]string{"main.go": `import "crypto/tls"` + "\n\nvar _ = tls.Config{MinVersion: tls.VersionSSL30}"})
+	cbomFile := filepath.Join(t.TempDir(), "cbom.json")
+	stdout, _, status := identifyCryptography(t, dir, "-cbom", cbomFile, ".")
+	if status != 0 {
+		t.Errorf("exit status %d, want 0", status)
+	}
+	if want := "SSL 3.0 (protocol: tls, status: broken, symbol: crypto/tls.VersionSSL30)\n"; !strings.Contains(stdout, want) {
+		t.Errorf("output has no %q", want)
+	}
+	if strings.Contains(stdout, "tls 3.0") {
+		t.Error(`output reads "tls 3.0"`)
+	}
+	var bom struct {
+		Components []struct {
+			Name             string `json:"name"`
+			CryptoProperties struct {
+				ProtocolProperties struct {
+					Type    string `json:"type"`
+					Version string `json:"version"`
+				} `json:"protocolProperties"`
+			} `json:"cryptoProperties"`
+		} `json:"components"`
+	}
+	readJSON(t, cbomFile, &bom)
+	found := false
+	for _, c := range bom.Components {
+		if c.Name != "SSL 3.0" {
+			continue
+		}
+		found = true
+		if pp := c.CryptoProperties.ProtocolProperties; pp.Type != "tls" || pp.Version != "SSL 3.0" {
+			t.Errorf("SSL 3.0 protocol properties %+v", pp)
+		}
+	}
+	if !found {
+		t.Error("the CBOM has no SSL 3.0 component")
 	}
 }

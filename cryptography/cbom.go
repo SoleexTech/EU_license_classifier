@@ -105,7 +105,7 @@ func CBOM(assets []Asset, opts CBOMOptions) ([]byte, error) {
 		}
 		refs = append(refs, c.BOMRef)
 		switch a.AssetType {
-		case "protocol":
+		case AssetProtocol:
 			pp := &cyclonedx.ProtocolProperties{Type: "other"}
 			if a.Protocol != nil {
 				pp.Type = a.Protocol.Type
@@ -113,6 +113,8 @@ func CBOM(assets []Asset, opts CBOMOptions) ([]byte, error) {
 				if cs := a.Protocol.CipherSuite; cs != nil {
 					pp.CipherSuites = []cyclonedx.CipherSuite{{Name: cs.Name, Identifiers: cs.Identifiers}}
 				}
+				// One version is in protocolProperties.version. CycloneDX
+				// has no field for several, so they go in a property.
 				if len(a.Protocol.Versions) > 1 {
 					c.Properties = append(c.Properties, cyclonedx.Property{Name: PropertyTLSVersions, Value: strings.Join(a.Protocol.Versions, ", ")})
 				}

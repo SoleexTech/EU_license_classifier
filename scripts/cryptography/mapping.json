@@ -289,7 +289,7 @@
     "crypto/tls": {
       "default": {"name": "TLS", "assetType": "protocol", "protocol": {"type": "tls"}},
       "symbols": {
-        "VersionSSL30": {"name": "SSL 3.0", "assetType": "protocol", "protocol": {"type": "tls", "version": "3.0"}},
+        "VersionSSL30": {"name": "SSL 3.0", "assetType": "protocol", "protocol": {"type": "tls", "version": "SSL 3.0"}},
         "VersionTLS10": {"name": "TLS 1.0", "assetType": "protocol", "protocol": {"type": "tls", "version": "1.0"}},
         "VersionTLS11": {"name": "TLS 1.1", "assetType": "protocol", "protocol": {"type": "tls", "version": "1.1"}},
         "VersionTLS12": {"name": "TLS 1.2", "assetType": "protocol", "protocol": {"type": "tls", "version": "1.2"}},
@@ -353,6 +353,8 @@
         "MarshalPKCS1PublicKey": {"name": "RSA", "primitive": "pke", "quantum": "vulnerable"},
         "ParsePKCS1PrivateKey": {"name": "RSA", "primitive": "pke", "quantum": "vulnerable"},
         "ParsePKCS1PublicKey": {"name": "RSA", "primitive": "pke", "quantum": "vulnerable"},
+        "MarshalECPrivateKey": {"name": "EC", "primitive": "other", "quantum": "vulnerable"},
+        "ParseECPrivateKey": {"name": "EC", "primitive": "other", "quantum": "vulnerable"},
         "PEMCipherDES": {"name": "DES-CBC", "family": "DES", "primitive": "block-cipher", "mode": "cbc", "statusFrom": ["crypto/des", "crypto/x509.EncryptPEMBlock"]},
         "PEMCipher3DES": {"name": "3DES-CBC", "family": "3DES", "primitive": "block-cipher", "mode": "cbc", "statusFrom": ["crypto/des", "crypto/x509.EncryptPEMBlock"]},
         "PEMCipherAES128": {"name": "AES-128-CBC", "family": "AES", "primitive": "block-cipher", "mode": "cbc", "param": "128", "statusFrom": ["crypto/x509.EncryptPEMBlock"]},
@@ -490,7 +492,7 @@
       "default": {"name": "OCSP", "assetType": "protocol", "protocol": {"type": "other"}}
     },
     "golang.org/x/crypto/otr": {
-      "default": {"name": "OTR", "assetType": "protocol", "protocol": {"type": "other"}, "status": "deprecated", "quote": "The version of OTR implemented by this package has been deprecated"}
+      "default": {"name": "OTR", "assetType": "protocol", "protocol": {"type": "other"}, "status": "deprecated", "quote": "The version of OTR implemented by this package has been deprecated (https://bugs.otr.im/lib/libotr/issues/140)."}
     },
     "golang.org/x/crypto/pbkdf2": {
       "default": {"name": "PBKDF2-{hash}", "family": "PBKDF2", "primitive": "kdf", "functions": ["keyderive"], "args": {"hash": 4}}
