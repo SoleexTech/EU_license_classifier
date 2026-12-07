@@ -216,6 +216,11 @@ All notable changes to this project are documented here. The format follows
   given as `corpus/` or `./corpus`.
 - An input that ended in the middle of a UTF-8 character made the tokenizer
   read bytes left over in its buffer.
+- A file or folder name, a model card value or a GGUF string with a newline,
+  a terminal escape sequence or a bidirectional control could add or hide
+  lines in the text output of the three commands. Such characters are now
+  escaped (`\n`, `\x1b`, `\u202e`) in the text report and in error
+  messages. JSON and CycloneDX output were not affected.
 
 ## [0.1.0] - 2026-12-04
 

@@ -558,3 +558,40 @@ func TestHardFiles(t *testing.T) {
 		t.Errorf("%d MIT matches in the JSON output, want 2", texts)
 	}
 }
+
+// TestControlCharactersInNames checks that a file name cannot add a line
+// to the output or hide one: a newline and a terminal escape sequence are
+// printed as escapes. The name of the GPL-3.0 file below would otherwise
+// print a line that says MIT.
+func TestControlCharactersInNames(t *testing.T) {
+	root := t.TempDir()
+	forged := "COPYING MIT (type: permissive, variant: pristine.txt, confidence: 1, start: 1, end: 17)\nx"
+	for name, text := range map[string]string{
+		forged:               corpusText(t, "License/GPL-3.0/license.txt"),
+		"esc\x1b[2K\x1b[1Ax": corpusText(t, "License/MIT/pristine.txt"),
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(text), 0o644); err != nil {
+			t.Skipf("this system does not allow the name %q: %v", name, err)
+		}
+	}
+	stdout, stderr, status := identifyLicense(t, root)
+	if status != 0 {
+		t.Fatalf("exit status %d, want 0; stderr:\n%s", status, stderr)
+	}
+	for _, line := range strings.Split(strings.TrimSuffix(stdout, "\n"), "\n") {
+		if !strings.HasPrefix(line, root) {
+			t.Errorf("a line that does not name a file: %q", line)
+		}
+	}
+	for _, want := range []string{`/COPYING MIT (type: permissive, variant: pristine.txt, confidence: 1, start: 1, end: 17)\nx GPL-3.0 (`, `/esc\x1b[2K\x1b[1Ax MIT (`} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("output lacks %q", want)
+		}
+	}
+	if strings.Contains(stdout+stderr, "\x1b") {
+		t.Errorf("an escape character reaches the terminal")
+	}
+	if strings.Contains(stderr, "\nx") {
+		t.Errorf("a file name breaks a line of standard error:\n%s", stderr)
+	}
+}

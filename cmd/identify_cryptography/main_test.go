@@ -590,3 +590,33 @@ func TestSSL30(t *testing.T) {
 		t.Error("the CBOM has no SSL 3.0 component")
 	}
 }
+
+// TestControlCharactersInNames checks that a file name cannot add a line
+// to the output or hide one: a newline and a terminal escape sequence are
+// printed as escapes.
+func TestControlCharactersInNames(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"ok.go: no cryptography\nreal.go": "import \"crypto/md5\"\n\nvar _ = md5.New\n",
+		"e\x1b[2Ks.go":                    "import \"crypto/des\"\n\nvar _ = des.NewCipher\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("package x\n\n"+body), 0o644); err != nil {
+			t.Skipf("this system does not allow the name %q: %v", name, err)
+		}
+	}
+	stdout, stderr, status := identifyCryptography(t, dir, ".")
+	if status != 0 {
+		t.Fatalf("exit status %d, want 0; stderr:\n%s", status, stderr)
+	}
+	for _, want := range []string{
+		`ok.go: no cryptography\nreal.go:5:9 MD5 (hash, status: broken, symbol: crypto/md5.New)`,
+		`e\x1b[2Ks.go:5:9 DES (`,
+	} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("output lacks %q", want)
+		}
+	}
+	if strings.Contains(stdout, "\nreal.go") || strings.Contains(stdout+stderr, "\x1b") {
+		t.Errorf("a file name adds or hides a line:\n%q", stdout)
+	}
+}

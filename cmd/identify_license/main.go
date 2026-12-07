@@ -72,6 +72,7 @@ import (
 
 	"github.com/SoleexTech/EU_license_classifier/classifier"
 	"github.com/SoleexTech/EU_license_classifier/internal/backend"
+	"github.com/SoleexTech/EU_license_classifier/internal/printable"
 	"github.com/SoleexTech/EU_license_classifier/internal/results"
 )
 
@@ -243,6 +244,9 @@ func usageError(format string, args ...interface{}) int {
 }
 
 func main() {
+	// File names come from the files scanned: a newline or an escape
+	// sequence in one must not add or hide a line (package printable).
+	log.SetOutput(printable.Writer{W: os.Stderr})
 	os.Exit(run())
 }
 
@@ -314,8 +318,8 @@ func run() int {
 		if len(r.Problems) > 0 {
 			problem = "problem: " + strings.Join(r.Problems, "; ") + ", "
 		}
-		fmt.Printf("%s %s (%svariant: %v, %sconfidence: %v, start: %v, end: %v)\n",
-			r.Filename, name, kind, r.Variant, problem, r.Confidence, r.StartLine, r.EndLine)
+		fmt.Println(printable.String(fmt.Sprintf("%s %s (%svariant: %v, %sconfidence: %v, start: %v, end: %v)",
+			r.Filename, name, kind, r.Variant, problem, r.Confidence, r.StartLine, r.EndLine)))
 	}
 	if *jsonFname != "" {
 		if err := outputJSON(*jsonFname, matches); err != nil {

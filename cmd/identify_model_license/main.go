@@ -56,9 +56,11 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -67,6 +69,7 @@ import (
 	"time"
 
 	"github.com/SoleexTech/EU_license_classifier/internal/cyclonedx"
+	"github.com/SoleexTech/EU_license_classifier/internal/printable"
 	"github.com/SoleexTech/EU_license_classifier/modellicense"
 )
 
@@ -116,6 +119,10 @@ Flags:
 func main() {
 	log.SetFlags(0)
 	log.SetPrefix("identify_model_license: ")
+	// Folder names, file names and the values of model cards and headers
+	// come from the files scanned: a newline or an escape sequence in one
+	// must not add or hide a line (package printable).
+	log.SetOutput(printable.Writer{W: os.Stderr})
 	flag.Parse()
 	paths := flag.Args()
 	// -huggingface and -ollama add the stores that exist. A store that is
@@ -177,7 +184,7 @@ func main() {
 			err = os.WriteFile(*jsonFname, append(out, '\n'), 0o644)
 		}
 		if err != nil {
-			log.Fatalf("cannot write %s: %v", *jsonFname, err)
+			log.Fatalf("cannot write %s: %v", *jsonFname, withoutPath(err))
 		}
 	}
 	if *bomFname != "" {
@@ -193,7 +200,7 @@ func main() {
 			err = os.WriteFile(*bomFname, out, 0o644)
 		}
 		if err != nil {
-			log.Fatalf("cannot write %s: %v", *bomFname, err)
+			log.Fatalf("cannot write %s: %v", *bomFname, withoutPath(err))
 		}
 	}
 	os.Exit(exitStatus(report))
@@ -264,7 +271,7 @@ func writeText(w io.Writer, r *modellicense.Report, quiet bool) {
 		fmt.Fprintln(w)
 	}
 	for _, e := range r.Errors {
-		fmt.Fprintf(w, "error: %s\n", modellicense.LocateError(e, display))
+		put(w, "error: %s", modellicense.LocateError(e, display))
 	}
 	fmt.Fprintf(w, "%d model(s): %d identified, %d need review. %s\n", len(r.Models), len(r.Models)-review, review, disclaimer)
 	if len(r.Models) == 0 {
@@ -275,7 +282,7 @@ func writeText(w io.Writer, r *modellicense.Report, quiet bool) {
 	}
 	fmt.Fprintln(w, "The AI Act flag reads the license only:")
 	for _, s := range r.AIActReminders {
-		fmt.Fprintf(w, "- %s\n", s)
+		put(w, "- %s", s)
 	}
 }
 
@@ -291,9 +298,9 @@ func writeModel(w io.Writer, m *modellicense.Model) {
 			head += " (" + strings.Join(m.Refs, ", ") + ")"
 		}
 	}
-	fmt.Fprintf(w, "%s\n", head)
+	put(w, "%s", head)
 	line := func(label, format string, args ...any) {
-		fmt.Fprintf(w, "  %-10s %s\n", label, fmt.Sprintf(format, args...))
+		put(w, "  %-10s %s", label, fmt.Sprintf(format, args...))
 	}
 	line("path", "%s (%s)", display(m.Path), m.Store)
 	for _, d := range modellicense.DescribeDeclared(m.Declared) {
@@ -331,9 +338,16 @@ func writeModel(w io.Writer, m *modellicense.Model) {
 	}
 }
 
+// put writes one line of the report. Every line goes through
+// printable.String: what the scanned files say must not add or hide a
+// line.
+func put(w io.Writer, format string, args ...any) {
+	fmt.Fprintln(w, printable.String(fmt.Sprintf(format, args...)))
+}
+
 // more continues the previous line of a model.
 func more(w io.Writer, format string, args ...any) {
-	fmt.Fprintf(w, "  %-10s %s\n", "", fmt.Sprintf(format, args...))
+	put(w, "  %-10s %s", "", fmt.Sprintf(format, args...))
 }
 
 // writeConditions lists the conditions, with a heading line for each
@@ -343,13 +357,13 @@ func writeConditions(w io.Writer, cs []modellicense.ModelCondition) {
 	for _, c := range cs {
 		if c.Entry != entry {
 			entry = c.Entry
-			fmt.Fprintf(w, "  %-10s %s [%s], %s\n", "terms", c.Title, c.License, c.DescribeSource())
+			put(w, "  %-10s %s [%s], %s", "terms", c.Title, c.License, c.DescribeSource())
 		}
 		s := c.Type
 		if c.Result != "" {
 			s += ", " + strings.ReplaceAll(c.Result, "-", " ")
 		}
-		fmt.Fprintf(w, "  %-10s %s: %s\n", "condition", s, c.Summary)
+		put(w, "  %-10s %s: %s", "condition", s, c.Summary)
 		if c.Reason != "" {
 			more(w, "why: %s", c.Reason)
 		}
@@ -383,4 +397,14 @@ func describeFiles(fs []modellicense.ModelFile) string {
 		parts = append(parts, fmt.Sprintf("%d %s", count[f], f))
 	}
 	return strings.Join(parts, ", ")
+}
+
+// withoutPath returns an error without the path it names: the message
+// names the path already, as it was given.
+func withoutPath(err error) error {
+	var pathErr *fs.PathError
+	if errors.As(err, &pathErr) {
+		return pathErr.Err
+	}
+	return err
 }

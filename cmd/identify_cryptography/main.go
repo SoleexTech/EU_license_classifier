@@ -68,6 +68,7 @@ import (
 
 	"github.com/SoleexTech/EU_license_classifier/cryptography"
 	"github.com/SoleexTech/EU_license_classifier/internal/cyclonedx"
+	"github.com/SoleexTech/EU_license_classifier/internal/printable"
 )
 
 var (
@@ -107,6 +108,9 @@ Flags:
 func main() {
 	log.SetFlags(0)
 	log.SetPrefix("identify_cryptography: ")
+	// File names come from the files scanned: a newline or an escape
+	// sequence in one must not add or hide a line (package printable).
+	log.SetOutput(printable.Writer{W: os.Stderr})
 	flag.Parse()
 	if flag.NArg() == 0 {
 		flag.Usage()
@@ -137,7 +141,7 @@ func main() {
 
 	if !*quiet {
 		for _, f := range findings {
-			fmt.Printf("%s:%d:%d %s (%s)\n", f.Path, f.Line, f.Column, f.Name, details(f))
+			fmt.Println(printable.String(fmt.Sprintf("%s:%d:%d %s (%s)", f.Path, f.Line, f.Column, f.Name, details(f))))
 		}
 		printNotices(assets)
 	}

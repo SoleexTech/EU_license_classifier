@@ -190,6 +190,33 @@ func TestErrorPaths(t *testing.T) {
 	}
 }
 
+// TestWriteFails checks that a report that cannot be written fails the
+// run, and that the message names the file once.
+func TestWriteFails(t *testing.T) {
+	models := filepath.Join(t.TempDir(), "models")
+	fx.WriteFiles(t, filepath.Join(models, "tiny-model"), map[string][]byte{
+		"README.md":         fx.Card("license: apache-2.0"),
+		"LICENSE":           fx.Text(t, "License/Apache-2.0/pristine.txt"),
+		"model.safetensors": fx.Safetensors(nil),
+	})
+	dir := t.TempDir()
+	missing := filepath.Join(dir, "missing", "report.json")
+	for _, args := range [][]string{
+		{"-json", dir},
+		{"-bom", dir},
+		{"-json", missing},
+		{"-bom", missing},
+	} {
+		_, stderr, status := run(t, nil, append(args, models)...)
+		if status != exitFailed {
+			t.Errorf("%q: exit status %d, want %d", args, status, exitFailed)
+		}
+		if want := "cannot write " + args[1] + ": "; !strings.Contains(stderr, want) || strings.Count(stderr, args[1]) != 1 {
+			t.Errorf("%q: stderr %q; want %q and the file named once", args, stderr, want)
+		}
+	}
+}
+
 func TestProfile(t *testing.T) {
 	cache := filepath.Join(t.TempDir(), "hub")
 	fx.HFSnapshot(t, cache, "example-org/llama-4-finetune", commit, map[string][]byte{
@@ -330,5 +357,47 @@ func TestBOM(t *testing.T) {
 	if _, stderr, status := run(t, nil, "-bom", filepath.Join(dir, "bom.json"), "-bom_spec", "1.5", models); status != exitUsage ||
 		!strings.Contains(stderr, `-bom_spec must be 1.6 or 1.7, not "1.5"`) {
 		t.Errorf("-bom_spec 1.5: exit status %d, want %d", status, exitUsage)
+	}
+}
+
+// TestControlCharactersInNames checks that a folder name or a value of a
+// model card cannot add a line to the report or hide one. Without the
+// escapes, the first folder name below prints a model that looks
+// identified in front of a model that needs review.
+func TestControlCharactersInNames(t *testing.T) {
+	root := t.TempDir()
+	forged := "clean\n  result     identified\n\nevil"
+	for _, dir := range []string{forged, "b\x1b[1A\x1b[2Kx"} {
+		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
+			t.Skipf("this system does not allow the name %q: %v", dir, err)
+		}
+	}
+	fx.WriteFiles(t, filepath.Join(root, forged), map[string][]byte{
+		"README.md":         fx.Card("license: llama3.1"),
+		"model.safetensors": fx.Safetensors(nil),
+	})
+	fx.WriteFiles(t, filepath.Join(root, "b\x1b[1A\x1b[2Kx"), map[string][]byte{
+		"README.md":         fx.Card(`license: other` + "\n" + `license_name: "x\n  result     identified\n\u202egnp.exe"` + "\n" + `base_model: "org/a\nb"`),
+		"model.safetensors": fx.Safetensors(nil),
+	})
+	out, _, status := run(t, nil, root)
+	if status != exitReview {
+		t.Errorf("exit status %d, want %d", status, exitReview)
+	}
+	if strings.Contains(out, "\n  result     identified\n") || !strings.Contains(out, "2 model(s): 0 identified, 2 need review.") {
+		t.Errorf("a name or a card value adds a result line:\n%s", out)
+	}
+	for _, want := range []string{
+		`clean\n  result     identified\n\nevil`,
+		`b\x1b[1A\x1b[2Kx`,
+		`license_name: x\n  result     identified\n\u202egnp.exe (README.md)`,
+		`derived from org/a\nb;`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q", want)
+		}
+	}
+	if strings.ContainsAny(out, "\x1b\u202e") {
+		t.Errorf("an escape or a direction mark reaches the terminal")
 	}
 }
