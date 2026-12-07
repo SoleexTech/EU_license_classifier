@@ -233,6 +233,9 @@ All notable changes to this project are documented here. The format follows
   the three commands ended with the exit status of a complete report. They
   now say so on standard error and exit with status 1; the `-json`, `-cbom`
   and `-bom` files are still written.
+- `identify_model_license` listed a model once for each path that reached
+  it (`models models/llama`, the same folder twice, a link to it), which
+  counted it twice in the summary and the BOM. It is listed once.
 
 ## [0.1.0] - 2026-12-04
 

@@ -184,6 +184,9 @@ func (sc *scan) scanOllamaManifest(store, file, rel string, seen map[string]bool
 		return
 	}
 	seen[key] = true
+	if !sc.once(StoreOllama, store, key) {
+		return
+	}
 
 	m := &Model{Store: StoreOllama, Path: sc.shown(file), Name: name}
 	sc.report.Models = append(sc.report.Models, m)

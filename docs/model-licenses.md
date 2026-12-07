@@ -228,6 +228,8 @@ models that need review. The exit status is 0 when models were found
 and none needs review, 3 when at least one needs review, 1 when no model was
 found, a path could not be read or the report could not be written to
 standard output, and 2 for a usage error or a profile that cannot be read.
+A model reached by two of the paths given (a folder and its parent, the same
+folder twice) is reported once.
 
 ## Why the text, not the label
 

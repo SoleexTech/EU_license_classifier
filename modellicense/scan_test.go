@@ -539,6 +539,50 @@ func TestScanDocumentLicense(t *testing.T) {
 	}
 }
 
+// TestScanOverlappingPaths checks that a model reached by several paths
+// given to Scan (the same path twice, a folder and the model in it, a
+// link to it) is listed once.
+func TestScanOverlappingPaths(t *testing.T) {
+	cache := testCache(t)
+	repo := fx.RepoDir(cache, "example-org/apache-model")
+	snapshot := filepath.Join(repo, "snapshots", commitApache)
+
+	folders := filepath.Join(t.TempDir(), "models")
+	fx.WriteFiles(t, folders, map[string][]byte{
+		"a/README.md":         fx.Card("license: mit"),
+		"a/LICENSE":           fx.Text(t, "License/MIT/pristine.txt"),
+		"a/config.json":       []byte(`{}`),
+		"b/model.safetensors": fx.Safetensors(nil),
+	})
+	link := filepath.Join(t.TempDir(), "link-to-a")
+	if err := os.Symlink(filepath.Join(folders, "a"), link); err != nil {
+		t.Logf("no link: %v", err)
+		link = filepath.Join(folders, "a")
+	}
+
+	store := filepath.Join(t.TempDir(), "ollama")
+	fx.OllamaManifest(t, store, "manifests", "registry.ollama.ai/library/tiny/latest",
+		fx.Layer{MediaType: fx.OllamaModel, Data: fx.GGUF(fx.KV{Key: "general.license", Value: "mit"})})
+
+	s := newTestScanner(t)
+	for _, tc := range []struct {
+		name  string
+		once  []string
+		again []string
+	}{
+		{"cache", []string{cache}, []string{cache, cache, repo, snapshot}},
+		{"folders", []string{folders}, []string{folders, filepath.Join(folders, "a"), link, folders + string(filepath.Separator)}},
+		{"file", []string{filepath.Join(folders, "b", "model.safetensors")}, []string{filepath.Join(folders, "b", "model.safetensors"), filepath.Join(folders, "b", "model.safetensors")}},
+		{"ollama", []string{store}, []string{store, store}},
+	} {
+		want := s.Scan(tc.once...)
+		got := s.Scan(tc.again...)
+		if len(want.Models) == 0 || len(got.Models) != len(want.Models) {
+			t.Errorf("%s: %d models from %q, %d from %q", tc.name, len(want.Models), tc.once, len(got.Models), tc.again)
+		}
+	}
+}
+
 // TestScanOllama checks an Ollama store: the license layer is identified,
 // the model layer's GGUF header is read, a blob that does not match its
 // digest is not read, and a model listed in both manifest trees is

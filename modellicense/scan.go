@@ -128,6 +128,9 @@ type Report struct {
 	// Errors are problems that do not belong to one model: a path that
 	// cannot be read, a manifest that cannot be parsed.
 	Errors []string `json:"errors,omitempty"`
+
+	// listed holds the location of each model in Models (see scan.once).
+	listed map[string]bool
 }
 
 // Options change how a scan reads files.
@@ -255,6 +258,25 @@ func (s *Scanner) newScan(r *Report, given, abs, rootDir string) *scan {
 		ollamaTexts:     map[string]Text{},
 		ollamaFiles:     map[string]ModelFile{},
 	}
+}
+
+// once reports whether the model of store at dir (and revision, for a
+// snapshot) is not yet in the report, and records it. A model reached by
+// two paths given to Scan (a folder and its parent, the same folder twice,
+// a link to it) is listed once, where it was reached first.
+func (sc *scan) once(store, dir, revision string) bool {
+	if real, err := filepath.EvalSymlinks(dir); err == nil {
+		dir = real
+	}
+	key := store + "\x00" + dir + "\x00" + revision
+	if sc.report.listed[key] {
+		return false
+	}
+	if sc.report.listed == nil {
+		sc.report.listed = map[string]bool{}
+	}
+	sc.report.listed[key] = true
+	return true
 }
 
 func (sc *scan) errorf(format string, args ...any) {
@@ -516,6 +538,9 @@ func (sc *scan) walk(dir, name string, depth int) {
 // scanFolderModel scans the plain folder dir, whose entries are listed, as
 // one model.
 func (sc *scan) scanFolderModel(dir, name string, entries []os.DirEntry, depth int) {
+	if !sc.once(StoreFolder, dir, "") {
+		return
+	}
 	m := &Model{Store: StoreFolder, Path: sc.shown(dir), Name: name}
 	sc.report.Models = append(sc.report.Models, m)
 	sc.scanTree(m, dir, entries, true, depth)
@@ -897,6 +922,9 @@ func (sc *scan) scanFile(p string) {
 	format, note := weightFormat(base)
 	if format != FormatGGUF && format != FormatSafetensors {
 		sc.errorf("%s is not a GGUF or safetensors file, or a folder", sc.shown(p))
+		return
+	}
+	if !sc.once(StoreFile, p, "") {
 		return
 	}
 	m := &Model{Store: StoreFile, Path: sc.shown(p), Name: base}
