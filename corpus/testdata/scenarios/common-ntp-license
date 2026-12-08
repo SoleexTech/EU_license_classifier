@@ -1,0 +1,8 @@
+NTP with its notice and trademark name filled in.
+The text ends with a permission notice that is also the whole c-ares license: c-ares was reported next to NTP.
+EXPECTED:Copyright,NTP
+NTP License (NTP)
+
+Copyright (c) Example Org 2020-2026
+
+Permission to use, copy, modify, and distribute this software and its documentation for any purpose with or without fee is hereby granted, provided that the above copyright notice appears in all copies and that both the copyright notice and this permission notice appear in supporting documentation, and that the name Example Org not be used in advertising or publicity pertaining to distribution of the software without specific, written prior permission. Example Org makes no representations about the suitability this software for any purpose. It is provided "as is" without express or implied warranty.

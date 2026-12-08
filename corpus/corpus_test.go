@@ -35,13 +35,12 @@ import (
 // another corpus license, mapped to the extra license names the classifier is
 // allowed to report next to the expected one. Keep this list short: every
 // entry is a place where two licenses are near-identical.
-var knownAmbiguities = map[string][]string{
-	// ISC and 0BSD differ by a single sentence; ISC still wins on confidence.
-	"License/ISC/pristine.txt": {"0BSD"},
-	// NTP and the c-ares (M.I.T.) notice differ by "with or without fee" and
-	// the name; NTP still wins (1.00 against 0.91).
-	"License/NTP/license.txt": {"LicenseRef-C-Ares"},
-}
+//
+// It is empty: 0BSD in ISC and the c-ares notice in NTP were reported because
+// both sit in the last line of the text, and a match on the last line of a
+// better one was kept. One that lies inside the better one's text no longer
+// is (classifier.withinTokens).
+var knownAmbiguities = map[string][]string{}
 
 // TestCorpusSelfMatch classifies every License and Header text in the corpus
 // and checks that it is identified as exactly its own license, with full
@@ -145,6 +144,8 @@ func TestProvenanceManifest(t *testing.T) {
 		"License/MIT-0", "License/BlueOak-1.0.0", "License/ECL-2.0", "License/Unicode-3.0",
 		"License/GFDL-1.3", "License/CERN-OHL-S-2.0", "License/PolyForm-Noncommercial-1.0.0",
 		"License/OpenMDW-1.0", "License/LicenseRef-OpenMDW-1.1",
+		"License/FSL-1.1-MIT", "License/BSD-3-Clause-No-Nuclear-License", "License/MS-LPL",
+		"License/HPND-export-US-modify", "License/FSFAP", "License/Spencer-94",
 	} {
 		if !recordedDirs[dir] {
 			t.Errorf("%s is not recorded in provenance.json", dir)
@@ -163,6 +164,9 @@ func TestProvenanceManifest(t *testing.T) {
 		"Header/LGPL-2.1/grant.txt", "Header/AGPL-3.0/grant.txt",
 		"License/BUSL-1.1/terms.txt", "Header/Apache-2.0/openssl.txt",
 		"Header/MIT/license-file.txt",
+		"Header/GPL-2.0/only.txt", "Header/GPL-3.0/only.txt", "Header/AGPL-3.0/only.txt",
+		"License/NCL/spdx.txt", "License/hdparm/spdx.txt",
+		"License/Bitstream-Vera/spdx.txt", "License/Info-ZIP/spdx.txt",
 	} {
 		if !recordedFiles[path] {
 			t.Errorf("%s is not recorded in provenance.json", path)

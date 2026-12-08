@@ -1,0 +1,20 @@
+GPL-3.0 header: the 'version 3 only' notice of the SPDX License List (standardLicenseHeader of GPL-3.0-only), in a C comment.
+Without a GPL-3.0 text that names no later version, it was reported as GPL-2.0: the notice that names no version (Header/GPL-2.0/k.txt) took ", version 3" for a small change.
+EXPECTED:Copyright,GPL-3.0
+/*
+ * Copyright (C) 2026 Example Org
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#include <stdio.h>

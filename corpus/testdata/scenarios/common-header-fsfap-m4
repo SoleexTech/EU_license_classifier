@@ -1,0 +1,23 @@
+FSFAP in an Autoconf macro file, as the GNU Autoconf Archive writes it.
+The text has "This file is offered as-is, without any warranty": it was reported as FSFAP-no-warranty-disclaimer, the variant without it.
+EXPECTED:Copyright,FSFAP
+# SYNOPSIS
+#
+#   EXAMPLE_CHECK_FLAG(FLAG, [ACTION-SUCCESS], [ACTION-FAILURE])
+#
+# DESCRIPTION
+#
+#   Checks whether the compiler accepts FLAG.
+#
+# LICENSE
+#
+#   Copyright (c) 2026 Example Author
+#
+#   Copying and distribution of this file, with or without modification, are
+#   permitted in any medium without royalty provided the copyright notice
+#   and this notice are preserved.  This file is offered as-is, without any
+#   warranty.
+
+#serial 1
+
+AC_DEFUN([EXAMPLE_CHECK_FLAG], [])

@@ -125,6 +125,33 @@ SPDX_IDS = {
     # The one license for AI models on the SPDX License List (since 3.28.0);
     # see docs/model-licenses.md.
     "OpenMDW-1.0": "OpenMDW License Agreement v1.0 (models, data and weights)",
+    # Licenses whose text, without one of its own, was reported as a corpus
+    # license it is built on. The license it was taken for leaves out a
+    # restriction or a condition: a field of use, a platform, non-profit use,
+    # export, or a period before the source becomes open.
+    "FSL-1.1-MIT": "Functional Source License 1.1, MIT Future License (was reported as MIT)",
+    "FSL-1.1-ALv2": "Functional Source License 1.1, Apache 2.0 Future License",
+    "BSD-3-Clause-No-Nuclear-License": "BSD 3-Clause No Nuclear License (was reported as BSD-3-Clause)",
+    "BSD-3-Clause-No-Nuclear-License-2014": "BSD 3-Clause No Nuclear License 2014 (was reported as BSD-3-Clause)",
+    "BSD-3-Clause-No-Nuclear-Warranty": "BSD 3-Clause No Nuclear Warranty (was reported as BSD-3-Clause)",
+    "BSD-3-Clause-No-Military-License": "BSD 3-Clause No Military License (was reported as BSD-3-Clause)",
+    "MS-LPL": "Microsoft Limited Public License (was reported as MS-PL)",
+    "NPOSL-3.0": "Non-Profit Open Software License 3.0 (was reported as OSL-3.0)",
+    "UCL-1.0": "Upstream Compatibility License v1.0 (was reported as OSL-3.0)",
+    "TGPPL-1.0": "Transitive Grace Period Public Licence 1.0 (would be reported as UCL-1.0)",
+    "HPND-export-US": "HPND with US Government export control warning (was reported as the c-ares notice)",
+    "HPND-export2-US": "HPND with US Government export control warning and acknowledgment (was reported as the c-ares notice)",
+    "HPND-export-US-modify": "HPND with US Government export control warning and modification rqmt (MIT Kerberos)",
+    "PPL": "Peer Production License (was reported as CC-BY-NC-3.0)",
+    # Licenses whose text was reported under another name of the same kind:
+    # one adds a sentence to the other, or a corpus text has words of its own.
+    "FSFAP": "FSF All Permissive License (was reported as FSFAP-no-warranty-disclaimer)",
+    "Spencer-94": "Spencer License 94 (was reported as Spencer-86)",
+    "MIT-feh": "feh License (was reported as JSON)",
+    "MIT-advertising": "Enlightenment License (e16) (was reported as JSON)",
+    "OpenSSL-standalone": "OpenSSL License - standalone (was reported as OpenSSL)",
+    "SMLNJ": "Standard ML of New Jersey License (was reported as LicenseRef-MIT-Lucent)",
+    "GD": "GD License (was reported as LicenseRef-GD-Graphic-Library)",
 }
 
 # Corpus ID -> SPDX text file, where they differ. A full GNU licence text
@@ -159,6 +186,33 @@ EXCERPTS = {
     "Header/AGPL-3.0/grant.txt": ("AGPL-3.0-or-later", "This program is free software:", "(at your option) any later version.", _GRANT),
     "License/BUSL-1.1/terms.txt": ("BUSL-1.1", "The Licensor hereby grants you the right to copy", "TITLE.",
                                    "The Terms section alone, as published by licensors after their Parameters"),
+}
+
+# The standard license headers of the GNU "-only" identifiers, from the
+# standardLicenseHeader field of their SPDX JSON, from "This program is free
+# software" on (the placeholder copyright line before it is left out). The
+# appendices of the GNU licences only give the "or later" notice; without
+# these, the GPL-3.0-only and the AGPL-3.0-only notices were reported as the
+# GPL-2.0 notice that names no version (Header/GPL-2.0/k.txt).
+# corpus path -> (SPDX ID, title)
+SPDX_JSON_URL = "https://raw.githubusercontent.com/spdx/license-list-data/{tag}/json/details/{id}.json"
+SPDX_HEADERS = {
+    "Header/GPL-2.0/only.txt": ("GPL-2.0-only", "SPDX standard license header of GPL-2.0-only"),
+    "Header/GPL-3.0/only.txt": ("GPL-3.0-only", "SPDX standard license header of GPL-3.0-only"),
+    "Header/AGPL-3.0/only.txt": ("AGPL-3.0-only", "SPDX standard license header of AGPL-3.0-only"),
+}
+
+# SPDX texts added next to an inherited text that is one project's copy of
+# the license, with words of its own (NCL: the preface of pffft; hdparm: a
+# note on apt.c; Bitstream-Vera: a summary from a font package), or an older
+# version of it (Info-ZIP, 2005). The license itself was not found without
+# those words.
+# corpus path -> (SPDX ID, title)
+SPDX_VARIANTS = {
+    "License/NCL/spdx.txt": ("NCL", "NCL Source Code License, SPDX text"),
+    "License/hdparm/spdx.txt": ("hdparm", "hdparm License, SPDX text"),
+    "License/Bitstream-Vera/spdx.txt": ("Bitstream-Vera", "Bitstream Vera Font License, SPDX text"),
+    "License/Info-ZIP/spdx.txt": ("Info-ZIP", "Info-ZIP License, SPDX text (Copyright 1990-2009)"),
 }
 
 # Official texts that are only fetched from choosealicense.com because their
@@ -329,6 +383,27 @@ def collect() -> dict[str, tuple[bytes, dict]]:
         files[f"License/{spdx_id}/license.txt"] = (
             http_get(url),
             {"spdx_id": spdx_id, "title": title, "source": f"SPDX License List {SPDX_TAG}", "url": url},
+        )
+    for path, (spdx_id, title) in SPDX_VARIANTS.items():
+        url = SPDX_TEXT_URL.format(tag=SPDX_TAG, id=spdx_id)
+        print(f"  SPDX {spdx_id} ({path})", file=sys.stderr)
+        files[path] = (
+            http_get(url),
+            {"spdx_id": spdx_id, "title": title, "source": f"SPDX License List {SPDX_TAG}", "url": url},
+        )
+    for path, (spdx_id, title) in SPDX_HEADERS.items():
+        url = SPDX_JSON_URL.format(tag=SPDX_TAG, id=spdx_id)
+        print(f"  SPDX header {spdx_id}", file=sys.stderr)
+        header = json.loads(http_get(url))["standardLicenseHeader"]
+        start = header.index("This program is free software")
+        files[path] = (
+            header[start:].strip().encode("utf-8") + b"\n",
+            {
+                "spdx_id": path.split("/")[1],
+                "title": title,
+                "source": f"SPDX License List {SPDX_TAG}, standardLicenseHeader of {spdx_id}",
+                "url": url,
+            },
         )
     for iso1, iso2 in EUPL_LANGUAGES.items():
         print(f"  EUPL-1.2 [{iso1}]", file=sys.stderr)

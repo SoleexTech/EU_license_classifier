@@ -1,0 +1,19 @@
+GPL-3.0 header: "version 3 of the License", with no "or later", in a Python file, as Debian copyright files quote it.
+The notice that names no version (Header/GPL-2.0/k.txt) must not take it for GPL-2.0.
+EXPECTED:Copyright,GPL-3.0
+#!/usr/bin/env python3
+# Copyright (C) 2026 Example Org
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, version 3 of the License.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, see <http://www.gnu.org/licenses/>.
+
+import sys

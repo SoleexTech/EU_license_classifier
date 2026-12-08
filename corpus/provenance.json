@@ -1,6 +1,6 @@
 {
   "generated_by": "scripts/corpus/fetch_corpus.py",
-  "generated_at": "2026-12-05",
+  "generated_at": "2026-12-08",
   "spdx_license_list_tag": "v3.29.0",
   "note": "Only the files added by this fork are listed. Texts inherited from google/licenseclassifier are not tracked here.",
   "files": [
@@ -11,6 +11,14 @@
       "title": "First paragraph of the official notice in the licence appendix",
       "source": "SPDX License List v3.29.0, excerpt of AGPL-3.0-or-later",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/AGPL-3.0-or-later.txt"
+    },
+    {
+      "path": "Header/AGPL-3.0/only.txt",
+      "sha256": "697f635b44a595c1de0c830e5ca5b970f054abed38719fe67bdc03e6df1be025",
+      "spdx_id": "AGPL-3.0",
+      "title": "SPDX standard license header of AGPL-3.0-only",
+      "source": "SPDX License List v3.29.0, standardLicenseHeader of AGPL-3.0-only",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/json/details/AGPL-3.0-only.json"
     },
     {
       "path": "Header/AGPL-3.0/short.txt",
@@ -29,6 +37,14 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/GPL-2.0-or-later.txt"
     },
     {
+      "path": "Header/GPL-2.0/only.txt",
+      "sha256": "f9d6fee6c13371dc9ac82f7866d44312361a6e60d5bf2fb124b87915d973e9bf",
+      "spdx_id": "GPL-2.0",
+      "title": "SPDX standard license header of GPL-2.0-only",
+      "source": "SPDX License List v3.29.0, standardLicenseHeader of GPL-2.0-only",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/json/details/GPL-2.0-only.json"
+    },
+    {
       "path": "Header/GPL-2.0/short.txt",
       "sha256": "3e88e3d910031574a3c14115cb5cf9a8ecb7a9f0744627834575f1a7ea94eef9",
       "spdx_id": "GPL-2.0",
@@ -43,6 +59,14 @@
       "title": "First paragraph of the official notice in the licence appendix",
       "source": "SPDX License List v3.29.0, excerpt of GPL-3.0-or-later",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/GPL-3.0-or-later.txt"
+    },
+    {
+      "path": "Header/GPL-3.0/only.txt",
+      "sha256": "a6f483bde64dbec7a71b2b04395f156509d3f4779e65c08a332b3734c7cc1d3f",
+      "spdx_id": "GPL-3.0",
+      "title": "SPDX standard license header of GPL-3.0-only",
+      "source": "SPDX License List v3.29.0, standardLicenseHeader of GPL-3.0-only",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/json/details/GPL-3.0-only.json"
     },
     {
       "path": "Header/GPL-3.0/short.txt",
@@ -85,12 +109,52 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/BSD-2-Clause-Views.txt"
     },
     {
+      "path": "License/BSD-3-Clause-No-Military-License/license.txt",
+      "sha256": "41e603d9270a99621857db0b3e6b2d7fecfbe4f6cd002e505fe635c2f69e2a3d",
+      "spdx_id": "BSD-3-Clause-No-Military-License",
+      "title": "BSD 3-Clause No Military License (was reported as BSD-3-Clause)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/BSD-3-Clause-No-Military-License.txt"
+    },
+    {
+      "path": "License/BSD-3-Clause-No-Nuclear-License-2014/license.txt",
+      "sha256": "a48cc8968eb873ed6c8facde24e3fe3145fd09c45cbac37ba20ab59e5e44536b",
+      "spdx_id": "BSD-3-Clause-No-Nuclear-License-2014",
+      "title": "BSD 3-Clause No Nuclear License 2014 (was reported as BSD-3-Clause)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/BSD-3-Clause-No-Nuclear-License-2014.txt"
+    },
+    {
+      "path": "License/BSD-3-Clause-No-Nuclear-License/license.txt",
+      "sha256": "54493541a36e52787ebd104f994172a4ab474ce6aff622e377457d816ca44ef3",
+      "spdx_id": "BSD-3-Clause-No-Nuclear-License",
+      "title": "BSD 3-Clause No Nuclear License (was reported as BSD-3-Clause)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/BSD-3-Clause-No-Nuclear-License.txt"
+    },
+    {
+      "path": "License/BSD-3-Clause-No-Nuclear-Warranty/license.txt",
+      "sha256": "d3ce9bbc979d0eddb9006621ed5bd8f127af1054de064d438dd21a2c23d8bfdd",
+      "spdx_id": "BSD-3-Clause-No-Nuclear-Warranty",
+      "title": "BSD 3-Clause No Nuclear Warranty (was reported as BSD-3-Clause)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/BSD-3-Clause-No-Nuclear-Warranty.txt"
+    },
+    {
       "path": "License/BUSL-1.1/terms.txt",
       "sha256": "81e43b878dd148cf12cd79237cda3108c39df44d8da660d311339cda2676fab8",
       "spdx_id": "BUSL-1.1",
       "title": "The Terms section alone, as published by licensors after their Parameters",
       "source": "SPDX License List v3.29.0, excerpt of BUSL-1.1",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/BUSL-1.1.txt"
+    },
+    {
+      "path": "License/Bitstream-Vera/spdx.txt",
+      "sha256": "5b3b4d3cef4029bda987a71f4bfb6087e40c5e91a2cb853fe7f6ccb78d9d8e38",
+      "spdx_id": "Bitstream-Vera",
+      "title": "Bitstream Vera Font License, SPDX text",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/Bitstream-Vera.txt"
     },
     {
       "path": "License/BlueOak-1.0.0/license.txt",
@@ -516,6 +580,38 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/EUPL-1.2.txt"
     },
     {
+      "path": "License/FSFAP/license.txt",
+      "sha256": "99cb91dacd5714a701749ec47239015726beec5fc86a5c94a4873778824b16d7",
+      "spdx_id": "FSFAP",
+      "title": "FSF All Permissive License (was reported as FSFAP-no-warranty-disclaimer)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/FSFAP.txt"
+    },
+    {
+      "path": "License/FSL-1.1-ALv2/license.txt",
+      "sha256": "36b6082235c0a2105174927fc57cc6ae9c41f45a08af2bdcaee18a8dace56177",
+      "spdx_id": "FSL-1.1-ALv2",
+      "title": "Functional Source License 1.1, Apache 2.0 Future License",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/FSL-1.1-ALv2.txt"
+    },
+    {
+      "path": "License/FSL-1.1-MIT/license.txt",
+      "sha256": "0905af4c021cb64aff11a80aae7f25f0d7bafc69c14e97992273873d175a718b",
+      "spdx_id": "FSL-1.1-MIT",
+      "title": "Functional Source License 1.1, MIT Future License (was reported as MIT)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/FSL-1.1-MIT.txt"
+    },
+    {
+      "path": "License/GD/license.txt",
+      "sha256": "5294cfc75f9d13209ae8c88ecda14e255d4ce8b27f282e924d33f7e7845ed8d7",
+      "spdx_id": "GD",
+      "title": "GD License (was reported as LicenseRef-GD-Graphic-Library)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/GD.txt"
+    },
+    {
       "path": "License/GFDL-1.2/license.txt",
       "sha256": "1118a91a3290bc8981f922dfcffc1a619592c007aa31b7a98cee694d933c86ce",
       "spdx_id": "GFDL-1.2",
@@ -532,6 +628,30 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/GFDL-1.3-only.txt"
     },
     {
+      "path": "License/HPND-export-US-modify/license.txt",
+      "sha256": "9f8636b1c04b96616d14bc2e609606742dd5ed4479fca628f465b94bfb997da7",
+      "spdx_id": "HPND-export-US-modify",
+      "title": "HPND with US Government export control warning and modification rqmt (MIT Kerberos)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/HPND-export-US-modify.txt"
+    },
+    {
+      "path": "License/HPND-export-US/license.txt",
+      "sha256": "45263c2b3d0b5a81d3876bc59d5d75ea85b90b843a18d9377a9e725a35493e8b",
+      "spdx_id": "HPND-export-US",
+      "title": "HPND with US Government export control warning (was reported as the c-ares notice)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/HPND-export-US.txt"
+    },
+    {
+      "path": "License/HPND-export2-US/license.txt",
+      "sha256": "bd33905481ee786386948a8a223c8bd162aa6753d585379215bf31e73298c4db",
+      "spdx_id": "HPND-export2-US",
+      "title": "HPND with US Government export control warning and acknowledgment (was reported as the c-ares notice)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/HPND-export2-US.txt"
+    },
+    {
       "path": "License/HPND/license.txt",
       "sha256": "4d9ae4a36816338dfa153d1d6f92645c45f25eaa46908d3096922e2431fb571e",
       "spdx_id": "HPND",
@@ -546,6 +666,14 @@
       "title": "Hippocratic License 2.1",
       "source": "SPDX License List v3.29.0",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/Hippocratic-2.1.txt"
+    },
+    {
+      "path": "License/Info-ZIP/spdx.txt",
+      "sha256": "fa0c6949eee13c4099a6d0f78f9f1d76c7320e71adfc066d1632837320703a08",
+      "spdx_id": "Info-ZIP",
+      "title": "Info-ZIP License, SPDX text (Copyright 1990-2009)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/Info-ZIP.txt"
     },
     {
       "path": "License/LAL-1.2/license.txt",
@@ -613,12 +741,44 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/MIT-CMU.txt"
     },
     {
+      "path": "License/MIT-advertising/license.txt",
+      "sha256": "9c81f1a97e353c75c4eb5ea689a88ef72b55eea49ed370729872b96af0ffb1ed",
+      "spdx_id": "MIT-advertising",
+      "title": "Enlightenment License (e16) (was reported as JSON)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/MIT-advertising.txt"
+    },
+    {
+      "path": "License/MIT-feh/license.txt",
+      "sha256": "ed74c3623b7953132928e64837175d85d14d28ca1cfe03c35b57c49a2caba448",
+      "spdx_id": "MIT-feh",
+      "title": "feh License (was reported as JSON)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/MIT-feh.txt"
+    },
+    {
+      "path": "License/MS-LPL/license.txt",
+      "sha256": "2e7e676908e39585fb60e431c629ed01e3c1f52bb8a4b17b83099db68d0253da",
+      "spdx_id": "MS-LPL",
+      "title": "Microsoft Limited Public License (was reported as MS-PL)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/MS-LPL.txt"
+    },
+    {
       "path": "License/MulanPSL-2.0/license.txt",
       "sha256": "eb7a1d713eb919b146787629e22e4c975cb701f529a65d4d7e0fcd417558bf1c",
       "spdx_id": "MulanPSL-2.0",
       "title": "Mulan Permissive Software License, Version 2",
       "source": "SPDX License List v3.29.0",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/MulanPSL-2.0.txt"
+    },
+    {
+      "path": "License/NCL/spdx.txt",
+      "sha256": "004758fbde3480a5d5ba92c391449d6380749d55404a508ba217ef32b23a6492",
+      "spdx_id": "NCL",
+      "title": "NCL Source Code License, SPDX text",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/NCL.txt"
     },
     {
       "path": "License/NLOD-1.0/license.txt",
@@ -635,6 +795,14 @@
       "title": "Norwegian Licence for Open Government Data 2.0",
       "source": "SPDX License List v3.29.0",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/NLOD-2.0.txt"
+    },
+    {
+      "path": "License/NPOSL-3.0/license.txt",
+      "sha256": "72bd990f4e37c938dbb54b3063cc8a4500e7ca27410a9988976314e02858f75e",
+      "spdx_id": "NPOSL-3.0",
+      "title": "Non-Profit Open Software License 3.0 (was reported as OSL-3.0)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/NPOSL-3.0.txt"
     },
     {
       "path": "License/NTP/license.txt",
@@ -693,12 +861,28 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/OpenMDW-1.0.txt"
     },
     {
+      "path": "License/OpenSSL-standalone/license.txt",
+      "sha256": "58732ea797186959add662812bccd02e704e0ecd65b1ec6b26b72e449134337e",
+      "spdx_id": "OpenSSL-standalone",
+      "title": "OpenSSL License - standalone (was reported as OpenSSL)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/OpenSSL-standalone.txt"
+    },
+    {
       "path": "License/PDDL-1.0/license.txt",
       "sha256": "561ca6d9bba2a5b8658466833b15035f64d067fc327d226250f5123aa96e82af",
       "spdx_id": "PDDL-1.0",
       "title": "Open Data Commons Public Domain Dedication and License 1.0",
       "source": "SPDX License List v3.29.0",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/PDDL-1.0.txt"
+    },
+    {
+      "path": "License/PPL/license.txt",
+      "sha256": "e3a912d134e5cfbbaa53e8a583ea920eba8a78e05869e1298d9f9369c200663a",
+      "spdx_id": "PPL",
+      "title": "Peer Production License (was reported as CC-BY-NC-3.0)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/PPL.txt"
     },
     {
       "path": "License/PSF-2.0/license.txt",
@@ -733,6 +917,30 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/Python-2.0.1.txt"
     },
     {
+      "path": "License/SMLNJ/license.txt",
+      "sha256": "772a7c6e457671d358559c6f242da9dc79f63b9301c93e22314cd5c032a1991e",
+      "spdx_id": "SMLNJ",
+      "title": "Standard ML of New Jersey License (was reported as LicenseRef-MIT-Lucent)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/SMLNJ.txt"
+    },
+    {
+      "path": "License/Spencer-94/license.txt",
+      "sha256": "7fc18e76f0c124a3a568657b99e33df9bda7e4f71a493dd63d69956eb2117660",
+      "spdx_id": "Spencer-94",
+      "title": "Spencer License 94 (was reported as Spencer-86)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/Spencer-94.txt"
+    },
+    {
+      "path": "License/TGPPL-1.0/license.txt",
+      "sha256": "ea4f57efc008f1cc87ff9bf78e49b92ef14ba5ef510d8bac6a83291d2911f655",
+      "spdx_id": "TGPPL-1.0",
+      "title": "Transitive Grace Period Public Licence 1.0 (would be reported as UCL-1.0)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/TGPPL-1.0.txt"
+    },
+    {
       "path": "License/TU-Berlin-1.0/license.txt",
       "sha256": "2a4f230a4eb28fca3c97aeb6e9464b8790a7905a7153458bd488f30b73e59281",
       "spdx_id": "TU-Berlin-1.0",
@@ -749,6 +957,14 @@
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/TU-Berlin-2.0.txt"
     },
     {
+      "path": "License/UCL-1.0/license.txt",
+      "sha256": "81c86c108696105f033b37dc4750a123d05ed684028e3909b1b6bdea9df5a29d",
+      "spdx_id": "UCL-1.0",
+      "title": "Upstream Compatibility License v1.0 (was reported as OSL-3.0)",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/UCL-1.0.txt"
+    },
+    {
       "path": "License/Unicode-3.0/license.txt",
       "sha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
       "spdx_id": "Unicode-3.0",
@@ -763,6 +979,14 @@
       "title": "Licence Ouverte / Etalab Open License 2.0 (France)",
       "source": "SPDX License List v3.29.0",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/etalab-2.0.txt"
+    },
+    {
+      "path": "License/hdparm/spdx.txt",
+      "sha256": "72760f4bb9d0f4ae7630cb80b915823012702de1701688c5c9d38f9c74adee1a",
+      "spdx_id": "hdparm",
+      "title": "hdparm License, SPDX text",
+      "source": "SPDX License List v3.29.0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/hdparm.txt"
     },
     {
       "path": "License/libpng-2.0/license.txt",
