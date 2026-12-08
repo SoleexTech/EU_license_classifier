@@ -414,6 +414,50 @@ func TestCopyrightNotices(t *testing.T) {
 	}
 }
 
+// TestTextAfterNotice checks that a copyright line that goes on with license
+// text after "All rights reserved." is still reported as a notice, and that
+// the license text stays in the document: the SPDX texts, written one
+// paragraph per line, start the grant of BSD-3-Clause-LBNL on its notice line.
+func TestTextAfterNotice(t *testing.T) {
+	for _, tc := range []struct {
+		line string
+		text string // the words kept as text
+	}{
+		{"Copyright (c) 2003, The Regents of the University of California. All rights reserved. Redistribution and use in source and binary forms are permitted.",
+			"redistribution and use in source and binary forms are permitted"},
+		{"// Copyright 2009 The Go Authors. All rights reserved. Use of this source code is governed by a BSD-style license",
+			"use of this source code is governed by a bsdstyle license"},
+		{"Copyright 1999-2003 The OpenLDAP Foundation, Redwood City, California, USA. All Rights Reserved. Permission to copy and distribute verbatim copies of this document is granted.",
+			"permission to copy and distribute verbatim copies of this document is granted"},
+		// Too few words after the notice to be license text.
+		{"Copyright (c) 2020 Example Ltd. All rights reserved. Confidential.", ""},
+		{"Copyright (c) 2020 Example Ltd. All rights reserved.", ""},
+		// No "All rights reserved": the whole line is the notice, as before.
+		{"Copyright (c) 2020 Example Ltd. Licensed under the terms of the MIT license.", ""},
+	} {
+		dict := newDictionary()
+		doc, err := tokenizeStream(strings.NewReader(tc.line), true, dict, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var words []string
+		for _, tok := range doc.Tokens {
+			words = append(words, dict.getWord(tok.ID))
+		}
+		if got := strings.Join(words, " "); got != tc.text {
+			t.Errorf("%q: kept %q, want %q", tc.line, got, tc.text)
+		}
+		// Normalize, which does not lower the case, keeps the same words.
+		c := NewClassifier(defaultThreshold)
+		if got := strings.ToLower(string(c.Normalize([]byte(tc.line)))); got != tc.text {
+			t.Errorf("%q: Normalize kept %q, want %q", tc.line, got, tc.text)
+		}
+		if len(doc.Matches) != 1 || doc.Matches[0].MatchType != "Copyright" {
+			t.Errorf("%q: matches %v, want one Copyright match", tc.line, doc.Matches)
+		}
+	}
+}
+
 // TestTokenizeEndOfInput checks that the last word of a text does not depend
 // on what the text holds further up. The tokenizer reads in blocks of 1024
 // bytes and keeps the buffer between blocks, so after the last, short block

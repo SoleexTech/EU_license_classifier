@@ -329,11 +329,49 @@ func tokenizeStream(src io.Reader, normalize bool, dict *dictionary, updateDict 
 
 func appendToDoc(doc *indexedDocument, dict *dictionary, line int, in []tokenID, ld *dictionary, normalize bool, updateDict bool, linebuf []tokenID) {
 	tokens, m := stringifyLineBuf(dict, line, linebuf, ld, normalize, updateDict)
-	if tokens != nil {
-		doc.Tokens = append(doc.Tokens, tokens...)
-	} else if m != nil {
+	doc.Tokens = append(doc.Tokens, tokens...)
+	if m != nil {
 		doc.Matches = append(doc.Matches, m)
 	}
+}
+
+// minTextAfterNotice is the number of words that must follow "All rights
+// reserved." on a copyright line for them to be kept as license text.
+const minTextAfterNotice = 5
+
+// maxTemplateWords is how many words a line that starts with a placeholder
+// notice may have and still be a placeholder notice alone. The longest in
+// the corpus has 9: "Copyright (c) <year>, <organization> and others. All
+// rights reserved."
+const maxTemplateWords = 10
+
+// textAfterNotice returns the index of the first word after "all rights
+// reserved" in the words of a copyright line, or -1 when the phrase is not
+// there or fewer than minTextAfterNotice words follow it. A license written
+// one paragraph per line, as the SPDX texts are, can start its grant on the
+// line of the notice: "Copyright (c) 2003, The Regents of the University of
+// California [...]. All rights reserved. Redistribution and use in source and
+// binary forms [...]". Dropping the whole line would drop the grant too.
+func textAfterNotice(in []tokenID, ld *dictionary) int {
+	// The words keep their punctuation, and their first letter's case when
+	// the text is not normalized.
+	is := func(id tokenID, want string) bool {
+		return strings.EqualFold(strings.Map(func(r rune) rune {
+			if unicode.IsLetter(r) {
+				return r
+			}
+			return -1
+		}, ld.getWord(id)), want)
+	}
+	for i := 0; i+2 < len(in); i++ {
+		if is(in[i], "all") && is(in[i+1], "rights") && is(in[i+2], "reserved") {
+			if len(in)-(i+3) < minTextAfterNotice {
+				return -1
+			}
+			return i + 3
+		}
+	}
+	return -1
 }
 
 func stringifyLineBuf(dict *dictionary, line int, in []tokenID, ld *dictionary, normalize bool, updateDict bool) ([]indexedToken, *Match) {
@@ -354,8 +392,31 @@ func stringifyLineBuf(dict *dictionary, line int, in []tokenID, ld *dictionary, 
 
 	out := sb.String()
 
-	if isCopyrightNotice(out) {
-		return nil, &Match{Name: "Copyright", MatchType: "Copyright", Confidence: 1.0, StartLine: line, EndLine: line}
+	var notice *Match
+	switch {
+	case isCopyrightNotice(out):
+		notice = &Match{Name: "Copyright", MatchType: "Copyright", Confidence: 1.0, StartLine: line, EndLine: line}
+		rest := textAfterNotice(in, ld)
+		if rest < 0 {
+			return nil, notice
+		}
+		// Keep the license text that follows the notice, tokenized like a
+		// line of its own.
+		in = in[rest:]
+	case copyrightTemplate.MatchString(out):
+		// A placeholder notice ("Copyright (c) <year> <copyright
+		// holders>") stands where a file has its own notice, which is
+		// removed above. It is removed too, from the corpus text and from
+		// the file, but it is not reported: it names nobody. Left in, its
+		// words were missing from every file with a notice of its own,
+		// which put a short text such as NTP below the c-ares notice it
+		// ends with. A longer line is license text that starts with a
+		// placeholder (the GFDL appendix on one line) and stays.
+		if rest := textAfterNotice(in, ld); rest >= 0 {
+			in = in[rest:]
+		} else if len(in) <= maxTemplateWords {
+			return nil, nil
+		}
 	}
 
 	var tokens []indexedToken
@@ -375,7 +436,7 @@ func stringifyLineBuf(dict *dictionary, line int, in []tokenID, ld *dictionary, 
 		}
 	}
 
-	return tokens, nil
+	return tokens, notice
 }
 
 func normalizeToken(in string) string {

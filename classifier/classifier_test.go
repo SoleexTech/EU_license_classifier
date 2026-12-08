@@ -135,6 +135,47 @@ func TestContainsAndOverlaps(t *testing.T) {
 	}
 }
 
+// TestWithinTokensAndSeparateNotice checks the two rules of the overlap
+// filter for texts written one paragraph per line.
+func TestWithinTokensAndSeparateNotice(t *testing.T) {
+	// NTP on lines 1-5, the c-ares notice inside its last line.
+	ntp := &Match{MatchType: "License", StartLine: 1, EndLine: 5, StartTokenIndex: 0, EndTokenIndex: 90}
+	cares := &Match{MatchType: "License", StartLine: 5, EndLine: 5, StartTokenIndex: 20, EndTokenIndex: 90}
+	next := &Match{MatchType: "License", StartLine: 5, EndLine: 9, StartTokenIndex: 91, EndTokenIndex: 150}
+	if !withinTokens(cares, ntp) {
+		t.Error("the c-ares notice is not within the NTP text")
+	}
+	if withinTokens(ntp, cares) || withinTokens(next, ntp) {
+		t.Error("a larger or a following match is within the NTP text")
+	}
+
+	notice := &Match{MatchType: "Copyright", StartLine: 1, EndLine: 1}
+	lbnl := &Match{MatchType: "License", StartLine: 1, EndLine: 12}
+	later := &Match{MatchType: "License", StartLine: 3, EndLine: 12}
+	// A title on line 1, then the notice on line 3 and the text of NCSA,
+	// whose corpus text has a placeholder notice; GPL-2.0 has the FSF's.
+	fileNotice := &Match{MatchType: "Copyright", StartLine: 3, EndLine: 3}
+	ncsa := &Match{MatchType: "License", StartLine: 1, EndLine: 34}
+	gpl := &Match{MatchType: "License", StartLine: 1, EndLine: 339}
+	ownNotice := map[*Match]bool{lbnl: true, later: true, ntp: true, gpl: true}
+	for _, tc := range []struct {
+		a, b *Match
+		want bool
+	}{
+		{notice, lbnl, true},
+		{lbnl, notice, true},
+		{notice, later, false},
+		{lbnl, ntp, false},
+		{notice, notice, false},
+		{fileNotice, ncsa, true},
+		{gpl, fileNotice, false},
+	} {
+		if got := separateNotice(tc.a, tc.b, ownNotice); got != tc.want {
+			t.Errorf("separateNotice(%+v, %+v) = %v, want %v", *tc.a, *tc.b, got, tc.want)
+		}
+	}
+}
+
 func TestLicName(t *testing.T) {
 	tests := []struct {
 		name     string

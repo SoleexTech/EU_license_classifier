@@ -102,6 +102,9 @@ func (c *Classifier) match(in io.Reader) (Results, error) {
 
 	var candidates Matches
 	candidates = append(candidates, id.Matches...)
+	// ownNotice marks the matches of corpus texts that hold a copyright
+	// notice of their own (separateNotice).
+	ownNotice := map[*Match]bool{}
 
 	for l, d := range firstPass {
 		matches := c.findPotentialMatches(d.s, id.s, c.threshold)
@@ -110,7 +113,7 @@ func (c *Classifier) match(in io.Reader) (Results, error) {
 			endIndex := m.TargetEnd
 			conf, startOffset, endOffset := c.score(l, id, d, startIndex, endIndex)
 			if conf >= c.threshold && (endIndex-startIndex-startOffset-endOffset) > 0 {
-				candidates = append(candidates, &Match{
+				m := &Match{
 					Name:            LicenseName(l),
 					Variant:         variantName(l),
 					MatchType:       detectionType(l),
@@ -119,7 +122,9 @@ func (c *Classifier) match(in io.Reader) (Results, error) {
 					EndLine:         id.Tokens[endIndex-endOffset-1].Line,
 					StartTokenIndex: startIndex + startOffset,
 					EndTokenIndex:   endIndex - endOffset - 1,
-				})
+				}
+				candidates = append(candidates, m)
+				ownNotice[m] = len(d.Matches) > 0
 			}
 
 		}
@@ -145,6 +150,9 @@ func (c *Classifier) match(in io.Reader) (Results, error) {
 			if j == i {
 				break
 			}
+			if separateNotice(c, o, ownNotice) {
+				continue
+			}
 			// Make sure to only check containment on licenses that are still in consideration at this point.
 			if contains(c, o) && retain[j] {
 				// The license here can override a previous detection, but that isn't sufficient to be kept
@@ -167,8 +175,12 @@ func (c *Classifier) match(in io.Reader) (Results, error) {
 					keep = false
 				}
 			} else if overlaps(c, o) && retain[j] {
-				// if the ending and start lines exactly overlap, it's OK to keep both
-				if c.StartLine != o.EndLine {
+				// if the ending and start lines exactly overlap, it's OK to keep both,
+				// unless c lies wholly inside the text of o: a license written one
+				// paragraph per line, as the SPDX texts are, holds most of its words
+				// on its last line, and a smaller license found in those words is
+				// part of it (the c-ares notice in the last paragraph of NTP).
+				if c.StartLine != o.EndLine || withinTokens(c, o) {
 					keep = false
 				}
 			}
@@ -369,6 +381,32 @@ func LicenseName(in string) string {
 // contains returns true iff b is completely inside a
 func contains(a, b *Match) bool {
 	return a.StartLine <= b.StartLine && a.EndLine >= b.EndLine
+}
+
+// withinTokens reports whether the text of a lies inside the text of b.
+func withinTokens(a, b *Match) bool {
+	return b.StartTokenIndex <= a.StartTokenIndex && a.EndTokenIndex <= b.EndTokenIndex
+}
+
+// separateNotice reports whether one of a and b is a copyright notice that
+// is not part of the other, a license, although it is on the license's
+// lines. That is so when:
+//   - the notice is on the line where the license starts: the tokenizer keeps
+//     the license text that follows "All rights reserved." on a notice's
+//     line (the SPDX text of BSD-3-Clause-LBNL);
+//   - the corpus text of the license has no notice of its own (ownNotice):
+//     where it has a placeholder notice, which the tokenizer leaves out
+//     (copyrightTemplate), the notice of a file is the licensor's (a title,
+//     the notice, then the text of NCSA). The GPL has the notice of the Free
+//     Software Foundation, and a notice found within it is that one.
+func separateNotice(a, b *Match, ownNotice map[*Match]bool) bool {
+	if a.MatchType == "Copyright" {
+		a, b = b, a
+	}
+	if b.MatchType != "Copyright" || a.MatchType == "Copyright" {
+		return false
+	}
+	return a.StartLine == b.StartLine || !ownNotice[a]
 }
 
 // returns true iff b <= a <= c

@@ -1,5 +1,5 @@
 zlib License (Zlib) as published in the choosealicense.com template _licenses/zlib.txt (github/choosealicense.com), front matter removed and placeholders filled.
-EXPECTED:Zlib
+EXPECTED:Copyright,Zlib
 zlib License
 
 (C) 2026 Example Org
