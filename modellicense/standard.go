@@ -169,18 +169,40 @@ func holderName(ws []word, sp span) bool {
 
 // copyrightLine reports whether line l, whose words are sp, only states a
 // copyright: "Copyright", "(c)" or "©", the years and the holder's name
-// (holderName), with or without "All rights reserved".
+// (holderName), with or without "All rights reserved". A line may state
+// more than one ("Copyright (C) 2000-2008 Example Org Copyright (C) 2004
+// Example Person", as SPDX writes MIT-advertising): each statement starts
+// with "Copyright" and "(c)", "©" or a year, and each one is checked.
 func (p *page) copyrightLine(l int, sp span) bool {
 	if !copyrightStart.MatchString(p.lineText(l)) {
 		return false
 	}
+	first := sp.first
+	for i := sp.first + 1; i+1 < sp.last; i++ {
+		if p.words[i].text == "copyright" && p.copyrightMark(i+1) {
+			if !p.copyrightStatement(span{first, i}) {
+				return false
+			}
+			first = i
+		}
+	}
+	return p.copyrightStatement(span{first, sp.last})
+}
+
+// copyrightMark reports whether word i is "(c)", "©" or a year.
+func (p *page) copyrightMark(i int) bool {
+	w := p.words[i]
+	bracketed := w.start > 0 && p.text[w.start-1] == '(' && w.end < len(p.text) && p.text[w.end] == ')'
+	return w.text == "©" || w.text == "c" && bracketed || strings.Trim(w.text, "0123456789") == ""
+}
+
+// copyrightStatement reports whether the words sp state one copyright:
+// "Copyright", "(c)" or "©" and the years, then the holder's name.
+func (p *page) copyrightStatement(sp span) bool {
 	ws := p.words
 	i := sp.first
 	for ; i < sp.last; i++ {
-		w := ws[i]
-		bracketed := w.start > 0 && p.text[w.start-1] == '(' && w.end < len(p.text) && p.text[w.end] == ')'
-		year := strings.Trim(w.text, "0123456789") == ""
-		if w.text != "copyright" && w.text != "©" && !(w.text == "c" && bracketed) && !year {
+		if ws[i].text != "copyright" && !p.copyrightMark(i) {
 			break
 		}
 	}

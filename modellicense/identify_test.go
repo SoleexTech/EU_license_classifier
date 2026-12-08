@@ -260,6 +260,11 @@ func TestCopyrightLine(t *testing.T) {
 		"(C) Copyright Example Corp. and others, 2012-2016":        true,
 		"Copyright [yyyy] [name of copyright owner]":               true,
 		"Copyright (c) <year> <copyright holders>":                 true,
+		// More than one statement on a line.
+		"Copyright (C) 2000-2008 Example Org, Other Org and various contributors Copyright (C) 2004-2008 Example Person": true,
+		"Copyright 2020 Example Org. All rights reserved. Copyright 2021 Other Org. All rights reserved.":                true,
+		"Copyright 2020 Example Org Copyright 2021 Other Lab. For research use only.":                                    false,
+		"Copyright 2026 The Copyright Holders":                                                                           true,
 		// License text that starts with the word.
 		"Copyright Holder means the person named in the notice.":     false,
 		"copyright notice and this permission notice shall be":       false,
