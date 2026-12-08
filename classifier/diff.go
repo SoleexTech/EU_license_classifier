@@ -16,9 +16,22 @@ package classifier
 
 import (
 	"strings"
+	"time"
 
 	"github.com/sergi/go-diff/diffmatchpatch"
 )
+
+// diffTimeLimit is the time limit of one diff. The diff library takes a
+// shortcut (its half-match step) only when there is a limit, and when the
+// limit passes it stops and returns a rougher diff. The limit is wall-clock
+// time: with many files classified at once (identify_license runs up to
+// -tasks 1000), a diff that needs a millisecond of processor time can wait
+// longer than the library's default second for its turn. Its rougher diff
+// lowered the confidence, and the result depended on the load: in a scan of
+// a few thousand files, Ruby's COPYING (0.976) or an MPL-1.1 text (0.871)
+// was now and then not reported, and HPND-sell-variant came out as HPND. A
+// day keeps the shortcut and is never reached.
+const diffTimeLimit = 24 * time.Hour
 
 // This file contains word-diffing routines that build on top of the go-diff package.
 // The algorithm implemented here is from the suggested word diffing technique in
@@ -54,6 +67,7 @@ func docDiff(id string, doc1 *indexedDocument, doc1Start, doc1End int, doc2 *ind
 	chars2 := append([]rune(nil), doc2.runes[doc2Start:doc2End]...)
 
 	dmp := diffmatchpatch.New()
+	dmp.DiffTimeout = diffTimeLimit
 	diffs := dmp.DiffMainRunes(chars1, chars2, false)
 
 	// Recover the words from the previous rune encoding and return the textual diffs.

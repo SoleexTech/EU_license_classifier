@@ -21,6 +21,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -392,5 +393,69 @@ func TestMatchConcurrently(t *testing.T) {
 		if got[i] != want[i] {
 			t.Errorf("%s: Match next to other calls gives\n%swant\n%s", f, got[i], want[i])
 		}
+	}
+}
+
+// TestMatchWaitingForTheProcessor matches one text from many goroutines on
+// one processor, as identify_license does in a large folder (-tasks 1000).
+// A goroutine can then wait seconds for its turn in the middle of a diff,
+// and that must not change what it finds. With the diff library's default
+// time limit of one second, the diffs that waited were cut short and the
+// MPL-1.1 text below lost its match in about one call in ten, and only
+// its header was reported (diffTimeLimit).
+func TestMatchWaitingForTheProcessor(t *testing.T) {
+	if testing.Short() {
+		t.Skip("matches one text 200 times on one processor")
+	}
+	c, err := classifier()
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(corpusDir, "License", "MPL-1.1", "license.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 300 words in reverse order, so that the diff has work to do.
+	words := strings.Fields(string(b))
+	for i, j := 1000, 1299; i < j; i, j = i+1, j-1 {
+		words[i], words[j] = words[j], words[i]
+	}
+	text := []byte(strings.Join(words, " "))
+	describe := func() string {
+		var out []string
+		for _, m := range c.Match(text).Matches {
+			out = append(out, fmt.Sprintf("%s %s %.4f", m.Name, m.Variant, m.Confidence))
+		}
+		sort.Strings(out)
+		return strings.Join(out, ", ")
+	}
+	want := describe()
+	if !strings.HasPrefix(want, "MPL-1.1 ") {
+		t.Fatalf("alone, the text matches as %q, want MPL-1.1", want)
+	}
+
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+	const n = 200
+	got := make([]string, n)
+	var wg sync.WaitGroup
+	for g := 0; g < n; g++ {
+		wg.Add(1)
+		go func(g int) {
+			defer wg.Done()
+			got[g] = describe()
+		}(g)
+	}
+	wg.Wait()
+	differ := 0
+	for _, g := range got {
+		if g != want {
+			if differ == 0 {
+				t.Errorf("one of %d calls at once gives %q, want %q", n, g, want)
+			}
+			differ++
+		}
+	}
+	if differ > 0 {
+		t.Errorf("%d of %d calls differ", differ, n)
 	}
 }
