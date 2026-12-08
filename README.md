@@ -55,7 +55,7 @@ The cryptography and model license scanners were written for this project.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mindmap-dark.svg">
-    <img alt="Mind map of EU_license_classifier. Software licenses (identify_license): license texts with a confidence of 0.8 to 1.0, notices and copyright lines in source files, SPDX tags parsed and checked, license type from permissive to network copyleft, network clauses. Cryptography (identify_cryptography): algorithms and protocols in Go code; broken, insecure and deprecated ones quoted from the Go documentation; quantum risk (vulnerable, hybrid, resistant); 61 official Go packages catalogued. Model licenses (identify_model_license): open-weight AI models on disk; Hugging Face, GGUF, safetensors and Ollama; 73 custom licenses identified by fingerprint; the conditions that apply to your company; the EU AI Act open-source flag. Use: three command-line tools, a Go library for each scanner, data embedded so it works offline, exit status for CI. Corpus: 325 licenses, 406 texts and 85 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Output: SPDX ID, type, confidence and lines; text or JSON; CycloneDX CBOM and model BOM; 86 SPDX exceptions and typed expressions. Trust: 130 regression scenarios, 491 corpus self-matches, fuzz-tested parsers and file readers, measured on 700 real components. Pipeline: license detection covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
+    <img alt="Mind map of EU_license_classifier. Software licenses (identify_license): license texts with a confidence of 0.8 to 1.0, notices and copyright lines in source files, SPDX tags parsed and checked, license type from permissive to network copyleft, network clauses. Cryptography (identify_cryptography): algorithms and protocols in Go code; broken, insecure and deprecated ones quoted from the Go documentation; quantum risk (vulnerable, hybrid, resistant); 61 official Go packages catalogued. Model licenses (identify_model_license): open-weight AI models on disk; Hugging Face, GGUF, safetensors and Ollama; 73 custom licenses identified by fingerprint; the conditions that apply to your company; the EU AI Act open-source flag. Use: three command-line tools, a Go library for each scanner, data embedded so it works offline, exit status for CI. Corpus: 346 licenses, 430 texts and 88 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Output: SPDX ID, type, confidence and lines; text or JSON; CycloneDX CBOM and model BOM; 86 SPDX exceptions and typed expressions. Trust: 141 regression scenarios, 518 corpus self-matches, fuzz-tested parsers and file readers, measured on 700 real components. Pipeline: license detection covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
   </picture>
 </p>
 
@@ -179,7 +179,7 @@ decision:
 | Etalab 2.0, Datenlizenz Deutschland, OGL-UK, NLOD, LiLiQ | ❌ no match | ✅ detected · 1.00 |
 
 Each of these cases is a regression test in [`corpus/testdata/scenarios/`](corpus/testdata/scenarios), and
-`TestCorpusSelfMatch` checks that every one of the 491 license and header
+`TestCorpusSelfMatch` checks that every one of the 518 license and header
 texts in the corpus is recognised as itself.
 
 ### How it works
@@ -197,7 +197,7 @@ Every file is read twice, independently:
   expression, every identifier is checked against the SPDX License List, and
   the expression as a whole gets a type. A tag is what the author declares.
 - **Its text.** The text is tokenised (case, punctuation, whitespace and
-  copyright lines do not matter), compared with the 491 license and notice
+  copyright lines do not matter), compared with the 518 license and notice
   texts of the corpus, and every region that matches one of them with a
   confidence of at least 0.8 is reported. A text match is evidence of what
   the file contains.
@@ -303,7 +303,7 @@ Texts added by this fork, each traceable to its source through
 | **Creative Commons EU ports** | `CC-BY-3.0-AT`, `CC-BY-3.0-DE`, `CC-BY-3.0-NL`, `CC-BY-NC-3.0-DE`, `CC-BY-NC-ND-3.0-DE`, `CC-BY-NC-SA-2.0-DE`, `CC-BY-NC-SA-2.0-FR`, `CC-BY-NC-SA-3.0-DE`, `CC-BY-ND-3.0-DE`, `CC-BY-SA-3.0-AT`, `CC-BY-SA-3.0-DE` |
 | **AI models** | `OpenMDW-1.0` (SPDX) and `LicenseRef-OpenMDW-1.1` (from its publisher), the open licenses written for model weights; see [docs/model-licenses.md](docs/model-licenses.md) |
 
-The full corpus holds 325 licenses (406 texts), 45 header families (85
+The full corpus holds 346 licenses (430 texts), 45 header families (88
 texts) and 24 supplements. What "Licensed under the EUPL" means, and the
 official compatibility appendix, are explained in
 [docs/eu-licensing-notes.md](docs/eu-licensing-notes.md).

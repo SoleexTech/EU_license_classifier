@@ -54,6 +54,15 @@ Two consequences matter when you add texts:
 2. **Short texts are fragile.** A notice of a few lines matches only if most
    of its words are present. Add each common layout of a header as its own
    variant.
+3. **A license built on another needs its own text.** FSL-1.1-MIT ends with
+   the whole MIT License, and MS-LPL is MS-PL with a limit to Windows. Until
+   their own texts were added, they were reported as MIT (1.0) and MS-PL
+   (0.99), licenses without those limits. MIT-feh, an MIT variant that asks
+   for an acknowledgment, was reported as JSON (0.85), a license with a use
+   restriction ("The Software shall be used for Good, not Evil") that
+   MIT-feh does not have. When you add a license, classify the SPDX texts
+   of the licenses built on it: one that is reported under the new name
+   needs a text of its own.
 
 ## Names inherited from upstream
 
@@ -131,7 +140,7 @@ Current sources:
 
 | Source | Used for |
 | --- | --- |
-| [SPDX License List data](https://github.com/spdx/license-list-data), tag `v3.29.0` | All added texts except those below. Some are excerpts, cut from the SPDX text between two recorded sentences: the short GPL-family headers (`Header/*/short.txt`) are the notice in the appendix of the SPDX text, the `Header/*/grant.txt` variants only its first paragraph (the grant, without the warranty disclaimer), and `License/BUSL-1.1/terms.txt` the BUSL terms without the Parameters block, as HashiCorp and IBM publish them. |
+| [SPDX License List data](https://github.com/spdx/license-list-data), tag `v3.29.0` | All added texts except those below. Some are excerpts, cut from the SPDX text between two recorded sentences: the short GPL-family headers (`Header/*/short.txt`) are the notice in the appendix of the SPDX text, the `Header/*/grant.txt` variants only its first paragraph (the grant, without the warranty disclaimer), and `License/BUSL-1.1/terms.txt` the BUSL terms without the Parameters block, as HashiCorp and IBM publish them. The `Header/*/only.txt` notices of GPL-2.0, GPL-3.0 and AGPL-3.0 are the `standardLicenseHeader` of the `-only` identifier in the SPDX JSON data, from "This program is free software" on. `License/{NCL,hdparm,Bitstream-Vera,Info-ZIP}/spdx.txt` are the SPDX texts, next to inherited texts with another layout. |
 | [Official Journal of the EU, OJ L 128, 19.5.2017](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017D0863), via the EU Publications Office | EUPL-1.2 in the 22 non-English languages |
 | [choosealicense.com](https://github.com/github/choosealicense.com) (MIT) | The French CeCILL 2.1 text (`License/CECILL-2.1/license.fr.txt`), because cecill.info cannot be reached with TLS certificate verification |
 | [OpenMDW](https://github.com/OpenMDW/OpenMDW), at a pinned commit | `License/LicenseRef-OpenMDW-1.1/license.txt`. OpenMDW-1.1 is not on SPDX License List 3.29.0; its publisher makes the text "available for use, modification and redistribution without restriction". Other model licenses do not allow copying their text and are not in the corpus ([model-licenses.md](model-licenses.md#which-texts-the-binary-holds)) |

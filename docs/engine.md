@@ -20,6 +20,12 @@ flowchart LR
 
 1. The input is tokenised into lower-case words; punctuation, list markers,
    whitespace and copyright lines are dropped, so formatting does not matter.
+   A copyright line is reported as a `Copyright` match. When license text
+   follows "All rights reserved." on the same line, as in the SPDX texts
+   that have one line per paragraph, that text is kept. A placeholder notice
+   ("Copyright (c) <year> <copyright holders>") is dropped too, from the
+   corpus texts and from the input alike, and is not reported: a file with
+   its own notice in that place matches in full.
 2. **Frequency filter.** For every corpus document, the engine computes the
    share of the document's distinct words that occur in the input at least as
    often as in the document. Documents below the confidence threshold (0.8 by
@@ -36,11 +42,21 @@ flowchart LR
    such a text, and a sibling license could win
    ([reliability.md](reliability.md#defects-found-and-fixed)).
 4. **Scoring.** Each candidate region is diffed against the document text and
-   scored; only regions scoring at or above the threshold are kept.
+   scored; only regions scoring at or above the threshold are kept. Some
+   changes are never accepted, whatever the score: a version of the license
+   that the document does not name ("version 3" against the GPL-2.0 text, or
+   against the GNU notice that names no version), or a change to the name of
+   a license ("Lesser" in a GPL text). The diff has no practical time limit,
+   so a busy machine gives the same result as an idle one.
 5. **Overlap resolution.** When matches overlap, the one with the higher
    confidence wins; when one licence contains another (NPL contains MPL), the
    one that explains more tokens wins. Exactly equal scores are both kept so
-   the caller can see the ambiguity.
+   the caller can see the ambiguity. A match whose words lie inside a better
+   one is dropped, even when the two share only a line (the c-ares notice
+   that ends NTP). A copyright line within a license match is the license's
+   own notice (the Free Software Foundation's in the GPL) and is dropped,
+   unless the corpus text has no notice of its own there: then it is the
+   licensor's notice, and it is reported.
 
 Every returned match has a confidence at or above the threshold, and all
 matches in the input are returned, licenses, headers and copyright lines

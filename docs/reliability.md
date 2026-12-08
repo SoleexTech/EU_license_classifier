@@ -42,6 +42,11 @@ legal advice.
 - **About 4 % of components need a human look**: 25 of 545 npm packages and
   4 of 155 Go modules. Everything else is consistent across sources and can
   be accepted automatically.
+- **A second check found seven more defects**
+  ([below](#every-spdx-text-debians-license-stanzas-and-a-busy-machine)).
+  258 of the 259 SPDX licenses in the corpus are now reported under their
+  own identifier (231 before), and a busy machine no longer loses a match
+  now and then in a large scan.
 
 ## What the classifier sees in a product
 
@@ -244,6 +249,72 @@ The second and third defects would each have reached a compliance report
 as a wrong answer, and the third in the costly direction: a permissive
 dependency flagged as non-commercial.
 
+## Every SPDX text, Debian's license stanzas and a busy machine
+
+A second check, on 8 December 2026, read three other kinds of input with
+`identify_license`:
+
+- every text of the SPDX License List 3.29.0, 708 licenses and 86
+  exceptions, each of which should be reported under its own identifier when
+  the corpus has it;
+- the 1,213 license stanzas of the Debian `copyright` files on a
+  development machine, each with the name Debian gives it;
+- 1,025 distinct license, copyright and notice files of installed packages
+  on the same machine.
+
+| Check | Before | After |
+| --- | --- | --- |
+| SPDX texts in the corpus that are reported under their own identifier | 231 of 259 | 258 of 259 |
+| Debian stanzas whose declared license is found | 612 of 1,139 | 632 of 1,139 |
+| Debian stanzas reported under another name | 242 | 226 |
+
+The SPDX text left is MPL-2.0-no-copyleft-exception, whose text is the
+MPL-2.0 text. 74 Debian stanzas name no license that can be compared
+("public-domain", "other"). The defects found, each fixed with a regression
+test or scenario:
+
+1. **Results depended on the load.** The diff library stops a diff after one
+   second of wall-clock time and returns a rougher one. `identify_license`
+   classifies up to 1,000 files at once (`-tasks`), so a diff that needs a
+   millisecond could wait longer than that for its turn. In a scan of a few
+   thousand files, one or two matches were lost now and then: Ruby's
+   `COPYING` at 0.976, an MPL-1.1 text, HPND-sell-variant reported as HPND.
+   Two runs over the same files did not agree. The limit is now a day,
+   which keeps the library's shortcut and is never reached; five such runs
+   agree. Test: `TestMatchWaitingForTheProcessor`.
+2. **Licenses built on another were reported as that other license.** 21
+   SPDX licenses had no text of their own, and their text matched another
+   license, most often the one they are built on: FSL-1.1-MIT as MIT (1.0),
+   MS-LPL as MS-PL (0.99), the three BSD-3-Clause-No-Nuclear variants as
+   BSD-3-Clause (1.0), HPND-export-US as c-ares (1.0), PPL as CC-BY-NC-3.0,
+   NPOSL-3.0 and UCL-1.0 as OSL-3.0, and MIT-feh and MIT-advertising as
+   JSON, which has a use restriction they do not have. Their SPDX texts are
+   now in the corpus.
+3. **GPL-3.0-only and AGPL-3.0-only notices were reported as GPL-2.0.** The
+   GNU notice that names no version took ", version 3" for a small change.
+   The `-only` notices of the SPDX License List are now in the corpus, and
+   a text that names another major version of a GNU license than the corpus
+   text is no longer a match for it.
+4. **A license that starts on its copyright line lost its first words.** The
+   SPDX texts have one line per paragraph, and the BSD-3-Clause-LBNL grant
+   starts after "All rights reserved." on the notice line. The whole line
+   was dropped as a notice, and the text was reported as BSD-3-Clause. The
+   text after the notice is now kept.
+5. **A short license inside a longer one was reported too.** NTP ends with
+   the c-ares notice, on the last line of the SPDX text, and c-ares was
+   reported next to NTP. The corpus text of ISC gave 0BSD the same way.
+6. **A placeholder notice counted against a file with a real one.** The NTP
+   text begins "Copyright (c) (CopyrightHoldersName) …". A file has its own
+   notice there, so those words were missing, and NTP with its notice filled
+   in was reported as c-ares only. Placeholder notices are now left out on
+   both sides. This also raises the confidence of many BSD texts, and names
+   three files better (BSD-1-Clause instead of uthash, BSD-4-Clause instead
+   of BSD-4-Clause-UC, PSF-2.0 instead of Python-2.0).
+7. **The licensor's notice inside a license was not reported.** A notice
+   between the title and the text of NCSA, or in the filled-in appendix of
+   Apache-2.0, was taken for part of the license. It is reported now; the
+   GPL's own Free Software Foundation notice still is not.
+
 ## Known limits
 
 These remain, and they are why the guidance below keeps a human in the
@@ -272,6 +343,16 @@ loop.
   same file is the one to use.
 - **`-only` and `-or-later`** are not distinguished by full license texts
   ([roadmap](roadmap.md)). A tag or a header says which applies.
+- **A GNU notice that names no version** ("as published by the Free
+  Software Foundation." and nothing more) is reported as GPL-2.0, the name
+  upstream filed it under. Such a notice allows any version.
+- **535 SPDX licenses and exceptions have no text in the corpus.** 452 of
+  their texts give no match at all. 83 are reported under a related name:
+  most are the `-only` and `-or-later` forms and the GFDL variants, which
+  share a text, but a few are licenses with a clause of their own. Words
+  outside the matched lines do not lower the confidence: the Intel license
+  is reported as BSD-3-Clause at 0.981, and its export clause is not
+  mentioned. The line range of a match shows which lines it covers.
 
 ## Using the results in a supply chain
 

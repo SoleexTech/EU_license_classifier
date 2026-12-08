@@ -682,7 +682,7 @@ MINDMAP = [
         "Exit status for CI checks",
     ], set()),
     ("right", "book", "Corpus", "what it knows", [
-        "325 licenses, 406 texts, 85 notices",
+        "346 licenses, 430 texts, 88 notices",
         "EUPL-1.2 in all 23 EU languages",
         "CeCILL B, C, 2.x · LiLiQ · Etalab",
         "Source and SHA-256 of every text",
@@ -694,8 +694,8 @@ MINDMAP = [
         "86 SPDX exceptions, typed expressions",
     ], set()),
     ("right", "shield", "Trust", "how it is checked", [
-        "130 regression scenarios",
-        "491 corpus texts match themselves",
+        "141 regression scenarios",
+        "518 corpus texts match themselves",
         "Fuzz-tested parsers and file readers",
         "Measured on 700 real components",
     ], set()),

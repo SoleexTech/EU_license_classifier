@@ -112,6 +112,19 @@ All notable changes to this project are documented here. The format follows
 - The README, [docs/architecture.md](docs/architecture.md) and the
   contributor guide present the three scanners side by side: what each
   reads, what it reports, and which folders belong to it.
+- 21 SPDX licenses whose text was reported under another name: FSL-1.1-MIT,
+  FSL-1.1-ALv2, BSD-3-Clause-No-Nuclear-License,
+  BSD-3-Clause-No-Nuclear-License-2014, BSD-3-Clause-No-Nuclear-Warranty,
+  BSD-3-Clause-No-Military-License, MS-LPL, NPOSL-3.0, UCL-1.0, TGPPL-1.0,
+  HPND-export-US, HPND-export2-US, HPND-export-US-modify, PPL, FSFAP,
+  Spencer-94, MIT-feh, MIT-advertising, OpenSSL-standalone, SMLNJ and GD.
+  The corpus also has the `-only` notices of GPL-2.0, GPL-3.0 and AGPL-3.0
+  from the SPDX License List, and the SPDX texts of NCL, hdparm,
+  Bitstream-Vera and Info-ZIP next to the inherited ones. All come from the
+  pinned SPDX release, with their SHA-256 in `corpus/provenance.json`.
+- 11 regression scenarios, among them GPL-3.0-only and AGPL-3.0-only notices,
+  FSL-1.1-MIT with its notice filled in, MS-LPL, an Autoconf macro under
+  FSFAP and NTP with its notice and name filled in.
 
 ### Changed
 
@@ -258,6 +271,38 @@ All notable changes to this project are documented here. The format follows
   now be as long as the card (1 MiB). When a card cannot be read, the
   `no-license` finding says so instead of saying that no license is
   declared.
+- `identify_license` and `identify_model_license` could lose a match when
+  the machine was busy. The diff library stops after one second of
+  wall-clock time and returns a rougher diff, and with up to 1,000 files
+  classified at once (`-tasks`) a diff could wait that long for its turn.
+  In scans of a few thousand files, a match such as Ruby's `COPYING` (0.976)
+  was missing now and then, or HPND-sell-variant came out as HPND. The
+  limit is now a day, and the results no longer depend on the load.
+- GPL-3.0-only and AGPL-3.0-only notices ("version 3" without "or later")
+  were reported as GPL-2.0: the GNU notice that names no version took the
+  version for a small change. A text that names another major version of a
+  GNU license than the corpus text no longer matches it.
+- A license whose first sentence is on its copyright line, after "All rights
+  reserved." (the SPDX texts have one line per paragraph), lost that
+  sentence: BSD-3-Clause-LBNL was reported as BSD-3-Clause. The notice is
+  still reported, and the text after it is kept.
+- A short license inside the last line of a longer one was reported next to
+  it (c-ares in NTP, 0BSD in ISC).
+- A placeholder notice of a corpus text ("Copyright (c) <year> <copyright
+  holders>") counted against every file with a real notice, so NTP with its
+  notice filled in was reported as c-ares only. Placeholder notices are left
+  out of the corpus texts and the files alike, which also raises the
+  confidence of many BSD texts.
+- A copyright notice inside a license whose corpus text has a placeholder
+  there (between the title and the text of NCSA, in the filled-in appendix
+  of Apache-2.0) was not reported. It is now; a license's own notice, such
+  as the Free Software Foundation's in the GPL, still is not.
+- `License/Spencer-86/revised.txt`, inherited from upstream, was the
+  Spencer-94 text, so Spencer-94 was reported as Spencer-86. It is removed.
+- `identify_model_license` counted a line with two copyright notices
+  ("Copyright (C) 2000-2008 … Copyright (C) 2004-2008 …", as the SPDX text
+  of MIT-advertising has it) as additional words. Each notice on the line is
+  now checked on its own.
 
 ## [0.1.0] - 2026-12-04
 
