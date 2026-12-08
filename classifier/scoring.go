@@ -15,6 +15,8 @@
 package classifier
 
 import (
+	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -121,11 +123,118 @@ func isVersionNumber(in string) bool {
 	return true
 }
 
+// gnuVersion matches the version in the name of a GNU license.
+var gnuVersion = regexp.MustCompile(`^(?:A|L)?GPL-(\d+(?:\.\d+)?)`)
+
+// namesOtherVersion reports whether the unknown text names a version of the
+// license ("version 3") that the known text does not name. The check in
+// scoreDiffs catches a number put in place of another ("version 3" where the
+// known text has "version 2"); this one also catches a version the known
+// text has no number for. Without it the GNU notice that names no version
+// (Header/GPL-2.0/k.txt) took "version 3 of the License" for a few extra
+// words and reported GPL-2.0, and a GPL-1.0 notice ("either version 1, or (at
+// your option) any later version") took "version 3, as published by" for a
+// rewording of its own.
+//
+// A known text that names no version stands for the version in the name of
+// the license, for the GNU licenses only. Both texts may name more than one
+// version ("version 2 of the License or (at your option) version 3"): the
+// match is kept as long as they share a major version: the check is for GPL-2
+// against GPL-3, not for "version 2" of the Lesser GPL against LGPL-2.1,
+// which real notices mix up. When the unknown text allows "any later
+// version", a version it names is the lowest one allowed: "version 1 of the
+// License, or (at your option) any later version" fits GPL-2.0 too.
+func namesOtherVersion(id string, diffs []diffmatchpatch.Diff) bool {
+	var known, unknown []string
+	for _, d := range diffs {
+		words := strings.Fields(d.Text)
+		switch d.Type {
+		case diffmatchpatch.DiffEqual:
+			known = append(known, words...)
+			unknown = append(unknown, words...)
+		case diffmatchpatch.DiffInsert:
+			known = append(known, words...)
+		case diffmatchpatch.DiffDelete:
+			unknown = append(unknown, words...)
+		}
+	}
+	named := versionsNamed(unknown)
+	if len(named) == 0 {
+		return false
+	}
+	own := versionsNamed(known)
+	if len(own) == 0 {
+		m := gnuVersion.FindStringSubmatch(LicenseName(id))
+		if m == nil {
+			return false
+		}
+		own = map[string]bool{trimVersion(m[1]): true}
+	}
+	orLater := strings.Contains(strings.Join(unknown, " "), "any later version")
+	for v := range named {
+		for o := range own {
+			if majorVersion(o) == majorVersion(v) || orLater && compareVersions(o, v) > 0 {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func majorVersion(v string) string {
+	major, _, _ := strings.Cut(v, ".")
+	return major
+}
+
+// compareVersions compares two version numbers such as "2" and "2.1" part by
+// part, and returns -1, 0 or 1.
+func compareVersions(a, b string) int {
+	as, bs := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < len(as) || i < len(bs); i++ {
+		var x, y int
+		if i < len(as) {
+			x, _ = strconv.Atoi(as[i])
+		}
+		if i < len(bs) {
+			y, _ = strconv.Atoi(bs[i])
+		}
+		if x != y {
+			if x < y {
+				return -1
+			}
+			return 1
+		}
+	}
+	return 0
+}
+
+// versionsNamed returns the version numbers that follow the word "version"
+// in words, without trailing ".0" ("2.0" is "2").
+func versionsNamed(words []string) map[string]bool {
+	out := map[string]bool{}
+	for i := 0; i+1 < len(words); i++ {
+		if words[i] == "version" && words[i+1] != "" && isVersionNumber(words[i+1]) {
+			out[trimVersion(words[i+1])] = true
+		}
+	}
+	return out
+}
+
+func trimVersion(v string) string {
+	for strings.HasSuffix(v, ".0") {
+		v = strings.TrimSuffix(v, ".0")
+	}
+	return v
+}
+
 // scoreDiffs returns a score rating the acceptability of these diffs.  A
 // negative value means that the changes represented by the diff are not an
 // acceptable transformation since it would change the underlying license.  A
 // positive value indicates the Levenshtein word distance.
 func scoreDiffs(id string, diffs []diffmatchpatch.Diff) int {
+	if namesOtherVersion(id, diffs) {
+		return versionChange
+	}
 	// We make a pass looking for unacceptable substitutions
 	// Delete diffs are always ordered before insert diffs. This is leveraged to
 	// analyze a change by checking an insert against the delete text that was
