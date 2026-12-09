@@ -14,27 +14,28 @@
 </p>
 
 <p align="center">
+  <a href="#quick-start"><b>Quick start</b></a> ·
   <a href="#software-licenses"><b>Software licenses</b></a> ·
   <a href="#cryptography"><b>Cryptography</b></a> ·
   <a href="#model-licenses"><b>Model licenses</b></a> ·
-  <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="#go-library"><b>Go library</b></a> ·
   <a href="docs/README.md"><b>Documentation</b></a> ·
   <a href="docs/roadmap.md"><b>Roadmap</b></a>
 </p>
 
-**EU_license_classifier** is three scanners in one Go module. Each is a
+**EU_license_classifier** is three scanners in one Go module. Each one is a
 command-line tool and a Go library. Each works offline and writes text or
 JSON.
 
-| | Scanner | What it tells you | Command |
+| | Scanner | It reads | It tells you |
 | --- | --- | --- | --- |
-| 📄 | [**Software licenses**](#software-licenses) | Which license texts, notices and `SPDX-License-Identifier` tags a file contains, where, how confident the match is, and what type of license it is (permissive, copyleft, ...) | `identify_license` |
-| 🔐 | [**Cryptography**](#cryptography) | Which algorithms and protocols a Go program uses, with their parameters, which of them are broken, insecure or deprecated, and which a quantum computer could break | `identify_cryptography` |
-| 🤖 | [**Open-weight model licenses**](#model-licenses) | Which license each AI model on disk declares and ships, what that license requires, and which of its conditions apply to your company | `identify_model_license` |
+| 📄 | [**Software licenses**](#software-licenses)<br>`identify_license` | Source files and license files | Which license texts, notices and SPDX tags they contain, where, how confident each match is, and the type of each license (permissive, copyleft, ...) |
+| 🔐 | [**Cryptography**](#cryptography)<br>`identify_cryptography` | Go source code | Which algorithms and protocols it uses, which of them are broken, insecure or deprecated, and which a quantum computer could break |
+| 🤖 | [**Model licenses**](#model-licenses)<br>`identify_model_license` | Open-weight AI models on disk | Which license each model declares and ships, what that license requires, and which of its conditions apply to your company |
 
 The license scanner is a maintained fork of the v2 engine of
 [google/licenseclassifier](https://github.com/google/licenseclassifier), which
-Google has archived, extended with the license texts that matter in Europe.
+Google has archived. This fork adds the license texts that matter in Europe.
 The cryptography and model license scanners were written for this project.
 
 > [!IMPORTANT]
@@ -42,6 +43,47 @@ The cryptography and model license scanners were written for this project.
 > texts, cryptographic algorithms, the terms of a model license. They do not
 > decide whether you may use, combine or distribute anything. Treat their
 > output as input for a human review.
+
+## Quick start
+
+You need Go 1.22 or newer.
+
+**1. Install** the scanners you need:
+
+```bash
+go install github.com/SoleexTech/EU_license_classifier/cmd/identify_license@latest
+```
+
+```bash
+go install github.com/SoleexTech/EU_license_classifier/cmd/identify_cryptography@latest
+```
+
+```bash
+go install github.com/SoleexTech/EU_license_classifier/cmd/identify_model_license@latest
+```
+
+**2. Run** one:
+
+| To find | Run |
+| --- | --- |
+| The licenses in a project | `identify_license -headers path/to/project` |
+| The cryptography of a Go program | `identify_cryptography -cbom cbom.json ./...` |
+| The licenses of the AI models on this machine | `identify_model_license -huggingface -ollama` |
+
+**3. Read the result.** Every scanner prints a report for a person, writes
+the same results for a program with `-json FILE`, and sets an exit status
+that a CI job can test:
+
+| Exit status | Meaning |
+| --- | --- |
+| `0` | Something was found and everything could be read. For `identify_model_license`: models were found and none needs review |
+| `1` | Nothing was found, or the report is not complete: a path or a file could not be read, or the report could not be written |
+| `2` | Usage error, such as an unknown flag |
+| `3` | Only `identify_model_license`: at least one model needs review |
+
+With status 1, what was found is still printed. `-h` shows every flag of a
+tool and its exact exit rules. To call the scanners from Go code, see the
+[Go library](#go-library).
 
 ## At a glance
 
@@ -59,87 +101,84 @@ The cryptography and model license scanners were written for this project.
   </picture>
 </p>
 
-## Quick start
-
-Requires Go 1.22 or newer. Install the scanners you need:
-
-```bash
-go install github.com/SoleexTech/EU_license_classifier/cmd/identify_license@latest
-```
-
-```bash
-go install github.com/SoleexTech/EU_license_classifier/cmd/identify_cryptography@latest
-```
-
-```bash
-go install github.com/SoleexTech/EU_license_classifier/cmd/identify_model_license@latest
-```
-
-| To find | Run | Details |
-| --- | --- | --- |
-| The licenses in a project | `identify_license -headers path/to/project` | [Software licenses](#software-licenses) |
-| The cryptography of a Go program | `identify_cryptography -cbom cbom.json ./...` | [Cryptography](#cryptography) |
-| The licenses of the AI models on this machine | `identify_model_license -huggingface -ollama` | [Model licenses](#model-licenses) |
-
-All three print a report, write JSON with `-json FILE`, and set an exit
-status that a CI job can check. To use them from Go code, see the
-[Go library](#go-library).
-
 ## Software licenses
 
-`identify_license` reads files (a `LICENSE`, a source file with a license
-header, a README) and tells you **which license texts they contain, where,
-and how confident the match is**, and which licenses their
-`SPDX-License-Identifier` tags declare.
+`identify_license` reads files: a `LICENSE`, a source file with a license
+header, a README. For each file it reports:
+
+- the **license texts** in it, with the lines and the confidence of each
+  match;
+- the licenses that its **`SPDX-License-Identifier` tags** declare;
+- the **type** of each license: permissive, copyleft and so on.
+
+### What it knows
 
 - **EUPL-1.2 in all 23 official languages**, taken from the Official Journal
   of the EU. Each match names the language it found.
-- **The CeCILL family told apart.** CeCILL-B (permissive), CeCILL-C (weak
+- **The CeCILL family, told apart.** CeCILL-B (permissive), CeCILL-C (weak
   copyleft) and CeCILL 2.x (strong copyleft) are no longer confused.
 - **European public-sector licences**: Etalab, Datenlizenz Deutschland,
   OGL-UK, NLOD, LiLiQ and the EU ports of Creative Commons.
-- **The licenses everyone uses**, tested: all 47 licenses on
-  choosealicense.com, from MIT and Apache-2.0 to GPL, AGPL and MPL, plus the
+- **The licenses everyone uses**, each with a test: all 47 licenses on
+  choosealicense.com, from MIT and Apache-2.0 to GPL, AGPL and MPL, and the
   notices people put at the top of source files.
-- **SPDX tags read and checked.** `SPDX-License-Identifier` tags are parsed
-  as SPDX expressions (`AND`, `OR`, `WITH`, `+`) and checked against the SPDX
+- **SPDX tags.** `SPDX-License-Identifier` tags are parsed as SPDX
+  expressions (`AND`, `OR`, `WITH`, `+`) and checked against the SPDX
   License List and its exceptions.
-- **License types.** Every match and every tag gets a type (permissive,
-  weak, strong or network copyleft, public domain, source-available, ...)
-  from the SPDX License List and ScanCode LicenseDB, with quoted evidence
-  where the type was reviewed.
+- **License types.** Every match and every tag gets a type: permissive,
+  weak, strong or network copyleft, public domain, source-available and
+  more. The types come from the SPDX License List and ScanCode LicenseDB,
+  with quoted evidence where a type was reviewed.
 - **A traceable corpus.** Every text this fork added has its source URL and
-  SHA-256 in [`corpus/provenance.json`](corpus/provenance.json), and a weekly
+  SHA-256 in [`corpus/provenance.json`](corpus/provenance.json). A weekly
   job checks the sources for changes.
-- **Self-contained.** Pure Go, with the corpus embedded in the binary:
-  classifying needs no network access and no external tools.
+- **Nothing to install besides the tool.** It is pure Go and the corpus is
+  embedded in the binary: classifying needs no network access and no other
+  program.
 
-### Command line
+### Run it
 
 ```bash
 identify_license -headers path/to/LICENSE path/to/src/
 ```
 
-For a project with a German EUPL-1.2 `LICENSE` file, a Java source file
-that carries the EUPL notice, and a C file with an SPDX tag:
+Take a project with a German EUPL-1.2 `LICENSE` file, a Java file that
+carries the EUPL notice, and a C file with an SPDX tag. The report has one
+line per match:
 
 ```text
-/work/project/LICENSE EUPL-1.2 (type: weak-copyleft, network: true, variant: license.de.txt, confidence: 1, start: 1, end: 324)
+/work/project/LICENSE EUPL-1.2 (type: weak-copyleft, network: true, variant: license.de.txt, confidence: 1, start: 1, end: 175)
 /work/project/src/Main.java Copyright:Copyright (variant: , confidence: 1, start: 2, end: 2)
 /work/project/src/Main.java EUPL-1.2 (type: weak-copyleft, network: true, variant: header.txt, confidence: 1, start: 4, end: 15)
 /work/project/src/util.c Tag:GPL-2.0+ (type: strong-copyleft, variant: SPDX-License-Identifier, problem: GPL-2.0+ is deprecated; use GPL-2.0-or-later, confidence: 1, start: 1, end: 1)
 ```
 
-Directories are scanned recursively, and paths are printed in absolute form.
-A tag is reported as `Tag:` and its expression, with the type of the
-expression as a whole and any problem with it: an identifier that is not on
-the SPDX list, or a deprecated one. Files that look binary (images, fonts,
-archives) and files larger than 16 MiB are skipped, and each is named on
-standard error. Only regular files are read: a link to a directory, a named
-pipe or a device is passed over.
+How to read a line:
+
+- It starts with the file, as an absolute path, and the name of the license.
+- `type` is the [type of the license](#common-licenses-and-their-types).
+  `network: true` means that its obligations also apply to use over a
+  network.
+- `variant` is the corpus text that matched. Here `license.de.txt` is the
+  German text of the EUPL, and `header.txt` its notice for source files.
+- `confidence` goes from 0.8 to 1. A match of 1 is exact, once case,
+  punctuation, whitespace and copyright lines are set aside.
+- `start` and `end` are the first and the last line of the match.
+- `Tag:` marks an `SPDX-License-Identifier` tag. The type is that of the
+  whole expression. `problem` names an identifier that is not on the SPDX
+  list, or a deprecated one.
+- `Copyright:` marks a copyright line.
+
+What is read:
+
+- Directories are scanned recursively.
+- Files that look binary (images, fonts, archives) and files larger than
+  16 MiB are skipped. Each one is named on standard error.
+- Only regular files are read. A link to a directory, a named pipe or a
+  device is passed over.
 
 <details>
-<summary><b>Useful flags</b></summary>
+<summary><b>Flags</b></summary>
 
 <br>
 
@@ -155,13 +194,78 @@ pipe or a device is passed over.
 | `-tasks N` | Number of files classified concurrently (default 1000). |
 | `-timeout D` | Time limit for the whole run (default 24h). When it passes, what was found is printed and the exit status is 1. |
 
-`identify_license -h` lists every flag. The exit status is 0 when something
-was found and everything could be read. It is 1 when nothing was found, when
-a path or a file could not be read, when the time limit passed (what was
-found is still printed and written), or when the report could not be written
-to standard output. It is 2 for a usage error.
+`identify_license -h` lists every flag.
+
+The exit status is 0 when something was found and everything could be read.
+It is 2 for a usage error. It is 1 when nothing was found, when a path or a
+file could not be read, when the time limit passed, or when the report
+could not be written to standard output. What was found is still printed
+and written.
 
 </details>
+
+### Reading the results
+
+The Go library and the `-json` output give each match these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `Name` | SPDX license identifier, e.g. `EUPL-1.2`, `CECILL-B`. Texts that are not on the SPDX list have a `LicenseRef-` name, e.g. `LicenseRef-Android-SDK`. `Copyright` for a copyright line. |
+| `MatchType` | `License` (full text), `Header` (a short notice that points to a license), `Copyright`, `Supplement` (text that appears next to a license, such as a preface), or, in `identify_license`, `Tag` for an `SPDX-License-Identifier` tag. |
+| `Variant` | The corpus file that matched. For EUPL-1.2 this is the **language**: `license.fr.txt` is the French text, `license.txt` the English one. |
+| `Confidence` | 0.8 to 1.0. 1.0 is an exact match after normalisation (case, punctuation, whitespace and copyright lines are ignored). |
+| `StartLine`, `EndLine` | 1-based line range of the match in the input. |
+
+More to know:
+
+- **A file can hold several matches.** A dual-licensed `LICENSE` file
+  returns both `EUPL-1.2` and `MIT`.
+- **More fields in the JSON.** `identify_license -json` adds `Type` and
+  `Network` to each match. A tag also has `Licenses` (the identifiers in
+  the expression) and `Problems`.
+- **A tag and a text that differ.** A tag is what the author declares. A
+  text match is evidence of what the file contains. Where the two disagree,
+  a person needs to look at the file.
+
+How the kinds of evidence compare across a whole product is measured in
+[docs/reliability.md](docs/reliability.md).
+
+### How it works
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/flow-dark.svg">
+    <img alt="How a scan works: your files and directories are read and binary files skipped; then SPDX-License-Identifier tags are parsed, checked and typed (stage 1), and license texts are matched: tokenise, frequency filter, q-gram search, score, resolve overlaps (stage 2). The results give the SPDX ID, type, confidence and line range of every match, printed as text or written as JSON, for the next stages: curation, EU policy, SBOM." src=".github/assets/flow-light.svg" width="100%">
+  </picture>
+</p>
+
+Every file is read twice, independently:
+
+- **Its tags.** Each `SPDX-License-Identifier:` line is parsed as an SPDX
+  expression. Every identifier is checked against the SPDX License List,
+  and the expression as a whole gets a type.
+- **Its text.** The text is tokenised: case, punctuation, whitespace and
+  copyright lines do not matter. It is compared with the 518 license and
+  notice texts of the corpus. Every region that matches one of them with a
+  confidence of at least 0.8 is reported.
+
+Both are reported side by side, so a file whose tag and text disagree stands
+out. [docs/engine.md](docs/engine.md) explains each step of the matching.
+
+#### Where it fits
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/pipeline-dark.svg">
+    <img alt="The five-stage license-compliance pipeline: 1, tags and REUSE; 2, text matching; 3, curation; 4, EU policy; 5, SBOM and reports. EU_license_classifier covers the SPDX tags of stage 1 and all of stage 2; the other stages are planned." src=".github/assets/pipeline-light.svg" width="100%">
+  </picture>
+</p>
+
+EU_license_classifier is the **detection** part of a five-stage
+license-compliance pipeline. It does not read package manifests, evaluate
+license compatibility or write SBOMs. Those are other stages.
+[docs/architecture.md](docs/architecture.md) describes each of them and the
+rules for wiring them together.
 
 ### Why this fork
 
@@ -178,54 +282,18 @@ decision:
 | "Licensed under the EUPL, Version 1.2 …" notice in a source file | ❌ no match | ✅ `EUPL-1.2` header · 1.00 |
 | Etalab 2.0, Datenlizenz Deutschland, OGL-UK, NLOD, LiLiQ | ❌ no match | ✅ detected · 1.00 |
 
-Each of these cases is a regression test in [`corpus/testdata/scenarios/`](corpus/testdata/scenarios), and
-`TestCorpusSelfMatch` checks that every one of the 518 license and header
-texts in the corpus is recognised as itself.
-
-### How it works
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/flow-dark.svg">
-    <img alt="How a scan works: your files and directories are read and binary files skipped; then SPDX-License-Identifier tags are parsed, checked and typed (stage 1), and license texts are matched: tokenise, frequency filter, q-gram search, score, resolve overlaps (stage 2). The results give the SPDX ID, type, confidence and line range of every match, printed as text or written as JSON, for the next stages: curation, EU policy, SBOM." src=".github/assets/flow-light.svg" width="100%">
-  </picture>
-</p>
-
-Every file is read twice, independently:
-
-- **Its tags.** Each `SPDX-License-Identifier:` line is parsed as an SPDX
-  expression, every identifier is checked against the SPDX License List, and
-  the expression as a whole gets a type. A tag is what the author declares.
-- **Its text.** The text is tokenised (case, punctuation, whitespace and
-  copyright lines do not matter), compared with the 518 license and notice
-  texts of the corpus, and every region that matches one of them with a
-  confidence of at least 0.8 is reported. A text match is evidence of what
-  the file contains.
-
-Both are reported side by side, so a file whose tag and text disagree stands
-out. [docs/engine.md](docs/engine.md) explains each step of the matching.
-
-#### Where it fits
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/pipeline-dark.svg">
-    <img alt="The five-stage license-compliance pipeline: 1, tags and REUSE; 2, text matching; 3, curation; 4, EU policy; 5, SBOM and reports. EU_license_classifier covers the SPDX tags of stage 1 and all of stage 2; the other stages are planned." src=".github/assets/pipeline-light.svg" width="100%">
-  </picture>
-</p>
-
-EU_license_classifier is the **detection** part of a five-stage
-license-compliance pipeline. It does not read package manifests, evaluate
-license compatibility or write SBOMs; those are other stages, and
-[docs/architecture.md](docs/architecture.md) describes each of them and the
-rules for wiring them together.
+Each of these cases is a regression test in
+[`corpus/testdata/scenarios/`](corpus/testdata/scenarios). A second test,
+`TestCorpusSelfMatch`, checks that each of the 518 license and header texts
+in the corpus is recognised as itself.
 
 ### How reliable is it?
 
-Measured on the full dependency trees of two real products, 545 npm packages
-and 155 Go modules, against the package metadata and a second, independent
-detector ([google/licensecheck](https://github.com/google/licensecheck), the
-one behind pkg.go.dev):
+We measured it on the full dependency trees of two real products: 545 npm
+packages and 155 Go modules. The results were compared with the package
+metadata and with a second, independent detector
+([google/licensecheck](https://github.com/google/licensecheck), the one
+behind pkg.go.dev):
 
 | Evidence | Result |
 | --- | --- |
@@ -235,37 +303,15 @@ one behind pkg.go.dev):
 | SPDX tags | 1,433 tag lines, all well formed |
 | Needs a person | About 4 % of components: 25 of 545 npm packages, 4 of 155 Go modules |
 
-[docs/reliability.md](docs/reliability.md) explains every disagreement, the
-three detection defects the measurement found (all fixed), and how to use
-the results in a software supply chain: what can be accepted automatically
-and what needs a review.
-
-### Reading the results
-
-| Field | Meaning |
-| --- | --- |
-| `Name` | SPDX license identifier, e.g. `EUPL-1.2`, `CECILL-B`. Texts that are not on the SPDX list have a `LicenseRef-` name, e.g. `LicenseRef-Android-SDK`. `Copyright` for a copyright line. |
-| `MatchType` | `License` (full text), `Header` (a short notice that points to a license), `Copyright`, `Supplement` (text that appears next to a license, such as a preface), or, in `identify_license`, `Tag` for an `SPDX-License-Identifier` tag. |
-| `Variant` | The corpus file that matched. For EUPL-1.2 this is the **language**: `license.fr.txt` is the French text, `license.txt` the English one. |
-| `Confidence` | 0.8 to 1.0. 1.0 is an exact match after normalisation (case, punctuation, whitespace and copyright lines are ignored). |
-| `StartLine`, `EndLine` | 1-based line range of the match in the input. |
-
-A file can contain several matches: a dual-licensed `LICENSE` file returns
-both `EUPL-1.2` and `MIT`.
-
-The command-line tool also prints the license **type** (see below) and
-`network: true` when the license's obligations also apply to use over a
-network. Its `-json` output has the same fields as `Type` and `Network`, and,
-for a tag, `Licenses` (the identifiers in the expression) and `Problems`.
-
-Where a file has both a tag and a text match and they differ, the file needs
-a person to look at it. How the different kinds of evidence compare across a
-whole product is measured in [docs/reliability.md](docs/reliability.md).
+[docs/reliability.md](docs/reliability.md) explains every disagreement and
+the three detection defects the measurement found, all fixed. It also shows
+how to use the results in a software supply chain: what can be accepted
+automatically and what needs a review.
 
 ### Common licenses and their types
 
-The licenses that make up most of open source are all in the corpus, and
-each has a regression scenario built from its
+The licenses that make up most of open source are all in the corpus. Each
+has a regression scenario built from its
 [choosealicense.com](https://choosealicense.com/appendix/) template. Their
 types:
 
@@ -280,8 +326,8 @@ types:
 † With a network clause: offering the software over a network counts as
 distribution.
 
-Beyond these, every identifier on the SPDX License List has a type, and so
-does every `LicenseRef-` text in the corpus. Source-available licenses
+Every other identifier on the SPDX License List has a type too, and so does
+every `LicenseRef-` text in the corpus. Source-available licenses
 (`BUSL-1.1`, `SSPL-1.0`, `Elastic-2.0`) and non-commercial ones
 (`CC-BY-NC-4.0`, `PolyForm-Noncommercial-1.0.0`) are recognised and typed as
 such. [docs/license-types.md](docs/license-types.md) explains each type,
@@ -290,8 +336,8 @@ choosealicense.com) disagree.
 
 ### EU coverage
 
-Texts added by this fork, each traceable to its source through
-[`corpus/provenance.json`](corpus/provenance.json):
+These are the texts this fork added. Each can be traced to its source
+through [`corpus/provenance.json`](corpus/provenance.json):
 
 | Group | Licenses |
 | --- | --- |
@@ -304,17 +350,18 @@ Texts added by this fork, each traceable to its source through
 | **AI models** | `OpenMDW-1.0` (SPDX) and `LicenseRef-OpenMDW-1.1` (from its publisher), the open licenses written for model weights; see [docs/model-licenses.md](docs/model-licenses.md) |
 
 The full corpus holds 346 licenses (430 texts), 45 header families (88
-texts) and 24 supplements. What "Licensed under the EUPL" means, and the
-official compatibility appendix, are explained in
-[docs/eu-licensing-notes.md](docs/eu-licensing-notes.md).
+texts) and 24 supplements (37 texts).
+[docs/eu-licensing-notes.md](docs/eu-licensing-notes.md) explains what
+"Licensed under the EUPL" means and what the official compatibility
+appendix says.
 
-### Known limitations
+### Limits
 
 The matcher is tuned for precision: it reports a license only when most of
 its text is present. These gaps are known and tracked in the
 [roadmap](docs/roadmap.md):
 
-- **REUSE metadata is not read.** `SPDX-License-Identifier` tags are, but
+- **REUSE metadata is not read.** `SPDX-License-Identifier` tags are read.
   `REUSE.toml` and `.reuse/dep5`, which declare the license of files that
   cannot carry a tag, are not yet.
 - **The classifier knows texts, not scope.** It does not know which files a
@@ -322,103 +369,163 @@ its text is present. These gaps are known and tracked in the
   what a prebuilt binary bundles. [docs/reliability.md](docs/reliability.md)
   shows how much this matters and how to supply the scope.
 - **Very short statements are not detected.** A bare "Licensed under the
-  EUPL", "MIT © Example" or a link to a license is a handful of words that
-  text matching cannot tell apart from prose. Per the EUPL guidelines the
-  first means *EUPL-1.2-or-later*.
-- **`-only` and `-or-later` are not distinguished in text matches.** GPL,
-  LGPL and AGPL texts are reported with the deprecated IDs `GPL-2.0`,
-  `GPL-3.0`, `LGPL-2.1`, …; a tag says which applies.
-- **Exceptions are part of the name in text matches.** A GPL text with the
-  Classpath exception is reported as `GPL-2.0-with-classpath-exception`, not
-  as the SPDX expression `GPL-2.0-only WITH Classpath-exception-2.0` that a
-  tag would carry.
+  EUPL", "MIT © Example" or a link to a license is a handful of words.
+  Text matching cannot tell them apart from prose. By the EUPL guidelines
+  the first one means *EUPL-1.2-or-later*.
+- **`-only` and `-or-later` are not told apart in text matches.** GPL, LGPL
+  and AGPL texts are reported with the deprecated IDs `GPL-2.0`, `GPL-3.0`,
+  `LGPL-2.1` and so on. A tag says which one applies.
+- **An exception is part of the name in a text match.** A GPL text with the
+  Classpath exception is reported as `GPL-2.0-with-classpath-exception`. A
+  tag would carry the SPDX expression
+  `GPL-2.0-only WITH Classpath-exception-2.0`.
 - **EUPL notices are matched in English only.** Full EUPL texts are matched
   in all 23 languages.
-- **CeCILL French originals are missing** except for CeCILL 1.0 and 2.1:
-  the official source currently serves an incomplete TLS certificate chain.
+- **Most CeCILL French originals are missing.** Only CeCILL 1.0 and 2.1 are
+  in the corpus in French: the official source currently serves an
+  incomplete TLS certificate chain.
 - **Copyright holders are not extracted.** Copyright lines are located, but
-  the holder is not parsed out. A line is taken for a notice when it has a
+  the holder is not parsed out. A line counts as a notice when it has a
   year, a `(c)` or `©` mark, or one of the forms "Copyright The X Authors",
-  "Copyright Contributors to X" and `SPDX-FileCopyrightText:`; a bare
-  "Copyright Example Inc." is not, because it cannot be told apart from
+  "Copyright Contributors to X" and `SPDX-FileCopyrightText:`. A bare
+  "Copyright Example Inc." does not, because it cannot be told apart from
   license text such as "Copyright Holder means ...".
-
-The limits of the other two scanners are in their documents:
-[cryptography](docs/cryptography.md#limits) and
-[model licenses](docs/model-licenses.md#limits).
 
 ## Cryptography
 
-`identify_cryptography` lists the cryptography a Go program uses, so that
-you can find what is weak today and what a quantum computer could break.
+`identify_cryptography` lists the cryptography a Go program uses. You can
+then see what is weak today and what a quantum computer could break.
 
-- **What it reads.** Go source code: the uses of the standard library's
-  `crypto/...` packages and of `golang.org/x/crypto` (61 packages
-  catalogued). It reads the code as text, without running or compiling it.
-- **What it reports.** Each algorithm or protocol with the parameters the
-  code shows: `AES-256-GCM`, `RSA-PSS-SHA-256`, `ECDSA-P-384`, TLS cipher
-  suites with their IANA identifiers, SSH algorithms with their SSH names.
-- **Status.** Broken, insecure or deprecated, only where the Go
-  documentation says so, with the sentence quoted.
-- **Quantum risk.** Vulnerable, hybrid or resistant.
-- **Output.** Text, JSON, and a CycloneDX cryptography bill of materials
-  (CBOM), version 1.7 or 1.6.
+### What it reports
+
+- **Algorithms and protocols**, with the parameters the code shows:
+  `AES-256-GCM`, `RSA-PSS-SHA-256`, `ECDSA-P-384`, TLS cipher suites with
+  their IANA identifiers, SSH algorithms with their SSH names.
+- **Status**: broken, insecure or deprecated. A status is set only where
+  the Go documentation says so, and the sentence is quoted.
+- **Quantum risk**: vulnerable, hybrid or resistant.
+- **A bill of materials**: a CycloneDX cryptography BOM (CBOM), version 1.7
+  or 1.6, besides text and JSON.
+
+It reads Go source code: the uses of the standard library's `crypto/...`
+packages and of `golang.org/x/crypto`, 61 packages in all. It reads the
+code as text. Nothing is compiled and nothing is run.
+
+### Run it
 
 ```bash
 identify_cryptography -cbom cbom.json ./...
 ```
 
-```text
-seal.go:19:15 AES-256-GCM (ae, mode: gcm, symbol: crypto/cipher.NewGCM)
-keys.go:21:13 RSA-2048 (pke, quantum: vulnerable, symbol: crypto/rsa.GenerateKey)
-legacy.go:17:9 MD5 (hash, status: broken, symbol: crypto/md5.Sum)
-client.go:21:3 TLS without certificate verification (protocol: tls, status: insecure, symbol: crypto/tls.Config.InsecureSkipVerify)
+You can try it on the example sources of this repository:
+
+```bash
+cd cryptography/testdata && identify_cryptography src
 ```
 
-`-cbom` writes a CycloneDX 1.7 cryptography bill of materials (`-cbom_spec
-1.6` for 1.6), and `-json` the assets with every place each is used. The
-output never names a file by its absolute path, so a report does not record
-where the scan ran. The exit status is 0 when cryptography was found, and 1
-when nothing was found or something could not be scanned: the report is
-then not complete. It is also 1 when the report could not be written to
-standard output.
+Part of its report:
 
-It reads Go code only, one file at a time and without type information: a
-key size that comes from another file is not followed, and cryptography
-from third-party libraries or cgo is not seen. A status is set only where
-the Go documentation gives one, so no status does not mean "approved". How
-it works, its sources and its limits:
-[docs/cryptography.md](docs/cryptography.md).
+```text
+src/aead.go:19:15 AES-256-GCM (ae, mode: gcm, symbol: crypto/cipher.NewGCM)
+src/legacy.go:17:9 MD5 (hash, status: broken, symbol: crypto/md5.Sum)
+src/protocols.go:21:3 TLS without certificate verification (protocol: tls, status: insecure, symbol: crypto/tls.Config.InsecureSkipVerify)
+src/pubkey.go:21:13 RSA-2048 (pke, quantum: vulnerable, symbol: crypto/rsa.GenerateKey)
+src/pubkey.go:31:2 ML-KEM-768 (kem, quantum: resistant, symbol: crypto/mlkem.GenerateKey768)
+...
+
+Notices from the Go documentation:
+  broken: MD5
+    MD5 is cryptographically broken and should not be used for secure applications. (crypto/md5)
+  insecure: TLS without certificate verification
+    In this mode, TLS is susceptible to machine-in-the-middle attacks unless custom verification is used. (crypto/tls.Config.InsecureSkipVerify)
+  ...
+
+60 uses of 35 algorithms and 8 protocols in 6 Go files.
+Assets: 5 broken, 4 insecure, 3 deprecated, 9 quantum-vulnerable, 2 quantum-hybrid, 2 quantum-resistant.
+```
+
+How to read it:
+
+- Each line is one use: the file, the line and the column, then the
+  algorithm or protocol.
+- In brackets come its kind (`ae` is authenticated encryption, `pke`
+  public-key encryption, `kem` key encapsulation), its parameters, its
+  status and quantum risk if it has one, and the Go identifier that was
+  used.
+- The notices quote the Go documentation for every status.
+- The output never names a file by its absolute path, so a report does not
+  record where the scan ran.
+
+<details>
+<summary><b>Flags</b></summary>
+
+<br>
+
+| Flag | Meaning |
+| --- | --- |
+| `-cbom FILE` | Write a CycloneDX CBOM. |
+| `-cbom_spec 1.6` | The CycloneDX version of that file: `1.7` (the default) or `1.6`. |
+| `-name NAME` | The name of the scanned software in the CBOM. The default is the name of the first directory given. |
+| `-json FILE` | Write the assets, with every place each is used. |
+| `-tests` | Also scan `_test.go` files. |
+| `-quiet` | Print only the summary. |
+| `-max_size BYTES` | Do not scan files larger than this (default 16 MiB; `0` for no limit). |
+| `-ignore_paths_re LIST` | Comma-separated regular expressions of paths to skip. A directory is skipped when an expression matches its whole name (`vendor`); a file when one matches its whole absolute path (`.*_gen\.go`). |
+
+The exit status is 0 when cryptography was found. It is 2 for a usage
+error. It is 1 when nothing was found, when something could not be scanned
+(the report is then not complete), or when the report could not be written
+to standard output.
+
+</details>
+
+### Limits
+
+- **Go code only**, and only the official packages. Cryptography from
+  third-party libraries, from C code through cgo or from assembly is not
+  seen.
+- **One file at a time, without type information.** A key size that comes
+  from another file is not followed. The asset then keeps its general name,
+  such as `AES`.
+- **A status is Go's.** It is set only where the Go documentation gives
+  one. No status does not mean "approved".
+
+[docs/cryptography.md](docs/cryptography.md) explains how the scanner works,
+its sources and all its limits.
 
 ## Model licenses
 
-`identify_model_license` finds the open-weight AI models stored on a machine
-and says which license each is under and what that license asks of you.
+`identify_model_license` finds the open-weight AI models stored on a machine.
+For each one it says which license it is under and what that license asks of
+you.
 
-- **What it reads.** Hugging Face caches, model folders, GGUF and
-  safetensors files and the Ollama store. It reads headers and small text
-  files only: weights are never loaded, PyTorch files are never opened, and
-  nothing is fetched. Only `-verify_blobs` reads an Ollama model layer in
-  full, once, to check its digest; nothing of it is parsed.
-- **Label and text.** Every license a model declares (model card, GGUF
-  header) and every license text it ships, side by side. SPDX and OpenMDW
-  texts are identified with the corpus.
+### What it reports
+
+- **Label and text, side by side.** Every license a model declares (model
+  card, GGUF header) and every license text it ships. SPDX and OpenMDW texts
+  are identified with the corpus.
 - **Custom model licenses.** 73 license and use policy texts (Llama, Gemma,
   Qwen, Tencent, Kimi, MiniMax and more) are identified from fingerprints.
   The catalogue holds hashes, never the texts.
-- **Conditions.** User and revenue thresholds, hosting gates, EU
-  exclusions, use policies, attribution and naming duties, each with the
-  clause quoted from the model's own file. With a company profile, each
-  condition applies, does not apply or needs review.
+- **Conditions.** User and revenue thresholds, hosting gates, EU exclusions,
+  use policies, attribution and naming duties. Each comes with the clause
+  quoted from the model's own file. With a company profile, each condition
+  applies, does not apply or needs review.
 - **EU AI Act.** A flag for the license condition of the open-source
   exemption, with its reasons.
-- **Output.** Text, JSON, and a CycloneDX bill of materials (1.7 or 1.6)
-  with one `machine-learning-model` component per model.
-- **What needs a person.** A custom license, a changed copy, a text the
-  scanner does not identify, a label with no text, labels that disagree, a
-  use policy in the place of the license, and a fine-tune whose base model
-  is under other terms or under a license that is not fully known. What the
-  scanner does not know is never reported as fine.
+- **A bill of materials**: a CycloneDX BOM (1.7 or 1.6) with one
+  `machine-learning-model` component per model, besides text and JSON.
+
+It reads Hugging Face caches, model folders, GGUF and safetensors files and
+the Ollama store. It reads headers and small text files only:
+
+- Weights are never loaded.
+- PyTorch files are never opened.
+- Nothing is fetched from the network.
+- Only `-verify_blobs` reads an Ollama model layer in full, once, to check
+  its digest. Nothing of it is parsed.
+
+### Run it
 
 ```bash
 identify_model_license -huggingface -ollama ~/models
@@ -428,36 +535,113 @@ identify_model_license -huggingface -ollama ~/models
 identify_model_license -profile company.json -bom models.cdx.json ~/models
 ```
 
-```text
-llama-3.2-3b
-  declared   license: llama3.2 → LicenseRef-scancode-llama-3.2-license-2024 (Llama 3.2 Community License Agreement, a custom license in the catalogue) (README.md)
-  text       LICENSE.txt: Llama 3.2 Community License Agreement (2024-09-25, Hugging Face copy) [LicenseRef-scancode-llama-3.2-license-2024], exact copy
-  text       USE_POLICY.md [use-policy]: Llama 3.2 Acceptable Use Policy [LicenseRef-Meta-Llama-3.2-AUP], exact copy
-  terms      Llama 3.2 Community License Agreement [LicenseRef-scancode-llama-3.2-license-2024], from LICENSE.txt
-  condition  user-threshold, does not apply: If the licensee's products had more than 700 million monthly active users in the month before the Llama 3.2 release, ...
-             why: 50,000 monthly active users, threshold 700,000,000
-  ...
-  terms      Llama 3.2 Acceptable Use Policy [LicenseRef-Meta-Llama-3.2-AUP], from USE_POLICY.md
-  condition  territory, needs review: Meta grants no rights to the multimodal Llama 3.2 models to individuals domiciled in, or companies with their principal place of business in, the EU; ...
-             why: principal place of business NL is in EU; only for multimodal models or rights: check whether this model is one
-  AI Act     license condition likely not met
-             likely not met: a user threshold (Llama 3.2 Community License Agreement); Guidelines para 83
-             ...
-  review     custom-license: LICENSE.txt is the Llama 3.2 Community License Agreement (2024-09-25, Hugging Face copy), an exact copy: ...
-  review     conditions-apply: with the profile, conditions that limit the license: territory needs review (Llama 3.2 Acceptable Use Policy)
-  result     needs review
+You can try it on the example models of this repository, with the example
+profile of a company in the Netherlands:
+
+```bash
+identify_model_license -profile modellicense/testdata/profile.json modellicense/testdata/models
 ```
 
-`-huggingface` and `-ollama` add the default Hugging Face cache and Ollama
-store; any path may be a cache, a model folder or a GGUF or safetensors
-file. A custom model license is identified as an exact copy, the same text
-in another layout, a template with its model name filled in, or a text
-similar to one (a changed copy). `-profile` reads a small JSON file with
-your company's facts (place of business, users, revenue, whether you host
-or redistribute models). `-bom` writes the CycloneDX bill of materials
-(`-bom_spec 1.6` for 1.6). The exit status is 3 when a model needs review.
-Usage, every finding, the catalogue, the conditions and the AI Act flag:
-[docs/model-licenses.md](docs/model-licenses.md).
+Part of its report:
+
+```text
+example-llama-finetune
+  path       modellicense/testdata/models/example-llama-finetune (folder)
+  declared   license: llama3.1 → LicenseRef-scancode-llama-3.1-license-2024 (Llama 3.1 Community License Agreement, a custom license in the catalogue) (README.md)
+  files      model.safetensors
+  base       meta-llama/Llama-3.1-8B-Instruct: LicenseRef-scancode-llama-3.1-license-2024 (its published license file)
+  terms      Llama 3.1 Community License Agreement [LicenseRef-scancode-llama-3.1-license-2024], named by license: llama3.1 (README.md); this copy has no text
+  condition  user-threshold, does not apply: If the licensee's products had more than 700 million monthly active users in the month before the Llama 3.1 release, ...
+             why: 50,000 monthly active users, threshold 700,000,000
+  condition  use-policy, applies: Use must follow the Llama 3.1 Acceptable Use Policy, which the license incorporates by reference.
+  ...
+  AI Act     license condition likely not met
+             likely not met: a user threshold (Llama 3.1 Community License Agreement); Guidelines para 83
+             ...
+  review     label-without-text: README.md declares "llama3.1" (README.md), but this copy has no license file; a label does not show the terms
+  note       base-model: derived from meta-llama/Llama-3.1-8B-Instruct; its license may also apply
+  result     needs review
+
+example-mit
+  path       modellicense/testdata/models/example-mit (folder)
+  declared   license: mit → MIT, permissive (README.md)
+  text       LICENSE: MIT, permissive, standard text
+  AI Act     license condition likely met
+             likely met: MIT, a permissive license; Art. 53(2); recital 102; Guidelines paras 78, 80 and 82
+  result     identified
+
+...
+3 model(s): 1 identified, 2 need review. The result is input for a human review, not legal advice.
+```
+
+How to read it:
+
+- **declared** is a license value from the model card or a GGUF header, and
+  what it names.
+- **text** is a license file and what it holds. A custom model license is
+  identified as an exact copy, the same text in another layout, a template
+  with its model name filled in, or a text similar to one (a changed copy).
+- **base** is a base model whose license is known, from this scan or from
+  the catalogue.
+- **terms** and **condition** list a custom license and its conditions.
+  With `-profile`, each condition has a result and the facts it rests on
+  (`why`).
+- **AI Act** is the flag for the license condition of the open-source
+  exemption, with its reasons.
+- **review** is a finding that needs a person. **note** is a finding that
+  does not.
+- **result** is `identified` only when no finding needs review.
+
+<details>
+<summary><b>Flags</b></summary>
+
+<br>
+
+| Flag | Meaning |
+| --- | --- |
+| `-huggingface` | Also scan the default Hugging Face cache. |
+| `-ollama` | Also scan the default Ollama store. |
+| `-profile FILE` | Read your company's facts from a small JSON file (place of business, users, revenue, whether you host or redistribute models) and say which conditions apply. |
+| `-json FILE` | Write the whole report. |
+| `-bom FILE` | Write a CycloneDX bill of materials of the models. |
+| `-bom_spec 1.6` | The CycloneDX version of that file: `1.7` (the default) or `1.6`. |
+| `-quiet` | Print only the models that need review, and the summary. |
+| `-verify_blobs` | Check the SHA-256 of every Ollama model layer that is read. Slow: layers are gigabytes. License layers are always checked. |
+
+A path may be a cache, a model folder, a folder of models, or a GGUF or
+safetensors file.
+
+The exit status is 0 when models were found and none needs review, and 3
+when at least one needs review. It is 1 when no model was found, a path
+could not be read, or the report could not be written to standard output.
+It is 2 for a usage error or a profile that cannot be read.
+
+</details>
+
+### What needs a person
+
+The scanner sends a model to review when it finds:
+
+- a custom model license, or a changed copy of one;
+- a license text it does not identify;
+- a label with no license text, or labels that disagree;
+- a use policy in the place of the license;
+- a fine-tune whose base model is under other terms, or under a license
+  that is not fully known.
+
+What the scanner does not know is never reported as fine.
+
+### Limits
+
+- **Only the texts of the catalogue.** A custom license that is not in the
+  catalogue is "unidentified" and needs review.
+- **Conditions are summaries.** Each one was read by hand from the published
+  text. The clause quoted from the model's own file is what counts.
+- **Facts outside the files.** Users, revenue, hosting and place of use come
+  from the profile. Without it, the scanner can only list the conditions.
+
+[docs/model-licenses.md](docs/model-licenses.md) covers usage, every
+finding, the catalogue, the conditions, the AI Act flag and all the limits.
 
 ## Go library
 
@@ -568,19 +752,21 @@ for _, m := range report.Models {
 go test ./...
 ```
 
-The suite runs in under 20 seconds. It includes `TestCorpusSelfMatch`, which
-classifies every text in the corpus and fails if any is reported as a
+The suite takes about half a minute. It includes `TestCorpusSelfMatch`,
+which classifies every text in the corpus and fails if one is reported as a
 different license.
 
-The tests log what they check: each scenario and corpus text is a subtest
-that logs the matches it found and the ones expected, and the
-`identify_license` tests log each command they run and its output. To read
-the log, and a summary with the number of scenarios and corpus texts that
-passed:
+The tests log what they check. Each scenario and each corpus text is a
+subtest that logs the matches it found and the ones expected, and the
+command-line tests log each command they run and its output. To read the
+log:
 
 ```bash
 go test -v ./...
 ```
+
+To write the log and a summary with the number of scenarios and corpus
+texts that passed:
 
 ```bash
 go test -json ./... | python3 scripts/ci/test_report.py - --log test.log --summary summary.md
@@ -589,57 +775,52 @@ go test -json ./... | python3 scripts/ci/test_report.py - --log test.log --summa
 CI writes the same summary to the job summary of each run and keeps the log
 as the `test-log-go-<version>` artifact for 30 days.
 
-To re-download the texts this fork added and compare them, and the committed
-files, with the recorded checksums, and to rebuild the license-type data and
-compare it with the committed file (both need access to
-raw.githubusercontent.com; the first also to publications.europa.eu):
+### Checking the generated data
+
+The data files are generated from published sources. Each generator has a
+check that builds its file again and compares it with the committed one:
 
 ```bash
-python3 scripts/corpus/fetch_corpus.py --check
+python3 scripts/corpus/fetch_corpus.py --check              # the texts this fork added
+python3 scripts/licensetype/build_license_types.py --check  # licensetype/licenses.json
+go -C scripts/cryptography run . -check                     # cryptography/catalog.json
+go -C scripts/modellicense run . -check                     # modellicense/catalog.json
+python3 scripts/brand/build_brand_assets.py --check         # the README images
 ```
 
-```bash
-python3 scripts/licensetype/build_license_types.py --check
-```
+The first four need network access. They download their sources again:
 
-The cryptography catalogue is generated from the Go documentation by a
-separate Go module that fetches the Go release it is pinned to. To check
-that it is up to date:
+- the license texts, from raw.githubusercontent.com and
+  publications.europa.eu;
+- the SPDX License List, ScanCode LicenseDB and choosealicense.com data;
+- the Go release and the `golang.org/x/crypto` version that the
+  cryptography catalogue is pinned to;
+- the model license texts from their publishers, pinned by URL and SHA-256.
 
-```bash
-go -C scripts/cryptography run . -check
-```
+The model license check also verifies that each published copy is
+identified as its own entry, that changed copies need review, and that the
+clause of every condition is in every copy.
 
-The model license catalogue (the Hugging Face Hub's license labels, and the
-fingerprints and conditions of 73 custom model license texts) is built the
-same way, from copies pinned by commit and SHA-256. It also checks that each
-copy is identified as its own entry, that changed copies need review, and
-that the clause of every condition is in every copy:
-
-```bash
-go -C scripts/modellicense run . -check
-```
-
-A CBOM of `identify_cryptography` or a model BOM of
-`identify_model_license` is checked against the CycloneDX schemas with:
+To check a CBOM of `identify_cryptography` or a model BOM of
+`identify_model_license` against the CycloneDX schemas:
 
 ```bash
 pip install -r scripts/cyclonedx/requirements.txt
 python3 scripts/cyclonedx/validate_bom.py cbom.json models.cdx.json
 ```
 
-The banner, the diagrams and the footer of this README are SVGs generated
-in the Soleex BV style from the numbers above; after changing them, rebuild
-the images (CI checks that they are up to date). The script needs three
-Python packages, and the fonts it uses are in [scripts/brand](scripts/brand/README.md):
+The banner, the diagrams and the footer of this README are generated in the
+Soleex BV style. After a change to the generator, such as a new number,
+rebuild the images. The script needs three Python packages, and the fonts
+it uses are in [scripts/brand](scripts/brand/README.md):
 
 ```bash
 pip install -r scripts/brand/requirements.txt
 python3 scripts/brand/build_brand_assets.py
 ```
 
-Adding a license, a language version or a regression scenario is explained
-in [docs/corpus.md](docs/corpus.md); the pull request rules are in
+[docs/corpus.md](docs/corpus.md) explains how to add a license, a language
+version or a regression scenario. The pull request rules are in
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Repository layout
@@ -647,45 +828,58 @@ in [docs/corpus.md](docs/corpus.md); the pull request rules are in
 Each scanner has its library packages at the top level, its command in
 `cmd/`, and the generator of its data in `scripts/`:
 
-| Scanner | Library | Command | Data and its generator | Document |
-| --- | --- | --- | --- | --- |
-| Software licenses | `classifier/`, `corpus/`, `spdx/`, `licensetype/` | `cmd/identify_license/` | `corpus/` texts and `provenance.json` (`scripts/corpus/`), `licensetype/licenses.json` (`scripts/licensetype/`) | [engine](docs/engine.md), [corpus](docs/corpus.md), [license types](docs/license-types.md) |
-| Cryptography | `cryptography/` | `cmd/identify_cryptography/` | `cryptography/catalog.json` (`scripts/cryptography/`) | [cryptography](docs/cryptography.md) |
-| Model licenses | `modellicense/` | `cmd/identify_model_license/` | `modellicense/catalog.json` (`scripts/modellicense/`) | [model licenses](docs/model-licenses.md) |
+| | Software licenses | Cryptography | Model licenses |
+| --- | --- | --- | --- |
+| **Library** | `classifier/`, `corpus/`, `spdx/`, `licensetype/` | `cryptography/` | `modellicense/` |
+| **Command**, in `cmd/` | `identify_license/` | `identify_cryptography/` | `identify_model_license/` |
+| **Data**, in the library | the texts in `corpus/`, and `licenses.json` in `licensetype/` | `catalog.json` | `catalog.json` |
+| **Generator**, in `scripts/` | `corpus/`, `licensetype/` | `cryptography/` | `modellicense/` |
+| **Document** | [engine](docs/engine.md), [corpus](docs/corpus.md), [license types](docs/license-types.md) | [cryptography](docs/cryptography.md) | [model licenses](docs/model-licenses.md) |
+
+<details>
+<summary><b>The whole tree</b></summary>
+
+<br>
 
 ```text
 .
-├── classifier/               software licenses: the matching engine (package classifier)
-├── corpus/                   software licenses: the license texts, embedded in the binary (package corpus)
-│   ├── License/<SPDX-ID>/    full texts, one file per variant or language
-│   ├── Header/<SPDX-ID>/     short notices put at the top of source files
-│   ├── Supplement/<SPDX-ID>/ text that appears next to a license, such as a preamble
-│   ├── provenance.json       source URL and SHA-256 of every text this fork added
-│   └── testdata/scenarios/   regression cases: an input and the licenses it must report
-├── spdx/                     software licenses: SPDX expressions and SPDX-License-Identifier tags (package spdx)
-├── licensetype/              software licenses: license types, data in licenses.json (package licensetype)
-├── cryptography/             cryptography: the scanner for Go code and the CBOM; catalogue in catalog.json (package cryptography)
-├── modellicense/             model licenses: readers, identification, conditions, AI Act flag and BOM; catalogue in catalog.json (package modellicense)
+├── classifier/                 software licenses: the matching engine
+├── corpus/                     software licenses: the license texts, embedded in the binary
+│   ├── License/<SPDX-ID>/      full texts, one file per variant or language
+│   ├── Header/<SPDX-ID>/       short notices put at the top of source files
+│   ├── Supplement/<SPDX-ID>/   text that appears next to a license, such as a preamble
+│   ├── provenance.json         source URL and SHA-256 of every text this fork added
+│   └── testdata/scenarios/     regression cases: an input and the licenses it must report
+├── spdx/                       software licenses: SPDX expressions and tags
+├── licensetype/                software licenses: license types (licenses.json)
+├── cryptography/               cryptography: the scanner and the CBOM (catalog.json)
+├── modellicense/               model licenses: the scanner and the model BOM (catalog.json)
 ├── cmd/
-│   ├── identify_license/     the software license command-line tool
-│   ├── identify_cryptography/  the cryptography command-line tool
-│   └── identify_model_license/ the model license command-line tool
-├── internal/                 code only the commands, the BOM writers and the tests use
-│   ├── backend/, results/    identify_license: the concurrent file scanner and its result format
-│   ├── cyclonedx/            the CycloneDX document that the CBOM and the model BOM share; the official schemas in schemas/
-│   └── modelfixture/         model license tests: tiny model stores built in a temporary folder
-├── scripts/                  tools that are not part of the Go build, one folder per job
-│   ├── corpus/               fetch_corpus.py: re-downloads the added texts and checks them
-│   ├── licensetype/          build_license_types.py: builds licensetype/licenses.json
-│   ├── evaluation/           evaluate_aggregate.py and lcref/: the reliability measurement
-│   ├── cryptography/         builds cryptography/catalog.json from the Go documentation
-│   ├── modellicense/         builds modellicense/catalog.json from pinned copies of the texts
-│   ├── cyclonedx/            validate_bom.py: checks a CBOM or a model BOM against the CycloneDX schemas
-│   ├── ci/                   test_report.py: test log and summary from go test -json
-│   └── brand/                build_brand_assets.py, fonts and mark: the README images
-├── docs/                     one document per scanner and topic; start at docs/README.md
-└── .github/                  CI, the weekly source drift check, issue templates, README images
+│   ├── identify_license/       the software license command
+│   ├── identify_cryptography/  the cryptography command
+│   └── identify_model_license/ the model license command
+├── internal/                   code that only this module uses
+│   ├── backend/, results/      identify_license: the file scanner and its results
+│   ├── cyclonedx/              the shared BOM document and the official schemas
+│   ├── printable/              makes text from scanned files safe to print
+│   └── modelfixture/           tiny model stores for the model license tests
+├── scripts/                    generators and checks; not part of the Go build
+│   ├── corpus/                 fetch_corpus.py: downloads and checks the added texts
+│   ├── licensetype/            build_license_types.py: builds licensetype/licenses.json
+│   ├── cryptography/           builds cryptography/catalog.json from the Go documentation
+│   ├── modellicense/           builds modellicense/catalog.json from pinned license texts
+│   ├── cyclonedx/              validate_bom.py: checks a BOM against the schemas
+│   ├── evaluation/             the measurement behind docs/reliability.md
+│   ├── ci/                     test_report.py: test log and summary from go test -json
+│   └── brand/                  the README images: generator, fonts and the Soleex mark
+├── docs/                       one document per scanner and topic; start at docs/README.md
+└── .github/                    CI, the weekly source check, issue templates, README images
 ```
+
+</details>
+
+[docs/architecture.md](docs/architecture.md#where-the-code-is) says what is
+in each file of the larger packages.
 
 ## Documentation
 

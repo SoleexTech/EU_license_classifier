@@ -161,6 +161,13 @@ All notable changes to this project are documented here. The format follows
   in Blender's Cycles from the Soleex 3D kit and the scenes of
   `scripts/brand/scene3d.py`; the binary-wordmark footer is gone.
 - The mind map has two new cards, Cryptography and Output.
+- The README is reorganised for reading. The quick start comes first and
+  ends with one table of the exit statuses. Each scanner has the same parts:
+  what it reports, how to run it, how to read the report, its flags and its
+  limits. The sample reports of `identify_cryptography` and
+  `identify_model_license` come from the example files of the repository, so
+  anyone can reproduce them. `docs/architecture.md` says what is in each
+  file of the larger packages.
 - `identify_model_license`, reviewed before its first release. What it does
   not know is never reported as fine:
   - A license file is standard text only when it matches the corpus text
