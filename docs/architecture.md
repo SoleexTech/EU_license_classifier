@@ -59,6 +59,7 @@ flowchart TD
     subgraph internal["internal/"]
         backend["backend, results<br/>concurrent file scanner"]
         cyclonedx["cyclonedx<br/>BOM document"]
+        printable["printable<br/>text safe to print"]
     end
     cryptography["cryptography<br/>Go code scanner, CBOM"]
     modellicense["modellicense<br/>readers, catalogue,<br/>conditions, model BOM"]
@@ -72,6 +73,7 @@ flowchart TD
     modellicense --> classifier & corpus & spdx & licensetype
     cryptography --> cyclonedx
     modellicense --> cyclonedx
+    il & ic & im --> printable
 ```
 
 Three things follow from this picture:
@@ -87,6 +89,66 @@ Three things follow from this picture:
   so it uses `corpus` and `classifier` to recognise those texts, `spdx` to
   read license expressions, and `licensetype` to say what type they are. Its
   own catalogue covers the custom model licenses that SPDX does not list.
+
+### Where the code is
+
+Each package is one folder, with no packages inside it. The larger packages
+split their work over files like this.
+
+**Software licenses**
+
+| File | What is in it |
+| --- | --- |
+| `classifier/classifier.go` | The API (`Classifier`, `Match`, `Results`) and the last step of a match: choosing between matches that overlap |
+| `classifier/tokenizer.go` | Text to tokens. Copyright notices are taken out here and reported as matches of their own |
+| `classifier/document.go` | A tokenised text with its index, and the dictionary of words |
+| `classifier/frequencies.go` | The frequency filter, which rules out most of the corpus cheaply |
+| `classifier/searchset.go` | q-grams and search sets, which find where a corpus text may be |
+| `classifier/diff.go`, `scoring.go` | The word-by-word comparison of a candidate, and its confidence |
+| `classifier/trace.go` | Tracing of the steps, for debugging |
+| `corpus/corpus.go` | The embedded texts and `DefaultClassifier()` |
+| `spdx/expression.go`, `tags.go` | SPDX expressions (parse, check, type) and the tags in a file |
+| `licensetype/licensetype.go` | The type of a license or an exception, read from `licenses.json` |
+| `internal/backend`, `internal/results` | What `identify_license` runs: files classified concurrently, and the result format |
+
+**Cryptography**
+
+| File | What is in it |
+| --- | --- |
+| `cryptography/scan.go` | The scanner: parses a Go file and reports each use as a `Finding` |
+| `cryptography/values.go` | Reads the values the code shows, such as a key size, without running it |
+| `cryptography/catalog.go` | The embedded catalogue: what each Go identifier means |
+| `cryptography/asset.go` | Groups the findings into one `Asset` per algorithm |
+| `cryptography/cbom.go` | The CycloneDX CBOM |
+
+**Model licenses** (all in `modellicense/`)
+
+| Files | What is in them |
+| --- | --- |
+| `scan.go`, `huggingface.go`, `ollama.go` | Finding models: folders, the Hugging Face cache, the Ollama store |
+| `fsys.go`, `fsys_unix.go`, `fsys_other.go` | Opening files safely: a link is followed only inside the scanned folder |
+| `gguf.go`, `safetensors.go`, `card.go` | Reading file headers and model cards |
+| `labels.go` | What a declared license value names |
+| `identify.go`, `standard.go` | Identifying a license text, and comparing it with the standard text word for word |
+| `catalog.go`, `fingerprint.go`, `match.go` | The catalogue of custom licenses, and matching a text to it by fingerprint |
+| `fingerprint_build.go` | Computing fingerprints. Only the generator and the tests use it |
+| `conditions.go`, `anchor.go` | The conditions of a license, and the clause that sets each one |
+| `profile.go`, `evaluate.go` | The company profile, and evaluating a condition against it |
+| `assess.go` | Which licenses apply to a model, the license of its base model, and the AI Act flag |
+| `findings.go`, `describe.go` | What needs review, and the wording of the report |
+| `bom.go` | The CycloneDX model BOM |
+
+**Shared** (in `internal/`)
+
+| Package | What is in it |
+| --- | --- |
+| `cyclonedx` | The BOM document that both BOM writers share, and the official schemas |
+| `printable` | Makes file names and values from scanned files safe to print: control characters are escaped |
+| `modelfixture` | Tiny model stores that the model license tests build |
+
+Each command is one `main.go` in `cmd/`: flags, the text report and the exit
+status. Tests sit next to the code they test, and files that only build on
+some systems end in `_unix` or `_other`.
 
 ### Where to change what
 
