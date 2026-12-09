@@ -65,6 +65,11 @@ go -C scripts/modellicense run . -check      # the model license catalogue too
 python3 scripts/brand/build_brand_assets.py --check
 ```
 
+CI runs `gofmt`, `go vet` and the tests with Go 1.22 and with the latest Go
+release. The two `gofmt` versions do not always agree, so check the
+formatting with both ([CONTRIBUTING.md](CONTRIBUTING.md#development-setup)
+shows how).
+
 The CBOM and the model BOM must validate against the CycloneDX schemas
 (`identify_model_license` exits with status 3 here: the example models need
 review):

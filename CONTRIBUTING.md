@@ -38,9 +38,17 @@ Before opening a pull request, run:
 gofmt -l . && go vet ./... && go test ./...
 ```
 
-`gofmt -l .` must print nothing. CI runs the same commands, and these
-checks of the generated data and of the BOMs (the full list is in
-[CLAUDE.md](CLAUDE.md#before-you-push)):
+`gofmt -l .` must print nothing. CI runs it with Go 1.22 and with the latest
+Go release, and the two do not always align a table the same way. When they
+disagree, arrange the code so that both format it alike. To run the `gofmt`
+of another release, for example Go 1.27.4:
+
+```bash
+"$(GOTOOLCHAIN=go1.27.4 go env GOROOT)/bin/gofmt" -l .
+```
+
+CI runs the same commands, and these checks of the generated data and of the
+BOMs (the full list is in [CLAUDE.md](CLAUDE.md#before-you-push)):
 
 ```bash
 go -C scripts/cryptography run . -check
