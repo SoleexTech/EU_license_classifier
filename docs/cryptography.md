@@ -2,41 +2,57 @@
 
 # Cryptography inventory
 
-`identify_cryptography` reads Go source code and reports **which cryptography it
+`identify_cryptography` reads source code and reports **which cryptography it
 uses**: each algorithm and protocol, where it is used, what kind of
 cryptography it is (cipher, hash, signature, key exchange, ...), its
 parameters where the code shows them (key size, mode, padding, curve), whether
-a quantum computer could break it, and what the Go documentation says about
-its security. It can write the result as a **CycloneDX cryptography bill of
-materials (CBOM)**.
+a quantum computer could break it, and what the documentation of the library
+says about its security. It can write the result as a **CycloneDX
+cryptography bill of materials (CBOM)**.
+
+It reads these languages, and in each one the official cryptography
+libraries:
+
+| Language | Files | Libraries |
+| --- | --- | --- |
+| Go | `.go` | The standard library's `crypto/...` packages and [`golang.org/x/crypto`](https://pkg.go.dev/golang.org/x/crypto) |
+| Python | `.py`, `.pyw` | The standard library (`hashlib`, `hmac`, `secrets`, `ssl`, `os.urandom`) and [`cryptography`](https://cryptography.io/), the package of the Python Cryptographic Authority |
+
+A project written in both gets one report.
 
 ```bash
 go install github.com/SoleexTech/EU_license_classifier/cmd/identify_cryptography@latest
-identify_cryptography -cbom cbom.json ./...
+identify_cryptography -cbom cbom.json .
 ```
 
 ```text
-seal.go:19:15 AES-256-GCM (ae, mode: gcm, symbol: crypto/cipher.NewGCM)
-keys.go:21:13 RSA-2048 (pke, quantum: vulnerable, symbol: crypto/rsa.GenerateKey)
-keys.go:24:2 RSA-PKCS1-1.5-SHA-1 (signature, padding: pkcs1v15, quantum: vulnerable, status: broken, symbol: crypto/rsa.SignPKCS1v15)
-legacy.go:17:9 MD5 (hash, status: broken, symbol: crypto/md5.Sum)
-client.go:21:3 TLS without certificate verification (protocol: tls, status: insecure, symbol: crypto/tls.Config.InsecureSkipVerify)
+go/aead.go:19:15 AES-256-GCM (ae, mode: gcm, symbol: crypto/cipher.NewGCM)
+go/pubkey.go:21:13 RSA-2048 (pke, quantum: vulnerable, symbol: crypto/rsa.GenerateKey)
+go/pubkey.go:24:2 RSA-PKCS1-1.5-SHA-1 (signature, padding: pkcs1v15, quantum: vulnerable, status: broken, symbol: crypto/rsa.SignPKCS1v15)
+go/legacy.go:17:9 MD5 (hash, status: broken, symbol: crypto/md5.Sum)
+go/protocols.go:21:3 TLS without certificate verification (protocol: tls, status: insecure, symbol: crypto/tls.Config.InsecureSkipVerify)
+python/ciphers.py:19:14 AES-256-GCM (ae, mode: gcm, symbol: cryptography.hazmat.primitives.ciphers.Cipher)
+python/hashes.py:14:5 MD5 (hash, status: insecure, symbol: hashlib.md5)
+python/protocols.py:23:27 TLS without certificate verification (protocol: tls, status: insecure, symbol: ssl.CERT_NONE)
 
-Notices from the Go documentation:
+Notices from the documentation:
   broken: MD5
     MD5 is cryptographically broken and should not be used for secure applications. (crypto/md5)
   ...
 
-60 uses of 35 algorithms and 8 protocols in 6 Go files.
-Assets: 5 broken, 4 insecure, 3 deprecated, 9 quantum-vulnerable, 2 quantum-hybrid, 2 quantum-resistant.
+148 uses of 79 algorithms and 13 protocols in 6 Go files and 6 Python files.
+Assets: 5 broken, 14 insecure, 10 deprecated, 24 quantum-vulnerable, 2 quantum-hybrid, 2 quantum-resistant.
 ```
 
-Each line is one use: the position, the algorithm or protocol, its
-CycloneDX primitive (`ae` is authenticated encryption, `pke` public-key
-encryption), the details the code shows, and the Go identifier that names it.
+This is the report of the scanner's own examples, in
+[`cryptography/testdata`](../cryptography/testdata). Each line is one use: the
+position, the algorithm or protocol, its CycloneDX primitive (`ae` is
+authenticated encryption, `pke` public-key encryption), the details the code
+shows, and the identifier that names it.
 
 - [Running it](#running-it)
 - [What it detects](#what-it-detects)
+- [Python](#python)
 - [Where the knowledge comes from](#where-the-knowledge-comes-from)
 - [Status: broken, insecure, deprecated](#status-broken-insecure-deprecated)
 - [Quantum: vulnerable, hybrid, resistant](#quantum-vulnerable-hybrid-resistant)
@@ -59,29 +75,33 @@ Directories are scanned recursively, with or without a trailing `/...`.
 | `-cbom_spec 1.6` | The CycloneDX version of that file: `1.7` (the default) or `1.6` |
 | `-name NAME` | The name of the scanned software in the CBOM. The default is the name of the first directory given |
 | `-json FILE` | Write the assets, with every place each is used, in the scanner's own format |
-| `-tests` | Also scan `_test.go` files |
+| `-tests` | Also scan test files: `_test.go` files, and for Python `test_*.py`, `*_test.py`, `conftest.py` and the files in a directory named `tests` or `test` |
 | `-quiet` | Print only the summary |
 | `-max_size BYTES` | Do not scan files larger than this (the default is 16 MiB; `0` means no limit). Such a file is named on standard error |
 | `-ignore_paths_re LIST` | Skip paths. The list is regular expressions separated by commas, so an expression cannot contain a comma. A directory is skipped when an expression matches its whole name (`vendor`), a file when one matches its whole absolute path (`.*_gen\.go`) |
 
 ### What is scanned
 
-Every `.go` file under the paths given. These are skipped:
+Every file of the languages above under the paths given. These are skipped:
 
-- `_test.go` files, unless `-tests` is given;
-- directories named `testdata`, and directories whose name starts with `.` or
-  `_`, as the `go` command skips them;
+- test files, unless `-tests` is given;
+- directories whose name starts with `.` (`.git`, `.venv`);
+- Go files in a directory named `testdata` or whose name starts with `_`,
+  as the `go` command skips them. Python has no such rule, so its files
+  there are scanned;
 - what `-ignore_paths_re` matches.
 
 A file or directory named on the command line is always scanned, whatever
-its name. Vendored code is scanned: it is part of the program.
+its name. Vendored code is scanned: it is part of the program. So is a
+Python virtual environment in a directory such as `venv`: leave it out with
+`-ignore_paths_re venv`.
 
 A symbolic link given on the command line is followed. Inside a directory, a
 link to a directory is not followed, and a link to a file is read. Only
 regular files are read: a named pipe or a device with a `.go` name is passed
 over, so it cannot block the scan. A file that several paths lead to is
-scanned once. When a path leads to no Go file,
-a note on standard error says so.
+scanned once. When a path leads to no file of these languages, a note on
+standard error says so.
 
 ### How files are named
 
@@ -107,17 +127,23 @@ the same names. Run the scan from a directory above both to tell them apart.
 | 2 | Usage error: no path, an unknown flag, or a flag value that is not valid |
 
 A path that cannot be read and a file that does not parse are reported on
-standard error. A file does not parse when it is not valid Go for the Go
-release the tool was built with; nothing of that file is reported. The other
-paths and files are still scanned. Their results are printed and written,
-`-json` and `-cbom` included, and the exit status is 1. So a status of 1
-with output means: the report is not complete.
+standard error. A Go file does not parse when it is not valid Go for the Go
+release the tool was built with; nothing of that file is reported. A Python
+file is read as a list of words and symbols, not parsed, so one with a
+syntax error is still scanned. The other paths and files are still scanned.
+Their results are printed and written, `-json` and `-cbom` included, and the
+exit status is 1. So a status of 1 with output means: the report is not
+complete.
 
 ## What it detects
 
-Every use of an identifier of the **official Go cryptography packages**: the
-standard library's `crypto/...` packages (25) and
-[`golang.org/x/crypto`](https://pkg.go.dev/golang.org/x/crypto) (36
+Every use of an identifier of the official cryptography libraries of the
+language. This section is about Go; [Python](#python) has its own. In both,
+the same algorithm gets the same name: `AES-256-GCM` is `AES-256-GCM`
+whatever the language.
+
+In Go, the libraries are the standard library's `crypto/...` packages (25)
+and [`golang.org/x/crypto`](https://pkg.go.dev/golang.org/x/crypto) (36
 packages). A use is a call (`aes.NewCipher(key)`), a reference
 (`crypto.SHA256`, `tls.TLS_RSA_WITH_RC4_128_SHA`) or a type
 (`*rsa.PrivateKey`). An import that names no identifier, such as
@@ -216,6 +242,71 @@ variable is declared in the file:
 
 An assignment in a file that does not import `crypto/tls` is not reported.
 
+## Python
+
+The scanner reports every use of a catalogued name of these modules:
+
+| Library | Modules |
+| --- | --- |
+| The standard library | `hashlib`, `hmac`, `secrets`, `ssl`, and `os.urandom` and `os.getrandom` |
+| [`cryptography`](https://cryptography.io/) | `cryptography.fernet`, and under `cryptography.hazmat`: the hashes, HMAC, CMAC and Poly1305, the ciphers with their modes, the AEAD ciphers, key wrapping, the key derivation functions, the asymmetric algorithms (RSA, DSA, Diffie-Hellman, elliptic curves, Ed25519, Ed448, X25519, X448) and the `decrepit` ciphers |
+
+That is 32 modules and 172 names. A use is a call
+(`hashlib.sha256(data)`), a reference (`ssl.TLSVersion.TLSv1_2`,
+`hashes.SHA256` in a table) or a type hint (`key: rsa.RSAPrivateKey`). An
+import statement is not a use.
+
+| The code | Reported |
+| --- | --- |
+| `import hashlib` … `hashlib.sha256(data)` | `SHA-256` |
+| `from hashlib import md5 as m` … `m(data)` | `MD5`, with its notice |
+| `hashlib.new("sha3_256")`, `hmac.new(key, msg, "sha384")` | `SHA-3-256`, `HMAC-SHA-384` |
+| `hmac.new(key, msg, hashlib.sha256)` | `HMAC-SHA-256` |
+| `key = os.urandom(32)` … `Cipher(algorithms.AES(key), modes.GCM(nonce))` | `AES-256-GCM` (one finding: the cipher is part of the mode) |
+| `AESGCM(AESGCM.generate_key(bit_length=256))` | `AES-256-GCM` |
+| `rsa.generate_private_key(public_exponent=65537, key_size=2048)` | `RSA-2048` |
+| `ec.generate_private_key(ec.SECP384R1())` | `EC-P-384` |
+| `ec.ECDSA(hashes.SHA256())` | `ECDSA-SHA-256` |
+| `PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=600000)` | `PBKDF2-SHA-256` |
+| `ssl.create_default_context()`, `ssl.TLSVersion.TLSv1_2` | `TLS`, `TLS 1.2` |
+| `context.verify_mode = ssl.CERT_NONE` | `TLS without certificate verification`, with its notice |
+
+**Names.** A name is what the file imports under it: `import hashlib`,
+`import hashlib as h`, `from hashlib import md5 as m`, and the modules of a
+package (`from cryptography.hazmat.primitives import hashes`). An import
+inside a function counts for the whole file. A name is not a use:
+
+- where the file binds it: `SSLContext = None`, a loop variable, the keyword
+  of an argument (`configure(md5=False)`);
+- inside a function that has a parameter or a variable of that name
+  (`def digest(data, md5): ...`).
+
+**Arguments.** They are read by position and by keyword, as the documented
+signature names them. A value is followed to a variable that its scope
+assigns exactly once. The scope is the function, the class or the file. A
+parameter, a loop variable, a name assigned twice and a name declared
+`global` have no value the scanner can rely on, and the asset keeps its
+general name:
+
+```python
+def make(bits):
+    return rsa.generate_private_key(65537, bits)  # reported as RSA
+```
+
+The length of a key is read from a string of bytes written in the file, from
+`os.urandom(32)` and `secrets.token_bytes(32)`, and from a call that
+generates a key of a known size.
+
+**Folding.** As in Go, a cipher or a hash that is only the argument of
+another call is part of that finding, and is reported by itself as well
+when its variable is used in another way.
+
+**Test files** are `test_*.py`, `*_test.py`, `conftest.py` and every file in
+a directory named `tests` or `test`: the conventions of `unittest` and
+pytest. They are scanned with `-tests` only.
+
+See [Limits](#limits) for what the Python reader does not see.
+
 ## Where the knowledge comes from
 
 Only from official sources, pinned to a version and checked by a program:
@@ -226,12 +317,17 @@ Only from official sources, pinned to a version and checked by a program:
 | The same for the extended packages | [`golang.org/x/crypto`](https://pkg.go.dev/golang.org/x/crypto) | v0.59.0 |
 | TLS cipher suites: IANA identifier, TLS versions, insecure or not | `crypto/tls.CipherSuites()` and `crypto/tls.InsecureCipherSuites()` | go1.27.4 |
 | SSH algorithm names and which are insecure | the constants of `golang.org/x/crypto/ssh` and `ssh.InsecureAlgorithms()` | v0.59.0 |
+| Python: which names exist, their parameters, the notices quoted | The documentation of [CPython](https://github.com/python/cpython/tree/v3.15.3/Doc/library), the pages of `hashlib`, `hmac`, `os`, `secrets` and `ssl` | v3.15.3 |
+| The same for the `cryptography` package | The documentation of [pyca/cryptography](https://github.com/pyca/cryptography/tree/51.0.1/docs), 19 pages | 51.0.1 |
 | Field names and allowed values (primitive, mode, padding, function, protocol type) | CycloneDX JSON schemas | 1.6.1 and 1.7 |
 | Algorithm families and elliptic-curve identifiers | CycloneDX 1.7 cryptography registry (`cryptography-defs.schema.json`) | 1.7 |
 
-All of it is compiled into the catalogue
-[`cryptography/catalog.json`](../cryptography/catalog.json), which is embedded in
-the binary: scanning needs no network access. What is written by hand is
+All of it is compiled into the catalogues in
+[`cryptography/catalog`](../cryptography/catalog), one file for each language
+(`go.json`, `python.json`). They are embedded in the binary: scanning needs
+no network access.
+
+**Go.** What is written by hand is
 [`scripts/cryptography/mapping.json`](../scripts/cryptography/mapping.json):
 which algorithm each identifier names (that `aes.NewCipher` is AES and
 `cipher.NewGCM` is the GCM mode), and the few notices the generator does not
@@ -251,6 +347,27 @@ generator refuses to write the catalogue unless:
   `deprecated`) and a quote, and the quote is one or more whole sentences of
   the documentation: of the identifier or its package, or of the struct field.
 
+**Python.** The documentation is read from the publishers' repositories at
+a release tag. Each page is pinned by its URL, which holds the version, and
+by its SHA-256; the catalogue records both. What is written by hand is
+[`scripts/cryptography/languages/python.json`](../scripts/cryptography/languages/python.json),
+which says for each documented name which algorithm it is, and
+[`algorithms.json`](../scripts/cryptography/algorithms.json), which
+describes each algorithm once. The generator reads the pages and refuses to
+write the catalogue unless:
+
+- every page has the SHA-256 recorded for it;
+- every module the pages document is mapped, or excluded with a reason;
+- every name a mapped module declares is mapped, or left out on purpose;
+- every mapped name is declared by the documentation, and every parameter
+  the mapping names is in its documented signature;
+- every value is allowed by both CycloneDX schemas or by the registry;
+- every notice has a status and a quote, and the quote is one or more whole
+  sentences of the documentation of that name or of its module.
+
+So a name the next release adds stops the generator until someone decides
+what it is.
+
 The CycloneDX schemas used for these checks are in
 [`internal/cyclonedx/schemas`](../internal/cyclonedx/schemas), copied
 from [CycloneDX/specification](https://github.com/CycloneDX/specification)
@@ -259,8 +376,10 @@ at tags 1.6.1 and 1.7.
 ## Status: broken, insecure, deprecated
 
 The scanner does not have opinions of its own about which algorithms are
-weak. A status is set only when the Go documentation says so, and the
-sentence is quoted with its source in the output and in the CBOM.
+weak. A status is set only when the documentation of the library says so,
+and the sentence is quoted with its source in the output and in the CBOM.
+
+In Go:
 
 | Status | When | Example |
 | --- | --- | --- |
@@ -283,9 +402,28 @@ SHA-1's notice. HMAC-SHA-1 and RSA-OAEP-SHA-1 do not, because they do not
 rely on the collision resistance that SHA-1 lacks; the catalogue says for
 each algorithm which of its inputs it inherits from.
 
+In Python, the generator finds no notice by itself. Each one is written in
+the mapping with the sentences it quotes, and checked against the pages:
+
+| Status | When | Example |
+| --- | --- | --- |
+| `insecure` | The documentation states a weakness: collisions, attacks, weak keys, or a check that is turned off | `hashlib.md5` and `hashlib.sha1` ("known hash collision weaknesses"), `hashes.MD5`, `hashes.SHA1`, `modes.ECB`, `algorithms.ARC4`, `ssl.CERT_NONE`, `ssl.PROTOCOL_SSLv3` |
+| `deprecated` | The documentation says deprecated, legacy, discouraged or not recommended, without stating a weakness | `padding.PKCS1v15`, `algorithms.TripleDES`, the `dsa` and `dh` modules, the Brainpool curves, `ssl.PROTOCOL_TLSv1`, `ssl.TLSVersion.TLSv1_1` |
+
+Neither Python documentation calls an algorithm broken, so no Python asset
+has that status.
+
+**The status is the library's.** The Go documentation says that MD5 "is
+cryptographically broken"; the Python documentation says that it has "known
+hash collision weaknesses". So MD5 is `broken` in Go code and `insecure` in
+Python code, each with the sentence of its own documentation. In a project
+with both languages these are two assets named `MD5`. An algorithm without a
+notice is one asset, with the places of both languages.
+
 No status is not a clean bill of health. Go does not deprecate TLS 1.0 and
-1.1, for instance (RFC 8996 does), so `TLS 1.0` is reported without one. The
-status answers "what does the Go project say about this", nothing more.
+1.1, for instance (RFC 8996 does), so `TLS 1.0` is reported without one in
+Go code. The status answers "what does the documentation of this library say
+about this", nothing more.
 
 ## Quantum: vulnerable, hybrid, resistant
 
@@ -324,7 +462,7 @@ Each asset becomes one component of type `cryptographic-asset`:
 | `algorithmProperties.curve` (1.6) | the same curve identifier |
 | `algorithmProperties.nistQuantumSecurityLevel` | see [Quantum](#quantum-vulnerable-hybrid-resistant) |
 | `protocolProperties.type`, `version`, `cipherSuites` | `tls`, `1.2`, the suite with its IANA identifiers (`0xC0`, `0x2F`). SSL 3.0 has the type `tls`, because CycloneDX has no type for SSL, and the version `SSL 3.0` |
-| `evidence.occurrences` | every use: `location` (the file, [named as in the text output](#how-files-are-named)), `line`, `offset` (the column in the line, in bytes, counted from 0) and `symbol` (the Go identifier) |
+| `evidence.occurrences` | every use: `location` (the file, [named as in the text output](#how-files-are-named)), `line`, `offset` (the column in the line, in bytes, counted from 0) and `symbol` (the identifier: `crypto/rsa.GenerateKey`, `hashlib.sha256`) |
 
 What CycloneDX has no field for goes in properties named `soleex:cryptography:*`:
 `status`, each `notice` (status, quoted sentence, source), `quantum`, the
@@ -335,10 +473,12 @@ only). The metadata records the scanned software as the BOM's component
 
 The same algorithm used with different notices or identifiers is a separate
 asset: AES-128-CBC in `crypto/cipher` and SSH's `aes128-cbc`, which SSH
-lists as insecure, are two components. The `bom-ref` of an asset is derived
-from its properties and its notices, so it stays the same from one scan to
-the next. A new version of the catalogue can change it: when Go rewords a
-notice, the asset gets a new `bom-ref`.
+lists as insecure, are two components. So are MD5 in Go code and MD5 in
+Python code, and SHA-1 from `hashlib` and from the `cryptography` package:
+each has the notice of its own documentation. The `bom-ref` of an asset is
+derived from its properties and its notices, so it stays the same from one
+scan to the next. A new version of the catalogue can change it: when a
+notice is reworded, the asset gets a new `bom-ref`.
 
 To check a BOM against the schemas:
 
@@ -349,13 +489,16 @@ python3 scripts/cyclonedx/validate_bom.py cbom.json
 
 ### Other output
 
-`-json assets.json` writes the assets with every occurrence and the
-catalogue's sources, in the scanner's own format. In Go, the
-[`cryptography`](../cryptography) package does the same: `Scanner.ScanFile` and
-`ScanSource` return findings, `Group` merges them into assets, and `CBOM`
-writes the BOM.
+`-json assets.json` writes the assets with every occurrence, each with its
+`language`, and the sources of the catalogues of the languages scanned, in
+the scanner's own format. In Go, the [`cryptography`](../cryptography)
+package does the same: `Scanner.ScanFile` and `ScanSource` return findings
+(the file's extension says which language it is), `Group` merges them into
+assets, and `CBOM` writes the BOM. `Languages` lists the languages.
 
 ## Tried on real code
+
+### Go
 
 Four modules that use a lot of cryptography, scanned in December 2026 and
 the asset lists reviewed by hand:
@@ -375,17 +518,65 @@ leaves the asset with its general name. An algorithm a library builds itself
 from primitives is reported as those primitives: go-jose's AES key wrap
 appears as `AES`.
 
+### Python
+
+Five packages, scanned in December 2026 from their wheels on PyPI, without
+test files:
+
+| Package | Python files | Uses | Assets | What the review found |
+| --- | ---: | ---: | ---: | --- |
+| `PyJWT` 2.15.1 | 12 | 91 | 17 | RSA, elliptic curves, Ed25519 and Ed448 keys, mostly in type hints; ECDSA, RSA-PSS, and `padding.PKCS1v15` reported as deprecated. The hash of each signing method is an attribute, so the signatures are reported without it |
+| `Authlib` 1.9.11 | 215 | 95 | 30 | AES-GCM, AES-CBC, AES key wrap, ChaCha20-Poly1305, ConcatKDF-SHA-256, RSA-OAEP-SHA-1 and -SHA-256, ECDH, X25519, X448; SHA-1 insecure, from `hashlib` and from `cryptography` as two assets |
+| `minio` 7.2.20 | 26 | 5 | 4 | MD5 (insecure), SHA-256, HMAC-SHA-256, `os.urandom`. Its encryption uses PyCryptodome and `argon2`, which the scanner does not read |
+| `paramiko` 5.1.0 | 42 | 115 | 23 | The SSH cipher table as its parts: AES with CTR and CBC, 3DES (deprecated), AES-GCM; MD5 and SHA-1 (insecure), RSA, ECDSA, Ed25519, X25519 |
+| `urllib3` 2.8.0 | 36 | 36 | 11 | TLS contexts and versions; `ssl.CERT_NONE` insecure; `PROTOCOL_TLSv1` and the other version constants deprecated |
+
+The lines of these packages that mention one of the modules and gave no
+finding were listed by the name they mention, and each kind was checked.
+They were comments, strings, imports, names that are no algorithm
+(`hmac.compare_digest`, `ssl.SSLError`), arguments folded into the finding
+of their call, and symmetric padding, which is not catalogued. 36 findings
+picked at random were compared with their source lines. Two were wrong:
+`SSLContext = None` and `PROTOCOL_TLS = 2`, where urllib3 assigns a name it
+also imports, were reported as uses. The reader now leaves out a name where
+the file binds it, which removed three findings; the numbers above are from
+after that fix.
+
+The whole standard library of CPython 3.13 with the packages installed next
+to it (5364 files) was scanned in under five seconds, without an error.
+
 ## Limits
 
-- **Go only, and only the official packages.** Cryptography from third-party
-  Go libraries, from C code through cgo, or from assembly is not seen. A
-  program that implements an algorithm itself is not detected either.
+- **Go and Python only, and only the official libraries.** Cryptography from
+  third-party libraries (in Python: PyCryptodome, PyNaCl, pyOpenSSL,
+  `argon2-cffi` and others), from C code through cgo, or from assembly is
+  not seen. A program that implements an algorithm itself is not detected
+  either.
 - **One file at a time, without types.** Parameters are followed within a
   file. A key size, hash or block cipher that comes from another function,
-  another file, a struct field or a configuration file is not, and the asset
-  keeps its general name. So does one that comes from a variable the file
-  assigns more than once. A method on a returned value
-  (`ecdh.X25519().GenerateKey(...)`) is not linked to the algorithm.
+  another file, a struct field, an attribute or a configuration file is
+  not, and the asset keeps its general name. So does one that comes from a
+  variable that is assigned more than once. A method on a returned value
+  (`ecdh.X25519().GenerateKey(...)`, `private_key.sign(...)`) is not linked
+  to the algorithm.
+- **Python: part of the two libraries.** Not catalogued: `cryptography.x509`,
+  the loading and serialization of keys, symmetric padding
+  (`primitives.padding`), one-time passwords (`twofactor`), and the names of
+  `ssl` other than contexts, protocol versions and `CERT_NONE`.
+  `context.check_hostname = False` is not reported.
+  `ssl._create_unverified_context` is not in the documentation, so it is not
+  in the catalogue.
+- **Python: names the file does not show.** A relative import
+  (`from . import hashes`) and a star import (`from hashlib import *`) give
+  the scanner no name to look for. Neither does a name built when the
+  program runs (`getattr(hashlib, name)`). `exec` and changes made through
+  `globals()` are not seen.
+- **Python: `usedforsecurity=False` is not read.** `hashlib.md5(data,
+  usedforsecurity=False)` is reported as MD5 with its notice, like any other
+  use.
+- **Python: a name used in a type hint is reported**, as a type is in Go. A
+  file that only mentions `ssl.SSLContext` in a signature has a `TLS`
+  finding.
 - **Dot and blank imports are reported once.** After
   `import . "crypto/sha256"` the scanner cannot tell `Sum224` from a name of
   the program. It reports the import with the general name of the package
@@ -405,23 +596,31 @@ appears as `AES`.
 - **The random number generator is reported at every use** of
   `crypto/rand` (`CSPRNG`), which is noisy in key-generation code.
 - **Certificates and keys in files** (PEM, DER, keystores) are not read; the
-  scanner reads Go source code only.
-- **Statuses are Go's.** See [above](#status-broken-insecure-deprecated):
-  no status does not mean "approved".
+  scanner reads source code only.
+- **Statuses are those of each library's documentation.** See
+  [above](#status-broken-insecure-deprecated): no status does not mean
+  "approved", and the same algorithm can have another status in another
+  language.
 
 ## Updating the catalogue
 
-The catalogue is generated by
+The catalogues are generated by
 [`scripts/cryptography`](../scripts/cryptography/README.md), a separate Go
 module, because it needs the latest Go and `golang.org/x/crypto` while the
 main module needs neither. Its `toolchain` line makes the `go` command fetch
 the pinned Go release.
 
 ```bash
-go -C scripts/cryptography run . -check   # does catalog.json match the sources?
-go -C scripts/cryptography run .          # rewrite it
+go -C scripts/cryptography run . -check   # does each catalogue match its sources?
+go -C scripts/cryptography run .          # rewrite them
 ```
 
 To move to a new Go or `golang.org/x/crypto` release, change `pinnedGo` in
 `main.go` and the versions in `go.mod`, run the generator, and map whatever
-it reports as new. CI runs `-check` on every change.
+it reports as new. To move to a new Python or `cryptography` release,
+change the version and the URL in `languages/python.json`; the generator
+names each page that changed and each new name. CI runs `-check` on every
+change.
+
+How to add a language is in
+[architecture.md](architecture.md#adding-a-language-to-the-cryptography-scanner).

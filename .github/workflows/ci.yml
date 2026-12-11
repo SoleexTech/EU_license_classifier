@@ -54,14 +54,20 @@ jobs:
           python -m pip install --quiet -r scripts/brand/requirements.txt
           python scripts/brand/build_brand_assets.py --check
 
-      # cryptography/catalog.json is generated from the documentation of a
-      # pinned Go release and golang.org/x/crypto version; the generator is
-      # a separate module whose toolchain line fetches that release.
-      - name: Check the cryptography catalogue is up to date
+      # The catalogues in cryptography/catalog are generated, one for each
+      # language the scanner reads: go.json from the documentation of a
+      # pinned Go release and golang.org/x/crypto version, the others from
+      # documentation pages pinned by URL and SHA-256 (the check downloads
+      # them again). The generator is a separate module whose toolchain line
+      # fetches that Go release; its own tests run here too.
+      - name: Check the cryptography catalogues are up to date
         if: matrix.go == 'stable'
         env:
           GOTOOLCHAIN: auto
-        run: go -C scripts/cryptography run . -check
+        run: |
+          go -C scripts/cryptography vet .
+          go -C scripts/cryptography test .
+          go -C scripts/cryptography run . -check
 
       # modellicense/catalog.json is generated from sources pinned by URL and
       # SHA-256 in scripts/modellicense/sources.json; the check downloads them
@@ -74,14 +80,16 @@ jobs:
 
       # The CBOMs identify_cryptography writes, and the model BOMs
       # identify_model_license writes, must validate against the official
-      # CycloneDX schemas in internal/cyclonedx/schemas. The example
-      # models need review, so identify_model_license exits with status 3.
+      # CycloneDX schemas in internal/cyclonedx/schemas. cryptography/testdata
+      # holds the fixtures of every language, so the CBOM covers each of
+      # them. The example models need review, so identify_model_license
+      # exits with status 3.
       - name: Check the BOMs validate against the CycloneDX schemas
         if: matrix.go == 'stable'
         run: |
           python -m pip install --quiet -r scripts/cyclonedx/requirements.txt
-          go run ./cmd/identify_cryptography -quiet -cbom "$RUNNER_TEMP/cbom-1.7.json" cryptography/testdata/src
-          go run ./cmd/identify_cryptography -quiet -cbom "$RUNNER_TEMP/cbom-1.6.json" -cbom_spec 1.6 cryptography/testdata/src
+          go run ./cmd/identify_cryptography -quiet -cbom "$RUNNER_TEMP/cbom-1.7.json" cryptography/testdata
+          go run ./cmd/identify_cryptography -quiet -cbom "$RUNNER_TEMP/cbom-1.6.json" -cbom_spec 1.6 cryptography/testdata
           go build -o "$RUNNER_TEMP/identify_model_license" ./cmd/identify_model_license
           for spec in 1.7 1.6; do
             status=0

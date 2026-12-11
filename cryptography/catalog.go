@@ -27,19 +27,74 @@ import (
 // of the Go standard library and golang.org/x/crypto, at the versions named
 // in its Sources. Do not edit it by hand.
 //
-//go:embed catalog.json
-var catalogJSON []byte
+// The catalogues are embedded, one file for each language. catalog/go.json
+// is read into Catalog itself and the others into Catalog.Languages.
+//
+//go:embed catalog/go.json
+var goCatalogJSON []byte
 
-// Catalog says what each exported identifier of the official Go
-// cryptography packages is: the algorithm or protocol it names, and what the
-// Go documentation says about its security.
+//go:embed catalog/python.json
+var pythonCatalogJSON []byte
+
+// documentedCatalogs are the embedded catalogues of the languages other
+// than Go, by Language.ID.
+var documentedCatalogs = map[string][]byte{
+	pythonID: pythonCatalogJSON,
+}
+
+// Catalog says what each identifier of the catalogued cryptography
+// libraries is: the algorithm or protocol it names, and what the
+// documentation of the library says about its security. The Go packages are
+// in Packages and every other language is in Languages.
 type Catalog struct {
-	// Sources names what the catalogue was generated from: the Go release
+	// Sources names what the Go catalogue was generated from: the Go release
 	// ("go"), the golang.org/x/crypto version and the CycloneDX schema whose
-	// values it uses.
+	// values it uses. SourcesOf gives the sources of any language.
 	Sources map[string]string `json:"sources"`
-	// Packages is keyed by import path.
+	// Packages holds the Go packages, keyed by import path.
 	Packages map[string]*Package `json:"packages"`
+	// Languages holds the catalogue of every other language, keyed by
+	// Language.ID. The file of the Go catalogue does not have it.
+	Languages map[string]*LanguageCatalog `json:"languages,omitempty"`
+}
+
+// LanguageCatalog is the catalogue of a language other than Go. It is
+// generated from the official documentation of the libraries it covers.
+type LanguageCatalog struct {
+	// Language is the Language.ID.
+	Language string `json:"language"`
+	// Sources names each documentation the catalogue was generated from and
+	// its version, such as "cpython": "v3.13.0", and the CycloneDX schema
+	// whose values it uses.
+	Sources map[string]string `json:"sources"`
+	// Documents lists every documentation file the generator read, with the
+	// SHA-256 of the file it was checked against.
+	Documents []Document `json:"documents"`
+	// Modules is keyed by the name a program imports, such as "hashlib" or
+	// "cryptography.hazmat.primitives.hashes".
+	Modules map[string]*Module `json:"modules"`
+	// Names holds the tables of algorithm names that a program gives as a
+	// string, such as "sha256" in hashlib.new("sha256"). A Spec refers to a
+	// table by its key (see Spec.Tables). The names are in lower case.
+	Names map[string]map[string]*Spec `json:"names,omitempty"`
+}
+
+// Document is a file of official documentation.
+type Document struct {
+	// Source is the key of the documentation in LanguageCatalog.Sources.
+	Source string `json:"source"`
+	URL    string `json:"url"`
+	SHA256 string `json:"sha256"`
+}
+
+// Module is one module of a language other than Go.
+type Module struct {
+	// Source is the key of its documentation in LanguageCatalog.Sources.
+	Source string `json:"source"`
+	// Symbols describes the identifiers of the module that name an
+	// algorithm or a protocol. A name with a dot is an identifier inside a
+	// class, such as "TLSVersion.TLSv1_2".
+	Symbols map[string]*Spec `json:"symbols"`
 }
 
 // Package is one cryptography package of the standard library or of
@@ -119,20 +174,34 @@ type Spec struct {
 	// aes.NewCipher) and "variant" (an identifier whose Spec replaces this
 	// one, such as dsa.L2048N256).
 	Args map[string]int `json:"args,omitempty"`
+	// Keywords names the keyword of an argument, by its kind, in a language
+	// that has keyword arguments: "bits": "key_size" for
+	// rsa.generate_private_key(public_exponent=65537, key_size=2048). A kind
+	// can be in Args, in Keywords or in both. Only the catalogues of
+	// Catalog.Languages use Keywords and Tables, and two more kinds: "mode"
+	// (a mode of operation whose Spec is filled with this call's block
+	// cipher, as in Cipher(algorithms.AES(key), modes.GCM(iv))) and
+	// "length" (an integer: the call returns that many bytes, as
+	// os.urandom(32) does, so that "keyBytes" can read a key size from it).
+	Keywords map[string]string `json:"keywords,omitempty"`
+	// Tables names, by argument kind, the table of LanguageCatalog.Names in
+	// which an argument written as a string is looked up: "hash": "hash" for
+	// hmac.new(key, msg, "sha256").
+	Tables map[string]string `json:"tables,omitempty"`
 	// Bits lists the key sizes "bits" and "keyBytes" accept; other values
 	// are ignored.
 	Bits []int `json:"bits,omitempty"`
 	// Inherit lists the argument kinds whose notices apply to the result: a
 	// mode of operation is as weak as its block cipher, and a signature as
-	// weak as its hash. Only "hash" and "block" can be inherited; the
-	// generator refuses any other kind.
+	// weak as its hash. Only "hash", "block" and "curve" can be inherited;
+	// the generator refuses any other kind.
 	Inherit []string `json:"inherit,omitempty"`
 	// When is the value a field must be set to for it to be reported
 	// ("true"). The scanner compares it with the text of the value: the
 	// identifier itself, in parentheses or not, or a constant declared in
 	// the file with that value.
 	When string `json:"when,omitempty"`
-	// Notices quote what the Go documentation says against the identifier.
+	// Notices quote what the documentation says against the identifier.
 	Notices []Notice `json:"notices,omitempty"`
 }
 
@@ -156,8 +225,8 @@ type CipherSuite struct {
 	Identifiers []string `json:"identifiers"`
 }
 
-// Notice is a statement of the Go documentation about the security of an
-// identifier.
+// Notice is a statement of the official documentation of a library about
+// the security of an identifier.
 type Notice struct {
 	// Status is StatusBroken (the documentation says the algorithm is
 	// cryptographically broken), StatusInsecure (crypto/tls or
@@ -165,12 +234,15 @@ type Notice struct {
 	// issues, or the identifier's own documentation warns against it) or
 	// StatusDeprecated (the documentation has a "Deprecated:" paragraph, or
 	// the catalogue quotes a sentence of it that says so, as for
-	// golang.org/x/crypto/otr).
+	// golang.org/x/crypto/otr). For a language other than Go the status is
+	// always stated next to the quote that supports it, in the mapping the
+	// catalogue is generated from.
 	Status string `json:"status"`
 	// Text quotes the documentation.
 	Text string `json:"text"`
-	// Source is the package or identifier whose documentation it is, such
-	// as "crypto/md5" or "crypto/cipher.NewCFBEncrypter".
+	// Source is the package, module or identifier whose documentation it
+	// is, such as "crypto/md5", "crypto/cipher.NewCFBEncrypter" or
+	// "cryptography.hazmat.primitives.hashes.MD5".
 	Source string `json:"source"`
 }
 
@@ -271,9 +343,18 @@ var (
 func LoadCatalog() (*Catalog, error) {
 	catalogOnce.Do(func() {
 		var c Catalog
-		if err := json.Unmarshal(catalogJSON, &c); err != nil {
-			catalogErr = fmt.Errorf("cryptography: cannot read the embedded catalogue: %v", err)
+		if err := json.Unmarshal(goCatalogJSON, &c); err != nil {
+			catalogErr = fmt.Errorf("cryptography: cannot read the embedded Go catalogue: %v", err)
 			return
+		}
+		c.Languages = map[string]*LanguageCatalog{}
+		for id, data := range documentedCatalogs {
+			var lc LanguageCatalog
+			if err := json.Unmarshal(data, &lc); err != nil {
+				catalogErr = fmt.Errorf("cryptography: cannot read the embedded %s catalogue: %v", id, err)
+				return
+			}
+			c.Languages[id] = &lc
 		}
 		catalog = &c
 	})
@@ -325,4 +406,33 @@ func (c *Catalog) Field(importPath, typeName, field string) (*Spec, string) {
 		}
 	}
 	return nil, ""
+}
+
+// SourcesOf returns what the catalogues of the given languages (Language.ID)
+// were generated from: the union of their sources. A report names the
+// sources of the languages it scanned, so that it cites only documentation
+// it could have quoted. With no language it returns the sources of every
+// catalogue.
+func (c *Catalog) SourcesOf(languages ...string) map[string]string {
+	if len(languages) == 0 {
+		languages = []string{goLanguage}
+		for id := range c.Languages {
+			languages = append(languages, id)
+		}
+	}
+	out := map[string]string{}
+	for _, id := range languages {
+		sources := c.Sources
+		if id != goLanguage {
+			lc := c.Languages[id]
+			if lc == nil {
+				continue
+			}
+			sources = lc.Sources
+		}
+		for k, v := range sources {
+			out[k] = v
+		}
+	}
+	return out
 }

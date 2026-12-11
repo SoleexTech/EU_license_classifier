@@ -25,7 +25,7 @@ import (
 	"time"
 )
 
-var update = flag.Bool("update", false, "rewrite testdata/expected.txt from the scanner's output")
+var update = flag.Bool("update", false, "rewrite testdata/<language>.expected.txt from the scanner's output")
 
 // schemaDir holds the official CycloneDX schemas. They are shared with the
 // model BOM, so they live next to the shared BOM types, not in testdata.
@@ -125,6 +125,25 @@ func TestCatalog(t *testing.T) {
 			check(path+"."+name, s)
 		}
 	}
+	// The catalogues of the other languages hold the same kind of values.
+	for id, lc := range c.Languages {
+		for module, m := range lc.Modules {
+			if lc.Sources[m.Source] == "" {
+				t.Errorf("%s: %s: source %q is not in the sources", id, module, m.Source)
+			}
+			for name, s := range m.Symbols {
+				check(id+": "+module+"."+name, s)
+			}
+		}
+		for table, specs := range lc.Names {
+			for name, s := range specs {
+				check(id+": name "+table+"/"+name, s)
+				if name != strings.ToLower(name) || len(s.Args)+len(s.Keywords)+len(s.Tables) > 0 {
+					t.Errorf("%s: name %s/%s: a name is in lower case and has no arguments", id, table, name)
+				}
+			}
+		}
+	}
 }
 
 // schemaEnums reads the values the catalogue may use from the CycloneDX
@@ -182,59 +201,18 @@ func schemaEnums(t *testing.T) map[string]map[string]bool {
 	return out
 }
 
-// TestFixtures scans the Go files in testdata/src and compares every
-// finding with testdata/expected.txt. Run with -update to rewrite it after
-// a deliberate change, and review the difference.
-func TestFixtures(t *testing.T) {
-	s := newScanner(t)
-	files, err := filepath.Glob(filepath.Join("testdata", "src", "*.go"))
-	if err != nil || len(files) == 0 {
-		t.Fatalf("no fixtures: %v", err)
-	}
-	var b strings.Builder
-	var all []Finding
-	for _, f := range files {
-		fs, err := s.ScanFile(f)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, x := range fs {
-			x.Path = filepath.ToSlash(strings.TrimPrefix(x.Path, filepath.Join("testdata", "src")+string(filepath.Separator)))
-			fmt.Fprintln(&b, describe(x))
-			all = append(all, x)
-		}
-	}
-	got := b.String()
-	t.Logf("findings:\n%s", got)
-	golden := filepath.Join("testdata", "expected.txt")
-	if *update {
-		if err := os.WriteFile(golden, []byte(got), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	want, err := os.ReadFile(golden)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got != string(want) {
-		t.Errorf("findings differ from %s (run go test ./cryptography -run TestFixtures -update and review the diff)", golden)
-	}
+// fixtureCase is one finding a fixture is there for.
+type fixtureCase struct {
+	path               string
+	line               int
+	name, status, mode string
+}
 
-	// The cases each fixture is there for, spelled out.
-	find := func(path string, line int) *Finding {
-		for i := range all {
-			if all[i].Path == path && all[i].Line == line {
-				return &all[i]
-			}
-		}
-		t.Errorf("no finding at %s:%d", path, line)
-		return nil
-	}
-	for _, c := range []struct {
-		path               string
-		line               int
-		name, status, mode string
-	}{
+// fixtureCases spells out, for each language, the cases its fixtures are
+// there for. A language without cases fails TestFixtures: a new language
+// comes with its fixtures, its expected findings and its cases.
+var fixtureCases = map[string][]fixtureCase{
+	"go": {
 		{"aead.go", 19, "AES-256-GCM", "", "gcm"},             // key := make([]byte, 32)
 		{"aead.go", 29, "AES-128-GCM", "", "gcm"},             // []byte("0123456789abcdef")
 		{"aead.go", 36, "AES-GCM", "", "gcm"},                 // key size unknown
@@ -252,26 +230,139 @@ func TestFixtures(t *testing.T) {
 		{"protocols.go", 23, "TLS without certificate verification", "insecure", ""}, // cfg.InsecureSkipVerify = true
 		{"protocols.go", 33, "SSH without host key verification", "insecure", ""},
 		{"names.go", 16, "AES", "", ""}, // import alias
-	} {
-		f := find(c.path, c.line)
-		if f == nil {
-			continue
-		}
-		if f.Name != c.name || f.Status != c.status || f.Mode != c.mode {
-			t.Errorf("%s:%d: got %s (status %q, mode %q), want %s (status %q, mode %q)", c.path, c.line, f.Name, f.Status, f.Mode, c.name, c.status, c.mode)
-		}
-	}
-	for _, f := range all {
-		if f.Path == "names.go" && strings.Contains(f.Symbol, "sha1") {
-			t.Errorf("names.go: a variable named sha1 was reported as crypto/sha1: %+v", f)
-		}
-		if strings.Contains(f.Symbol, "crypto/subtle") {
-			t.Errorf("crypto/subtle is excluded but was reported: %+v", f)
-		}
+	},
+	"python": {
+		{"hashes.py", 14, "MD5", "insecure", ""},     // the warning of the hashlib page
+		{"hashes.py", 16, "SHA-256", "", ""},         // hashlib.new(ALGORITHM): a name in a constant
+		{"hashes.py", 17, "Hash", "", ""},            // the name is a parameter
+		{"hashes.py", 18, "SHA-1", "insecure", ""},   // from hashlib import sha1 as legacy_sha1
+		{"hashes.py", 26, "HMAC-SHA-384", "", ""},    // digestmod="sha384"
+		{"hashes.py", 29, "HMAC-SHA-3-512", "", ""},  // a lambda that returns the hash
+		{"hashes.py", 35, "MD5", "insecure", ""},     // hashes.Hash(hashes.MD5())
+		{"ciphers.py", 19, "AES-256-GCM", "", "gcm"}, // key = os.urandom(32)
+		{"ciphers.py", 25, "AES-128-CBC", "", "cbc"}, // secrets.token_bytes(16), mode=
+		{"ciphers.py", 30, "AES-192-CTR", "", "ctr"}, // os.urandom(KEY_BYTES - 8)
+		{"ciphers.py", 34, "AES-CTR", "", "ctr"},     // the key is a parameter
+		{"ciphers.py", 38, "AES-256-ECB", "insecure", "ecb"},
+		{"ciphers.py", 42, "3DES-CBC", "deprecated", "cbc"},   // the mode inherits the notice of Triple DES
+		{"ciphers.py", 46, "Blowfish-CFB", "insecure", "cfb"}, // from the decrepit module
+		{"ciphers.py", 50, "RC4", "insecure", ""},             // a stream cipher: mode=None
+		{"ciphers.py", 58, "AES-CBC", "", "cbc"},              // the cipher and the mode are in variables
+		{"ciphers.py", 63, "AES-256-GCM", "", "gcm"},          // key = AESGCM.generate_key(bit_length=256)
+		{"ciphers.py", 70, "CMAC-AES", "", ""},
+		{"pubkey.py", 11, "RSA-2048", "", ""}, // key_size=2048
+		{"pubkey.py", 12, "RSA-4096", "", ""}, // RSA_BITS = 4096
+		{"pubkey.py", 13, "RSA", "", ""},      // the size is a parameter
+		{"pubkey.py", 20, "RSA-PKCS1-1.5", "deprecated", ""},
+		{"pubkey.py", 21, "RSA-OAEP-SHA-256", "", ""},
+		{"pubkey.py", 27, "EC-P-384", "", ""},                     // curve=ec.SECP384R1()
+		{"pubkey.py", 28, "EC-brainpoolP256r1", "deprecated", ""}, // the key inherits the notice of its curve
+		{"pubkey.py", 35, "ECDSA-SHA-1", "insecure", ""},          // the signature inherits the notice of its hash
+		{"pubkey.py", 43, "DSA-2048", "deprecated", ""},           // the notice of the module
+		{"kdf.py", 13, "PBKDF2-SHA-256", "", ""},                  // the hash is given by name
+		{"kdf.py", 21, "PBKDF2-SHA-512", "", ""},                  // algorithm=hashes.SHA512()
+		{"kdf.py", 22, "HKDF-SHA-256", "", ""},
+		{"protocols.py", 13, "TLS 1.0", "deprecated", ""}, // ssl.SSLContext(ssl.PROTOCOL_TLSv1)
+		{"protocols.py", 14, "SSL 3.0", "insecure", ""},
+		{"protocols.py", 23, "TLS without certificate verification", "insecure", ""},
+		{"names.py", 22, "SHA-512", "", ""},        // import a.b.c, used by its full name
+		{"names.py", 23, "RSA-3072", "", ""},       // import ... as rsa_keys
+		{"names.py", 24, "AES-128-CBC", "", "cbc"}, // KEY = b"0123456789abcdef"
+		{"names.py", 30, "RSA", "", ""},            // bits is assigned twice
+	},
+}
+
+// TestFixtures scans the fixtures of every language, the files in
+// testdata/<language>, and compares every finding with
+// testdata/<language>.expected.txt. Run with -update to rewrite those files
+// after a deliberate change, and review the difference.
+func TestFixtures(t *testing.T) {
+	s := newScanner(t)
+	for _, lang := range Languages() {
+		t.Run(lang.ID, func(t *testing.T) {
+			dir := filepath.Join("testdata", lang.ID)
+			entries, err := os.ReadDir(dir)
+			if err != nil {
+				t.Fatalf("language %s has no fixtures: %v", lang.ID, err)
+			}
+			var b strings.Builder
+			var all []Finding
+			files := 0
+			for _, e := range entries {
+				path := filepath.Join(dir, e.Name())
+				if l, ok := LanguageOf(path); !ok || l.ID != lang.ID {
+					t.Errorf("%s is not a %s file: the fixtures of a language are in a folder of their own", path, lang.Name)
+					continue
+				}
+				files++
+				fs, err := s.ScanFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, x := range fs {
+					if x.Language != lang.ID {
+						t.Errorf("%s: finding with language %q, want %q", path, x.Language, lang.ID)
+					}
+					x.Path = e.Name()
+					fmt.Fprintln(&b, describe(x))
+					all = append(all, x)
+				}
+			}
+			if files == 0 || len(all) == 0 {
+				t.Fatalf("language %s: %d fixture files with %d findings", lang.ID, files, len(all))
+			}
+			got := b.String()
+			t.Logf("%d findings in %d files:\n%s", len(all), files, got)
+			golden := filepath.Join("testdata", lang.ID+".expected.txt")
+			if *update {
+				if err := os.WriteFile(golden, []byte(got), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			want, err := os.ReadFile(golden)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != string(want) {
+				t.Errorf("findings differ from %s (run go test ./cryptography -run TestFixtures -update and review the diff)", golden)
+			}
+
+			// The cases each fixture is there for, spelled out.
+			cases := fixtureCases[lang.ID]
+			if len(cases) == 0 {
+				t.Errorf("fixtureCases has no case for %s", lang.ID)
+			}
+			for _, c := range cases {
+				var found *Finding
+				for i := range all {
+					if all[i].Path == c.path && all[i].Line == c.line && (found == nil || all[i].Name == c.name) {
+						found = &all[i]
+					}
+				}
+				if found == nil {
+					t.Errorf("no finding at %s:%d", c.path, c.line)
+					continue
+				}
+				if found.Name != c.name || found.Status != c.status || found.Mode != c.mode {
+					t.Errorf("%s:%d: got %s (status %q, mode %q), want %s (status %q, mode %q)", c.path, c.line, found.Name, found.Status, found.Mode, c.name, c.status, c.mode)
+				}
+			}
+			for _, f := range all {
+				if f.Path == "names.go" && strings.Contains(f.Symbol, "sha1") {
+					t.Errorf("names.go: a variable named sha1 was reported as crypto/sha1: %+v", f)
+				}
+				if strings.Contains(f.Symbol, "crypto/subtle") {
+					t.Errorf("crypto/subtle is excluded but was reported: %+v", f)
+				}
+				if f.Path == "names.py" && f.Line > 38 {
+					t.Errorf("names.py: text that is not cryptography was reported: %+v", f)
+				}
+			}
+		})
 	}
 }
 
-// describe writes a finding on one line for testdata/expected.txt.
+// describe writes a finding on one line for testdata/<language>.expected.txt.
 func describe(f Finding) string {
 	parts := []string{f.AssetType}
 	add := func(k, v string) {

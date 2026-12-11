@@ -1,0 +1,2505 @@
+{
+  "language": "python",
+  "sources": {
+    "cpython": "v3.15.3",
+    "cyclonedx": "1.6, 1.7",
+    "pyca/cryptography": "51.0.1"
+  },
+  "documents": [
+    {
+      "source": "cpython",
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.15.3/Doc/library/hashlib.rst",
+      "sha256": "5ade4bfe1cdd344c31716bcc6910674d332bb231057132f020b343817f3cf663"
+    },
+    {
+      "source": "cpython",
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.15.3/Doc/library/hmac.rst",
+      "sha256": "7387051710b404e0a8a803dd7f6b5cc41ae374a05d55008ddd3433bdab667330"
+    },
+    {
+      "source": "cpython",
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.15.3/Doc/library/os.rst",
+      "sha256": "644e73ec86eaf13f22175858106c30ce76aafbd55861f31e627f8b5bb378678a"
+    },
+    {
+      "source": "cpython",
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.15.3/Doc/library/secrets.rst",
+      "sha256": "4e49f3ac893c87bfaec782670cd22af4b66fc773086a00b3988861a8ac65a423"
+    },
+    {
+      "source": "cpython",
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.15.3/Doc/library/ssl.rst",
+      "sha256": "c65ce65f5f12fc25a10fec832f469e495f9a795d5009a31066f04ad676a103c5"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/fernet.rst",
+      "sha256": "97668db1afc8e3ba8030e8389efdf7a8984d3b2d948d12552e3b9c4ebad3e90b"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/decrepit/ciphers.rst",
+      "sha256": "d3a530a43f27918ca8a65a3793221f3347cc7287c4115407dccc59ed87ccbf52"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/decrepit/index.rst",
+      "sha256": "e72d5a4fe15131c3962157c55fedc16227632cbb323a5c19d02f39c07b9635f0"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/aead.rst",
+      "sha256": "d3abf9001e845817c1f34535155469ae9effb002458051a8b8eb0adbd3af329c"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/asymmetric/dh.rst",
+      "sha256": "8aaf15e8e64a8c7cb872bf78fd943a690858cda21c6c74c789c6fe1a5902c829"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/asymmetric/dsa.rst",
+      "sha256": "a9bf6cf344a5efea1e2a9a4c72c6ab8c39241860a338c0fe9830ca8340680d02"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/asymmetric/ec.rst",
+      "sha256": "acc779da8e80a9f9a4694eb459c4321f4b7563d47718c5fbe799c886e0d87daa"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/asymmetric/ed25519.rst",
+      "sha256": "54d8d57d136b344092137ee5213c752352bf4da4da7dc12b62ba10e461156b97"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/asymmetric/ed448.rst",
+      "sha256": "8bde64ac9e65fa853e8ea95eb55583c284880a62397433ff035b8c8232f574f5"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/asymmetric/rsa.rst",
+      "sha256": "f7d47e956dbe725ceb98704dcb4ef539f612b322d5298bba2c253fa088deae7c"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/asymmetric/x25519.rst",
+      "sha256": "ca0232043fbe1677df17c405e5ddfd82cc12a5d4365654123898f45027153677"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/asymmetric/x448.rst",
+      "sha256": "d26cb93b1d9799c419052f91af414fed6a90675a38479670043ab69b0f7bb921"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/cryptographic-hashes.rst",
+      "sha256": "5ad4bed1e0235f5567d9a53fb8d0d14bfe63af8f4a41a0342e2c0833fea14ace"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/key-derivation-functions.rst",
+      "sha256": "047293e90319979d5987efdf93a7855b9627833de505d4b2ee72d68fcf18e354"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/keywrap.rst",
+      "sha256": "60fbc794d52c997ae6c66ec6bdc8d5a40ec451e2988b60666e08f8278e170e51"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/mac/cmac.rst",
+      "sha256": "8c4e19817b8ecb6807c34c2e01d3e630cbd296d26b9842c1f9ebdb971759c403"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/mac/hmac.rst",
+      "sha256": "8ff6935f339678d06d36ecad759a1698a03745977f75876e8119540a72e90ee8"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/mac/poly1305.rst",
+      "sha256": "a797328e8ec6d8070a30b0e24099b55fb4521617a8e9de6754eb881bae6240df"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/symmetric-encryption.rst",
+      "sha256": "d9a0c61d8d49e6d1d7660f75c8b38411cf94c0198aeffad45922c20203ffc805"
+    }
+  ],
+  "modules": {
+    "cryptography.fernet": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "Fernet": {
+          "name": "Fernet",
+          "primitive": "ae",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ]
+        },
+        "Fernet.generate_key": {
+          "name": "Fernet",
+          "primitive": "ae",
+          "functions": [
+            "keygen"
+          ]
+        },
+        "MultiFernet": {
+          "name": "Fernet",
+          "primitive": "ae",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ]
+        }
+      }
+    },
+    "cryptography.hazmat.decrepit.ciphers.algorithms": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "ARC4": {
+          "name": "RC4",
+          "family": "RC4",
+          "primitive": "stream-cipher",
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "These are algorithms that should not be used unless necessary for backwards compatibility or interoperability with legacy systems. Their use is strongly discouraged.",
+              "source": "cryptography.hazmat.decrepit.ciphers.algorithms"
+            },
+            {
+              "status": "insecure",
+              "text": "ARC4 (Alleged RC4) is a stream cipher with serious weaknesses in its initial stream output. Its use is strongly discouraged.",
+              "source": "cryptography.hazmat.decrepit.ciphers.algorithms.ARC4"
+            }
+          ]
+        },
+        "Blowfish": {
+          "name": "Blowfish",
+          "family": "Blowfish",
+          "primitive": "block-cipher",
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "These are algorithms that should not be used unless necessary for backwards compatibility or interoperability with legacy systems. Their use is strongly discouraged.",
+              "source": "cryptography.hazmat.decrepit.ciphers.algorithms"
+            },
+            {
+              "status": "insecure",
+              "text": "It is known to be susceptible to attacks when using weak keys. The author has recommended that users of Blowfish move to newer algorithms.",
+              "source": "cryptography.hazmat.decrepit.ciphers.algorithms.Blowfish"
+            }
+          ]
+        },
+        "CAST5": {
+          "name": "CAST5",
+          "family": "CAST5",
+          "primitive": "block-cipher",
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "These are algorithms that should not be used unless necessary for backwards compatibility or interoperability with legacy systems. Their use is strongly discouraged.",
+              "source": "cryptography.hazmat.decrepit.ciphers.algorithms"
+            }
+          ]
+        },
+        "IDEA": {
+          "name": "IDEA",
+          "family": "IDEA",
+          "primitive": "block-cipher",
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "These are algorithms that should not be used unless necessary for backwards compatibility or interoperability with legacy systems. Their use is strongly discouraged.",
+              "source": "cryptography.hazmat.decrepit.ciphers.algorithms"
+            },
+            {
+              "status": "insecure",
+              "text": "This cipher is susceptible to attacks when using weak keys. It is recommended that you do not use this cipher for new applications.",
+              "source": "cryptography.hazmat.decrepit.ciphers.algorithms.IDEA"
+            }
+          ]
+        },
+        "SEED": {
+          "name": "SEED",
+          "family": "SEED",
+          "primitive": "block-cipher",
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "These are algorithms that should not be used unless necessary for backwards compatibility or interoperability with legacy systems. Their use is strongly discouraged.",
+              "source": "cryptography.hazmat.decrepit.ciphers.algorithms"
+            }
+          ]
+        },
+        "TripleDES": {
+          "name": "3DES",
+          "family": "3DES",
+          "primitive": "block-cipher",
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "These are algorithms that should not be used unless necessary for backwards compatibility or interoperability with legacy systems. Their use is strongly discouraged.",
+              "source": "cryptography.hazmat.decrepit.ciphers.algorithms"
+            },
+            {
+              "status": "deprecated",
+              "text": "Triple DES has known crypto-analytic flaws, however none of them currently enable a practical attack. Nonetheless, Triple DES is not recommended for new applications because it is incredibly slow; old applications should consider moving away from it.",
+              "source": "cryptography.hazmat.decrepit.ciphers.algorithms.TripleDES"
+            }
+          ]
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.asymmetric.dh": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "DHParameterNumbers": {
+          "name": "FFDH",
+          "family": "FFDH",
+          "primitive": "key-agree",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Diffie-Hellman over finite fields (FFDH) is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dh"
+            }
+          ]
+        },
+        "DHParameters": {
+          "name": "FFDH",
+          "family": "FFDH",
+          "primitive": "key-agree",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Diffie-Hellman over finite fields (FFDH) is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dh"
+            }
+          ]
+        },
+        "DHPrivateKey": {
+          "name": "FFDH",
+          "family": "FFDH",
+          "primitive": "key-agree",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Diffie-Hellman over finite fields (FFDH) is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dh"
+            }
+          ]
+        },
+        "DHPrivateNumbers": {
+          "name": "FFDH",
+          "family": "FFDH",
+          "primitive": "key-agree",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Diffie-Hellman over finite fields (FFDH) is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dh"
+            }
+          ]
+        },
+        "DHPublicKey": {
+          "name": "FFDH",
+          "family": "FFDH",
+          "primitive": "key-agree",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Diffie-Hellman over finite fields (FFDH) is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dh"
+            }
+          ]
+        },
+        "DHPublicNumbers": {
+          "name": "FFDH",
+          "family": "FFDH",
+          "primitive": "key-agree",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Diffie-Hellman over finite fields (FFDH) is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dh"
+            }
+          ]
+        },
+        "generate_parameters": {
+          "name": "FFDH-{bits}",
+          "family": "FFDH",
+          "primitive": "key-agree",
+          "functions": [
+            "generate"
+          ],
+          "param": "{bits}",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "bits": 1
+          },
+          "keywords": {
+            "bits": "key_size"
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Diffie-Hellman over finite fields (FFDH) is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dh"
+            }
+          ]
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.asymmetric.dsa": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "DSAParameterNumbers": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dsa"
+            }
+          ]
+        },
+        "DSAParameters": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dsa"
+            }
+          ]
+        },
+        "DSAPrivateKey": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dsa"
+            }
+          ]
+        },
+        "DSAPrivateNumbers": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dsa"
+            }
+          ]
+        },
+        "DSAPublicKey": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dsa"
+            }
+          ]
+        },
+        "DSAPublicNumbers": {
+          "name": "DSA",
+          "family": "DSA",
+          "primitive": "signature",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dsa"
+            }
+          ]
+        },
+        "generate_parameters": {
+          "name": "DSA-{bits}",
+          "family": "DSA",
+          "primitive": "signature",
+          "functions": [
+            "generate"
+          ],
+          "param": "{bits}",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "bits": 0
+          },
+          "keywords": {
+            "bits": "key_size"
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dsa"
+            }
+          ]
+        },
+        "generate_private_key": {
+          "name": "DSA-{bits}",
+          "family": "DSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen"
+          ],
+          "param": "{bits}",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "bits": 0
+          },
+          "keywords": {
+            "bits": "key_size"
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "DSA is deprecated and support will be removed in a future release.",
+              "source": "cryptography.hazmat.primitives.asymmetric.dsa"
+            }
+          ]
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.asymmetric.ec": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "BrainpoolP224R1": {
+          "name": "brainpoolP224r1",
+          "primitive": "other",
+          "curve": "brainpool/brainpoolP224r1",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "These curves are discouraged for new systems.",
+              "source": "cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP224R1"
+            }
+          ]
+        },
+        "BrainpoolP256R1": {
+          "name": "brainpoolP256r1",
+          "primitive": "other",
+          "curve": "brainpool/brainpoolP256r1",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "These curves are discouraged for new systems.",
+              "source": "cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP256R1"
+            }
+          ]
+        },
+        "BrainpoolP320R1": {
+          "name": "brainpoolP320r1",
+          "primitive": "other",
+          "curve": "brainpool/brainpoolP320r1",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "These curves are discouraged for new systems.",
+              "source": "cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP320R1"
+            }
+          ]
+        },
+        "BrainpoolP384R1": {
+          "name": "brainpoolP384r1",
+          "primitive": "other",
+          "curve": "brainpool/brainpoolP384r1",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "These curves are discouraged for new systems.",
+              "source": "cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP384R1"
+            }
+          ]
+        },
+        "BrainpoolP512R1": {
+          "name": "brainpoolP512r1",
+          "primitive": "other",
+          "curve": "brainpool/brainpoolP512r1",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "These curves are discouraged for new systems.",
+              "source": "cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP512R1"
+            }
+          ]
+        },
+        "ECDH": {
+          "name": "ECDH",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "ECDSA": {
+          "name": "ECDSA-{hash}",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "functions": [
+            "sign",
+            "verify"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "hash": 0
+          },
+          "keywords": {
+            "hash": "algorithm"
+          },
+          "inherit": [
+            "hash"
+          ]
+        },
+        "EllipticCurvePrivateKey": {
+          "name": "EC",
+          "primitive": "other",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "EllipticCurvePrivateNumbers": {
+          "name": "EC",
+          "primitive": "other",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "EllipticCurvePublicKey": {
+          "name": "EC",
+          "primitive": "other",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "EllipticCurvePublicNumbers": {
+          "name": "EC-{curve}",
+          "primitive": "other",
+          "curve": "{curve}",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "curve": 2
+          },
+          "keywords": {
+            "curve": "curve"
+          },
+          "inherit": [
+            "curve"
+          ]
+        },
+        "SECP192R1": {
+          "name": "P-192",
+          "primitive": "other",
+          "curve": "nist/P-192",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Curves with a size of less than 224 bits should not be used.",
+              "source": "cryptography.hazmat.primitives.asymmetric.ec"
+            }
+          ]
+        },
+        "SECP224R1": {
+          "name": "P-224",
+          "primitive": "other",
+          "curve": "nist/P-224",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SECP256K1": {
+          "name": "secp256k1",
+          "primitive": "other",
+          "curve": "secg/secp256k1",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SECP256R1": {
+          "name": "P-256",
+          "primitive": "other",
+          "curve": "nist/P-256",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SECP384R1": {
+          "name": "P-384",
+          "primitive": "other",
+          "curve": "nist/P-384",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "SECP521R1": {
+          "name": "P-521",
+          "primitive": "other",
+          "curve": "nist/P-521",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "derive_private_key": {
+          "name": "EC-{curve}",
+          "primitive": "other",
+          "functions": [
+            "keygen"
+          ],
+          "curve": "{curve}",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "curve": 1
+          },
+          "keywords": {
+            "curve": "curve"
+          },
+          "inherit": [
+            "curve"
+          ]
+        },
+        "generate_private_key": {
+          "name": "EC-{curve}",
+          "primitive": "other",
+          "functions": [
+            "keygen"
+          ],
+          "curve": "{curve}",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "curve": 0
+          },
+          "keywords": {
+            "curve": "curve"
+          },
+          "inherit": [
+            "curve"
+          ]
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.asymmetric.ed25519": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "Ed25519PrivateKey": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen",
+            "sign"
+          ],
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "Ed25519PublicKey": {
+          "name": "Ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "verify"
+          ],
+          "curve": "other/Ed25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.asymmetric.ed448": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "Ed448PrivateKey": {
+          "name": "Ed448",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen",
+            "sign"
+          ],
+          "curve": "other/Ed448",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "Ed448PublicKey": {
+          "name": "Ed448",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "functions": [
+            "verify"
+          ],
+          "curve": "other/Ed448",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.asymmetric.padding": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "OAEP": {
+          "name": "RSA-OAEP-{hash}",
+          "family": "RSAES-OAEP",
+          "primitive": "pke",
+          "padding": "oaep",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "hash": 1
+          },
+          "keywords": {
+            "hash": "algorithm"
+          }
+        },
+        "PKCS1v15": {
+          "name": "RSA-PKCS1-1.5",
+          "primitive": "other",
+          "padding": "pkcs1v15",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "It is not recommended that PKCS1v15 be used for new applications, OAEP should be preferred for encryption and PSS should be preferred for signatures.",
+              "source": "cryptography.hazmat.primitives.asymmetric.padding.PKCS1v15"
+            }
+          ]
+        },
+        "PSS": {
+          "name": "RSA-PSS",
+          "family": "RSASSA-PSS",
+          "primitive": "signature",
+          "functions": [
+            "sign",
+            "verify"
+          ],
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.asymmetric.rsa": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "RSAPrivateKey": {
+          "name": "RSA",
+          "primitive": "pke",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "RSAPrivateNumbers": {
+          "name": "RSA",
+          "primitive": "pke",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "RSAPublicKey": {
+          "name": "RSA",
+          "primitive": "pke",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "RSAPublicNumbers": {
+          "name": "RSA",
+          "primitive": "pke",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "generate_private_key": {
+          "name": "RSA-{bits}",
+          "primitive": "pke",
+          "functions": [
+            "keygen"
+          ],
+          "param": "{bits}",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0,
+          "args": {
+            "bits": 1
+          },
+          "keywords": {
+            "bits": "key_size"
+          }
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.asymmetric.x25519": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "X25519PrivateKey": {
+          "name": "x25519",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "functions": [
+            "keygen"
+          ],
+          "curve": "other/Curve25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "X25519PublicKey": {
+          "name": "x25519",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "other/Curve25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.asymmetric.x448": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "X448PrivateKey": {
+          "name": "x448",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "functions": [
+            "keygen"
+          ],
+          "curve": "other/Curve448",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "X448PublicKey": {
+          "name": "x448",
+          "family": "ECDH",
+          "primitive": "key-agree",
+          "curve": "other/Curve448",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.ciphers": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "Cipher": {
+          "name": "Cipher",
+          "primitive": "other",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "args": {
+            "block": 0,
+            "mode": 1,
+            "variant": 0
+          },
+          "keywords": {
+            "block": "algorithm",
+            "mode": "mode",
+            "variant": "algorithm"
+          }
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.ciphers.aead": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "AESCCM": {
+          "name": "AES-{bits}-CCM",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "ccm",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "keyBytes": 0
+          },
+          "keywords": {
+            "keyBytes": "key"
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ]
+        },
+        "AESCCM.generate_key": {
+          "name": "AES-{bits}-CCM",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "ccm",
+          "functions": [
+            "keygen"
+          ],
+          "param": "{bits}",
+          "args": {
+            "bits": 0
+          },
+          "keywords": {
+            "bits": "bit_length"
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ]
+        },
+        "AESGCM": {
+          "name": "AES-{bits}-GCM",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "gcm",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "keyBytes": 0
+          },
+          "keywords": {
+            "keyBytes": "key"
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ]
+        },
+        "AESGCM.generate_key": {
+          "name": "AES-{bits}-GCM",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "gcm",
+          "functions": [
+            "keygen"
+          ],
+          "param": "{bits}",
+          "args": {
+            "bits": 0
+          },
+          "keywords": {
+            "bits": "bit_length"
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ]
+        },
+        "AESGCMSIV": {
+          "name": "AES-{bits}-GCM-SIV",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "other",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "keyBytes": 0
+          },
+          "keywords": {
+            "keyBytes": "key"
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ]
+        },
+        "AESGCMSIV.generate_key": {
+          "name": "AES-{bits}-GCM-SIV",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "other",
+          "functions": [
+            "keygen"
+          ],
+          "param": "{bits}",
+          "args": {
+            "bits": 0
+          },
+          "keywords": {
+            "bits": "bit_length"
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ]
+        },
+        "AESOCB3": {
+          "name": "AES-{bits}-OCB",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "other",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "keyBytes": 0
+          },
+          "keywords": {
+            "keyBytes": "key"
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ]
+        },
+        "AESOCB3.generate_key": {
+          "name": "AES-{bits}-OCB",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "other",
+          "functions": [
+            "keygen"
+          ],
+          "param": "{bits}",
+          "args": {
+            "bits": 0
+          },
+          "keywords": {
+            "bits": "bit_length"
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ]
+        },
+        "AESSIV": {
+          "name": "AES-SIV",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "other",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ]
+        },
+        "AESSIV.generate_key": {
+          "name": "AES-SIV",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "other",
+          "functions": [
+            "keygen"
+          ]
+        },
+        "ChaCha20Poly1305": {
+          "name": "ChaCha20-Poly1305",
+          "family": "ChaCha20",
+          "primitive": "ae",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ]
+        },
+        "ChaCha20Poly1305.generate_key": {
+          "name": "ChaCha20-Poly1305",
+          "family": "ChaCha20",
+          "primitive": "ae",
+          "functions": [
+            "keygen"
+          ]
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.ciphers.algorithms": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "AES": {
+          "name": "AES-{bits}",
+          "family": "AES",
+          "primitive": "block-cipher",
+          "param": "{bits}",
+          "args": {
+            "keyBytes": 0
+          },
+          "keywords": {
+            "keyBytes": "key"
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ]
+        },
+        "AES128": {
+          "name": "AES-128",
+          "family": "AES",
+          "primitive": "block-cipher",
+          "param": "128"
+        },
+        "AES256": {
+          "name": "AES-256",
+          "family": "AES",
+          "primitive": "block-cipher",
+          "param": "256"
+        },
+        "ARC4": {
+          "name": "RC4",
+          "family": "RC4",
+          "primitive": "stream-cipher",
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "ARC4 (Alleged RC4) is a stream cipher with serious weaknesses in its initial stream output. Its use is strongly discouraged.",
+              "source": "cryptography.hazmat.primitives.ciphers.algorithms.ARC4"
+            },
+            {
+              "status": "deprecated",
+              "text": "This algorithm has been deprecated and moved to the Decrepit cryptography module.",
+              "source": "cryptography.hazmat.primitives.ciphers.algorithms.ARC4"
+            }
+          ]
+        },
+        "Camellia": {
+          "name": "Camellia-{bits}",
+          "family": "CAMELLIA",
+          "primitive": "block-cipher",
+          "param": "{bits}",
+          "args": {
+            "keyBytes": 0
+          },
+          "keywords": {
+            "keyBytes": "key"
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ],
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "This algorithm has been deprecated and moved to the Decrepit cryptography module.",
+              "source": "cryptography.hazmat.primitives.ciphers.algorithms.Camellia"
+            }
+          ]
+        },
+        "ChaCha20": {
+          "name": "ChaCha20",
+          "family": "ChaCha20",
+          "primitive": "stream-cipher"
+        },
+        "SM4": {
+          "name": "SM4",
+          "primitive": "block-cipher",
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "This block cipher should be used for compatibility purposes where required and is not otherwise recommended for use.",
+              "source": "cryptography.hazmat.primitives.ciphers.algorithms.SM4"
+            }
+          ]
+        },
+        "TripleDES": {
+          "name": "3DES",
+          "family": "3DES",
+          "primitive": "block-cipher",
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "This algorithm has been deprecated and moved to the Decrepit cryptography module.",
+              "source": "cryptography.hazmat.primitives.ciphers.algorithms.TripleDES"
+            },
+            {
+              "status": "deprecated",
+              "text": "Triple DES has known crypto-analytic flaws, however none of them currently enable a practical attack. Nonetheless, Triple DES is not recommended for new applications because it is incredibly slow; old applications should consider moving away from it.",
+              "source": "cryptography.hazmat.primitives.ciphers.algorithms.TripleDES"
+            }
+          ]
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.ciphers.modes": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "CBC": {
+          "name": "{block}-CBC",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "cbc",
+          "param": "{bits}",
+          "inherit": [
+            "block"
+          ]
+        },
+        "CFB": {
+          "name": "{block}-CFB",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "cfb",
+          "param": "{bits}",
+          "inherit": [
+            "block"
+          ],
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "This algorithm has been deprecated and moved to the Decrepit cryptography module.",
+              "source": "cryptography.hazmat.primitives.ciphers.modes.CFB"
+            }
+          ]
+        },
+        "CFB8": {
+          "name": "{block}-CFB8",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "cfb",
+          "param": "{bits}",
+          "inherit": [
+            "block"
+          ],
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "This algorithm has been deprecated and moved to the Decrepit cryptography module.",
+              "source": "cryptography.hazmat.primitives.ciphers.modes.CFB8"
+            }
+          ]
+        },
+        "CTR": {
+          "name": "{block}-CTR",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "ctr",
+          "param": "{bits}",
+          "inherit": [
+            "block"
+          ]
+        },
+        "ECB": {
+          "name": "{block}-ECB",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "ecb",
+          "param": "{bits}",
+          "inherit": [
+            "block"
+          ],
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "This means identical plaintext blocks will always result in identical ciphertext blocks, which can leave significant patterns in the output.",
+              "source": "cryptography.hazmat.primitives.ciphers.modes.ECB"
+            }
+          ]
+        },
+        "GCM": {
+          "name": "{block}-GCM",
+          "family": "{block}",
+          "primitive": "ae",
+          "mode": "gcm",
+          "param": "{bits}",
+          "inherit": [
+            "block"
+          ]
+        },
+        "OFB": {
+          "name": "{block}-OFB",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "ofb",
+          "param": "{bits}",
+          "inherit": [
+            "block"
+          ],
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "This algorithm has been deprecated and moved to the Decrepit cryptography module.",
+              "source": "cryptography.hazmat.primitives.ciphers.modes.OFB"
+            }
+          ]
+        },
+        "XTS": {
+          "name": "{block}-XTS",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "other",
+          "inherit": [
+            "block"
+          ]
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.cmac": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "CMAC": {
+          "name": "CMAC-{block}",
+          "family": "CMAC",
+          "primitive": "mac",
+          "functions": [
+            "tag"
+          ],
+          "args": {
+            "block": 0
+          },
+          "keywords": {
+            "block": "algorithm"
+          },
+          "inherit": [
+            "block"
+          ]
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.hashes": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "BLAKE2b": {
+          "name": "BLAKE2b",
+          "family": "BLAKE2",
+          "primitive": "hash"
+        },
+        "BLAKE2s": {
+          "name": "BLAKE2s",
+          "family": "BLAKE2",
+          "primitive": "hash"
+        },
+        "Hash": {
+          "name": "Hash",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "args": {
+            "variant": 0
+          },
+          "keywords": {
+            "variant": "algorithm"
+          }
+        },
+        "MD5": {
+          "name": "MD5",
+          "family": "MD5",
+          "primitive": "hash",
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "MD5 is a deprecated hash algorithm that has practical known collision attacks. You are strongly discouraged from using it.",
+              "source": "cryptography.hazmat.primitives.hashes"
+            }
+          ]
+        },
+        "SHA1": {
+          "name": "SHA-1",
+          "family": "SHA-1",
+          "primitive": "hash",
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "SHA-1 is a deprecated hash algorithm that has practical known collision attacks. You are strongly discouraged from using it.",
+              "source": "cryptography.hazmat.primitives.hashes"
+            }
+          ]
+        },
+        "SHA224": {
+          "name": "SHA-224",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "224"
+        },
+        "SHA256": {
+          "name": "SHA-256",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "256"
+        },
+        "SHA384": {
+          "name": "SHA-384",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "384"
+        },
+        "SHA3_224": {
+          "name": "SHA-3-224",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "param": "224"
+        },
+        "SHA3_256": {
+          "name": "SHA-3-256",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "param": "256"
+        },
+        "SHA3_384": {
+          "name": "SHA-3-384",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "param": "384"
+        },
+        "SHA3_512": {
+          "name": "SHA-3-512",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "param": "512"
+        },
+        "SHA512": {
+          "name": "SHA-512",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "512"
+        },
+        "SHA512_224": {
+          "name": "SHA-512/224",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "224"
+        },
+        "SHA512_256": {
+          "name": "SHA-512/256",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "param": "256"
+        },
+        "SHAKE128": {
+          "name": "SHAKE128",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "param": "128"
+        },
+        "SHAKE256": {
+          "name": "SHAKE256",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "param": "256"
+        },
+        "SM3": {
+          "name": "SM3",
+          "primitive": "hash"
+        },
+        "XOFHash": {
+          "name": "XOF",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "args": {
+            "variant": 0
+          },
+          "keywords": {
+            "variant": "algorithm"
+          }
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.hmac": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "HMAC": {
+          "name": "HMAC-{hash}",
+          "family": "HMAC",
+          "primitive": "mac",
+          "functions": [
+            "tag"
+          ],
+          "args": {
+            "hash": 1
+          },
+          "keywords": {
+            "hash": "algorithm"
+          }
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.kdf.argon2": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "Argon2d": {
+          "name": "Argon2d",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ]
+        },
+        "Argon2i": {
+          "name": "Argon2i",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ]
+        },
+        "Argon2id": {
+          "name": "Argon2id",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ]
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.kdf.concatkdf": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "ConcatKDFHMAC": {
+          "name": "ConcatKDF-HMAC-{hash}",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ],
+          "args": {
+            "hash": 0
+          },
+          "keywords": {
+            "hash": "algorithm"
+          }
+        },
+        "ConcatKDFHash": {
+          "name": "ConcatKDF-{hash}",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ],
+          "args": {
+            "hash": 0
+          },
+          "keywords": {
+            "hash": "algorithm"
+          }
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.kdf.hkdf": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "HKDF": {
+          "name": "HKDF-{hash}",
+          "family": "HKDF",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ],
+          "args": {
+            "hash": 0
+          },
+          "keywords": {
+            "hash": "algorithm"
+          }
+        },
+        "HKDFExpand": {
+          "name": "HKDF-{hash}",
+          "family": "HKDF",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ],
+          "args": {
+            "hash": 0
+          },
+          "keywords": {
+            "hash": "algorithm"
+          }
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.kdf.kbkdf": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "KBKDFCMAC": {
+          "name": "KBKDF-CMAC",
+          "family": "SP800-108",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ]
+        },
+        "KBKDFHMAC": {
+          "name": "KBKDF-HMAC-{hash}",
+          "family": "SP800-108",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ],
+          "args": {
+            "hash": 0
+          },
+          "keywords": {
+            "hash": "algorithm"
+          }
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.kdf.pbkdf2": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "PBKDF2HMAC": {
+          "name": "PBKDF2-{hash}",
+          "family": "PBKDF2",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ],
+          "args": {
+            "hash": 0
+          },
+          "keywords": {
+            "hash": "algorithm"
+          }
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.kdf.scrypt": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "Scrypt": {
+          "name": "scrypt",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ]
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.kdf.x963kdf": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "X963KDF": {
+          "name": "X9.63-KDF-{hash}",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ],
+          "args": {
+            "hash": 0
+          },
+          "keywords": {
+            "hash": "algorithm"
+          }
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.keywrap": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "aes_key_unwrap": {
+          "name": "AES-{bits}-KW",
+          "family": "AES",
+          "primitive": "other",
+          "functions": [
+            "decrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "keyBytes": 0
+          },
+          "keywords": {
+            "keyBytes": "wrapping_key"
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ]
+        },
+        "aes_key_unwrap_with_padding": {
+          "name": "AES-{bits}-KWP",
+          "family": "AES",
+          "primitive": "other",
+          "functions": [
+            "decrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "keyBytes": 0
+          },
+          "keywords": {
+            "keyBytes": "wrapping_key"
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ]
+        },
+        "aes_key_wrap": {
+          "name": "AES-{bits}-KW",
+          "family": "AES",
+          "primitive": "other",
+          "functions": [
+            "encrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "keyBytes": 0
+          },
+          "keywords": {
+            "keyBytes": "wrapping_key"
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ]
+        },
+        "aes_key_wrap_with_padding": {
+          "name": "AES-{bits}-KWP",
+          "family": "AES",
+          "primitive": "other",
+          "functions": [
+            "encrypt"
+          ],
+          "param": "{bits}",
+          "args": {
+            "keyBytes": 0
+          },
+          "keywords": {
+            "keyBytes": "wrapping_key"
+          },
+          "bits": [
+            128,
+            192,
+            256
+          ]
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.poly1305": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "Poly1305": {
+          "name": "Poly1305",
+          "family": "Poly1305",
+          "primitive": "mac",
+          "functions": [
+            "tag"
+          ]
+        }
+      }
+    },
+    "hashlib": {
+      "source": "cpython",
+      "symbols": {
+        "blake2b": {
+          "name": "BLAKE2b",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ]
+        },
+        "blake2s": {
+          "name": "BLAKE2s",
+          "family": "BLAKE2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ]
+        },
+        "file_digest": {
+          "name": "Hash",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "args": {
+            "variant": 1
+          },
+          "tables": {
+            "variant": "hash"
+          }
+        },
+        "md5": {
+          "name": "MD5",
+          "family": "MD5",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "Some algorithms have known hash collision weaknesses (including MD5 and SHA1).",
+              "source": "hashlib"
+            }
+          ]
+        },
+        "new": {
+          "name": "Hash",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "args": {
+            "variant": 0
+          },
+          "keywords": {
+            "variant": "name"
+          },
+          "tables": {
+            "variant": "hash"
+          }
+        },
+        "pbkdf2_hmac": {
+          "name": "PBKDF2-{hash}",
+          "family": "PBKDF2",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ],
+          "args": {
+            "hash": 0
+          },
+          "keywords": {
+            "hash": "hash_name"
+          },
+          "tables": {
+            "hash": "hash"
+          }
+        },
+        "scrypt": {
+          "name": "scrypt",
+          "primitive": "kdf",
+          "functions": [
+            "keyderive"
+          ]
+        },
+        "sha1": {
+          "name": "SHA-1",
+          "family": "SHA-1",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "Some algorithms have known hash collision weaknesses (including MD5 and SHA1).",
+              "source": "hashlib"
+            }
+          ]
+        },
+        "sha224": {
+          "name": "SHA-224",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "224"
+        },
+        "sha256": {
+          "name": "SHA-256",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "sha384": {
+          "name": "SHA-384",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "384"
+        },
+        "sha3_224": {
+          "name": "SHA-3-224",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "224"
+        },
+        "sha3_256": {
+          "name": "SHA-3-256",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        },
+        "sha3_384": {
+          "name": "SHA-3-384",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "384"
+        },
+        "sha3_512": {
+          "name": "SHA-3-512",
+          "family": "SHA-3",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "512"
+        },
+        "sha512": {
+          "name": "SHA-512",
+          "family": "SHA-2",
+          "primitive": "hash",
+          "functions": [
+            "digest"
+          ],
+          "param": "512"
+        },
+        "shake_128": {
+          "name": "SHAKE128",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "param": "128"
+        },
+        "shake_256": {
+          "name": "SHAKE256",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "functions": [
+            "digest"
+          ],
+          "param": "256"
+        }
+      }
+    },
+    "hmac": {
+      "source": "cpython",
+      "symbols": {
+        "HMAC": {
+          "name": "HMAC",
+          "family": "HMAC",
+          "primitive": "mac",
+          "functions": [
+            "tag"
+          ]
+        },
+        "digest": {
+          "name": "HMAC-{hash}",
+          "family": "HMAC",
+          "primitive": "mac",
+          "functions": [
+            "tag"
+          ],
+          "args": {
+            "hash": 2
+          },
+          "keywords": {
+            "hash": "digest"
+          },
+          "tables": {
+            "hash": "hash"
+          }
+        },
+        "new": {
+          "name": "HMAC-{hash}",
+          "family": "HMAC",
+          "primitive": "mac",
+          "functions": [
+            "tag"
+          ],
+          "args": {
+            "hash": 2
+          },
+          "keywords": {
+            "hash": "digestmod"
+          },
+          "tables": {
+            "hash": "hash"
+          }
+        }
+      }
+    },
+    "os": {
+      "source": "cpython",
+      "symbols": {
+        "getrandom": {
+          "name": "CSPRNG",
+          "primitive": "other",
+          "functions": [
+            "generate"
+          ],
+          "args": {
+            "length": 0
+          },
+          "keywords": {
+            "length": "size"
+          }
+        },
+        "urandom": {
+          "name": "CSPRNG",
+          "primitive": "other",
+          "functions": [
+            "generate"
+          ],
+          "args": {
+            "length": 0
+          }
+        }
+      }
+    },
+    "secrets": {
+      "source": "cpython",
+      "symbols": {
+        "SystemRandom": {
+          "name": "CSPRNG",
+          "primitive": "other",
+          "functions": [
+            "generate"
+          ]
+        },
+        "choice": {
+          "name": "CSPRNG",
+          "primitive": "other",
+          "functions": [
+            "generate"
+          ]
+        },
+        "randbelow": {
+          "name": "CSPRNG",
+          "primitive": "other",
+          "functions": [
+            "generate"
+          ]
+        },
+        "randbits": {
+          "name": "CSPRNG",
+          "primitive": "other",
+          "functions": [
+            "generate"
+          ]
+        },
+        "token_bytes": {
+          "name": "CSPRNG",
+          "primitive": "other",
+          "functions": [
+            "generate"
+          ],
+          "args": {
+            "length": 0
+          },
+          "keywords": {
+            "length": "nbytes"
+          }
+        },
+        "token_hex": {
+          "name": "CSPRNG",
+          "primitive": "other",
+          "functions": [
+            "generate"
+          ]
+        },
+        "token_urlsafe": {
+          "name": "CSPRNG",
+          "primitive": "other",
+          "functions": [
+            "generate"
+          ]
+        }
+      }
+    },
+    "ssl": {
+      "source": "cpython",
+      "symbols": {
+        "CERT_NONE": {
+          "name": "TLS without certificate verification",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls"
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "With client-side sockets, just about any cert is accepted. Validation errors, such as untrusted or expired cert, are ignored and do not abort the TLS/SSL handshake.",
+              "source": "ssl.CERT_NONE"
+            }
+          ]
+        },
+        "PROTOCOL_SSLv23": {
+          "name": "TLS",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls"
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "Deprecated since version 3.6: Use PROTOCOL_TLS instead.",
+              "source": "ssl.PROTOCOL_SSLv23"
+            }
+          ]
+        },
+        "PROTOCOL_SSLv3": {
+          "name": "SSL 3.0",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "SSL 3.0"
+          },
+          "notices": [
+            {
+              "status": "insecure",
+              "text": "SSL version 3 is insecure. Its use is highly discouraged.",
+              "source": "ssl.PROTOCOL_SSLv3"
+            },
+            {
+              "status": "deprecated",
+              "text": "OpenSSL has deprecated all version specific protocols.",
+              "source": "ssl.PROTOCOL_SSLv3"
+            }
+          ]
+        },
+        "PROTOCOL_TLS": {
+          "name": "TLS",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls"
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "The generic TLS protocol constant is deprecated in favor of PROTOCOL_TLS_CLIENT and PROTOCOL_TLS_SERVER.",
+              "source": "ssl.PROTOCOL_TLS"
+            }
+          ]
+        },
+        "PROTOCOL_TLS_CLIENT": {
+          "name": "TLS",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls"
+          }
+        },
+        "PROTOCOL_TLS_SERVER": {
+          "name": "TLS",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls"
+          }
+        },
+        "PROTOCOL_TLSv1": {
+          "name": "TLS 1.0",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.0"
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "OpenSSL has deprecated all version specific protocols.",
+              "source": "ssl.PROTOCOL_TLSv1"
+            }
+          ]
+        },
+        "PROTOCOL_TLSv1_1": {
+          "name": "TLS 1.1",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.1"
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "OpenSSL has deprecated all version specific protocols.",
+              "source": "ssl.PROTOCOL_TLSv1_1"
+            }
+          ]
+        },
+        "PROTOCOL_TLSv1_2": {
+          "name": "TLS 1.2",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2"
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "OpenSSL has deprecated all version specific protocols.",
+              "source": "ssl.PROTOCOL_TLSv1_2"
+            }
+          ]
+        },
+        "SSLContext": {
+          "name": "TLS",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls"
+          },
+          "args": {
+            "variant": 0
+          },
+          "keywords": {
+            "variant": "protocol"
+          }
+        },
+        "TLSVersion.SSLv3": {
+          "name": "SSL 3.0",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "SSL 3.0"
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "All TLSVersion members except TLSVersion.TLSv1_2 and TLSVersion.TLSv1_3 are deprecated.",
+              "source": "ssl.TLSVersion.SSLv3"
+            }
+          ]
+        },
+        "TLSVersion.TLSv1": {
+          "name": "TLS 1.0",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.0"
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "All TLSVersion members except TLSVersion.TLSv1_2 and TLSVersion.TLSv1_3 are deprecated.",
+              "source": "ssl.TLSVersion.TLSv1"
+            }
+          ]
+        },
+        "TLSVersion.TLSv1_1": {
+          "name": "TLS 1.1",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.1"
+          },
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "All TLSVersion members except TLSVersion.TLSv1_2 and TLSVersion.TLSv1_3 are deprecated.",
+              "source": "ssl.TLSVersion.TLSv1_1"
+            }
+          ]
+        },
+        "TLSVersion.TLSv1_2": {
+          "name": "TLS 1.2",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.2"
+          }
+        },
+        "TLSVersion.TLSv1_3": {
+          "name": "TLS 1.3",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls",
+            "version": "1.3"
+          }
+        },
+        "create_default_context": {
+          "name": "TLS",
+          "assetType": "protocol",
+          "protocol": {
+            "type": "tls"
+          }
+        }
+      }
+    }
+  },
+  "names": {
+    "hash": {
+      "blake2b": {
+        "name": "BLAKE2b",
+        "family": "BLAKE2",
+        "primitive": "hash",
+        "functions": [
+          "digest"
+        ]
+      },
+      "blake2s": {
+        "name": "BLAKE2s",
+        "family": "BLAKE2",
+        "primitive": "hash",
+        "functions": [
+          "digest"
+        ]
+      },
+      "md5": {
+        "name": "MD5",
+        "family": "MD5",
+        "primitive": "hash",
+        "functions": [
+          "digest"
+        ],
+        "notices": [
+          {
+            "status": "insecure",
+            "text": "Some algorithms have known hash collision weaknesses (including MD5 and SHA1).",
+            "source": "hashlib"
+          }
+        ]
+      },
+      "sha1": {
+        "name": "SHA-1",
+        "family": "SHA-1",
+        "primitive": "hash",
+        "functions": [
+          "digest"
+        ],
+        "notices": [
+          {
+            "status": "insecure",
+            "text": "Some algorithms have known hash collision weaknesses (including MD5 and SHA1).",
+            "source": "hashlib"
+          }
+        ]
+      },
+      "sha224": {
+        "name": "SHA-224",
+        "family": "SHA-2",
+        "primitive": "hash",
+        "functions": [
+          "digest"
+        ],
+        "param": "224"
+      },
+      "sha256": {
+        "name": "SHA-256",
+        "family": "SHA-2",
+        "primitive": "hash",
+        "functions": [
+          "digest"
+        ],
+        "param": "256"
+      },
+      "sha384": {
+        "name": "SHA-384",
+        "family": "SHA-2",
+        "primitive": "hash",
+        "functions": [
+          "digest"
+        ],
+        "param": "384"
+      },
+      "sha3_224": {
+        "name": "SHA-3-224",
+        "family": "SHA-3",
+        "primitive": "hash",
+        "functions": [
+          "digest"
+        ],
+        "param": "224"
+      },
+      "sha3_256": {
+        "name": "SHA-3-256",
+        "family": "SHA-3",
+        "primitive": "hash",
+        "functions": [
+          "digest"
+        ],
+        "param": "256"
+      },
+      "sha3_384": {
+        "name": "SHA-3-384",
+        "family": "SHA-3",
+        "primitive": "hash",
+        "functions": [
+          "digest"
+        ],
+        "param": "384"
+      },
+      "sha3_512": {
+        "name": "SHA-3-512",
+        "family": "SHA-3",
+        "primitive": "hash",
+        "functions": [
+          "digest"
+        ],
+        "param": "512"
+      },
+      "sha512": {
+        "name": "SHA-512",
+        "family": "SHA-2",
+        "primitive": "hash",
+        "functions": [
+          "digest"
+        ],
+        "param": "512"
+      },
+      "shake_128": {
+        "name": "SHAKE128",
+        "family": "SHA-3",
+        "primitive": "xof",
+        "functions": [
+          "digest"
+        ],
+        "param": "128"
+      },
+      "shake_256": {
+        "name": "SHAKE256",
+        "family": "SHA-3",
+        "primitive": "xof",
+        "functions": [
+          "digest"
+        ],
+        "param": "256"
+      }
+    }
+  }
+}

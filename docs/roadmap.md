@@ -174,6 +174,18 @@ in a product's bill of materials. See [cryptography.md](cryptography.md).
   official schemas.
 - [x] A catalogue generated from the Go documentation and checked against
   the CycloneDX schemas and registry, with a CI check that it is current.
+- [x] A second language, Python: the standard library and the
+  `cryptography` package, from a catalogue generated from their
+  documentation, pinned by URL and SHA-256. The scanner has one part that
+  every language shares and one reader for each language; the tests run the
+  examples of each language, and of all of them together.
+- [ ] More languages, one at a time, in this order: Java and Kotlin (JCA),
+  JavaScript and TypeScript (Node.js `crypto`, Web Crypto), C and C++
+  (OpenSSL), C# (.NET). Each needs official documentation that can be
+  pinned, and a trial on real code. The steps are in
+  [architecture.md](architecture.md#adding-a-language-to-the-cryptography-scanner).
+- [ ] Packages that run the scanners without the Go toolchain: release
+  binaries, and a Python and an npm package that carry them.
 - [ ] Follow parameters across functions and files with type information
   (`go/types`), so that a key size or hash passed in from elsewhere is
   resolved. Verify: the jwt and go-jose signatures in

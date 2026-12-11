@@ -12,14 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// This program writes cryptography/catalog.json, the catalogue that the
-// cryptography package uses to say which algorithm each identifier of the
-// official Go cryptography packages names.
+// This program writes the catalogues in cryptography/catalog: one file for
+// each language the cryptography package reads, which says which algorithm
+// each identifier of the official cryptography libraries of that language
+// names.
 //
-// It reads the documentation of the Go standard library (the release in
-// pinnedGo) and of golang.org/x/crypto (the version in go.mod), and
-// combines it with mapping.json, which says by hand which algorithm each
-// identifier names. It checks that
+// go.json is built from the Go documentation itself. The program reads the
+// documentation of the Go standard library (the release in pinnedGo) and of
+// golang.org/x/crypto (the version in go.mod), and combines it with
+// mapping.json, which says by hand which algorithm each identifier names.
+// It checks that
 //
 //   - every public package of crypto/... and golang.org/x/crypto/... is
 //     mapped or excluded with a reason, and every mapped identifier exists;
@@ -37,9 +39,18 @@
 // warns in other words, mapping.json states the notice: a status and the
 // sentences it quotes. The generator refuses a quote it does not find.
 //
+// The catalogue of every other language (python.json) is built from the
+// pages of its official documentation, which languages/<language>.json
+// pins by URL and SHA-256 (documented.go, rst.go). That file says which
+// algorithm of algorithms.json each documented identifier names, and
+// states every notice with the sentences it quotes. The same checks apply:
+// every documented module and name is mapped or left out with a reason,
+// every mapped name and parameter is in the documentation, and every quote
+// is one or more whole sentences of it.
+//
 // Run it from the repository root:
 //
-//	go -C scripts/cryptography run .          # rewrite the catalogue
+//	go -C scripts/cryptography run .          # rewrite the catalogues
 //	go -C scripts/cryptography run . -check   # compare instead
 package main
 
@@ -79,8 +90,11 @@ const pinnedGo = "go1.27.4"
 var (
 	mappingPath = flag.String("mapping", "mapping.json", "hand-written mapping of identifiers to algorithms")
 	schemaDir   = flag.String("schemas", "../../internal/cyclonedx/schemas", "directory with the CycloneDX 1.6 and 1.7 schemas")
-	outPath     = flag.String("out", "../../cryptography/catalog.json", "catalogue to write")
-	check       = flag.Bool("check", false, "compare the catalogue with -out instead of writing it")
+	outPath     = flag.String("out", "../../cryptography/catalog/go.json", "Go catalogue to write; the catalogue of each other language goes next to it")
+	algorithms  = flag.String("algorithms", "algorithms.json", "the algorithms that the mappings of the other languages name")
+	languages   = flag.String("languages", "languages", "directory with the mapping of each language other than Go")
+	documents   = flag.String("documents", "", "directory that keeps the downloaded documentation pages (default: the user cache directory)")
+	check       = flag.Bool("check", false, "compare the catalogues with the files instead of writing them")
 )
 
 // entry is a Spec of mapping.json with the fields that only the generator
@@ -196,32 +210,70 @@ func run() error {
 		return err
 	}
 
+	shared, err := g.loadAlgorithms(*algorithms, cat)
+	if err != nil {
+		return err
+	}
+	cache := *documents
+	if cache == "" {
+		dir, err := os.UserCacheDir()
+		if err != nil {
+			return fmt.Errorf("no cache directory for the documentation pages (%v): name one with -documents", err)
+		}
+		cache = filepath.Join(dir, "eu_license_classifier", "documentation")
+	}
+	others, err := g.documented(*languages, cache, shared)
+	if err != nil {
+		return err
+	}
+
 	problems := g.problems
 	if len(problems) > 0 {
 		sort.Strings(problems)
 		return errors.New("the mapping does not match the documentation:\n  " + strings.Join(problems, "\n  "))
 	}
 
-	out, err := json.MarshalIndent(cat, "", "  ")
+	if err := emit(*outPath, cat, fmt.Sprintf("%d packages, Go %s, golang.org/x/crypto %s", len(cat.Packages), pinnedGo, xcrypto)); err != nil {
+		return err
+	}
+	for _, id := range sortedKeys(others) {
+		lc := others[id]
+		var sources []string
+		for _, name := range sortedKeys(lc.Sources) {
+			if name != "cyclonedx" {
+				sources = append(sources, name+" "+lc.Sources[name])
+			}
+		}
+		file := filepath.Join(filepath.Dir(*outPath), id+".json")
+		if err := emit(file, lc, fmt.Sprintf("%d modules, %s", len(lc.Modules), strings.Join(sources, ", "))); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// emit writes a catalogue, or with -check compares it with the file.
+func emit(file string, catalogue any, summary string) error {
+	out, err := json.MarshalIndent(catalogue, "", "  ")
 	if err != nil {
 		return err
 	}
 	out = append(out, '\n')
 	if *check {
-		old, err := os.ReadFile(*outPath)
+		old, err := os.ReadFile(file)
 		if err != nil {
 			return err
 		}
 		if !bytes.Equal(old, out) {
-			return fmt.Errorf("%s is out of date: run go -C scripts/cryptography run . and commit the result", *outPath)
+			return fmt.Errorf("%s is out of date: run go -C scripts/cryptography run . and commit the result", file)
 		}
-		fmt.Printf("%s is up to date (%d packages, Go %s, golang.org/x/crypto %s)\n", *outPath, len(cat.Packages), pinnedGo, xcrypto)
+		fmt.Printf("%s is up to date (%s)\n", file, summary)
 		return nil
 	}
-	if err := os.WriteFile(*outPath, out, 0o644); err != nil {
+	if err := os.WriteFile(file, out, 0o644); err != nil {
 		return err
 	}
-	fmt.Printf("wrote %s (%d packages, Go %s, golang.org/x/crypto %s)\n", *outPath, len(cat.Packages), pinnedGo, xcrypto)
+	fmt.Printf("wrote %s (%s)\n", file, summary)
 	return nil
 }
 
@@ -363,7 +415,7 @@ func (g *generator) spec(path, name string, e *entry, where string) *cryptograph
 		zero := 0
 		s.NISTQuantumLevel = &zero
 	}
-	for _, p := range validate(&s, g.enums) {
+	for _, p := range validate(&s, g.enums, false) {
 		g.fail("%s: %s", where, p)
 	}
 	return &s
@@ -589,7 +641,7 @@ func paragraphs(text string) []string {
 // firstSentence returns the first sentence of a normalized paragraph. A
 // sentence ends at the first period that a space follows, so an abbreviation
 // ("e.g. this") would cut it short. No notice has one today: read the
-// notices that change in catalog.json when the pinned releases change.
+// notices that change in the catalogue when the pinned releases change.
 func firstSentence(p string) string {
 	if i := strings.Index(p, ". "); i >= 0 {
 		return p[:i+1]
@@ -841,7 +893,9 @@ func enumAt(s map[string]any, path ...string) (map[string]bool, error) {
 var placeholder = regexp.MustCompile(`\{[a-z]+\}`)
 
 // validate checks a Spec against the schemas and its own placeholders.
-func validate(s *cryptography.Spec, e *enums) []string {
+// documented is set for a language other than Go: only such a Spec can have
+// keywords, tables of names and the argument kinds "mode" and "length".
+func validate(s *cryptography.Spec, e *enums, documented bool) []string {
 	var out []string
 	bad := func(format string, args ...any) { out = append(out, fmt.Sprintf(format, args...)) }
 	if s.Name == "" {
@@ -888,22 +942,20 @@ func validate(s *cryptography.Spec, e *enums) []string {
 	if l := s.NISTQuantumLevel; l != nil && (*l < 0 || *l > 6) {
 		bad("NIST quantum security level %d is out of range", *l)
 	}
+	kinds := map[string]bool{"bits": true, "keyBytes": true, "hash": true, "curve": true, "block": true, "variant": true}
+	if documented {
+		kinds["mode"], kinds["length"] = true, true
+	} else if len(s.Keywords)+len(s.Tables) > 0 {
+		bad("only a language other than Go has keywords and tables of names")
+	}
 	for k := range s.Args {
-		switch k {
-		case "bits", "keyBytes", "hash", "curve", "block", "variant":
-		default:
+		if !kinds[k] {
 			bad("unknown argument kind %q", k)
 		}
 	}
-	for _, k := range s.Inherit {
-		// The scanner inherits notices only from a hash and from a block
-		// cipher: the other kinds are values, not algorithms.
-		if k != "hash" && k != "block" {
-			bad("cannot inherit %q: only a hash or a block argument has notices to inherit", k)
-			continue
-		}
-		if _, ok := s.Args[k]; !ok {
-			bad("inherits %q without such an argument", k)
+	for k := range s.Keywords {
+		if !kinds[k] {
+			bad("unknown argument kind %q", k)
 		}
 	}
 	has := func(kinds ...string) bool {
@@ -911,21 +963,52 @@ func validate(s *cryptography.Spec, e *enums) []string {
 			if _, ok := s.Args[k]; ok {
 				return true
 			}
+			if _, ok := s.Keywords[k]; ok {
+				return true
+			}
 		}
 		return false
+	}
+	for k := range s.Tables {
+		// A name is looked up only where the scanner looks for an algorithm.
+		if k != "hash" && k != "curve" && k != "block" && k != "variant" {
+			bad("argument kind %q cannot be given as a name", k)
+		} else if !has(k) {
+			bad("a table of names for %q without such an argument", k)
+		}
+	}
+	if has("mode") && !has("block") {
+		bad("a mode argument needs a block argument in the same call: the mode is filled with that block cipher")
+	}
+	// A mode of operation is written as an argument of the call that has
+	// the block cipher, as in Cipher(algorithms.AES(key), modes.CBC(iv)).
+	// The scanner fills such a Spec with the block cipher of that call, so
+	// the Spec has no argument for it.
+	filledByCall := documented && s.Mode != "" && strings.Contains(s.Name, "{block}") && !has("block")
+	for _, k := range s.Inherit {
+		// The scanner inherits notices only from a hash, from a block
+		// cipher and from a curve: the other kinds are values, not
+		// algorithms.
+		if k != "hash" && k != "block" && k != "curve" {
+			bad("cannot inherit %q: only a hash, a block or a curve argument has notices to inherit", k)
+			continue
+		}
+		if !has(k) && !(k == "block" && filledByCall) {
+			bad("inherits %q without such an argument", k)
+		}
 	}
 	for _, field := range []string{s.Name, s.Family, s.Param, s.Curve} {
 		for _, p := range placeholder.FindAllString(field, -1) {
 			ok := false
 			switch p {
 			case "{bits}":
-				ok = has("bits", "keyBytes", "block")
+				ok = has("bits", "keyBytes", "block") || filledByCall
 			case "{hash}":
 				ok = has("hash")
 			case "{curve}":
 				ok = has("curve")
 			case "{block}":
-				ok = has("block")
+				ok = has("block") || filledByCall
 			}
 			if !ok {
 				bad("placeholder %s has no argument to fill it", p)

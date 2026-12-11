@@ -342,8 +342,9 @@ func TestUnreadablePath(t *testing.T) {
 	}
 }
 
-// TestNoGoFile checks the note for an argument that leads to no Go file.
-func TestNoGoFile(t *testing.T) {
+// TestNoSourceFile checks the note for an argument that leads to no file of
+// a language the scanner reads.
+func TestNoSourceFile(t *testing.T) {
 	dir := project(t, app)
 	if err := os.MkdirAll(filepath.Join(dir, "docs"), 0o755); err != nil {
 		t.Fatal(err)
@@ -355,7 +356,7 @@ func TestNoGoFile(t *testing.T) {
 	if status != 0 {
 		t.Errorf("exit status %d, want 0", status)
 	}
-	if !strings.Contains(stderr, "no Go file to scan in docs\n") {
+	if !strings.Contains(stderr, "no source file to scan in docs\n") {
 		t.Errorf("stderr has no note about docs: %q", stderr)
 	}
 	if strings.Contains(stderr, "gen") {
@@ -629,7 +630,7 @@ func TestReportNotWritten(t *testing.T) {
 		t.Skipf("no /dev/full here: %v", err)
 	}
 	defer full.Close()
-	cmd := exec.Command(os.Args[0], []string{"../../cryptography/testdata/src"}...)
+	cmd := exec.Command(os.Args[0], fixtures)
 	cmd.Env = append(os.Environ(), runMainEnv+"=1")
 	var errOut bytes.Buffer
 	cmd.Stdout, cmd.Stderr = full, &errOut

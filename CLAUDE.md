@@ -35,13 +35,15 @@ contributor guide.
 - Use official sources only:
   - License texts come from the SPDX License List data or from their
     publisher (for EUPL, the Official Journal of the EU).
-  - Cryptography facts come from the Go documentation and
-    `golang.org/x/crypto`.
+  - Cryptography facts come from the documentation of the language and of
+    its official libraries: for Go, the Go documentation and
+    `golang.org/x/crypto`; for Python, the documentation of CPython and of
+    pyca/cryptography.
   - CBOM schemas come from CycloneDX.
 - Record where each file came from, with its URL and SHA-256. The records
   are in `corpus/provenance.json`, `internal/cyclonedx/schemas/README.md`,
-  the `sources` of each catalogue, and the `copies` of each model license
-  entry.
+  the `sources` and `documents` of each catalogue, and the `copies` of each
+  model license entry.
 - Model licenses: only texts whose publisher allows copying them (SPDX
   texts, OpenMDW) go into `corpus/`. Never commit the text of a custom model
   license (Llama, Gemma, Qwen and the like); tests use texts written for the
@@ -60,7 +62,8 @@ These checks are what CI runs:
 gofmt -l .                                    # must print nothing
 go vet ./...
 go test ./...
-go -C scripts/cryptography run . -check      # catalog.json matches its sources
+go -C scripts/cryptography run . -check      # each catalogue matches its sources
+go -C scripts/cryptography test .            # the generator's own tests
 go -C scripts/modellicense run . -check      # the model license catalogue too
 python3 scripts/brand/build_brand_assets.py --check
 ```
@@ -75,7 +78,7 @@ The CBOM and the model BOM must validate against the CycloneDX schemas
 review):
 
 ```bash
-go run ./cmd/identify_cryptography -quiet -cbom /tmp/cbom.json cryptography/testdata/src
+go run ./cmd/identify_cryptography -quiet -cbom /tmp/cbom.json cryptography/testdata
 go run ./cmd/identify_model_license -quiet -bom /tmp/model-bom.json modellicense/testdata/models
 python3 scripts/cyclonedx/validate_bom.py /tmp/cbom.json /tmp/model-bom.json
 ```
@@ -89,7 +92,7 @@ Change the generator, not its output:
 | `.github/assets/*.svg` (banner, diagrams, social card) | `scripts/brand/build_brand_assets.py` |
 | `scripts/brand/renders/` (3D, 4K) | `scripts/brand/blender3d.py` |
 | `.github/assets/{overview,footer}-*.webp` | `scripts/brand/scene3d.py compose` |
-| `cryptography/catalog.json` | `scripts/cryptography` |
+| `cryptography/catalog/*.json` (one for each language) | `scripts/cryptography` |
 | `modellicense/catalog.json` | `scripts/modellicense` |
 | `corpus/provenance.json` and the texts it lists | `scripts/corpus/fetch_corpus.py` |
 | `licensetype/licenses.json` | `scripts/licensetype/build_license_types.py` |

@@ -30,7 +30,7 @@ JSON.
 | | Scanner | It reads | It tells you |
 | --- | --- | --- | --- |
 | 📄 | [**Software licenses**](#software-licenses)<br>`identify_license` | Source files and license files | Which license texts, notices and SPDX tags they contain, where, how confident each match is, and the type of each license (permissive, copyleft, ...) |
-| 🔐 | [**Cryptography**](#cryptography)<br>`identify_cryptography` | Go source code | Which algorithms and protocols it uses, which of them are broken, insecure or deprecated, and which a quantum computer could break |
+| 🔐 | [**Cryptography**](#cryptography)<br>`identify_cryptography` | Go and Python source code | Which algorithms and protocols it uses, which of them are broken, insecure or deprecated, and which a quantum computer could break |
 | 🤖 | [**Model licenses**](#model-licenses)<br>`identify_model_license` | Open-weight AI models on disk | Which license each model declares and ships, what that license requires, and which of its conditions apply to your company |
 
 The license scanner is a maintained fork of the v2 engine of
@@ -67,7 +67,7 @@ go install github.com/SoleexTech/EU_license_classifier/cmd/identify_model_licens
 | To find | Run |
 | --- | --- |
 | The licenses in a project | `identify_license -headers path/to/project` |
-| The cryptography of a Go program | `identify_cryptography -cbom cbom.json ./...` |
+| The cryptography of a Go or Python project | `identify_cryptography -cbom cbom.json .` |
 | The licenses of the AI models on this machine | `identify_model_license -huggingface -ollama` |
 
 **3. Read the result.** Every scanner prints a report for a person, writes
@@ -97,7 +97,7 @@ tool and its exact exit rules. To call the scanners from Go code, see the
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mindmap-dark.svg">
-    <img alt="Mind map of EU_license_classifier. Software licenses (identify_license): license texts with a confidence of 0.8 to 1.0, notices and copyright lines in source files, SPDX tags parsed and checked, license type from permissive to network copyleft, network clauses. Cryptography (identify_cryptography): algorithms and protocols in Go code; broken, insecure and deprecated ones quoted from the Go documentation; quantum risk (vulnerable, hybrid, resistant); 61 official Go packages catalogued. Model licenses (identify_model_license): open-weight AI models on disk; Hugging Face, GGUF, safetensors and Ollama; 73 custom licenses identified by fingerprint; the conditions that apply to your company; the EU AI Act open-source flag. Use: three command-line tools, a Go library for each scanner, data embedded so it works offline, exit status for CI. Corpus: 346 licenses, 430 texts and 88 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Output: SPDX ID, type, confidence and lines; text or JSON; CycloneDX CBOM and model BOM; 86 SPDX exceptions and typed expressions. Trust: 141 regression scenarios, 518 corpus self-matches, fuzz-tested parsers and file readers, measured on 700 real components. Pipeline: license detection covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
+    <img alt="Mind map of EU_license_classifier. Software licenses (identify_license): license texts with a confidence of 0.8 to 1.0, notices and copyright lines in source files, SPDX tags parsed and checked, license type from permissive to network copyleft, network clauses. Cryptography (identify_cryptography): algorithms and protocols in Go and Python code; broken, insecure and deprecated ones quoted from the documentation; quantum risk (vulnerable, hybrid, resistant); 61 Go packages and 32 Python modules catalogued. Model licenses (identify_model_license): open-weight AI models on disk; Hugging Face, GGUF, safetensors and Ollama; 73 custom licenses identified by fingerprint; the conditions that apply to your company; the EU AI Act open-source flag. Use: three command-line tools, a Go library for each scanner, data embedded so it works offline, exit status for CI. Corpus: 346 licenses, 430 texts and 88 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Output: SPDX ID, type, confidence and lines; text or JSON; CycloneDX CBOM and model BOM; 86 SPDX exceptions and typed expressions. Trust: 141 regression scenarios, 518 corpus self-matches, fuzz-tested parsers and file readers, measured on 700 real components. Pipeline: license detection covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
   </picture>
 </p>
 
@@ -393,8 +393,9 @@ its text is present. These gaps are known and tracked in the
 
 ## Cryptography
 
-`identify_cryptography` lists the cryptography a Go program uses. You can
-then see what is weak today and what a quantum computer could break.
+`identify_cryptography` lists the cryptography a program uses. It reads
+**Go** and **Python** source code. You can then see what is weak today and
+what a quantum computer could break.
 
 ### What it reports
 
@@ -402,46 +403,59 @@ then see what is weak today and what a quantum computer could break.
   `AES-256-GCM`, `RSA-PSS-SHA-256`, `ECDSA-P-384`, TLS cipher suites with
   their IANA identifiers, SSH algorithms with their SSH names.
 - **Status**: broken, insecure or deprecated. A status is set only where
-  the Go documentation says so, and the sentence is quoted.
+  the documentation of the library says so, and the sentence is quoted.
 - **Quantum risk**: vulnerable, hybrid or resistant.
 - **A bill of materials**: a CycloneDX cryptography BOM (CBOM), version 1.7
   or 1.6, besides text and JSON.
 
-It reads Go source code: the uses of the standard library's `crypto/...`
-packages and of `golang.org/x/crypto`, 61 packages in all. It reads the
-code as text. Nothing is compiled and nothing is run.
+In each language it reads the uses of the official cryptography libraries:
+
+| Language | Libraries |
+| --- | --- |
+| Go | The standard library's `crypto/...` packages and `golang.org/x/crypto`, 61 packages in all |
+| Python | The standard library (`hashlib`, `hmac`, `secrets`, `ssl`, `os.urandom`) and the [`cryptography`](https://cryptography.io/) package, 32 modules in all |
+
+It reads the code as text. Nothing is compiled and nothing is run. A
+project written in both languages gets one report.
 
 ### Run it
 
 ```bash
-identify_cryptography -cbom cbom.json ./...
+identify_cryptography -cbom cbom.json .
 ```
 
-You can try it on the example sources of this repository:
+You can try it on the example sources of this repository, which has a
+folder for each language:
 
 ```bash
-cd cryptography/testdata && identify_cryptography src
+cd cryptography/testdata && identify_cryptography .
 ```
 
 Part of its report:
 
 ```text
-src/aead.go:19:15 AES-256-GCM (ae, mode: gcm, symbol: crypto/cipher.NewGCM)
-src/legacy.go:17:9 MD5 (hash, status: broken, symbol: crypto/md5.Sum)
-src/protocols.go:21:3 TLS without certificate verification (protocol: tls, status: insecure, symbol: crypto/tls.Config.InsecureSkipVerify)
-src/pubkey.go:21:13 RSA-2048 (pke, quantum: vulnerable, symbol: crypto/rsa.GenerateKey)
-src/pubkey.go:31:2 ML-KEM-768 (kem, quantum: resistant, symbol: crypto/mlkem.GenerateKey768)
+go/aead.go:19:15 AES-256-GCM (ae, mode: gcm, symbol: crypto/cipher.NewGCM)
+go/legacy.go:17:9 MD5 (hash, status: broken, symbol: crypto/md5.Sum)
+go/protocols.go:21:3 TLS without certificate verification (protocol: tls, status: insecure, symbol: crypto/tls.Config.InsecureSkipVerify)
+go/pubkey.go:21:13 RSA-2048 (pke, quantum: vulnerable, symbol: crypto/rsa.GenerateKey)
+go/pubkey.go:31:2 ML-KEM-768 (kem, quantum: resistant, symbol: crypto/mlkem.GenerateKey768)
+python/ciphers.py:19:14 AES-256-GCM (ae, mode: gcm, symbol: cryptography.hazmat.primitives.ciphers.Cipher)
+python/hashes.py:14:5 MD5 (hash, status: insecure, symbol: hashlib.md5)
+python/protocols.py:23:27 TLS without certificate verification (protocol: tls, status: insecure, symbol: ssl.CERT_NONE)
+python/pubkey.py:11:13 RSA-2048 (pke, quantum: vulnerable, symbol: cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key)
 ...
 
-Notices from the Go documentation:
+Notices from the documentation:
   broken: MD5
     MD5 is cryptographically broken and should not be used for secure applications. (crypto/md5)
+  insecure: MD5, SHA-1
+    Some algorithms have known hash collision weaknesses (including MD5 and SHA1). (hashlib)
   insecure: TLS without certificate verification
     In this mode, TLS is susceptible to machine-in-the-middle attacks unless custom verification is used. (crypto/tls.Config.InsecureSkipVerify)
   ...
 
-60 uses of 35 algorithms and 8 protocols in 6 Go files.
-Assets: 5 broken, 4 insecure, 3 deprecated, 9 quantum-vulnerable, 2 quantum-hybrid, 2 quantum-resistant.
+148 uses of 79 algorithms and 13 protocols in 6 Go files and 6 Python files.
+Assets: 5 broken, 14 insecure, 10 deprecated, 24 quantum-vulnerable, 2 quantum-hybrid, 2 quantum-resistant.
 ```
 
 How to read it:
@@ -450,9 +464,10 @@ How to read it:
   algorithm or protocol.
 - In brackets come its kind (`ae` is authenticated encryption, `pke`
   public-key encryption, `kem` key encapsulation), its parameters, its
-  status and quantum risk if it has one, and the Go identifier that was
-  used.
-- The notices quote the Go documentation for every status.
+  status and quantum risk if it has one, and the identifier that was used.
+- The notices quote the documentation for every status. Each library has
+  its own words: MD5 is `broken` for Go and `insecure` for Python, so it is
+  listed once for each.
 - The output never names a file by its absolute path, so a report does not
   record where the scan ran.
 
@@ -467,7 +482,7 @@ How to read it:
 | `-cbom_spec 1.6` | The CycloneDX version of that file: `1.7` (the default) or `1.6`. |
 | `-name NAME` | The name of the scanned software in the CBOM. The default is the name of the first directory given. |
 | `-json FILE` | Write the assets, with every place each is used. |
-| `-tests` | Also scan `_test.go` files. |
+| `-tests` | Also scan test files: `_test.go`, and for Python `test_*.py`, `*_test.py`, `conftest.py` and the folders `tests` and `test`. |
 | `-quiet` | Print only the summary. |
 | `-max_size BYTES` | Do not scan files larger than this (default 16 MiB; `0` for no limit). |
 | `-ignore_paths_re LIST` | Comma-separated regular expressions of paths to skip. A directory is skipped when an expression matches its whole name (`vendor`); a file when one matches its whole absolute path (`.*_gen\.go`). |
@@ -481,14 +496,14 @@ to standard output.
 
 ### Limits
 
-- **Go code only**, and only the official packages. Cryptography from
-  third-party libraries, from C code through cgo or from assembly is not
-  seen.
+- **Go and Python only**, and only the official libraries. Cryptography
+  from third-party libraries (PyCryptodome or PyNaCl, for instance), from C
+  code through cgo or from assembly is not seen.
 - **One file at a time, without type information.** A key size that comes
   from another file is not followed. The asset then keeps its general name,
   such as `AES`.
-- **A status is Go's.** It is set only where the Go documentation gives
-  one. No status does not mean "approved".
+- **A status is the library's.** It is set only where the documentation of
+  that library gives one. No status does not mean "approved".
 
 [docs/cryptography.md](docs/cryptography.md) explains how the scanner works,
 its sources and all its limits.
@@ -651,7 +666,7 @@ finding, the catalogue, the conditions, the AI Act flag and all the limits.
 | | [`corpus`](corpus) | The license texts, embedded; `corpus.DefaultClassifier()` is ready to use |
 | | [`spdx`](spdx) | SPDX expressions and `SPDX-License-Identifier` tags |
 | | [`licensetype`](licensetype) | The type of each license: permissive, copyleft, network clause, ... |
-| Cryptography | [`cryptography`](cryptography) | Finds the algorithms and protocols in Go source, and writes the CBOM |
+| Cryptography | [`cryptography`](cryptography) | Finds the algorithms and protocols in Go and Python source, and writes the CBOM |
 | Model licenses | [`modellicense`](modellicense) | Finds models on disk, identifies their license texts, evaluates the conditions, and writes the BOM |
 
 The import path of each is
@@ -722,13 +737,14 @@ e, problems := e.Check() // canonical case ("MIT"); unknown and deprecated ident
 t, network := e.Type()   // permissive false: OR lets the licensee choose MIT
 ```
 
-To list the cryptography of a Go file, use the `cryptography` package:
+To list the cryptography of a source file, use the `cryptography` package.
+The extension of the file says which language it is:
 
 ```go
 import "github.com/SoleexTech/EU_license_classifier/cryptography"
 
 s, err := cryptography.New()
-findings, err := s.ScanFile("server.go")         // one Finding per use
+findings, err := s.ScanFile("server.go")         // one Finding per use; "app.py" works too
 for _, a := range cryptography.Group(findings) { // one Asset per algorithm
 	fmt.Println(a.Name, a.Status, a.Quantum, len(a.Occurrences))
 }
@@ -783,7 +799,7 @@ check that builds its file again and compares it with the committed one:
 ```bash
 python3 scripts/corpus/fetch_corpus.py --check              # the texts this fork added
 python3 scripts/licensetype/build_license_types.py --check  # licensetype/licenses.json
-go -C scripts/cryptography run . -check                     # cryptography/catalog.json
+go -C scripts/cryptography run . -check                     # cryptography/catalog/*.json
 go -C scripts/modellicense run . -check                     # modellicense/catalog.json
 python3 scripts/brand/build_brand_assets.py --check         # the README images
 ```
@@ -793,8 +809,9 @@ The first four need network access. They download their sources again:
 - the license texts, from raw.githubusercontent.com and
   publications.europa.eu;
 - the SPDX License List, ScanCode LicenseDB and choosealicense.com data;
-- the Go release and the `golang.org/x/crypto` version that the
-  cryptography catalogue is pinned to;
+- the Go release and the `golang.org/x/crypto` version that the Go
+  cryptography catalogue is pinned to, and the pages of the Python
+  documentation, pinned by URL and SHA-256;
 - the model license texts from their publishers, pinned by URL and SHA-256.
 
 The model license check also verifies that each published copy is
@@ -832,7 +849,7 @@ Each scanner has its library packages at the top level, its command in
 | --- | --- | --- | --- |
 | **Library** | `classifier/`, `corpus/`, `spdx/`, `licensetype/` | `cryptography/` | `modellicense/` |
 | **Command**, in `cmd/` | `identify_license/` | `identify_cryptography/` | `identify_model_license/` |
-| **Data**, in the library | the texts in `corpus/`, and `licenses.json` in `licensetype/` | `catalog.json` | `catalog.json` |
+| **Data**, in the library | the texts in `corpus/`, and `licenses.json` in `licensetype/` | `catalog/`, one file for each language | `catalog.json` |
 | **Generator**, in `scripts/` | `corpus/`, `licensetype/` | `cryptography/` | `modellicense/` |
 | **Document** | [engine](docs/engine.md), [corpus](docs/corpus.md), [license types](docs/license-types.md) | [cryptography](docs/cryptography.md) | [model licenses](docs/model-licenses.md) |
 
@@ -852,7 +869,9 @@ Each scanner has its library packages at the top level, its command in
 │   └── testdata/scenarios/     regression cases: an input and the licenses it must report
 ├── spdx/                       software licenses: SPDX expressions and tags
 ├── licensetype/                software licenses: license types (licenses.json)
-├── cryptography/               cryptography: the scanner and the CBOM (catalog.json)
+├── cryptography/               cryptography: the scanner and the CBOM
+│   ├── catalog/                what each identifier means: go.json, python.json
+│   └── testdata/<language>/    example files of each language, with the findings they must give
 ├── modellicense/               model licenses: the scanner and the model BOM (catalog.json)
 ├── cmd/
 │   ├── identify_license/       the software license command
@@ -866,7 +885,7 @@ Each scanner has its library packages at the top level, its command in
 ├── scripts/                    generators and checks; not part of the Go build
 │   ├── corpus/                 fetch_corpus.py: downloads and checks the added texts
 │   ├── licensetype/            build_license_types.py: builds licensetype/licenses.json
-│   ├── cryptography/           builds cryptography/catalog.json from the Go documentation
+│   ├── cryptography/           builds cryptography/catalog/ from the Go and Python documentation
 │   ├── modellicense/           builds modellicense/catalog.json from pinned license texts
 │   ├── cyclonedx/              validate_bom.py: checks a BOM against the schemas
 │   ├── evaluation/             the measurement behind docs/reliability.md
@@ -888,7 +907,7 @@ in each file of the larger packages.
 | 🧭 | [Architecture](docs/architecture.md) | How the three scanners and their packages are organised; the five-stage license pipeline, what this repository owns, integration rules |
 | 📚 | [Corpus guide](docs/corpus.md) | Corpus layout, naming, provenance, adding licenses and scenarios |
 | 🏷️ | [License types](docs/license-types.md) | Permissive, copyleft and other types; the most common licenses; where sources disagree |
-| 🔐 | [Cryptography](docs/cryptography.md) | `identify_cryptography`: algorithms and protocols in Go code, statuses from the Go documentation, quantum risk, CycloneDX CBOM |
+| 🔐 | [Cryptography](docs/cryptography.md) | `identify_cryptography`: algorithms and protocols in Go and Python code, statuses from the documentation of each library, quantum risk, CycloneDX CBOM |
 | 🤖 | [Model licenses](docs/model-licenses.md) | `identify_model_license`: license evidence of AI models on disk, the catalogue of custom model licenses, their conditions, the company profile and the AI Act flag |
 | 📊 | [Reliability](docs/reliability.md) | How reliable detection is across a whole product: 700 npm packages and Go modules, every disagreement explained |
 | 🇪🇺 | [EU licensing notes](docs/eu-licensing-notes.md) | EUPL versions, the official compatibility appendix, CeCILL variants |

@@ -19,7 +19,7 @@ its own command and its own Go package, and can be used without the others.
 | Scanner | Question | Input | Command | Packages | Document |
 | --- | --- | --- | --- | --- | --- |
 | Software licenses | Which license is this text, and what type is it? | Source files, license files | `identify_license` | `classifier`, `corpus`, `spdx`, `licensetype` | [engine](engine.md), [corpus](corpus.md), [license types](license-types.md) |
-| Cryptography | Which cryptography does this code use, and is it still safe? | Go source code | `identify_cryptography` | `cryptography` | [cryptography](cryptography.md) |
+| Cryptography | Which cryptography does this code use, and is it still safe? | Go and Python source code | `identify_cryptography` | `cryptography` | [cryptography](cryptography.md) |
 | Model licenses | Under which terms may this open-weight model be used? | Model folders, GGUF and safetensors files, the Hugging Face cache, the Ollama store | `identify_model_license` | `modellicense` | [model licenses](model-licenses.md) |
 
 ### What they share
@@ -30,7 +30,7 @@ All three follow the same rules:
   `go:embed`. Nothing is fetched at run time.
 - **Sourced data.** Each data file is built by a generator in `scripts/`
   from published sources, and records where every value came from. CI
-  rebuilds both catalogues on every change and fails when they differ from
+  rebuilds the catalogues on every change and fails when they differ from
   the committed files. A weekly job downloads the sources of the corpus,
   the license types and the model license catalogue again.
 - **Read only.** A scanner reads the files it is given. It never runs them
@@ -61,7 +61,7 @@ flowchart TD
         cyclonedx["cyclonedx<br/>BOM document"]
         printable["printable<br/>text safe to print"]
     end
-    cryptography["cryptography<br/>Go code scanner, CBOM"]
+    cryptography["cryptography<br/>source code scanner, CBOM"]
     modellicense["modellicense<br/>readers, catalogue,<br/>conditions, model BOM"]
 
     il --> backend
@@ -82,8 +82,9 @@ Three things follow from this picture:
   from the upstream project. It does not import any other package of the
   module, so upstream fixes can be merged without conflicts.
 - **`cryptography` stands alone.** It uses only the Go standard library
-  (`go/parser`, `go/ast`) and the shared BOM document. A program that only
-  needs the cryptography scanner does not load the license corpus.
+  (`go/parser` and `go/ast` for Go code, its own reader for the other
+  languages) and the shared BOM document. A program that only needs the
+  cryptography scanner does not load the license corpus.
 - **`modellicense` builds on the software license scanner.** Many models
   carry an ordinary license (Apache-2.0, MIT, a Creative Commons license),
   so it uses `corpus` and `classifier` to recognise those texts, `spdx` to
@@ -113,13 +114,25 @@ split their work over files like this.
 
 **Cryptography**
 
+The package has one part that is the same for every language, and one
+reader for each language. A file name says which part it belongs to: `go_*`
+is the Go reader, `source_*` the reader of the other languages.
+
 | File | What is in it |
 | --- | --- |
-| `cryptography/scan.go` | The scanner: parses a Go file and reports each use as a `Finding` |
-| `cryptography/values.go` | Reads the values the code shows, such as a key size, without running it |
-| `cryptography/catalog.go` | The embedded catalogue: what each Go identifier means |
+| `cryptography/model.go` | What a scan reports: `Finding`, `Occurrence`, `Properties`, `Notice` |
+| `cryptography/scanner.go` | The `Scanner`: it gives a file to the reader of its language |
+| `cryptography/language.go` | The list of languages: the extensions of each, its reader, which files are tests and which directories its tools skip |
+| `cryptography/catalog.go` | The embedded catalogues: what each identifier means, by language |
+| `cryptography/resolve.go` | Fills in the name and the properties of a finding from the arguments a reader found: key size, hash, curve, block cipher |
 | `cryptography/asset.go` | Groups the findings into one `Asset` per algorithm |
 | `cryptography/cbom.go` | The CycloneDX CBOM |
+| `cryptography/go_scan.go`, `go_values.go` | The Go reader: it parses a file with `go/parser`, and reads the values the code shows, such as a key size, without running it |
+| `cryptography/source_lexer.go` | Splits a file of another language into words, numbers, strings and symbols |
+| `cryptography/source_reader.go` | The reader of the other languages: it finds the uses, reads the arguments and follows values, on those words and symbols |
+| `cryptography/source_python.go` | What is specific to Python: imports, assignments, scopes, test files |
+| `cryptography/catalog/<language>.json` | The generated catalogue of each language |
+| `cryptography/testdata/<language>/`, `<language>.expected.txt` | Example files of each language, written for the tests, and the findings they must give |
 
 **Model licenses** (all in `modellicense/`)
 
@@ -157,12 +170,45 @@ some systems end in `_unix` or `_other`.
 | A license text, or add a license | The lists at the top of `scripts/corpus/fetch_corpus.py` | The script, then `go test ./corpus/...` |
 | The type of a license | The tables in `scripts/licensetype/build_license_types.py` | The script, then `go test ./licensetype/...` |
 | What a Go identifier means in cryptography | `scripts/cryptography/mapping.json` | `go -C scripts/cryptography run .` |
+| What a Python name means in cryptography | `scripts/cryptography/languages/python.json`, and `algorithms.json` for an algorithm that is not described yet | `go -C scripts/cryptography run .` |
+| How Python code is read | `cryptography/source_python.go`, or `source_reader.go` for what every language shares | `go test ./cryptography ./cmd/identify_cryptography` |
 | A model license entry or its conditions | `scripts/modellicense/sources.json` and `conditions.json` | `go -C scripts/modellicense run .` |
 | A field that both BOMs write | `internal/cyclonedx` | `go test ./...`, then validate both BOMs ([CONTRIBUTING.md](../CONTRIBUTING.md)) |
 | A README image | `scripts/brand/build_brand_assets.py` | The script |
 
 Never edit a generated file by hand: the next run of its generator
 overwrites the change.
+
+### Adding a language to the cryptography scanner
+
+A language is four things, each in a place of its own. Nothing else in the
+package, the command or the CBOM changes.
+
+| Step | What | Where |
+| --- | --- | --- |
+| 1 | **The catalogue.** Pin the official documentation of the language's cryptography libraries by URL and SHA-256, and say which algorithm each documented name is. The generator writes the catalogue and checks every name and every quoted notice against the pages | `scripts/cryptography/languages/<language>.json`, and `algorithms.json` for algorithms not described yet ([how](../scripts/cryptography/README.md#adding-a-language)) |
+| 2 | **The reader.** Say how the language imports names, how it assigns variables, and which files are tests. The words-and-symbols reader does the rest | `cryptography/source_<language>.go`: a `dialect` and a `Language` |
+| 3 | **The registration.** Add the `Language` to the list, and embed the catalogue | `languages` in `cryptography/language.go`; `documentedCatalogs` in `cryptography/catalog.go` |
+| 4 | **The examples.** Write example files that use each kind of cryptography, and the cases they must show. Run `go test ./cryptography -update` once to record the findings, and review them line by line | `cryptography/testdata/<language>/`, `<language>.expected.txt`, and `fixtureCases` in `cryptography/cryptography_test.go` |
+
+The tests then cover the new language without a change to them:
+
+- `TestLanguages` fails when a language has no catalogue, no pinned
+  documents or no reader, or when two languages claim one extension.
+- `TestFixtures` runs the examples of every language and compares them with
+  the expected findings. It fails when a language has no examples.
+- `TestEachLanguage`, in `cmd/identify_cryptography`, runs the command on
+  the examples of each language: the text report, the JSON, and the CBOM for
+  CycloneDX 1.6 and 1.7. `TestAllLanguages` scans all of them in one run and
+  expects the sum.
+- CI validates the CBOM of all the examples against the CycloneDX schemas.
+
+Then document the language in [cryptography.md](cryptography.md): what it
+reads, where the facts come from, and its limits. Try it on real code and
+review the findings by hand before you call it done.
+
+A language that needs a real parser, as Go has one in its standard library,
+gets `<language>_scan.go` in place of step 2. Everything else is the same.
 
 ## The license pipeline
 

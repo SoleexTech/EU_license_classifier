@@ -1,0 +1,88 @@
+ciphers.py:17:11 CSPRNG [algorithm primitive=other functions=generate] os.urandom
+ciphers.py:18:10 CSPRNG [algorithm primitive=other functions=generate] os.urandom
+ciphers.py:19:14 AES-256-GCM [algorithm primitive=ae family=AES param=256 mode=gcm functions=decrypt+encrypt] cryptography.hazmat.primitives.ciphers.Cipher
+ciphers.py:24:11 CSPRNG [algorithm primitive=other functions=generate] secrets.token_bytes
+ciphers.py:25:12 AES-128-CBC [algorithm primitive=block-cipher family=AES param=128 mode=cbc functions=decrypt+encrypt] cryptography.hazmat.primitives.ciphers.Cipher
+ciphers.py:25:55 CSPRNG [algorithm primitive=other functions=generate] os.urandom
+ciphers.py:29:11 CSPRNG [algorithm primitive=other functions=generate] os.urandom
+ciphers.py:30:12 AES-192-CTR [algorithm primitive=block-cipher family=AES param=192 mode=ctr functions=decrypt+encrypt] cryptography.hazmat.primitives.ciphers.Cipher
+ciphers.py:30:50 CSPRNG [algorithm primitive=other functions=generate] os.urandom
+ciphers.py:34:12 AES-CTR [algorithm primitive=block-cipher family=AES mode=ctr functions=decrypt+encrypt] cryptography.hazmat.primitives.ciphers.Cipher
+ciphers.py:38:12 AES-256-ECB [algorithm primitive=block-cipher family=AES mode=ecb functions=decrypt+encrypt status=insecure notices=insecure@cryptography.hazmat.primitives.ciphers.modes.ECB] cryptography.hazmat.primitives.ciphers.Cipher
+ciphers.py:42:12 3DES-CBC [algorithm primitive=block-cipher family=3DES mode=cbc functions=decrypt+encrypt status=deprecated notices=deprecated@cryptography.hazmat.primitives.ciphers.algorithms.TripleDES+deprecated@cryptography.hazmat.primitives.ciphers.algorithms.TripleDES] cryptography.hazmat.primitives.ciphers.Cipher
+ciphers.py:46:12 Blowfish-CFB [algorithm primitive=block-cipher family=Blowfish mode=cfb functions=decrypt+encrypt status=insecure notices=insecure@cryptography.hazmat.decrepit.ciphers.algorithms.Blowfish+deprecated@cryptography.hazmat.decrepit.ciphers.algorithms+deprecated@cryptography.hazmat.primitives.ciphers.modes.CFB] cryptography.hazmat.primitives.ciphers.Cipher
+ciphers.py:50:11 RC4 [algorithm primitive=stream-cipher family=RC4 functions=decrypt+encrypt status=insecure notices=insecure@cryptography.hazmat.decrepit.ciphers.algorithms.ARC4+deprecated@cryptography.hazmat.decrepit.ciphers.algorithms] cryptography.hazmat.primitives.ciphers.Cipher
+ciphers.py:51:11 ChaCha20 [algorithm primitive=stream-cipher family=ChaCha20 functions=decrypt+encrypt] cryptography.hazmat.primitives.ciphers.Cipher
+ciphers.py:58:12 AES-CBC [algorithm primitive=block-cipher family=AES mode=cbc functions=decrypt+encrypt] cryptography.hazmat.primitives.ciphers.Cipher
+ciphers.py:62:11 AES-256-GCM [algorithm primitive=ae family=AES param=256 mode=gcm functions=keygen] cryptography.hazmat.primitives.ciphers.aead.AESGCM.generate_key
+ciphers.py:63:14 AES-256-GCM [algorithm primitive=ae family=AES param=256 mode=gcm functions=decrypt+encrypt] cryptography.hazmat.primitives.ciphers.aead.AESGCM
+ciphers.py:64:14 ChaCha20-Poly1305 [algorithm primitive=ae family=ChaCha20 functions=decrypt+encrypt] cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305
+ciphers.py:64:31 ChaCha20-Poly1305 [algorithm primitive=ae family=ChaCha20 functions=keygen] cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305.generate_key
+ciphers.py:65:13 Fernet [algorithm primitive=ae functions=decrypt+encrypt] cryptography.fernet.Fernet
+ciphers.py:65:20 Fernet [algorithm primitive=ae functions=keygen] cryptography.fernet.Fernet.generate_key
+ciphers.py:70:13 CMAC-AES [algorithm primitive=mac family=CMAC functions=tag] cryptography.hazmat.primitives.cmac.CMAC
+ciphers.py:71:16 Poly1305 [algorithm primitive=mac family=Poly1305 functions=tag] cryptography.hazmat.primitives.poly1305.Poly1305
+ciphers.py:72:15 AES-256-KW [algorithm primitive=other family=AES param=256 functions=encrypt] cryptography.hazmat.primitives.keywrap.aes_key_wrap
+ciphers.py:72:36 CSPRNG [algorithm primitive=other functions=generate] os.urandom
+hashes.py:13:5 SHA-256 [algorithm primitive=hash family=SHA-2 param=256 functions=digest] hashlib.sha256
+hashes.py:14:5 MD5 [algorithm primitive=hash family=MD5 functions=digest status=insecure notices=insecure@hashlib] hashlib.md5
+hashes.py:15:5 SHA-3-256 [algorithm primitive=hash family=SHA-3 param=256 functions=digest] hashlib.new
+hashes.py:16:5 SHA-256 [algorithm primitive=hash family=SHA-2 param=256 functions=digest] hashlib.new
+hashes.py:17:5 Hash [algorithm primitive=hash functions=digest] hashlib.new
+hashes.py:18:5 SHA-1 [algorithm primitive=hash family=SHA-1 functions=digest status=insecure notices=insecure@hashlib] hashlib.sha1
+hashes.py:19:5 BLAKE2b [algorithm primitive=hash family=BLAKE2 functions=digest] hashlib.blake2b
+hashes.py:21:9 SHA-512 [algorithm primitive=hash family=SHA-2 param=512 functions=digest] hashlib.file_digest
+hashes.py:25:5 HMAC-SHA-256 [algorithm primitive=mac family=HMAC functions=tag] hmac.new
+hashes.py:26:5 HMAC-SHA-384 [algorithm primitive=mac family=HMAC functions=tag] hmac.new
+hashes.py:27:5 HMAC-MD5 [algorithm primitive=mac family=HMAC functions=tag] hmac.new
+hashes.py:28:5 HMAC-SHA-512 [algorithm primitive=mac family=HMAC functions=tag] hmac.digest
+hashes.py:29:5 HMAC-SHA-3-512 [algorithm primitive=mac family=HMAC functions=tag] hmac.new
+hashes.py:33:14 SHA-256 [algorithm primitive=hash family=SHA-2 param=256 functions=digest] cryptography.hazmat.primitives.hashes.Hash
+hashes.py:35:11 MD5 [algorithm primitive=hash family=MD5 functions=digest status=insecure notices=insecure@cryptography.hazmat.primitives.hashes] cryptography.hazmat.primitives.hashes.Hash
+hashes.py:36:11 SHAKE128 [algorithm primitive=xof family=SHA-3 param=128 functions=digest] cryptography.hazmat.primitives.hashes.XOFHash
+kdf.py:13:13 PBKDF2-SHA-256 [algorithm primitive=kdf family=PBKDF2 functions=keyderive] hashlib.pbkdf2_hmac
+kdf.py:14:14 PBKDF2-SHA-1 [algorithm primitive=kdf family=PBKDF2 functions=keyderive] hashlib.pbkdf2_hmac
+kdf.py:15:13 scrypt [algorithm primitive=kdf functions=keyderive] hashlib.scrypt
+kdf.py:21:9 PBKDF2-SHA-512 [algorithm primitive=kdf family=PBKDF2 functions=keyderive] cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC
+kdf.py:22:9 HKDF-SHA-256 [algorithm primitive=kdf family=HKDF functions=keyderive] cryptography.hazmat.primitives.kdf.hkdf.HKDF
+kdf.py:23:9 scrypt [algorithm primitive=kdf functions=keyderive] cryptography.hazmat.primitives.kdf.scrypt.Scrypt
+kdf.py:24:9 Argon2id [algorithm primitive=kdf functions=keyderive] cryptography.hazmat.primitives.kdf.argon2.Argon2id
+names.py:21:5 SHA-256 [algorithm primitive=hash family=SHA-2 param=256 functions=digest] hashlib.sha256
+names.py:22:5 SHA-512 [algorithm primitive=hash family=SHA-2 param=512] cryptography.hazmat.primitives.hashes.SHA512
+names.py:23:5 RSA-3072 [algorithm primitive=pke param=3072 functions=keygen quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key
+names.py:24:12 AES-128-CBC [algorithm primitive=block-cipher family=AES param=128 mode=cbc functions=decrypt+encrypt] cryptography.hazmat.primitives.ciphers.Cipher
+names.py:30:12 RSA [algorithm primitive=pke functions=keygen quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key
+names.py:34:17 SHA-384 [algorithm primitive=hash family=SHA-2 param=384] cryptography.hazmat.primitives.hashes.SHA384
+names.py:36:12 SHA-384 [algorithm primitive=hash family=SHA-2 param=384 functions=digest] cryptography.hazmat.primitives.hashes.Hash
+protocols.py:7:15 TLS [protocol protocol=tls] ssl.create_default_context
+protocols.py:8:31 TLS 1.2 [protocol protocol=tls version=1.2] ssl.TLSVersion.TLSv1_2
+protocols.py:13:13 TLS 1.0 [protocol protocol=tls version=1.0 status=deprecated notices=deprecated@ssl.PROTOCOL_TLSv1] ssl.SSLContext
+protocols.py:14:13 SSL 3.0 [protocol protocol=tls version=SSL 3.0 status=insecure notices=insecure@ssl.PROTOCOL_SSLv3+deprecated@ssl.PROTOCOL_SSLv3] ssl.SSLContext
+protocols.py:15:14 TLS [protocol protocol=tls] ssl.SSLContext
+protocols.py:16:13 TLS [protocol protocol=tls] ssl.SSLContext
+protocols.py:21:15 TLS [protocol protocol=tls] ssl.create_default_context
+protocols.py:23:27 TLS without certificate verification [protocol protocol=tls status=insecure notices=insecure@ssl.CERT_NONE] ssl.CERT_NONE
+protocols.py:24:31 TLS 1.1 [protocol protocol=tls version=1.1 status=deprecated notices=deprecated@ssl.TLSVersion.TLSv1_1] ssl.TLSVersion.TLSv1_1
+pubkey.py:11:13 RSA-2048 [algorithm primitive=pke param=2048 functions=keygen quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key
+pubkey.py:12:14 RSA-4096 [algorithm primitive=pke param=4096 functions=keygen quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key
+pubkey.py:13:13 RSA [algorithm primitive=pke functions=keygen quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key
+pubkey.py:18:11 RSA-PSS [algorithm primitive=signature family=RSASSA-PSS functions=sign+verify quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.padding.PSS
+pubkey.py:18:40 SHA-256 [algorithm primitive=hash family=SHA-2 param=256] cryptography.hazmat.primitives.hashes.SHA256
+pubkey.py:19:28 SHA-256 [algorithm primitive=hash family=SHA-2 param=256] cryptography.hazmat.primitives.hashes.SHA256
+pubkey.py:20:23 RSA-PKCS1-1.5 [algorithm primitive=other padding=pkcs1v15 quantum=vulnerable nist-level=0 status=deprecated notices=deprecated@cryptography.hazmat.primitives.asymmetric.padding.PKCS1v15] cryptography.hazmat.primitives.asymmetric.padding.PKCS1v15
+pubkey.py:20:43 SHA-1 [algorithm primitive=hash family=SHA-1 status=insecure notices=insecure@cryptography.hazmat.primitives.hashes] cryptography.hazmat.primitives.hashes.SHA1
+pubkey.py:21:12 RSA-OAEP-SHA-256 [algorithm primitive=pke family=RSAES-OAEP padding=oaep functions=decrypt+encrypt quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.padding.OAEP
+pubkey.py:21:52 SHA-1 [algorithm primitive=hash family=SHA-1 status=insecure notices=insecure@cryptography.hazmat.primitives.hashes] cryptography.hazmat.primitives.hashes.SHA1
+pubkey.py:26:12 EC-P-256 [algorithm primitive=other curve=nist/P-256 functions=keygen quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.ec.generate_private_key
+pubkey.py:27:12 EC-P-384 [algorithm primitive=other curve=nist/P-384 functions=keygen quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.ec.generate_private_key
+pubkey.py:28:17 EC-brainpoolP256r1 [algorithm primitive=other curve=brainpool/brainpoolP256r1 functions=keygen quantum=vulnerable nist-level=0 status=deprecated notices=deprecated@cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP256R1] cryptography.hazmat.primitives.asymmetric.ec.generate_private_key
+pubkey.py:29:15 EC-secp256k1 [algorithm primitive=other curve=secg/secp256k1 functions=keygen quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.ec.derive_private_key
+pubkey.py:34:23 ECDSA-SHA-256 [algorithm primitive=signature family=ECDSA functions=sign+verify quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.ec.ECDSA
+pubkey.py:35:23 ECDSA-SHA-1 [algorithm primitive=signature family=ECDSA functions=sign+verify quantum=vulnerable nist-level=0 status=insecure notices=insecure@cryptography.hazmat.primitives.hashes] cryptography.hazmat.primitives.asymmetric.ec.ECDSA
+pubkey.py:36:18 ECDH [algorithm primitive=key-agree family=ECDH quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.ec.ECDH
+pubkey.py:37:24 RSA [algorithm primitive=pke quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey
+pubkey.py:39:12 Ed25519 [algorithm primitive=signature family=EdDSA curve=other/Ed25519 functions=keygen+sign quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey
+pubkey.py:39:50 Ed448 [algorithm primitive=signature family=EdDSA curve=other/Ed448 functions=keygen+sign quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey
+pubkey.py:39:78 x25519 [algorithm primitive=key-agree family=ECDH curve=other/Curve25519 functions=keygen quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey
+pubkey.py:43:11 DSA-2048 [algorithm primitive=signature family=DSA param=2048 functions=keygen quantum=vulnerable nist-level=0 status=deprecated notices=deprecated@cryptography.hazmat.primitives.asymmetric.dsa] cryptography.hazmat.primitives.asymmetric.dsa.generate_private_key
+pubkey.py:44:18 FFDH-2048 [algorithm primitive=key-agree family=FFDH param=2048 functions=generate quantum=vulnerable nist-level=0 status=deprecated notices=deprecated@cryptography.hazmat.primitives.asymmetric.dh] cryptography.hazmat.primitives.asymmetric.dh.generate_parameters

@@ -1,0 +1,436 @@
+// Copyright 2026 Soleex BV
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package cryptography
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+)
+
+// scanPython scans one Python file.
+func scanPython(t *testing.T, src string) []Finding {
+	t.Helper()
+	fs, err := newScanner(t).ScanSource("x.py", []byte(src))
+	if err != nil {
+		t.Fatalf("scan: %v\n%s", err, src)
+	}
+	for _, f := range fs {
+		if f.Language != pythonID || f.Path != "x.py" {
+			t.Errorf("finding with language %q and path %q", f.Language, f.Path)
+		}
+		t.Logf("%d:%d %s (%s, %s) status=%q symbol=%s", f.Line, f.Column, f.Name, f.AssetType, f.Primitive, f.Status, f.Symbol)
+	}
+	return fs
+}
+
+func TestPythonImports(t *testing.T) {
+	for _, c := range []struct{ name, src, want string }{
+		{"module", "import hashlib\nhashlib.sha256()", "SHA-256"},
+		{"module alias", "import hashlib as h\nh.sha256()", "SHA-256"},
+		{"several modules", "import os, hashlib as h, hmac\nh.md5()\nos.urandom(8)", "MD5 CSPRNG"},
+		{"name", "from hashlib import sha256\nsha256()", "SHA-256"},
+		{"name alias", "from hashlib import sha256 as s, md5 as m\ns()\nm()", "SHA-256 MD5"},
+		{"names in parentheses", "from hashlib import (\n    sha256,\n    sha512 as big,\n)\nsha256()\nbig()", "SHA-256 SHA-512"},
+		{"dotted module", "import cryptography.hazmat.primitives.hashes\ncryptography.hazmat.primitives.hashes.SHA256()", "SHA-256"},
+		{"dotted module alias", "import cryptography.hazmat.primitives.hashes as hs\nhs.SHA256()", "SHA-256"},
+		{"module from a package", "from cryptography.hazmat.primitives import hashes\nhashes.SHA256()", "SHA-256"},
+		{"module from a package, alias", "from cryptography.hazmat.primitives import hashes as hs\nhs.SHA256()", "SHA-256"},
+		{"package and the rest by name", "from cryptography import hazmat\nhazmat.primitives.hashes.SHA256()", "SHA-256"},
+		{"class attribute", "import ssl\nssl.TLSVersion.TLSv1_3", "TLS 1.3"},
+		{"class from a module", "from ssl import TLSVersion\nTLSVersion.TLSv1_3", "TLS 1.3"},
+		{"class method", "from cryptography.fernet import Fernet\nFernet.generate_key()", "Fernet"},
+		{"import in a function", "def f():\n    import hashlib\n    return hashlib.sha256()", "SHA-256"},
+		{"import after a semicolon", "import os; import hashlib\nhashlib.sha256()", "SHA-256"},
+		{"line continued with a backslash", "from hashlib import sha256, \\\n    md5\nmd5()", "MD5"},
+
+		// What must not be reported.
+		{"the import itself", "import hashlib\nfrom hashlib import md5\nfrom cryptography.fernet import Fernet", ""},
+		{"relative import", "from . import hashlib\nhashlib.md5()", ""},
+		{"relative module", "from .hashlib import md5\nmd5()", ""},
+		{"star import", "from hashlib import *\nmd5()", ""},
+		{"no import", "hashlib.md5()", ""},
+		{"another module", "import zlib\nzlib.md5()", ""},
+		{"a module of that name inside a package", "from mypackage import hashlib\nhashlib.md5()", ""},
+		{"attribute of another object", "import hashlib\nself.hashlib.md5()\nobj.sha256()", ""},
+		{"name of the module that is not catalogued", "import hashlib\nhashlib.algorithms_available\nhashlib", ""},
+		{"comment", "import hashlib\n# hashlib.md5()", ""},
+		{"string", "import hashlib\nx = 'hashlib.md5()'\ny = \"hashlib.md5()\"", ""},
+		{"docstring", "import hashlib\n\"\"\"\nhashlib.md5()\n\"\"\"\n'''\nhashlib.sha1()\n'''", ""},
+		{"raw and byte strings", "import hashlib\nx = rb'hashlib.md5()'\ny = R\"hashlib.md5()\"", ""},
+		{"text of an f-string", "import hashlib\nx = f'hashlib.md5() {1}'", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := strings.Join(names(scanPython(t, c.src)), " "); got != c.want {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestPythonArguments(t *testing.T) {
+	const imports = `import hashlib, hmac, os, secrets, ssl
+from cryptography.hazmat.primitives import hashes, cmac
+from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+`
+	for _, c := range []struct{ name, src, want string }{
+		// Integers.
+		{"keyword", "rsa.generate_private_key(public_exponent=65537, key_size=2048)", "RSA-2048"},
+		{"position", "rsa.generate_private_key(65537, 3072)", "RSA-3072"},
+		{"keywords in another order", "rsa.generate_private_key(key_size=4096, public_exponent=65537)", "RSA-4096"},
+		{"digits with underscores", "rsa.generate_private_key(65537, 2_048)", "RSA-2048"},
+		{"constant", "BITS = 2048\nrsa.generate_private_key(65537, BITS)", "RSA-2048"},
+		{"annotated constant", "BITS: int = 2048\nrsa.generate_private_key(65537, BITS)", "RSA-2048"},
+		{"arithmetic", "rsa.generate_private_key(65537, 1024 * 2)", "RSA-2048"},
+		{"shift", "rsa.generate_private_key(65537, 1 << 11)", "RSA-2048"},
+		{"in parentheses", "rsa.generate_private_key(65537, (2048))", "RSA-2048"},
+		{"not known", "rsa.generate_private_key(65537, size)", "RSA"},
+		{"a call", "rsa.generate_private_key(65537, size())", "RSA"},
+		{"unpacked arguments", "rsa.generate_private_key(*args)", "RSA"},
+		{"position after unpacked arguments", "rsa.generate_private_key(*args, 2048)", "RSA"},
+		{"unpacked keywords", "rsa.generate_private_key(**options)", "RSA"},
+		{"no call", "generate = rsa.generate_private_key", "RSA"},
+
+		// Key lengths.
+		{"bytes literal", "AESGCM(b'0123456789abcdef')", "AES-128-GCM"},
+		{"bytes literal with escapes", `AESGCM(b'\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f')`, "AES-128-GCM"},
+		{"four escaped bytes are not sixteen", `AESGCM(b'\x00\x01\x02\x03')`, "AES-GCM"},
+		{"raw bytes literal", `AESGCM(rb'\x00\x01\x02\x03')`, "AES-128-GCM"},
+		{"os.urandom", "AESGCM(os.urandom(32))", "AES-256-GCM CSPRNG"},
+		{"secrets.token_bytes with a keyword", "AESGCM(secrets.token_bytes(nbytes=24))", "AES-192-GCM CSPRNG"},
+		{"token_bytes without a size", "AESGCM(secrets.token_bytes())", "AES-GCM CSPRNG"},
+		{"key in a variable", "key = os.urandom(16)\nAESGCM(key)", "CSPRNG AES-128-GCM"},
+		{"generated key", "key = AESGCM.generate_key(bit_length=128)\nAESGCM(key)", "AES-128-GCM AES-128-GCM"},
+		{"a size AES does not have", "AESGCM(os.urandom(20))", "AES-GCM CSPRNG"},
+		{"hex text is not the key", "AESGCM(secrets.token_hex(16))", "AES-GCM CSPRNG"},
+		{"f-string", "AESGCM(f'{x}0123456789abcde')", "AES-GCM"},
+
+		// Hashes: an identifier or a name.
+		{"hash constructor", "hmac.new(k, m, hashlib.sha256)", "HMAC-SHA-256"},
+		{"hash name", "hmac.new(k, m, 'sha512')", "HMAC-SHA-512"},
+		{"hash name in upper case", "hmac.new(k, m, 'SHA512')", "HMAC-SHA-512"},
+		{"hash name in a constant", "DIGEST = 'sha1'\nhmac.new(k, m, DIGEST)", "HMAC-SHA-1"},
+		{"hash keyword", "hmac.new(k, digestmod=hashlib.sha3_256, msg=m)", "HMAC-SHA-3-256"},
+		{"hash not known", "hmac.new(k, m, digest)", "HMAC"},
+		{"hash name not known", "hmac.new(k, m, 'whirlpool')", "HMAC"},
+		{"hash missing", "hmac.new(k)", "HMAC"},
+		{"new with a name", "hashlib.new('sha224')", "SHA-224"},
+		{"new with a name keyword", "hashlib.new(name='blake2s')", "BLAKE2s"},
+		{"new without a known name", "hashlib.new(algorithm)", "Hash"},
+		{"class as the hash", "hashes.Hash(hashes.SHA3_256())", "SHA-3-256"},
+
+		// Ciphers and modes.
+		{"cipher and mode", "Cipher(algorithms.AES(os.urandom(32)), modes.CBC(iv))", "AES-256-CBC CSPRNG"},
+		{"keywords", "Cipher(mode=modes.CTR(n), algorithm=algorithms.AES256(k))", "AES-256-CTR"},
+		{"mode not known", "Cipher(algorithms.AES128(k), mode)", "AES-128"},
+		{"cipher not known", "Cipher(algorithm, modes.GCM(iv))", "GCM"},
+		{"neither known", "Cipher(algorithm, mode)", "Cipher"},
+		{"mode alone", "m = modes.CBC(iv)", "CBC"},
+		{"cipher alone", "a = algorithms.AES(key)", "AES"},
+		{"block cipher of a MAC", "cmac.CMAC(algorithms.AES256(k))", "CMAC-AES-256"},
+		{"a mode is not a block cipher", "cmac.CMAC(modes.CBC(iv))", "CMAC CBC"},
+
+		// Curves, and the variant of a protocol.
+		{"curve", "ec.generate_private_key(ec.SECP521R1())", "EC-P-521"},
+		{"curve class without a call", "ec.generate_private_key(ec.SECP256R1)", "EC-P-256"},
+		{"curve not known", "ec.generate_private_key(curve)", "EC"},
+		{"protocol", "ssl.SSLContext(ssl.PROTOCOL_TLSv1_2)", "TLS 1.2"},
+		{"protocol not known", "ssl.SSLContext(protocol)", "TLS"},
+
+		// Arguments on several lines, with comments between them.
+		{"several lines", "rsa.generate_private_key(\n    public_exponent=65537,  # the usual one\n    key_size=2048,\n)", "RSA-2048"},
+		{"nested brackets", "hmac.new(keys[0], data[1:], hashlib.sha256)", "HMAC-SHA-256"},
+		{"strings with commas and brackets", "hmac.new(b'a,b)', ')(,', 'sha256')", "HMAC-SHA-256"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := strings.Join(names(scanPython(t, imports+c.src)), " "); got != c.want {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+// TestPythonVariables covers what the reader takes for the value of a
+// variable: the value of the one assignment in its scope.
+func TestPythonVariables(t *testing.T) {
+	const imports = "import os\nfrom cryptography.hazmat.primitives.asymmetric import rsa\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\n"
+	for _, c := range []struct{ name, src, want string }{
+		{"assigned once", "bits = 2048\nrsa.generate_private_key(65537, bits)", "RSA-2048"},
+		{"assigned twice", "bits = 2048\nbits = 4096\nrsa.generate_private_key(65537, bits)", "RSA"},
+		{"assigned twice, after the use", "bits = 2048\nrsa.generate_private_key(65537, bits)\nbits = 4096", "RSA"},
+		{"assigned in a branch too", "bits = 2048\nif weak:\n    bits = 1024\nrsa.generate_private_key(65537, bits)", "RSA"},
+		{"assigned after a colon", "bits = 2048\nif weak: bits = 1024\nrsa.generate_private_key(65537, bits)", "RSA"},
+		{"augmented", "bits = 2048\nbits *= 2\nrsa.generate_private_key(65537, bits)", "RSA"},
+		{"walrus", "bits = 2048\nif (bits := pick()):\n    pass\nrsa.generate_private_key(65537, bits)", "RSA"},
+		{"tuple assignment", "bits = 2048\nbits, other = 1024, 1\nrsa.generate_private_key(65537, bits)", "RSA"},
+		{"chained assignment", "bits = 2048\nother = bits = 1024\nrsa.generate_private_key(65537, bits)", "RSA"},
+		{"loop variable", "bits = 2048\nfor bits in sizes:\n    rsa.generate_private_key(65537, bits)", "RSA"},
+		{"comprehension variable", "bits = 2048\n[rsa.generate_private_key(65537, bits) for bits in sizes]", "RSA"},
+		{"with target", "bits = 2048\nwith open(f) as bits:\n    rsa.generate_private_key(65537, bits)", "RSA"},
+		{"deleted", "bits = 2048\ndel bits\nrsa.generate_private_key(65537, bits)", "RSA"},
+		{"attribute of that name", "bits = 2048\nself.bits = 1024\nrsa.generate_private_key(65537, bits)", "RSA-2048"},
+		{"keyword of that name", "bits = 2048\nf(bits=1024)\nrsa.generate_private_key(65537, bits)", "RSA-2048"},
+		{"comparison", "bits = 2048\nif bits == 1024:\n    pass\nrsa.generate_private_key(65537, bits)", "RSA-2048"},
+		{"through another variable", "base = 1024\nbits = base * 2\nrsa.generate_private_key(65537, bits)", "RSA-2048"},
+		{"a variable that names itself", "bits = bits\nrsa.generate_private_key(65537, bits)", "RSA"},
+
+		// Scopes.
+		{"parameter", "def f(bits):\n    return rsa.generate_private_key(65537, bits)", "RSA"},
+		{"parameter with the name of a constant", "bits = 2048\ndef f(bits):\n    return rsa.generate_private_key(65537, bits)", "RSA"},
+		{"parameter with a default", "def f(bits=2048):\n    return rsa.generate_private_key(65537, bits)", "RSA"},
+		{"constant of the file, used in a function", "BITS = 2048\ndef f():\n    return rsa.generate_private_key(65537, BITS)", "RSA-2048"},
+		{"same name in two functions", "def a():\n    bits = 2048\n    return rsa.generate_private_key(65537, bits)\ndef b():\n    bits = 4096\n    return rsa.generate_private_key(65537, bits)", "RSA-2048 RSA-4096"},
+		{"local variable hides the constant", "bits = 2048\ndef f():\n    bits = 4096\n    return rsa.generate_private_key(65537, bits)", "RSA-4096"},
+		{"local variable assigned twice hides the constant", "bits = 2048\ndef f(x):\n    bits = 4096\n    bits = x\n    return rsa.generate_private_key(65537, bits)", "RSA"},
+		{"variable of the enclosing function", "def f():\n    bits = 3072\n    def g():\n        return rsa.generate_private_key(65537, bits)\n    return g", "RSA-3072"},
+		{"global", "bits = 2048\ndef weaken():\n    global bits\n    bits = 1024\ndef f():\n    return rsa.generate_private_key(65537, bits)", "RSA"},
+		{"nonlocal", "def f():\n    bits = 2048\n    def weaken():\n        nonlocal bits\n        bits = 1024\n    return rsa.generate_private_key(65537, bits)", "RSA"},
+		{"method", "class K:\n    def make(self):\n        bits = 2048\n        return rsa.generate_private_key(65537, bits)", "RSA-2048"},
+		{"after the function ends", "def f():\n    bits = 4096\nbits = 2048\nrsa.generate_private_key(65537, bits)", "RSA-2048"},
+		{"function on one line", "bits = 2048\ndef f(bits): return rsa.generate_private_key(65537, bits)", "RSA"},
+		{"async function", "async def f(bits):\n    return rsa.generate_private_key(65537, bits)", "RSA"},
+		{"lambda parameter", "bits = 2048\nmake = lambda bits: rsa.generate_private_key(65537, bits)", "RSA"},
+		{"key of another function", "def a():\n    key = os.urandom(16)\n    return key\ndef b(key):\n    return AESGCM(key)", "CSPRNG AES-GCM"},
+
+		// A class: its names are not those of its methods.
+		{"class attribute is not seen in a method", "bits = 2048\nclass K:\n    bits = 1024\n    def make(self):\n        return rsa.generate_private_key(65537, bits)", "RSA-2048"},
+		{"class attribute, used in the class", "class K:\n    bits = 3072\n    key = rsa.generate_private_key(65537, bits)", "RSA-3072"},
+		{"class attribute assigned after the use", "bits = 2048\nclass K:\n    key = rsa.generate_private_key(65537, bits)\n    bits = 1024", "RSA"},
+		{"class in a function", "def f():\n    bits = 2048\n    class K:\n        bits = 1024\n        def make(self):\n            return rsa.generate_private_key(65537, bits)\n    return K", "RSA-2048"},
+
+		// Other statements that bind a name.
+		{"imported after the assignment", "bits = 2048\nfrom settings import bits\nrsa.generate_private_key(65537, bits)", "RSA"},
+		{"imported under that name", "bits = 2048\nimport settings as bits\nrsa.generate_private_key(65537, bits)", "RSA"},
+		{"star import after the assignment", "bits = 2048\nfrom settings import *\nrsa.generate_private_key(65537, bits)", "RSA"},
+		{"star import before the assignment", "from settings import *\nbits = 2048\nrsa.generate_private_key(65537, bits)", "RSA-2048"},
+		{"star import in a function", "bits = 2048\ndef f():\n    from settings import *\nrsa.generate_private_key(65537, bits)", "RSA-2048"},
+		{"tuple in parentheses", "bits = 2048\n(bits, other) = pick()\nrsa.generate_private_key(65537, bits)", "RSA"},
+		{"list of targets", "bits = 2048\n[bits, other] = pick()\nrsa.generate_private_key(65537, bits)", "RSA"},
+		{"with targets in parentheses", "bits = 2048\nwith open(f) as (bits, other):\n    rsa.generate_private_key(65537, bits)", "RSA"},
+		{"case pattern", "bits = 2048\nmatch config:\n    case {'bits': bits}:\n        rsa.generate_private_key(65537, bits)", "RSA"},
+		{"case pattern with a class", "bits = 2048\nmatch config:\n    case Config(size=bits):\n        rsa.generate_private_key(65537, bits)", "RSA"},
+		{"a variable named case", "bits = 2048\ncase = pick()\ncase.check(bits)\nrsa.generate_private_key(65537, bits)", "RSA-2048"},
+		{"annotated attribute", "bits = 2048\nself.bits: int = 1024\nrsa.generate_private_key(65537, bits)", "RSA-2048"},
+		{"annotated variable", "bits: int = 2048\nrsa.generate_private_key(65537, bits)", "RSA-2048"},
+		{"subscript of that name", "bits = 2048\nsizes[bits] = 1\nrsa.generate_private_key(65537, bits)", "RSA"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := strings.Join(names(scanPython(t, imports+c.src)), " "); got != c.want {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+// TestPythonFolded covers which identifiers are reported as part of the
+// call they are an argument of.
+// TestPythonNames checks where an imported name is a use and where it is a
+// name of the program.
+func TestPythonNames(t *testing.T) {
+	const imports = "import hashlib\nimport ssl\nfrom hashlib import md5, sha256\n"
+	for _, c := range []struct{ name, src, want string }{
+		// A token that binds the name is no use.
+		{"assigned", "md5 = None", ""},
+		{"assigned in a branch", "try:\n    from ssl import SSLContext\nexcept ImportError:\n    SSLContext = None", ""},
+		{"assigned in a branch, and used", "try:\n    from ssl import SSLContext\nexcept ImportError:\n    SSLContext = None\ncontext = SSLContext()", "TLS"},
+		{"assigned after a colon", "if legacy: md5 = None", ""},
+		{"chained assignment", "first = md5 = None", ""},
+		{"tuple assignment", "md5, other = None, None", ""},
+		{"annotated", "md5: object = None", ""},
+		{"augmented", "md5 += 1", ""},
+		{"keyword of an argument", "configure(md5=False, sha256=True)", ""},
+		{"keyword after a use", "configure(md5(b''), md5=False)", "MD5"},
+		{"loop variable", "for md5 in items:\n    pass", ""},
+		{"comprehension variable", "[1 for md5 in items]", ""},
+		{"function of that name", "def md5(data):\n    return data", ""},
+		{"class of that name", "class md5:\n    pass", ""},
+		{"with target", "with open(f) as md5:\n    pass", ""},
+		{"deleted", "del md5", ""},
+		{"declared global", "def f():\n    global md5", ""},
+		{"attribute of the module assigned", "ssl.SSLContext = Patched", ""},
+		{"attribute of the module assigned after a colon", "if patch: ssl.SSLContext = Patched", ""},
+		{"attribute of the module assigned from another", "ssl.SSLContext = hashlib.sha1", "SHA-1"},
+
+		// The value of an assignment is a use.
+		{"value", "digest = md5", "MD5"},
+		{"value of the same name", "md5 = md5", "MD5"},
+		{"default of a parameter", "def f(digest=md5):\n    pass", "MD5"},
+		{"value of a keyword", "configure(digest=md5)", "MD5"},
+		{"comparison", "if digest == md5:\n    pass", "MD5"},
+		{"subscript", "table[md5] = 1", "MD5"},
+		{"annotation", "context: ssl.SSLContext = make()", "TLS"},
+
+		// A function with a variable of that name does not use the import.
+		{"parameter", "def f(md5):\n    return md5(b'')", ""},
+		{"parameter, and a use outside", "def f(md5):\n    return md5(b'')\nmd5(b'')", "MD5"},
+		{"parameter of a method", "class K:\n    def f(self, sha256):\n        return sha256(b'')", ""},
+		{"parameter with a default", "def f(md5=None):\n    return md5(b'')", ""},
+		{"keyword-only parameter", "def f(*, md5):\n    return md5(b'')", ""},
+		{"local variable", "def f():\n    md5 = pick()\n    return md5(b'')", ""},
+		{"local variable, used before", "def f():\n    md5(b'')\n    md5 = pick()", ""},
+		{"loop variable of a function", "def f():\n    for md5 in items:\n        md5(b'')", ""},
+		{"function inside that function", "def f(md5):\n    def g():\n        return md5(b'')\n    return g", ""},
+		{"module name as a parameter", "def f(hashlib):\n    return hashlib.md5(b'')", ""},
+		{"another function", "def f(md5):\n    pass\ndef g():\n    return md5(b'')", "MD5"},
+		{"parameter of another name", "def f(data):\n    return md5(data)", "MD5"},
+		{"imported in the function", "def f():\n    try:\n        from hashlib import sha1\n    except ImportError:\n        sha1 = None\n    return sha1(b'')", "SHA-1"},
+		{"declared global and assigned", "def f():\n    global md5\n    md5 = md5 or pick()\n    return md5(b'')", "MD5 MD5"},
+
+		// A class and the file bind a name from the assignment on, so a
+		// use can be the import.
+		{"class attribute of that name", "class K:\n    sha256 = staticmethod(sha256)\n    def f(self):\n        return sha256(b'')", "SHA-256 SHA-256"},
+		{"assigned in the file, and used", "md5 = wrap(md5)\nmd5(b'')", "MD5 MD5"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := strings.Join(names(scanPython(t, imports+c.src)), " "); got != c.want {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestPythonFolded(t *testing.T) {
+	const imports = "import hashlib, hmac\nfrom cryptography.hazmat.primitives import hashes\nfrom cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\n"
+	for _, c := range []struct{ name, src, want string }{
+		{"written in the call", "hmac.new(k, m, hashlib.sha256)", "HMAC-SHA-256"},
+		{"in a variable used once", "h = hashlib.sha256\nhmac.new(k, m, h)", "HMAC-SHA-256"},
+		{"in a variable used twice as an argument", "h = hashlib.sha256\nhmac.new(k, m, h)\nhmac.new(k2, m, h)", "HMAC-SHA-256 HMAC-SHA-256"},
+		{"in a variable also used otherwise", "h = hashlib.sha256\nhmac.new(k, m, h)\nh(data)", "SHA-256 HMAC-SHA-256"},
+		{"in a variable that is returned", "def f():\n    h = hashlib.sha256\n    hmac.new(k, m, h)\n    return h", "SHA-256 HMAC-SHA-256"},
+		{"through two variables", "a = hashlib.sha256\nb = a\nhmac.new(k, m, b)", "HMAC-SHA-256"},
+		{"cipher and mode in variables", "a = algorithms.AES256(k)\nm = modes.GCM(iv)\nCipher(a, m)", "AES-256-GCM"},
+		{"used on its own too", "hashlib.sha256(data)\nhmac.new(k, m, hashlib.sha256)", "SHA-256 HMAC-SHA-256"},
+		{"not the argument the call reads", "hmac.new(hashlib.sha256(k).digest(), m, 'sha1')", "HMAC-SHA-1 SHA-256"},
+		{"argument of a call the catalogue does not know", "sign(m, hashes.SHA256())", "SHA-256"},
+		{"use before the assignment line", "def f():\n    return hmac.new(k, m, h)\nh = hashlib.sha256", "HMAC-SHA-256"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := strings.Join(names(scanPython(t, imports+c.src)), " "); got != c.want {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+// TestPythonNotices checks that the weakness of an argument reaches the
+// result where the catalogue says so, and nowhere else.
+func TestPythonNotices(t *testing.T) {
+	const imports = "import hashlib, hmac, ssl\nfrom cryptography.hazmat.primitives import hashes\nfrom cryptography.hazmat.primitives.asymmetric import ec\nfrom cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\nfrom cryptography.hazmat.decrepit.ciphers.algorithms import TripleDES, CAST5\n"
+	for _, c := range []struct{ name, src, wantName, wantStatus string }{
+		{"mode of a weak cipher", "Cipher(TripleDES(k), modes.CBC(iv))", "3DES-CBC", "deprecated"},
+		{"weak mode of a good cipher", "Cipher(algorithms.AES256(k), modes.ECB())", "AES-256-ECB", "insecure"},
+		{"good mode of a good cipher", "Cipher(algorithms.AES256(k), modes.GCM(iv))", "AES-256-GCM", ""},
+		{"notice of the module", "Cipher(CAST5(k), modes.CBC(iv))", "CAST5-CBC", "deprecated"},
+		{"signature with a weak hash", "ec.ECDSA(hashes.SHA1())", "ECDSA-SHA-1", "insecure"},
+		{"signature with a good hash", "ec.ECDSA(hashes.SHA256())", "ECDSA-SHA-256", ""},
+		{"key on a discouraged curve", "ec.generate_private_key(ec.BrainpoolP384R1())", "EC-brainpoolP384r1", "deprecated"},
+		{"key on a small curve", "ec.generate_private_key(ec.SECP192R1())", "EC-P-192", "deprecated"},
+		{"HMAC does not inherit", "hmac.new(k, m, hashlib.md5)", "HMAC-MD5", ""},
+		{"hash by name", "hashlib.new('md5')", "MD5", "insecure"},
+		{"protocol of a context", "ssl.SSLContext(ssl.PROTOCOL_SSLv3)", "SSL 3.0", "insecure"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			fs := scanPython(t, imports+c.src)
+			if len(fs) != 1 || fs[0].Name != c.wantName || fs[0].Status != c.wantStatus {
+				t.Fatalf("got %v, want one finding %s with status %q", names(fs), c.wantName, c.wantStatus)
+			}
+			for _, n := range fs[0].Notices {
+				if n.Text == "" || n.Source == "" || Severity(n.Status) == 0 {
+					t.Errorf("notice %+v", n)
+				}
+			}
+		})
+	}
+}
+
+func TestPythonPositions(t *testing.T) {
+	src := "import hashlib\n\n\ndef f(data):\n    return (hashlib.sha256(data),\n            hashlib.\\\n            md5(data))\n"
+	fs := scanPython(t, src)
+	if len(fs) != 2 {
+		t.Fatalf("got %d findings, want 2", len(fs))
+	}
+	for i, want := range []string{"5:13 hashlib.sha256", "6:13 hashlib.md5"} {
+		if got := fmt.Sprintf("%d:%d %s", fs[i].Line, fs[i].Column, fs[i].Symbol); got != want {
+			t.Errorf("finding %d at %s, want %s", i, got, want)
+		}
+	}
+}
+
+// TestPythonOddSource scans text that is not good Python. The reader must
+// not fail and must not take long; what it reports matters less.
+func TestPythonOddSource(t *testing.T) {
+	deep := strings.Repeat("(", 5000) + "hashlib.md5" + strings.Repeat(")", 5000)
+	chain := "import hashlib\nx0 = hashlib.md5\n"
+	for i := 1; i < 3000; i++ {
+		chain += fmt.Sprintf("x%d = x%d\n", i, i-1)
+	}
+	for _, c := range []struct{ name, src, want string }{
+		{"empty", "", ""},
+		{"only a comment", "# nothing", ""},
+		{"byte order mark", "\ufeffimport hashlib\nhashlib.md5()", "MD5"},
+		{"carriage returns", "import hashlib\r\nhashlib.md5()\r\nhashlib.sha1()\r\n", "MD5 SHA-1"},
+		{"old Mac line ends", "import hashlib\rhashlib.md5()\r", "MD5"},
+		{"tabs", "import hashlib\ndef f():\n\treturn hashlib.md5()", "MD5"},
+		{"form feed", "import hashlib\n\x0chashlib.md5()", "MD5"},
+		{"no line end", "import hashlib\nhashlib.md5()", "MD5"},
+		{"string not closed", "import hashlib\nx = 'abc\nhashlib.md5()", "MD5"},
+		{"docstring not closed", "import hashlib\n'''\nhashlib.md5()", ""},
+		{"bracket not closed", "import hashlib\nx = (1, 2\nhashlib.md5(", "MD5"},
+		{"bracket closed twice", "import hashlib\nhashlib.md5())))\nhashlib.sha1()", "MD5 SHA-1"},
+		{"mixed brackets", "import hashlib\nhashlib.md5(]\nhashlib.sha1({)}", "MD5 SHA-1"},
+		{"import cut short", "import\nfrom\nfrom x import\nimport hashlib as\nimport hashlib\nhashlib.md5()", "MD5"},
+		{"dots", "import hashlib\nhashlib..md5\nhashlib.\n.md5", ""},
+		{"null bytes", "import hashlib\nhashlib.md5()\x00\x00hashlib.sha1()", "MD5 SHA-1"},
+		{"not UTF-8", "import hashlib\nx = '\xff\xfe'\nhashlib.md5()", "MD5"},
+		{"deep brackets", "import hashlib\n" + deep, "MD5"},
+		{"long chain of variables", chain + "import hmac\nhmac.new(k, m, x2999)", "MD5 HMAC"},
+		{"assignment in a cycle", "import hmac\na = b\nb = a\nhmac.new(k, m, a)", "HMAC"},
+		{"keyword without a value", "import hmac\nhmac.new(k, m, digestmod=)", "HMAC"},
+		{"Python 2 print", "import hashlib\nprint hashlib.md5('x').hexdigest()", "MD5"},
+		{"type hints", "import ssl\ndef f(c: ssl.SSLContext) -> ssl.SSLContext: ...", "TLS TLS"},
+		{"match statement", "import hashlib\nmatch name:\n    case 'a':\n        hashlib.md5()", "MD5"},
+		{"decorator", "import hashlib\n@cache\ndef f():\n    return hashlib.md5()", "MD5"},
+		{"nested f-string", "import hashlib\nx = f\"{d['a']} {hashlib.md5()}\"", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			start := time.Now()
+			got := strings.Join(names(scanPython(t, c.src)), " ")
+			if got != c.want {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+			if d := time.Since(start); d > 5*time.Second {
+				t.Errorf("took %v", d)
+			}
+		})
+	}
+	// A large file: the time must grow with the size, not faster.
+	var b strings.Builder
+	b.WriteString("import hashlib, hmac\n")
+	for i := 0; i < 20000; i++ {
+		fmt.Fprintf(&b, "def f%d(k, m):\n    h = hashlib.sha256\n    return hmac.new(k, m, h)\n", i)
+	}
+	start := time.Now()
+	fs, err := newScanner(t).ScanSource("big.py", []byte(b.String()))
+	if err != nil || len(fs) != 20000 {
+		t.Fatalf("large file: %d findings, error %v; want 20000 findings", len(fs), err)
+	}
+	t.Logf("large file: %d bytes, %d findings in %v", b.Len(), len(fs), time.Since(start))
+	if d := time.Since(start); d > 20*time.Second {
+		t.Errorf("large file took %v", d)
+	}
+}
