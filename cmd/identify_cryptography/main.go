@@ -181,12 +181,16 @@ func main() {
 	// The files are written even when a path or a file failed: they hold
 	// what could be scanned, and the exit status says that something is
 	// missing.
-	// The report cites the documentation of the languages it scanned.
-	ids := make([]string, len(scanned))
-	for i, l := range scanned {
-		ids[i] = l.ID
+	// The report cites the documentation of the languages it scanned: none
+	// when no file was scanned.
+	sources := map[string]string{}
+	if len(scanned) > 0 {
+		ids := make([]string, len(scanned))
+		for i, l := range scanned {
+			ids[i] = l.ID
+		}
+		sources = scanner.Catalog().SourcesOf(ids...)
 	}
-	sources := scanner.Catalog().SourcesOf(ids...)
 	if *jsonFname != "" {
 		if err := writeJSON(*jsonFname, assets, sources, scan); err != nil {
 			log.Fatalf("cannot write %s: %v", *jsonFname, scanreport.Reason(err))

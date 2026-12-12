@@ -176,6 +176,8 @@ All notable changes to this project are documented here. The format follows
 - A company profile for `identify_model_license` must name its places with
   an ISO 3166-1 country code, `EU`, `EL` or `UK`. Other two-letter codes
   are refused.
+- A report of `identify_cryptography` names the documentation of the
+  languages it scanned. A scan that read no file names none.
 - The `cryptography` package has one part that every language shares and
   one reader for each language. The Go catalogue moved from
   `cryptography/catalog.json` to `cryptography/catalog/go.json`, and the

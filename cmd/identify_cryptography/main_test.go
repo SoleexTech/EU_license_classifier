@@ -366,6 +366,30 @@ func TestNoSourceFile(t *testing.T) {
 	}
 }
 
+// TestNothingScanned checks the reports of a scan that read no file: they
+// are written, and they cite no documentation.
+func TestNothingScanned(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("notes\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, _, status := identifyCryptography(t, dir, "-quiet", "-json", "scan.json", "-cbom", "cbom.json", ".")
+	if status != 1 {
+		t.Errorf("exit status %d, want 1", status)
+	}
+	for _, name := range []string{"scan.json", "cbom.json"} {
+		data, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, cited := range []string{"go1.", "cpython", "pyca", "golang.org/x/crypto"} {
+			if strings.Contains(string(data), cited) {
+				t.Errorf("%s cites %q, and no file was scanned:\n%s", name, cited, data)
+			}
+		}
+	}
+}
+
 // TestOutsideCurrentDirectory checks the names of files that are not in the
 // current directory: they start with the name of the directory given, and no
 // output has an absolute path.
