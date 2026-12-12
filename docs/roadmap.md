@@ -2,13 +2,10 @@
 
 # Roadmap
 
-Known gaps and planned work, grouped into milestones. Items in the first two
-milestones are about this repository; the later ones are the other stages of
-the pipeline described in [architecture.md](architecture.md) and are listed
-here so the whole plan lives in one place.
-
-Each item says how to verify it is done. Where a failing input is known, it is
-quoted so it can become a scenario.
+The software license milestones follow the [pipeline](architecture.md).
+The scanner milestones cover source analysis, distribution and model
+licenses. Checked items are complete on the main branch. Work under review
+stays open until it lands there.
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
@@ -18,8 +15,19 @@ quoted so it can become a scenario.
 | [M3 · Curation](#m3-curation-pipeline-stage-3) | pipeline stage 3 | 📋 Planned |
 | [M4 · EU compatibility and policy](#m4-eu-compatibility-and-policy-pipeline-stage-4) | pipeline stage 4 | 📋 Planned |
 | [M5 · Reporting](#m5-reporting-pipeline-stage-5) | pipeline stage 5 | 📋 Planned |
-| [C1 · Cryptography inventory](#c1-cryptography-inventory) | this repository | 🚧 v1 done |
+| [C1 · Cryptography inventory](#c1-cryptography-inventory) | this repository | Go on main, Python in review |
 | [L1 · Model licenses](#l1-model-licenses) | this repository | ✅ Done |
+| [R1 · Mixed repository scans](#r1-mixed-repository-scans) | shared CLI and evidence | In review |
+| [D1 · Distribution](#d1-distribution) | installations without Go | Linux preview in review |
+| [E1 · Package inventory](#e1-package-inventory) | components and dependencies | Planned |
+
+## Review checkpoint
+
+The [Python and repository scan changes](https://github.com/SoleexTech/EU_license_classifier/compare/4d6e72c...1948eff)
+are under review. The [design overview](https://github.com/SoleexTech/EU_license_classifier/blob/b11530d/docs/astra-review.md)
+describes the longer-term proposal. Pause implementation until review is
+complete. Then resolve findings, rerun the checks below and update the
+milestones for changes accepted into main.
 
 ## M0: Fork and EU corpus
 
@@ -174,18 +182,19 @@ in a product's bill of materials. See [cryptography.md](cryptography.md).
   official schemas.
 - [x] A catalogue generated from the Go documentation and checked against
   the CycloneDX schemas and registry, with a CI check that it is current.
-- [x] A second language, Python: the standard library and the
-  `cryptography` package, from a catalogue generated from their
-  documentation, pinned by URL and SHA-256. The scanner has one part that
-  every language shares and one reader for each language; the tests run the
-  examples of each language, and of all of them together.
-- [ ] More languages, one at a time, in this order: Java and Kotlin (JCA),
-  JavaScript and TypeScript (Node.js `crypto`, Web Crypto), C and C++
-  (OpenSSL), C# (.NET). Each needs official documentation that can be
-  pinned, and a trial on real code. The steps are in
-  [architecture.md](architecture.md#adding-a-language-to-the-cryptography-scanner).
-- [ ] Packages that run the scanners without the Go toolchain: release
-  binaries, and a Python and an npm package that carry them.
+- [ ] **Python reader (in review).** Check the standard library and
+  `cryptography` catalogue against their pinned sources. Verify that two
+  functions using the same alias for SHA-256 and MD5 retain the right
+  algorithm and line in either order. In formatted strings, detect calls
+  in ordinary fields, ignore escaped braces and flag unsupported fields
+  in strict mode.
+- [ ] **Additional readers (proposed order).** Try Rust with Cargo first,
+  then C and C++ with OpenSSL. Follow with JavaScript and TypeScript
+  (Node.js and Web Crypto), Java and Kotlin (JCA), and C# (.NET).
+  Each reader needs pinned official sources, a trial on real code and
+  positive, negative, ambiguous and malformed fixtures. Check Rust aliases
+  and flag unresolved build conditions in C and C++. See
+  [adding a reader](architecture.md#adding-a-language-to-the-cryptography-scanner).
 - [ ] Follow parameters across functions and files with type information
   (`go/types`), so that a key size or hash passed in from elsewhere is
   resolved. Verify: the jwt and go-jose signatures in
@@ -197,6 +206,45 @@ in a product's bill of materials. See [cryptography.md](cryptography.md).
   signature algorithm and validity, as CycloneDX `certificate` and
   `related-crypto-material` assets.
 - [ ] Merge the CBOM into the license SBOM of [M5](#m5-reporting-pipeline-stage-5).
+
+## R1: Mixed repository scans
+
+- [ ] **Unified command (in review).** Run [`eu-classifier scan`](repository-scan.md)
+  on Go and Python files using SHA-256 and a TypeScript file carrying an MIT
+  tag. Expect one asset with two locations, the MIT declaration and partial
+  cryptography coverage. An absent model inventory should show `no_input`.
+- [ ] **Evidence quality (in review).** Check the three individual commands
+  with [`-strict`](strict-scans.md). Preserve useful findings when a file
+  fails. Distinguish a readable file with no findings from a read failure.
+  Report `MIT / GPL-2.0-only` as invalid. An unknown territory must never
+  clear a model condition.
+- [ ] **Report contract (in review).** Match `eu-classifier schema` to the
+  [versioned JSON Schema](../cmd/eu-classifier/report.schema.json). Run
+  [the schema checks](../scripts/check_scan_schema.py) on real outputs.
+  Reject an asset without locations and a partial scan labeled complete.
+  Verify repeatable JSON and validate both individual CycloneDX exports
+  against versions 1.6 and 1.7. The product SBOM remains part of [M5](#m5-reporting-pipeline-stage-5).
+
+## D1: Distribution
+
+- [ ] **Linux x86-64 preview (in review).** Build the [Python wheel](../scripts/build_preview_wheel.py).
+  Install it offline in a fresh environment without Go on PATH. Check the
+  unified command and the three individual commands against fixtures.
+- [ ] **Release packaging.** Publish standalone binaries and corresponding
+  wheels for tested Linux, macOS and Windows targets. Verify checksums,
+  license notices and installation on each target before advertising it.
+  Track npm packaging and a Python API separately from the CLI preview.
+
+## E1: Package inventory
+
+- [ ] Identify component roots and dependency versions from Python, Go,
+  npm and Cargo manifests and lockfiles. Preserve unresolved ranges.
+  Verify that nested packages keep separate evidence and that checksums
+  alone never establish which dependencies shipped.
+- [ ] Bind declared licenses and scanned evidence to the same component
+  and version. For a package declaring MIT with GPL text, retain both
+  observations and flag the conflict. Mark missing source as unverified.
+  Keep discovery offline and avoid executing project code.
 
 ## L1: Model licenses
 
