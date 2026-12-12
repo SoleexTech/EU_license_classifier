@@ -233,6 +233,25 @@ REUSE-IgnoreEnd
 {- @KEY@: BSD-3-Clause -}
 --[[ @KEY@: ISC --]]
 // @KEY@: MIT // @KEY@: ISC
+# @KEY@: MIT   #
+# @KEY@: MIT # noqa
+<license>@KEY@: MIT</license>
+// @KEY@: MIT /* generated */
+{ @KEY@: MIT }
+--[[ @KEY@: MIT ]]
+ * @KEY@: MIT *
+// @KEY@: MIT // keep
+fmt.Println("// @KEY@: MIT")
+puts("@KEY@: MIT\n");
+<?php // @KEY@: MIT ?>
+_@KEY@: MIT_
+Add an ` + "`@KEY@:`" + ` line to each file.
+// @KEY@: MIT / GPL-2.0-only
+/* @KEY@: MIT/GPL-2.0-only */
+# @KEY@: MIT, Apache-2.0
+# @KEY@: MIT & ISC
+# @KEY@: MIT_License
+# @KEY@: MIT,
 `
 	tags, err := ScanTags(strings.NewReader(withKey(file)))
 	if err != nil {
@@ -265,6 +284,30 @@ REUSE-IgnoreEnd
 		{22, "ISC", ""},
 		// Only the first tag on a line is read.
 		{23, "MIT", ""},
+		// What follows the expression ends the comment, the string or the
+		// markup the tag is in.
+		{24, "MIT", ""},
+		{25, "MIT", ""},
+		{26, "MIT", ""},
+		{27, "MIT", ""},
+		{28, "MIT", ""},
+		{29, "MIT", ""},
+		{30, "MIT", ""},
+		{31, "MIT", ""},
+		{32, "MIT", ""},
+		{33, "MIT", ""},
+		{34, "MIT", ""},
+		{35, "MIT", ""},
+		// Line 36 quotes the tag name and declares nothing.
+		// A separator joins the first license to more text: the tag is not
+		// read as the first license alone.
+		{37, "", `unexpected "/" after "MIT"`},
+		{38, "", `"MIT/GPL-2.0-only" is not a license identifier`},
+		{39, "", `"MIT," is not a license identifier`},
+		{40, "", `unexpected "&" after "MIT"`},
+		{41, "", `"MIT_License" is not a license identifier`},
+		// A separator with nothing after it is punctuation.
+		{42, "MIT", ""},
 	}
 	for _, tag := range tags {
 		t.Logf("line %d: raw %q, expression %s, problems %q", tag.Line, tag.Raw, tag.Expression, tag.Problems)

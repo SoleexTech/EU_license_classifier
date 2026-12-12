@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -161,9 +162,68 @@ func NewTag(line int, raw string) Tag {
 var blockEnd = regexp.MustCompile(`\*/|\*\)|-{2,}>|--%>|--\]\]|-?%>|-?#\}|-\}|--\}\}`)
 var nextLineTag = regexp.MustCompile(`(?i)[ \t]+//[ \t]*spdx-license-identifier\s*:`)
 
-// tagValue removes source delimiters. Other punctuation is part of the
-// declaration and must reach Parse so a broken tag keeps its diagnostic.
+// tagValue returns the expression after the tag's colon. prefix is the
+// line before the tag name, rest is the line after the colon.
+//
+// The expression is the longest run of characters an expression can
+// contain, without the hyphens and spaces at its end. No identifier ends in
+// a hyphen, but many comment terminators start with one, and the run takes
+// those hyphens in: "-->", "--%>", "--}}", "-#}", "-%>", "-}".
+//
+// What stops the run decides whether the run is the whole declaration. A
+// comment closer, a trailing comment, a closing quote or markup ends the
+// declaration: "MIT # noqa", "MIT</license>", "MIT */". A separator that
+// joins the run to more text does not: "MIT / GPL-2.0-only" declares
+// something that is not an expression. Then the text up to the end of the
+// comment is returned, so that Parse reports the problem and the tag is
+// not read as the first license alone.
 func tagValue(prefix, rest []byte) []byte {
+	end := bytes.IndexFunc(rest, func(r rune) bool {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+			return false
+		}
+		return !strings.ContainsRune(".-+:() \t", r)
+	})
+	head := rest
+	if end >= 0 {
+		head = rest[:end]
+	}
+	head = bytes.TrimRight(bytes.TrimLeft(head, " \t"), " \t-")
+	if len(head) == 0 || end < 0 || !joins(rest[end:]) {
+		return head
+	}
+	return bytes.TrimSpace(declaration(prefix, rest))
+}
+
+// joins reports whether tail, the text from the character that stopped the
+// run of an expression, joins the run to more text: "/ GPL-2.0-only",
+// ", Apache-2.0", "& BSD-3-Clause", "| ISC", "_License". The marks that
+// start a comment ("//", "/*") and a separator with nothing after it do not.
+func joins(tail []byte) bool {
+	next := bytes.TrimLeft(tail[1:], " \t")
+	switch tail[0] {
+	case '/':
+		if len(tail) > 1 && (tail[1] == '/' || tail[1] == '*') {
+			return false
+		}
+	case ',', '&', '|':
+	case '_':
+		next = tail[1:]
+	default:
+		return false
+	}
+	return len(next) > 0 && (isWord(next[0]) || next[0] == '(')
+}
+
+func isWord(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
+}
+
+// declaration returns rest without the source delimiters that end the
+// comment or the string the tag is in. Other punctuation stays: it is part
+// of what the author declared.
+func declaration(prefix, rest []byte) []byte {
 	prefix = bytes.TrimSpace(prefix)
 	switch {
 	case bytes.HasSuffix(prefix, []byte(`"`)):
@@ -179,5 +239,5 @@ func tagValue(prefix, rest []byte) []byte {
 			rest = rest[:i[0]]
 		}
 	}
-	return bytes.TrimSpace(rest)
+	return rest
 }
