@@ -59,6 +59,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/SoleexTech/EU_license_classifier/internal/diagnostics"
 	"io"
 	"io/fs"
 	"log"
@@ -70,10 +71,12 @@ import (
 
 	"github.com/SoleexTech/EU_license_classifier/internal/cyclonedx"
 	"github.com/SoleexTech/EU_license_classifier/internal/printable"
+	"github.com/SoleexTech/EU_license_classifier/internal/reportpath"
 	"github.com/SoleexTech/EU_license_classifier/modellicense"
 )
 
 var (
+	strict      = diagnostics.StrictFlag()
 	jsonFname   = flag.String("json", "", "write the report as JSON to this file")
 	huggingface = flag.Bool("huggingface", false, "also scan the Hugging Face cache ($HF_HUB_CACHE, $HF_HOME/hub or ~/.cache/huggingface/hub)")
 	ollama      = flag.Bool("ollama", false, "also scan the Ollama model store ($OLLAMA_MODELS or the default for this system)")
@@ -129,27 +132,34 @@ func main() {
 	// -huggingface and -ollama add the stores that exist. A store that is
 	// not there is not an error: "-huggingface -ollama" must work on a
 	// machine that has only one of them.
+	var absent []string
 	if *huggingface {
 		if d := modellicense.DefaultHuggingFaceCache(); isDir(d) {
 			paths = append(paths, d)
 		} else {
+			absent = append(absent, "no Hugging Face cache found")
 			log.Print("no Hugging Face cache found")
 		}
 	}
 	if *ollama {
 		stores := modellicense.DefaultOllamaStores()
 		if len(stores) == 0 {
+			absent = append(absent, "no Ollama model store found")
 			log.Print("no Ollama model store found")
 		}
 		paths = append(paths, stores...)
 	}
-	if len(paths) == 0 {
+	if len(paths) == 0 && !(*strict && len(absent) > 0) {
 		if *huggingface || *ollama {
 			// The command was right; there is nothing to scan.
 			os.Exit(exitFailed)
 		}
 		flag.Usage()
 		os.Exit(exitUsage)
+	}
+	if reportpath.Same(*jsonFname, *bomFname) {
+		log.Print("-json and -bom must name different files")
+		os.Exit(2)
 	}
 	if !cyclonedx.Supported(*bomSpec) {
 		log.Printf("-bom_spec must be 1.6 or 1.7, not %q", *bomSpec)
@@ -173,6 +183,32 @@ func main() {
 		log.Fatal(err)
 	}
 	report := s.Scan(paths...)
+	var scan *diagnostics.Summary
+	if *strict {
+		scan = &diagnostics.Summary{}
+		report.Errors = append(report.Errors, absent...)
+		for _, msg := range report.Errors {
+			scan.Add("MODEL_SCAN_ERROR", "", 0, msg)
+		}
+		incomplete := len(report.Errors) > 0
+		for _, m := range report.Models {
+			scan.NeedsReview = scan.NeedsReview || m.NeedsReview
+			for _, file := range m.Files {
+				if file.Error != "" {
+					scan.Add("MODEL_FILE_ERROR", file.File, 0, file.Error)
+					incomplete = true
+				}
+			}
+			for _, text := range m.Texts {
+				if text.Error != "" {
+					scan.Add("MODEL_TEXT_ERROR", text.File, 0, text.Error)
+					incomplete = true
+				}
+			}
+		}
+		scan.Finish(len(report.Models), incomplete)
+		scan.Print()
+	}
 	// A report that could not be written fails the run; the files are
 	// still written.
 	stdout := &printable.Checked{W: os.Stdout}
@@ -180,10 +216,11 @@ func main() {
 
 	if *jsonFname != "" {
 		out, err := json.MarshalIndent(struct {
+			Scan    *diagnostics.Summary  `json:"scan,omitempty"`
 			Notice  string                `json:"notice"`
 			Catalog []modellicense.Source `json:"catalog_sources"`
 			Report  *modellicense.Report  `json:"report"`
-		}{disclaimer, catalogSources(), report}, "", "  ")
+		}{scan, disclaimer, catalogSources(), report}, "", "  ")
 		if err == nil {
 			err = os.WriteFile(*jsonFname, append(out, '\n'), 0o644)
 		}
@@ -193,7 +230,7 @@ func main() {
 	}
 	if *bomFname != "" {
 		out, err := modellicense.BOM(report, modellicense.BOMOptions{
-			SpecVersion:  *bomSpec,
+			ScanStatus: scan.Coverage(), SpecVersion: *bomSpec,
 			SerialNumber: cyclonedx.SerialNumber(),
 			Timestamp:    time.Now(),
 			ToolName:     "identify_model_license",
@@ -210,6 +247,9 @@ func main() {
 	if err := stdout.Err(); err != nil {
 		log.Printf("cannot write the report to standard output: %v", err)
 		os.Exit(exitFailed)
+	}
+	if *strict {
+		os.Exit(scan.Exit())
 	}
 	os.Exit(exitStatus(report))
 }

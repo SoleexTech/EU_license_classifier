@@ -49,6 +49,8 @@ const DefaultMaxSize = 16 << 20
 type ClassifierBackend struct {
 	mu         sync.Mutex // guards matches
 	matches    results.Matches
+	analyzed   int
+	oversize   []string
 	classifier *classifier.Classifier
 	noTags     bool
 	binary     bool
@@ -203,6 +205,10 @@ func (b *ClassifierBackend) ClassifyLicensesWithContext(ctx context.Context, num
 		return []error{fmt.Errorf("the number of tasks must be at least 1, not %d", numTasks)}
 	}
 
+	if err := ctx.Err(); err != nil {
+		return []error{err}
+	}
+
 	var (
 		mu      sync.Mutex // guards errs
 		errs    []error
@@ -217,6 +223,9 @@ func (b *ClassifierBackend) ClassifyLicensesWithContext(ctx context.Context, num
 	go func() {
 	files:
 		for _, filename := range filenames {
+			if ctx.Err() != nil {
+				break
+			}
 			select {
 			case slots <- struct{}{}:
 			case <-ctx.Done():
@@ -340,6 +349,11 @@ func (b *ClassifierBackend) classifyLicense(filename string, headers bool) error
 		return fmt.Errorf("unable to read %q: %v", filename, err)
 	}
 	if skip != "" {
+		if skip == b.tooLarge() {
+			b.mu.Lock()
+			b.oversize = append(b.oversize, filename)
+			b.mu.Unlock()
+		}
 		log.Printf("Skipping %s: %s", skip, filename)
 		return nil
 	}
@@ -386,6 +400,7 @@ func (b *ClassifierBackend) classifyLicense(filename string, headers bool) error
 	}
 
 	b.mu.Lock()
+	b.analyzed++
 	b.matches = append(b.matches, found...)
 	b.mu.Unlock()
 	log.Printf("Finished Classifying License %q: %v", filename, time.Since(start))
@@ -460,4 +475,11 @@ func (b *ClassifierBackend) GetResults() results.Matches {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return append(results.Matches(nil), b.matches...)
+}
+
+// Snapshot copies counts and matches together, including on timeout.
+func (b *ClassifierBackend) Snapshot() (results.Matches, int, []string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return append(results.Matches(nil), b.matches...), b.analyzed, append([]string(nil), b.oversize...)
 }

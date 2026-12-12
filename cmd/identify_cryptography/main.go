@@ -62,12 +62,13 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/SoleexTech/EU_license_classifier/internal/diagnostics"
 	"io"
 	"io/fs"
 	"log"
+	"math"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -75,9 +76,12 @@ import (
 	"github.com/SoleexTech/EU_license_classifier/cryptography"
 	"github.com/SoleexTech/EU_license_classifier/internal/cyclonedx"
 	"github.com/SoleexTech/EU_license_classifier/internal/printable"
+	"github.com/SoleexTech/EU_license_classifier/internal/reportpath"
+	"github.com/SoleexTech/EU_license_classifier/internal/scanpaths"
 )
 
 var (
+	strict      = diagnostics.StrictFlag()
 	jsonFname   = flag.String("json", "", "write the assets, with every place each is used, as JSON to this file")
 	cbomFname   = flag.String("cbom", "", "write a CycloneDX cryptography bill of materials to this file")
 	cbomSpec    = flag.String("cbom_spec", cyclonedx.DefaultSpecVersion, "CycloneDX version of the -cbom file: 1.7, or 1.6 for tools that do not read 1.7")
@@ -127,6 +131,10 @@ func main() {
 		flag.Usage()
 		os.Exit(2)
 	}
+	if reportpath.Same(*jsonFname, *cbomFname) {
+		log.Print("-json and -cbom must name different files")
+		os.Exit(2)
+	}
 	if !cyclonedx.Supported(*cbomSpec) {
 		fmt.Fprintf(os.Stderr, "-cbom_spec must be 1.6 or 1.7, not %q\n", *cbomSpec)
 		os.Exit(2)
@@ -135,7 +143,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "-max_size must be 0 (no limit) or more, not %d\n", *maxSize)
 		os.Exit(2)
 	}
-	ignore, err := parseIgnorePaths(*ignorePaths)
+	ignore, err := scanpaths.Parse(*ignorePaths)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "invalid -ignore_paths_re: %v\n", err)
 		os.Exit(2)
@@ -146,8 +154,20 @@ func main() {
 	}
 
 	cwd, _ := os.Getwd() // without it, every file is named from its argument
-	files, unread := sourceFiles(flag.Args(), cwd, ignore, *tests)
-	findings, failed := scanFiles(scanner, files, *maxSize)
+	var scan *diagnostics.Summary
+	if *strict {
+		scan = &diagnostics.Summary{}
+	}
+	files, unread := sourceFiles(flag.Args(), cwd, ignore, *tests, scan)
+	findings, failed, analyzed := scanFiles(scanner, files, *maxSize, scan)
+	if scan != nil {
+		if unread > 0 {
+			scan.Add("INPUT_UNREADABLE", "", 0, fmt.Sprintf("%d input paths failed discovery", unread))
+		}
+		files = analyzed
+		scan.Finish(len(files), len(scan.Issues) > 0)
+		scan.Print()
+	}
 	assets := cryptography.Group(findings)
 	scanned := languagesOf(files)
 
@@ -169,7 +189,7 @@ func main() {
 	}
 	sources := scanner.Catalog().SourcesOf(ids...)
 	if *jsonFname != "" {
-		if err := writeJSON(*jsonFname, assets, sources); err != nil {
+		if err := writeJSON(*jsonFname, assets, sources, scan); err != nil {
 			log.Fatalf("cannot write %s: %v", *jsonFname, reason(err))
 		}
 	}
@@ -178,13 +198,16 @@ func main() {
 		if component == "" {
 			component = defaultName(flag.Arg(0))
 		}
-		if err := writeCBOM(*cbomFname, *cbomSpec, component, assets, sources); err != nil {
+		if err := writeCBOM(*cbomFname, *cbomSpec, component, assets, sources, scan); err != nil {
 			log.Fatalf("cannot write %s: %v", *cbomFname, reason(err))
 		}
 	}
 
 	if err := stdout.Err(); err != nil {
 		log.Fatalf("cannot write the report to standard output: %v", err)
+	}
+	if scan != nil {
+		os.Exit(scan.Exit())
 	}
 	if unread > 0 || failed > 0 || len(findings) == 0 {
 		os.Exit(1)
@@ -218,12 +241,36 @@ func languagesOf(files []sourceFile) []cryptography.Language {
 // report, and the number of files that could not be read or parsed, or are
 // larger than maxSize bytes (0: no limit). It says on standard error which
 // ones.
-func scanFiles(scanner *cryptography.Scanner, files []sourceFile, maxSize int64) (findings []cryptography.Finding, failed int) {
+func scanFiles(scanner *cryptography.Scanner, files []sourceFile, maxSize int64, scan *diagnostics.Summary) (findings []cryptography.Finding, failed int, analyzed []sourceFile) {
 	for _, f := range files {
 		src, err := readSource(f.path, maxSize)
 		if err != nil {
+			if scan != nil {
+				code := "INPUT_UNREADABLE"
+				if errors.Is(err, errLimit) {
+					code = "INPUT_TOO_LARGE"
+				}
+				scan.Add(code, f.name, 0, err.Error())
+			}
 			log.Printf("cannot scan %s: %v", f.name, reason(err))
 			failed++
+			continue
+		}
+		if scan != nil {
+			found, issues := scanner.InspectSource(f.name, src)
+			excluded := false
+			for _, issue := range issues {
+				scan.Add(issue.Code, f.name, issue.Line, issue.Detail)
+				if issue.Code == "SOURCE_PARSE_ERROR" {
+					excluded = true
+				}
+			}
+			if excluded {
+				failed++
+				continue
+			}
+			analyzed = append(analyzed, f)
+			findings = append(findings, found...)
 			continue
 		}
 		// The scanner is given the name the output shows, so the findings
@@ -239,14 +286,16 @@ func scanFiles(scanner *cryptography.Scanner, files []sourceFile, maxSize int64)
 	sort.SliceStable(findings, func(i, j int) bool {
 		return findings[i].Occurrence.Before(findings[j].Occurrence)
 	})
-	return findings, failed
+	return findings, failed, analyzed
 }
+
+var errLimit = errors.New("the file is larger than")
 
 // readSource reads a file of at most limit bytes; 0 means no limit. The
 // size is checked while reading, not before: a file can grow after it was
 // listed, and the limit must hold for what is in memory.
 func readSource(path string, limit int64) ([]byte, error) {
-	if limit <= 0 {
+	if limit <= 0 || limit == math.MaxInt64 {
 		return os.ReadFile(path)
 	}
 	f, err := os.Open(path)
@@ -259,20 +308,21 @@ func readSource(path string, limit int64) ([]byte, error) {
 		return nil, err
 	}
 	if int64(len(src)) > limit {
-		return nil, fmt.Errorf("the file is larger than %d bytes (-max_size)", limit)
+		return nil, fmt.Errorf("%w %d bytes (-max_size)", errLimit, limit)
 	}
 	return src, nil
 }
 
 // writeJSON writes the assets and the catalogue's sources as JSON.
-func writeJSON(fname string, assets []cryptography.Asset, sources map[string]string) error {
+func writeJSON(fname string, assets []cryptography.Asset, sources map[string]string, scan *diagnostics.Summary) error {
 	if assets == nil {
 		assets = []cryptography.Asset{} // "assets": [], not null
 	}
 	out, err := json.MarshalIndent(struct {
+		Scan    *diagnostics.Summary `json:"scan,omitempty"`
 		Catalog map[string]string    `json:"catalog"`
 		Assets  []cryptography.Asset `json:"assets"`
-	}{sources, assets}, "", "  ")
+	}{scan, sources, assets}, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -281,9 +331,9 @@ func writeJSON(fname string, assets []cryptography.Asset, sources map[string]str
 
 // writeCBOM writes the assets as a CycloneDX cryptography bill of
 // materials. The serial number and the timestamp are new on every run.
-func writeCBOM(fname, specVersion, component string, assets []cryptography.Asset, sources map[string]string) error {
+func writeCBOM(fname, specVersion, component string, assets []cryptography.Asset, sources map[string]string, scan *diagnostics.Summary) error {
 	out, err := cryptography.CBOM(assets, cryptography.CBOMOptions{
-		SpecVersion:  specVersion,
+		ScanStatus: scan.Coverage(), SpecVersion: specVersion,
 		SerialNumber: cyclonedx.SerialNumber(),
 		Timestamp:    time.Now(),
 		ToolName:     "identify_cryptography",
@@ -506,34 +556,6 @@ func shownName(cwd, root, path string) string {
 	return filepath.Base(path)
 }
 
-// parseIgnorePaths compiles the comma-separated expressions of
-// -ignore_paths_re. Each must match a whole name or path. A comma always
-// separates two expressions, so an expression cannot contain one: a{1,3} is
-// read as "a{1" and "3}".
-func parseIgnorePaths(s string) ([]*regexp.Regexp, error) {
-	if s == "" {
-		return nil, nil
-	}
-	var out []*regexp.Regexp
-	for _, p := range strings.Split(s, ",") {
-		r, err := regexp.Compile("^(?:" + p + ")$")
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, r)
-	}
-	return out, nil
-}
-
-func matchesAny(rs []*regexp.Regexp, s string) bool {
-	for _, r := range rs {
-		if r.MatchString(s) {
-			return true
-		}
-	}
-	return false
-}
-
 // sourceFiles returns the files to scan under the paths given on the
 // command line: those whose name has the extension of a language the
 // scanner reads (cryptography.LanguageOf). It also returns the number of
@@ -553,7 +575,7 @@ func matchesAny(rs []*regexp.Regexp, s string) bool {
 // over, is for each language to say (Language.IsTest, Language.SkipsDir).
 // So a directory named testdata or _tools hides its Go files, as the go
 // command does, and not its Python files.
-func sourceFiles(args []string, cwd string, ignore []*regexp.Regexp, tests bool) (files []sourceFile, unread int) {
+func sourceFiles(args []string, cwd string, ignore scanpaths.Patterns, tests bool, scan *diagnostics.Summary) (files []sourceFile, unread int) {
 	seen := map[string]bool{} // by the path without symbolic links
 	for _, arg := range args {
 		// root is the path as the user gave it and target the directory or
@@ -597,7 +619,7 @@ func sourceFiles(args []string, cwd string, ignore []*regexp.Regexp, tests bool)
 			if d.IsDir() {
 				if path != target {
 					n := d.Name()
-					if strings.HasPrefix(n, ".") || matchesAny(ignore, n) {
+					if strings.HasPrefix(n, ".") || ignore.Matches(n) {
 						return fs.SkipDir
 					}
 				}
@@ -606,11 +628,14 @@ func sourceFiles(args []string, cwd string, ignore []*regexp.Regexp, tests bool)
 			name := underRoot(path)
 			lang, ok := cryptography.LanguageOf(name)
 			if !ok {
+				if scan != nil && (path == target || !ignore.Matches(name) && otherSource(name)) {
+					scan.Add("UNSUPPORTED_LANGUAGE", shownName(cwd, root, name), 0, filepath.Ext(name))
+				}
 				return nil
 			}
 			// A file named on the command line is scanned whatever its name.
 			if path != target {
-				if matchesAny(ignore, name) {
+				if ignore.Matches(name) {
 					return nil
 				}
 				dirs := dirsBelow(target, path)
@@ -659,4 +684,13 @@ func dirsBelow(dir, path string) []string {
 		return nil
 	}
 	return strings.Split(rel, string(filepath.Separator))
+}
+
+// otherSource identifies common unsupported source files, excluding ordinary data.
+func otherSource(name string) bool {
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".java", ".kt", ".cs", ".rs", ".php", ".c", ".h", ".cc", ".cpp", ".hpp", ".rb", ".swift", ".scala", ".pyi":
+		return true
+	}
+	return false
 }

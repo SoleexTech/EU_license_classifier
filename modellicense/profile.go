@@ -100,14 +100,14 @@ func ParseProfile(b []byte) (*Profile, error) {
 	}
 	if s := p.PrincipalPlaceOfBusiness; s != nil {
 		*s = strings.ToUpper(strings.TrimSpace(*s))
-		if !regionRE.MatchString(*s) {
-			return nil, fmt.Errorf("profile: principal_place_of_business: %q is not a two-letter country code or EU", *s)
+		if !recognizedRegion(*s) {
+			return nil, fmt.Errorf("profile: principal_place_of_business: %q is not a recognized country code or EU", *s)
 		}
 	}
 	for i, s := range p.PlacesOfUse {
 		s = strings.ToUpper(strings.TrimSpace(s))
-		if !regionRE.MatchString(s) {
-			return nil, fmt.Errorf("profile: places_of_use: %q is not a two-letter country code or EU", s)
+		if !recognizedRegion(s) {
+			return nil, fmt.Errorf("profile: places_of_use: %q is not a recognized country code or EU", s)
 		}
 		p.PlacesOfUse[i] = s
 	}

@@ -46,7 +46,7 @@ type dialect struct {
 	// locals records the scope of each token (sourceScan.scope, outer and
 	// classes), the variables assigned once (defs), the variables whose
 	// value can change (changed), the tokens that bind a name (binding) and
-	// their variables (rebound, imports), and how often each variable is
+	// their variables (rebound, names), and how often each variable is
 	// read (refs).
 	locals func(s *sourceScan)
 }
@@ -60,6 +60,12 @@ type variable struct {
 
 // read returns the reader of a language for Language.read.
 func (d *dialect) read(cat *Catalog, path string, src []byte) ([]Finding, error) {
+	found, _ := d.inspect(cat, path, src, false)
+	return found, nil
+}
+
+// inspect keeps recovery available to callers while identifying incomplete coverage.
+func (d *dialect) inspect(cat *Catalog, path string, src []byte, strict bool) ([]Finding, []SourceIssue) {
 	lc := cat.Languages[d.id]
 	if lc == nil {
 		return nil, nil
@@ -70,13 +76,13 @@ func (d *dialect) read(cat *Catalog, path string, src []byte) ([]Finding, error)
 		path:     path,
 		toks:     lex(src, d.syntax),
 		prefixes: map[string]bool{},
-		names:    map[string]binding{},
+		names:    map[variable]binding{},
+		bound:    map[int]binding{},
 		outer:    map[int]int{},
 		classes:  map[int]bool{},
 		defs:     map[variable][2]int{},
 		changed:  map[variable]bool{},
 		rebound:  map[variable]bool{},
-		imports:  map[variable]bool{},
 		stars:    map[int][]int{},
 		shared:   map[string]bool{},
 		refs:     map[variable]int{},
@@ -87,7 +93,25 @@ func (d *dialect) read(cat *Catalog, path string, src []byte) ([]Finding, error)
 	s.imported = make([]bool, len(s.toks))
 	s.binding = make([]bool, len(s.toks))
 	s.scope = make([]int, len(s.toks))
-	return s.scan(), nil
+	found := s.scan()
+	if !strict {
+		return found, nil
+	}
+	var issues []SourceIssue
+	if s.ambiguous {
+		issues = append(issues, SourceIssue{"CRYPTO_AMBIGUOUS_SYMBOL", 0, "conflicting imports in one scope"})
+	}
+	field := false
+	for i, t := range s.toks {
+		if t.unterminated || (t.kind == tokPunct && len(t.text) == 1 && strings.Contains("()[]{}", t.text) && s.match[i] < 0) {
+			return nil, []SourceIssue{{"SOURCE_PARSE_ERROR", t.line, "unclosed string or mismatched bracket; file excluded"}}
+		}
+		if t.replacement && !field {
+			field = true
+			issues = append(issues, SourceIssue{"SOURCE_UNSUPPORTED_EXPRESSION", t.line, "formatted string expressions are outside the reader's coverage"})
+		}
+	}
+	return found, issues
 }
 
 // binding says what an imported name is.
@@ -133,11 +157,12 @@ type sourceScan struct {
 	// ends at a dot: "cryptography", "cryptography.hazmat", ...
 	prefixes map[string]bool
 
-	names map[string]binding
+	ambiguous bool
+	names     map[variable]binding
 	// imported marks the tokens of the import statements, and bound lists
 	// the tokens of the names they bind.
 	imported []bool
-	bound    []int
+	bound    map[int]binding
 
 	// scope is the scope of each token (see variable) and outer the scope
 	// around each scope other than the file. classes holds the scopes that
@@ -158,11 +183,9 @@ type sourceScan struct {
 	refs    map[variable]int
 	// binding marks the tokens that bind a name or are the keyword of an
 	// argument: no use of what the name stands for. rebound holds the
-	// variables bound by anything but an import, and imports those that an
-	// import statement binds.
+	// variables bound by anything but an import.
 	binding []bool
 	rebound map[variable]bool
-	imports map[variable]bool
 
 	sites []*sourceSite
 	at    map[int]*sourceSite // by the token a site starts at
@@ -183,7 +206,7 @@ func (s *sourceScan) scan() []Finding {
 	}
 	s.brackets()
 	s.d.bind(s)
-	if len(s.names) == 0 {
+	if len(s.bound) == 0 {
 		return nil // nothing below can match
 	}
 	s.d.locals(s)
@@ -253,18 +276,10 @@ func (s *sourceScan) statements() [][2]int {
 	return out
 }
 
-// bind records what an imported name is, when the catalogue knows the
-// module or the start of its name.
-func (s *sourceScan) bind(local, module, symbol string) {
-	if symbol == "" {
-		if s.prefixes[module] {
-			s.names[local] = binding{module: module}
-		}
-		return
-	}
-	if s.cat.Modules[module] != nil {
-		s.names[local] = binding{module: module, symbol: symbol}
-	}
+// bind delays import resolution until the lexical scopes are known.
+// Record unrecognised modules too, so they hide imports in outer scopes.
+func (s *sourceScan) bind(index int, module, symbol string) {
+	s.bound[index] = binding{module: module, symbol: symbol}
 }
 
 // collect finds the sites: every chain of identifiers (a.b.c) that starts
@@ -274,8 +289,8 @@ func (s *sourceScan) collect() {
 		if t.kind != tokIdent || s.imported[i] || s.binding[i] || (i > 0 && s.toks[i-1].is(".")) {
 			continue
 		}
-		b, ok := s.names[t.text]
-		if !ok || s.shadowed(i) {
+		b, ok := s.importAt(i)
+		if !ok {
 			continue
 		}
 		// parts are the identifiers of the chain.
@@ -324,26 +339,21 @@ func (s *sourceScan) collect() {
 	}
 }
 
-// shadowed reports whether the imported name at token i is a variable of the
-// program there: a function around the token binds the name (a parameter,
-// an assignment, a loop variable) and does not import it. A class and the
-// file are not looked at: they bind a name from the statement that assigns
-// it on, so the same name can be the import before it.
-func (s *sourceScan) shadowed(i int) bool {
+// importAt stops at the nearest import, even one outside the catalogue.
+func (s *sourceScan) importAt(i int) (binding, bool) {
 	name := s.toks[i].text
-	for scope := s.scope[i]; scope != 0; scope = s.outer[scope] {
-		if s.classes[scope] {
+	for scope := s.scope[i]; ; scope = s.outer[scope] {
+		if scope != s.scope[i] && s.classes[scope] {
 			continue
 		}
 		v := variable{scope, name}
-		if s.imports[v] {
-			return false
+		if b, ok := s.names[v]; ok {
+			return b, b.module != ""
 		}
-		if s.rebound[v] {
-			return !s.shared[name]
+		if scope == 0 || (!s.classes[scope] && s.rebound[v] && !s.shared[name]) {
+			return binding{}, false
 		}
 	}
-	return false
 }
 
 // An argument is one argument of a call: the tokens of its value, and its

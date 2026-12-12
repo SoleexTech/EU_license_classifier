@@ -222,3 +222,16 @@ func itoa(n int) string {
 	}
 	return string(digits)
 }
+
+func TestPublicExtensionsAreCopies(t *testing.T) {
+	a := Languages()
+	b, ok := LanguageOf("x.go")
+	if !ok {
+		t.Fatal("missing Go")
+	}
+	a[0].Extensions[0] = ".xyz"
+	b.Extensions[0] = ".xyz"
+	if _, ok := LanguageOf("x.go"); !ok {
+		t.Fatal("caller mutated the registry")
+	}
+}

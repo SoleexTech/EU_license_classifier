@@ -290,6 +290,7 @@ func TestExitStatus(t *testing.T) {
 		{"missing path", noCrypto, []string{"missing"}, 1, "cannot read input"},
 		{"no arguments", noCrypto, nil, 2, "Usage"},
 		{"unknown CycloneDX version", noCrypto, []string{"-cbom_spec", "1.5", "."}, 2, "-cbom_spec must be 1.6 or 1.7"},
+		{"unbalanced filter groups", noCrypto, []string{"-ignore_paths_re", "a)|(b", "."}, 2, "invalid -ignore_paths_re"},
 		{"invalid regular expression", noCrypto, []string{"-ignore_paths_re", "(", "."}, 2, "invalid -ignore_paths_re"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -641,5 +642,52 @@ func TestReportNotWritten(t *testing.T) {
 	}
 	if want := "cannot write the report to standard output: "; !strings.Contains(errOut.String(), want) {
 		t.Errorf("stderr %q lacks %q", errOut.String(), want)
+	}
+}
+
+func TestReportPathCollision(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "report.json")
+	if err := os.WriteFile(out, []byte("previous"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	_, stderr, status := identifyCryptography(t, dir, "-json", out, "-cbom", out, dir)
+	data, err := os.ReadFile(out)
+	if status != 2 || !strings.Contains(stderr, "different files") || err != nil || string(data) != "previous" {
+		t.Fatalf("collision: status %d, stderr %q, existing report %q, read error %v", status, stderr, data, err)
+	}
+}
+
+func TestStrictCoverage(t *testing.T) {
+	dir := t.TempDir()
+	for filename, body := range map[string]string{"ok.py": "import hashlib\nhashlib.sha256()", "bad.py": "import hashlib\nhashlib.md5(", "empty.go": "package p", "other.js": "const x = 1"} {
+		if err := os.WriteFile(filepath.Join(dir, filename), []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct {
+		args          []string
+		exit, assets  int
+		status, issue string
+	}{
+		{[]string{"empty.go"}, 0, 0, "complete", ""},
+		{[]string{"bad.py"}, 1, 0, "failed", "SOURCE_PARSE_ERROR"},
+		{[]string{"ok.py", "bad.py"}, 5, 1, "partial", "SOURCE_PARSE_ERROR"},
+		{[]string{"ok.py", "other.js"}, 5, 1, "partial", "UNSUPPORTED_LANGUAGE"},
+		{[]string{"-max_size", "9223372036854775807", "ok.py"}, 0, 1, "complete", ""},
+	} {
+		path := filepath.Join(t.TempDir(), "out.json")
+		_, _, rc := identifyCryptography(t, dir, append([]string{"-strict", "-json", path}, tc.args...)...)
+		var r struct {
+			Scan struct {
+				Status      string `json:"scan_status"`
+				Diagnostics []struct{ Code string }
+			}
+			Assets []struct{ Name string }
+		}
+		data, err := os.ReadFile(path)
+		if err != nil || json.Unmarshal(data, &r) != nil || rc != tc.exit || r.Scan.Status != tc.status || len(r.Assets) != tc.assets || tc.assets > 0 && r.Assets[0].Name != "SHA-256" || tc.issue != "" && (len(r.Scan.Diagnostics) != 1 || r.Scan.Diagnostics[0].Code != tc.issue) {
+			t.Errorf("%v: exit %d %v %s", tc.args, rc, err, data)
+		}
 	}
 }

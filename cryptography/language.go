@@ -55,7 +55,11 @@ var languages = []Language{
 
 // Languages returns the languages the scanner reads, Go first.
 func Languages() []Language {
-	return append([]Language(nil), languages...)
+	out := append([]Language(nil), languages...)
+	for i := range out {
+		out[i].Extensions = append([]string(nil), out[i].Extensions...)
+	}
+	return out
 }
 
 // LanguageOf returns the language of a file, by the extension of its name.
@@ -68,6 +72,7 @@ func LanguageOf(path string) (Language, bool) {
 	for _, l := range languages {
 		for _, e := range l.Extensions {
 			if e == ext {
+				l.Extensions = append([]string(nil), l.Extensions...)
 				return l, true
 			}
 		}

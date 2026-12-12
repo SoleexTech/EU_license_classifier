@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"io"
 	"regexp"
-	"strings"
 	"unicode/utf8"
 )
 
@@ -83,14 +82,12 @@ func (s *scanner) scanLine(b []byte) {
 	if loc == nil {
 		return
 	}
-	// Only the start of a long line can be a tag's expression; the cut also
-	// keeps the conversion to a string small.
-	rest := b[loc[1]:]
-	if len(rest) > 2*maxTagLength {
-		rest = rest[:2*maxTagLength]
+	raw := tagValue(b[:loc[0]], b[loc[1]:])
+	if len(raw) > maxTagLength {
+		raw = raw[:maxTagLength+1] // NewTag records the truncation.
 	}
-	if raw := value(string(rest)); raw != "" {
-		s.tags = append(s.tags, NewTag(s.line, raw))
+	if len(raw) > 0 {
+		s.tags = append(s.tags, NewTag(s.line, string(raw)))
 	}
 }
 
@@ -160,21 +157,27 @@ func NewTag(line int, raw string) Tag {
 	return t
 }
 
-// value returns the expression after the tag's colon: the longest run of
-// characters an expression can contain, without the hyphens and spaces at
-// its end. No identifier ends in a hyphen, but many comment terminators
-// start with one, and the run takes those hyphens in: "-->", "--%>",
-// "--}}", "-#}", "-%>", "-}".
-func value(s string) string {
-	end := strings.IndexFunc(s, func(r rune) bool {
-		switch {
-		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
-			return false
+// Block comments can end before the end of a minified source line.
+var blockEnd = regexp.MustCompile(`\*/|\*\)|-{2,}>|--%>|--\]\]|-?%>|-?#\}|-\}|--\}\}`)
+var nextLineTag = regexp.MustCompile(`(?i)[ \t]+//[ \t]*spdx-license-identifier\s*:`)
+
+// tagValue removes source delimiters. Other punctuation is part of the
+// declaration and must reach Parse so a broken tag keeps its diagnostic.
+func tagValue(prefix, rest []byte) []byte {
+	prefix = bytes.TrimSpace(prefix)
+	switch {
+	case bytes.HasSuffix(prefix, []byte(`"`)):
+		rest, _, _ = bytes.Cut(rest, []byte(`"`))
+	case bytes.HasSuffix(prefix, []byte("'")):
+		rest, _, _ = bytes.Cut(rest, []byte("'"))
+	case bytes.HasSuffix(prefix, []byte("//")):
+		if i := nextLineTag.FindIndex(rest); i != nil {
+			rest = rest[:i[0]]
 		}
-		return !strings.ContainsRune(".-+:() \t", r)
-	})
-	if end >= 0 {
-		s = s[:end]
+	default:
+		if i := blockEnd.FindIndex(rest); i != nil {
+			rest = rest[:i[0]]
+		}
 	}
-	return strings.TrimRight(strings.TrimLeft(s, " \t"), " \t-")
+	return bytes.TrimSpace(rest)
 }

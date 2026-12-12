@@ -434,3 +434,39 @@ func TestPythonOddSource(t *testing.T) {
 		t.Errorf("large file took %v", d)
 	}
 }
+
+func TestScopedImports(t *testing.T) {
+	a := "def f():\n    from hashlib import sha256 as digest\n    return digest(b'abc')\n"
+	b := "def g():\n    from hashlib import md5 as digest\n    return digest(b'abc')\n"
+	for _, tc := range []struct {
+		src string
+		md5 int
+	}{{a + b, 1}, {b + a, 0}} {
+		fs := scanPython(t, tc.src)
+		if len(fs) != 2 || fs[0].Line != 3 || fs[1].Line != 6 || fs[tc.md5].Symbol != "hashlib.md5" || fs[tc.md5].Status != "insecure" || fs[1-tc.md5].Symbol != "hashlib.sha256" || fs[1-tc.md5].Status != "" {
+			t.Errorf("incorrect import resolution: %+v", fs)
+		}
+	}
+	for _, src := range []string{
+		"import hashlib as h\ndef f():\n    import other as h\n    h.md5()\nh.sha256()",
+		"import hashlib\n[hashlib.md5() for hashlib in custom]\nhashlib.sha256()",
+	} {
+		if got := strings.Join(names(scanPython(t, src)), " "); got != "SHA-256" {
+			t.Errorf("got %s for %s", got, src)
+		}
+	}
+}
+
+func TestInspectPartialPython(t *testing.T) {
+	for _, tc := range []struct{ src, issue string }{
+		{"import hashlib\nhashlib.md5(", "SOURCE_PARSE_ERROR"},
+		{"import hashlib\nx=f\"{hashlib.md5(b'abc')}\"", "SOURCE_UNSUPPORTED_EXPRESSION"},
+		{"import hashlib\nx=f\"{{hashlib.md5()}}\"", ""},
+		{"import hashlib as h\nimport other as h\nh.md5()", "CRYPTO_AMBIGUOUS_SYMBOL"},
+	} {
+		fs, issues := newScanner(t).InspectSource("x.py", []byte(tc.src))
+		if len(fs) != 0 || tc.issue == "" && len(issues) > 0 || tc.issue != "" && (len(issues) != 1 || issues[0].Code != tc.issue) {
+			t.Errorf("%q: %+v %+v", tc.src, fs, issues)
+		}
+	}
+}

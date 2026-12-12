@@ -106,12 +106,10 @@ func bindPython(s *sourceScan) {
 				}
 				local, next := alias(next, end)
 				if local != "" {
-					s.bind(local, module, "")
-					s.bound = append(s.bound, next-1)
+					s.bind(next-1, module, "")
 				} else {
 					first, _, _ := strings.Cut(module, ".")
-					s.bind(first, first, "")
-					s.bound = append(s.bound, i)
+					s.bind(i, first, "")
 				}
 				if i = next; i >= end || !s.toks[i].is(",") {
 					break
@@ -129,16 +127,14 @@ func bindPython(s *sourceScan) {
 			for ; i < end && s.toks[i].kind == tokIdent; i++ {
 				name := s.toks[i].text
 				local, next := alias(i+1, end)
-				if local == "" {
-					local = name
-					s.bound = append(s.bound, i)
-				} else {
-					s.bound = append(s.bound, next-1)
+				idx := i
+				if local != "" {
+					idx = next - 1
 				}
 				if s.prefixes[module+"."+name] {
-					s.bind(local, module+"."+name, "")
+					s.bind(idx, module+"."+name, "")
 				} else {
-					s.bind(local, module, name)
+					s.bind(idx, module, name)
 				}
 				if i = next; i >= end || !s.toks[i].is(",") {
 					break
@@ -210,8 +206,13 @@ func localsPython(s *sourceScan) {
 			stack = append(stack, open{name, column})
 		}
 	}
-	for _, i := range s.bound {
-		s.imports[variable{s.scope[i], s.toks[i].text}] = true
+	for i, b := range s.bound {
+		v := variable{s.scope[i], s.toks[i].text}
+		if old, ok := s.names[v]; ok && old != b {
+			b = binding{}
+			s.ambiguous = true
+		}
+		s.names[v] = b
 	}
 
 	// name returns the identifier at token i when it is a name of its own,
@@ -373,6 +374,15 @@ func localsPython(s *sourceScan) {
 				}
 				change(j)
 				if _, ok := name(j); ok && s.depth[j] == s.depth[i] {
+					// The result of a comprehension uses the target, but the
+					// outer iterable and code after the comprehension do not.
+					if t.text == "for" && !statement && s.depth[i] > 0 {
+						for k := i - 1; k >= 0 && s.depth[k] >= s.depth[i]; k-- {
+							if s.toks[k].kind == tokIdent && s.toks[k].text == s.toks[j].text {
+								s.binding[k] = true
+							}
+						}
+					}
 					if s.binding[j] = true; statement {
 						rebind(j)
 					}

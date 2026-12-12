@@ -19,6 +19,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -615,5 +616,54 @@ func TestReportNotWritten(t *testing.T) {
 	}
 	if want := "cannot write the report to standard output: "; !strings.Contains(errOut.String(), want) {
 		t.Errorf("stderr %q lacks %q", errOut.String(), want)
+	}
+}
+
+func TestMalformedTagPreservesDeclaration(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "notice.c")
+	const declaration = "MIT / GPL-2.0-only"
+	if err := os.WriteFile(path, []byte("// "+tagKey+": "+declaration+"\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	out, _, status := identifyLicense(t, path)
+	if status != 0 || !strings.Contains(out, "Tag:"+declaration+" (type: unknown") || !strings.Contains(out, "problem:") {
+		t.Fatalf("malformed declaration: status %d, output %q", status, out)
+	}
+}
+
+func TestExpiredDiscoverySkipsInputs(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	files, unread := expandFiles(ctx, []string{project(t), filepath.Join(t.TempDir(), "missing")}, nil)
+	if len(files) != 0 || unread != 0 {
+		t.Errorf("expired walk returned %d files and %d read errors", len(files), unread)
+	}
+}
+
+func TestStrictDeclarations(t *testing.T) {
+	for _, tc := range []struct {
+		value, code string
+		exit        int
+	}{
+		{"MIT", "", 0}, {"MIT OR Apache-2.0", "", 0}, {"MIT OR", "SPDX_INVALID_EXPRESSION", 3}, {"MIT / GPL-2.0-only", "SPDX_INVALID_EXPRESSION", 3}, {"Unlisted-Example-9.0", "SPDX_REVIEW", 3},
+	} {
+		dir := t.TempDir()
+		input := filepath.Join(dir, "x.c")
+		out := filepath.Join(dir, "report.json")
+		if err := os.WriteFile(input, []byte("// "+tagKey+": "+tc.value+"\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		_, _, rc := identifyLicense(t, "-strict", "-json", out, input)
+		data, err := os.ReadFile(out)
+		var r struct {
+			Scan struct {
+				Review      bool `json:"needs_review"`
+				Diagnostics []struct{ Code, Detail string }
+			}
+			Findings []json.RawMessage
+		}
+		if err != nil || json.Unmarshal(data, &r) != nil || rc != tc.exit || r.Scan.Review != (tc.exit == 3) || tc.exit == 0 && len(r.Findings) != 1 || tc.exit == 3 && (len(r.Findings) != 0 || len(r.Scan.Diagnostics) != 1 || r.Scan.Diagnostics[0].Code != tc.code || !strings.Contains(r.Scan.Diagnostics[0].Detail, tc.value)) {
+			t.Errorf("%s exit %d %v %s", tc.value, rc, err, data)
+		}
 	}
 }

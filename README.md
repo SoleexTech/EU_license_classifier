@@ -902,6 +902,8 @@ in each file of the larger packages.
 
 ## Documentation
 
+For automated consumers, see [strict scan results and exit codes](docs/strict-scans.md).
+
 | | Document | What it covers |
 | --- | --- | --- |
 | 🧭 | [Architecture](docs/architecture.md) | How the three scanners and their packages are organised; the five-stage license pipeline, what this repository owns, integration rules |

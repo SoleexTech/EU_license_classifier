@@ -58,9 +58,10 @@ type sourceToken struct {
 	// constant, for a string: text is the whole value. It is false for a
 	// formatted string with a replacement field, whose value the file does
 	// not fix.
-	constant bool
-	line     int // from 1
-	column   int // in bytes, from 1, as the Go parser counts
+	constant                  bool
+	unterminated, replacement bool
+	line                      int // from 1
+	column                    int // in bytes, from 1, as the Go parser counts
 }
 
 // is reports whether the token is the punctuation p.
@@ -251,10 +252,12 @@ func (l *lexer) str(start int, prefix string) {
 	raw := strings.Contains(prefix, "r")
 	formatted := strings.ContainsAny(prefix, "ft")
 	constant := true
+	closed, field := false, false
 	var b strings.Builder
 	for l.pos < len(l.src) {
 		c := l.src[l.pos]
 		if l.hasPrefix(closing) {
+			closed = true
 			l.pos += len(closing)
 			break
 		}
@@ -291,12 +294,13 @@ func (l *lexer) str(start int, prefix string) {
 				l.pos++ // "{{" is one brace
 			} else {
 				constant = false
+				field = true
 			}
 		}
 		b.WriteByte(c)
 		l.pos++
 	}
-	l.toks = append(l.toks, sourceToken{kind: tokString, text: b.String(), constant: constant, line: line, column: column})
+	l.toks = append(l.toks, sourceToken{kind: tokString, text: b.String(), constant: constant, unterminated: !closed, replacement: field, line: line, column: column})
 }
 
 // escape reads the escape sequence at l.pos, a backslash and what follows,

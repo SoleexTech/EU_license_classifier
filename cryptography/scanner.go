@@ -93,3 +93,27 @@ func (s *Scanner) ScanSource(path string, src []byte) ([]Finding, error) {
 	}
 	return lang.read(s.cat, path, src)
 }
+
+// SourceIssue describes missing or uncertain evidence in a source file.
+type SourceIssue struct {
+	Code   string
+	Line   int
+	Detail string
+}
+
+// InspectSource rejects unsupported extensions and reports known gaps in
+// coverage. The Python reader checks delimiters, not the full grammar.
+func (s *Scanner) InspectSource(path string, src []byte) ([]Finding, []SourceIssue) {
+	lang, ok := LanguageOf(path)
+	if !ok {
+		return nil, []SourceIssue{{"UNSUPPORTED_LANGUAGE", 0, "unsupported extension"}}
+	}
+	if lang.ID == pythonLanguage.ID {
+		return pythonDialect.inspect(s.cat, path, src, true)
+	}
+	found, err := lang.read(s.cat, path, src)
+	if err != nil {
+		return nil, []SourceIssue{{"SOURCE_PARSE_ERROR", 0, err.Error()}}
+	}
+	return found, nil
+}

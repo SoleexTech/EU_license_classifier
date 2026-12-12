@@ -62,11 +62,11 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/SoleexTech/EU_license_classifier/internal/diagnostics"
 	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -75,9 +75,11 @@ import (
 	"github.com/SoleexTech/EU_license_classifier/internal/backend"
 	"github.com/SoleexTech/EU_license_classifier/internal/printable"
 	"github.com/SoleexTech/EU_license_classifier/internal/results"
+	"github.com/SoleexTech/EU_license_classifier/internal/scanpaths"
 )
 
 var (
+	strict        = diagnostics.StrictFlag()
 	headers       = flag.Bool("headers", false, "match license headers")
 	jsonFname     = flag.String("json", "", "filename to write JSON output to; it is written on every run, as an empty list when nothing is found")
 	includeText   = flag.Bool("include_text", false, "include the license text in the JSON output")
@@ -103,10 +105,10 @@ var (
 // circles; a link given in paths is followed. A path is returned once, also
 // when two of the paths lead to it. A link and the file it leads to are two
 // paths, and both are returned.
-func expandFiles(paths []string, ignore []*regexp.Regexp) (files []string, unread int) {
+func expandFiles(ctx context.Context, paths []string, ignore scanpaths.Patterns) (files []string, unread int) {
 	seen := map[string]bool{}
 	add := func(path string) {
-		if !seen[path] && !shouldIgnore(ignore, path) {
+		if !seen[path] && !ignore.Matches(path) {
 			seen[path] = true
 			files = append(files, path)
 		}
@@ -114,7 +116,7 @@ func expandFiles(paths []string, ignore []*regexp.Regexp) (files []string, unrea
 
 	var walk func(dir string)
 	walk = func(dir string) {
-		if seen[dir] {
+		if ctx.Err() != nil || seen[dir] {
 			return
 		}
 		seen[dir] = true
@@ -124,15 +126,18 @@ func expandFiles(paths []string, ignore []*regexp.Regexp) (files []string, unrea
 			unread++
 		}
 		for _, e := range entries {
+			if ctx.Err() != nil {
+				return
+			}
 			path := filepath.Join(dir, e.Name())
 			switch mode := e.Type(); {
 			case mode.IsDir():
-				if !shouldIgnore(ignore, e.Name()) {
+				if !ignore.Matches(e.Name()) {
 					walk(path)
 				}
 			case mode.IsRegular():
 				add(path)
-			case shouldIgnore(ignore, path):
+			case ignore.Matches(path):
 				// Skipped by the user: nothing to say about it.
 			case mode&fs.ModeSymlink != 0:
 				switch info, err := os.Stat(path); {
@@ -152,6 +157,9 @@ func expandFiles(paths []string, ignore []*regexp.Regexp) (files []string, unrea
 	}
 
 	for _, p := range paths {
+		if ctx.Err() != nil {
+			break
+		}
 		path, err := filepath.Abs(p)
 		var info fs.FileInfo
 		if err == nil {
@@ -162,7 +170,7 @@ func expandFiles(paths []string, ignore []*regexp.Regexp) (files []string, unrea
 			log.Printf("cannot read input: %v", err)
 			unread++
 		case info.IsDir():
-			if !shouldIgnore(ignore, filepath.Base(path)) {
+			if !ignore.Matches(filepath.Base(path)) {
 				walk(path)
 			}
 		case info.Mode().IsRegular():
@@ -175,44 +183,13 @@ func expandFiles(paths []string, ignore []*regexp.Regexp) (files []string, unrea
 	return files, unread
 }
 
-func shouldIgnore(ignorePaths []*regexp.Regexp, path string) bool {
-	for _, r := range ignorePaths {
-		if r.MatchString(path) {
-			return true
-		}
-	}
-	return false
-}
-
-// parseIgnorePaths compiles the value of -ignore_paths_re. Each expression
-// must match the whole of a name or path, so it is compiled as ^(?:p)$:
-// with "vendor|vendor_old", both names are skipped.
-//
-// The value is split at commas, so an expression cannot contain one: "a{1,3}"
-// is read as "a{1" and "3}". An empty expression, as in the empty value or
-// after a last comma, is left out.
-func parseIgnorePaths(value string) (out []*regexp.Regexp, err error) {
-	for _, p := range strings.Split(value, ",") {
-		if p == "" {
-			continue
-		}
-		// Compile p alone first: "a)|(b" is not an expression, but it would
-		// be one between "^(?:" and ")$".
-		if _, err := regexp.Compile(p); err != nil {
-			return nil, err
-		}
-		r, err := regexp.Compile("^(?:" + p + ")$")
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, r)
-	}
-	return out, nil
-}
-
 // outputJSON writes the matches as JSON to a file.
-func outputJSON(filename string, matches results.Matches) error {
-	fc, err := json.MarshalIndent(results.NewJSONResult(matches), "", " ")
+func outputJSON(filename string, matches results.Matches, scan diagnostics.Summary) error {
+	var report any = results.NewJSONResult(matches)
+	if *strict {
+		report = map[string]any{"scan": scan, "findings": report}
+	}
+	fc, err := json.MarshalIndent(report, "", " ")
 	if err != nil {
 		return err
 	}
@@ -262,7 +239,7 @@ func run() int {
 		flag.Usage()
 		return 2
 	}
-	ignore, err := parseIgnorePaths(*ignorePaths)
+	ignore, err := scanpaths.Parse(*ignorePaths)
 	if err != nil {
 		return usageError("could not parse ignore paths: %v", err)
 	}
@@ -272,6 +249,9 @@ func run() int {
 	if *maxSize < 0 {
 		return usageError("-max_size must be 0 (no limit) or more, not %d", *maxSize)
 	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	defer cancel()
 
 	be, err := backend.New()
 	if err != nil {
@@ -288,22 +268,45 @@ func run() int {
 		})
 	}
 
-	paths, failed := expandFiles(flag.Args(), ignore)
-
-	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
-	defer cancel()
+	paths, failed := expandFiles(ctx, flag.Args(), ignore)
+	var scan diagnostics.Summary
+	if failed > 0 {
+		scan.Add("INPUT_UNREADABLE", "", 0, fmt.Sprintf("%d input paths failed discovery", failed))
+	}
 	for _, err := range be.ClassifyLicensesWithContext(ctx, *numTasks, paths, *headers) {
 		failed++
 		if errors.Is(err, context.DeadlineExceeded) {
+			scan.Add("SCAN_TIMEOUT", "", 0, err.Error())
 			log.Printf("classify license failed: the time limit of %v (-timeout) has passed", *timeout)
 			continue
 		}
+		scan.Add("INPUT_UNREADABLE", "", 0, err.Error())
 		log.Printf("classify license failed: %v", err)
 	}
 
 	// What was found is printed and written also when something failed:
 	// the exit status and the lines above say that it is not complete.
-	matches := be.GetResults()
+	matches, analyzed, large := be.Snapshot()
+	if *strict {
+		for _, path := range large {
+			scan.Add("INPUT_TOO_LARGE", path, 0, "")
+		}
+		verified := matches[:0]
+		for _, m := range matches {
+			if m.MatchType == "Tag" && (len(m.Problems) > 0 || m.Type == "unknown") {
+				code := "SPDX_REVIEW"
+				if len(m.Licenses) == 0 && len(m.Problems) > 0 {
+					code = "SPDX_INVALID_EXPRESSION"
+				}
+				scan.Add(code, m.Filename, m.StartLine, m.Name+" "+strings.Join(m.Problems, "; "))
+				continue
+			}
+			verified = append(verified, m)
+		}
+		matches = verified
+		scan.Finish(analyzed, failed > 0 || len(large) > 0)
+		scan.Print()
+	}
 	// Highest confidence first, then by file name and line: the matches of
 	// one file are not kept together (see results.Matches.Less).
 	sort.Sort(matches)
@@ -327,7 +330,7 @@ func run() int {
 			r.Filename, name, kind, r.Variant, problem, r.Confidence, r.StartLine, r.EndLine)))
 	}
 	if *jsonFname != "" {
-		if err := outputJSON(*jsonFname, matches); err != nil {
+		if err := outputJSON(*jsonFname, matches, scan); err != nil {
 			log.Fatalf("Couldn't write JSON output to file %s: %v", *jsonFname, err)
 		}
 	}
@@ -335,6 +338,9 @@ func run() int {
 	if err := stdout.Err(); err != nil {
 		log.Printf("cannot write the report to standard output: %v", err)
 		return 1
+	}
+	if *strict {
+		return scan.Exit()
 	}
 	status := 0
 	if len(matches) == 0 {
