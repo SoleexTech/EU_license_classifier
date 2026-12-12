@@ -281,7 +281,13 @@ func run() int {
 			log.Printf("classify license failed: the time limit of %v (-timeout) has passed", *timeout)
 			continue
 		}
-		scan.Add("INPUT_UNREADABLE", "", 0, err.Error())
+		// The error of a file that cannot be read names the file.
+		var pathErr *fs.PathError
+		path := ""
+		if errors.As(err, &pathErr) {
+			path = pathErr.Path
+		}
+		scan.Add("INPUT_UNREADABLE", path, 0, err.Error())
 		log.Printf("classify license failed: %v", err)
 	}
 

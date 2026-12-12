@@ -76,7 +76,14 @@ Use the JSON for the complete diagnostic list.
   execution.
   Explicit unsupported files and common unsupported source extensions found
   during traversal produce `UNSUPPORTED_LANGUAGE`. Extension detection is
-  heuristic. Existing test, ignore and directory exclusions still apply.
+  heuristic. Hidden directories and `-ignore_paths_re` apply to these files.
+  The test and directory rules of a language do not: such a file has no
+  language that the scanner knows. So a JavaScript file in `testdata` or in
+  `node_modules` is reported. A Python stub (`.pyi`) is not: it holds no
+  code that runs.
+  A Go file that cannot be parsed is named with the line of its first error.
+  A file that cannot be read is named as the output shows it, without its
+  absolute path.
 - Model discovery and file errors produce `MODEL_SCAN_ERROR`,
   `MODEL_FILE_ERROR` or `MODEL_TEXT_ERROR`. Model-specific review reasons
   remain in the model report. An unrecognized territory in a profile is

@@ -622,3 +622,14 @@ func TestNew(t *testing.T) {
 		t.Errorf("trace lines in the log with tracing off:\n%s", logged)
 	}
 }
+
+// TestUnreadableFile checks that the error of a file that cannot be read
+// carries the path, so that a report can name the file.
+func TestUnreadableFile(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "missing.txt")
+	errs := newBackend(t).ClassifyLicenses(1, []string{missing}, false)
+	var pathErr *os.PathError
+	if len(errs) != 1 || !errors.As(errs[0], &pathErr) || pathErr.Path != missing {
+		t.Errorf("errors %v, want one that names %s", errs, missing)
+	}
+}

@@ -49,7 +49,7 @@ type report struct {
 		Scan     diagnostics.Summary `json:"scan"`
 		Findings results.JSONResult  `json:"findings"`
 	} `json:"licenses"`
-	Crypto struct {
+	Cryptography struct {
 		Scan      diagnostics.Summary  `json:"scan"`
 		Languages map[string]int       `json:"analyzed_by_language"`
 		Assets    []cryptography.Asset `json:"assets"`
@@ -66,7 +66,7 @@ type report struct {
 // by another reader's success. Never sum counts across overlapping scopes.
 func (r *report) finish() int {
 	active, gaps := false, false
-	for _, s := range []*diagnostics.Summary{&r.Licenses.Scan, &r.Crypto.Scan, &r.Models.Scan} {
+	for _, s := range []*diagnostics.Summary{&r.Licenses.Scan, &r.Cryptography.Scan, &r.Models.Scan} {
 		if s.Status == "failed" && len(s.Issues) == 1 && s.Issues[0].Code == "NO_INPUT" {
 			s.Status = "no_input"
 			s.NeedsReview = false
@@ -108,21 +108,26 @@ func scan(root string, tests bool) (*report, error) {
 		return nil, err
 	}
 	r := &report{Schema: 1}
-	l, c := &r.Licenses, &r.Crypto
+	l, c := &r.Licenses, &r.Cryptography
 	c.Languages = map[string]int{}
+	// shown names a path as the report does: below the scanned directory,
+	// with slashes. A report does not record where the scan ran.
+	shown := func(path string) string {
+		if rel, err := filepath.Rel(root, path); err == nil && filepath.IsLocal(rel) {
+			return filepath.ToSlash(rel)
+		}
+		return path
+	}
 	var files []string
 	var findings []cryptography.Finding
+	sources := map[string]bool{} // the source files read, by the path without links
 	// Share discovery across text and source analysis. The model reader owns
 	// its specialized traversal of model stores and snapshot links.
 	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
-		rel, e := filepath.Rel(root, path)
-		if e != nil {
-			return e
-		}
-		rel = filepath.ToSlash(rel)
+		rel := shown(path)
 		if walkErr != nil {
-			l.Scan.Add("INPUT_UNREADABLE", rel, 0, walkErr.Error())
-			c.Scan.Add("INPUT_UNREADABLE", rel, 0, walkErr.Error())
+			l.Scan.Add("INPUT_UNREADABLE", rel, 0, scanreport.Reason(walkErr).Error())
+			c.Scan.Add("INPUT_UNREADABLE", rel, 0, scanreport.Reason(walkErr).Error())
 			return nil
 		}
 		if d.IsDir() {
@@ -131,12 +136,42 @@ func scan(root string, tests bool) (*report, error) {
 			}
 			return nil
 		}
-		if !d.Type().IsRegular() {
+		lang, source := cryptography.LanguageOf(rel)
+		real, mode := path, d.Type()
+		if mode&fs.ModeSymlink != 0 {
+			// A link to a file of the scanned directory is read, as the
+			// three commands read it. The report is about this directory:
+			// a link that leads out of it, or nowhere, is not followed, and
+			// the report says so. A link to a directory inside is not
+			// followed either: its files are scanned where they are.
+			var fi fs.FileInfo
+			target, e := filepath.EvalSymlinks(path)
+			if e == nil {
+				fi, e = os.Stat(target)
+			}
+			detail := ""
+			switch {
+			case e != nil:
+				detail = "a link that cannot be followed"
+			case shown(target) == target:
+				detail = "a link to a place outside the scanned directory; not followed"
+			case fi.IsDir():
+				return nil
+			}
+			if detail != "" {
+				l.Scan.Add("INPUT_UNREADABLE", rel, 0, detail)
+				if source {
+					c.Scan.Add("INPUT_UNREADABLE", rel, 0, detail)
+				}
+				return nil
+			}
+			real, mode = target, fi.Mode().Type()
+		}
+		if !mode.IsRegular() {
 			return nil
 		}
 		files = append(files, path)
-		lang, ok := cryptography.LanguageOf(rel)
-		if !ok {
+		if !source {
 			if scanreport.OtherSource(rel) {
 				c.Scan.Add("UNSUPPORTED_LANGUAGE", rel, 0, filepath.Ext(rel))
 			}
@@ -149,16 +184,18 @@ func scan(root string, tests bool) (*report, error) {
 				return nil
 			}
 		}
-		if !tests && lang.IsTest(d.Name(), dirs) {
+		// A file that a link also leads to is read once.
+		if (!tests && lang.IsTest(d.Name(), dirs)) || sources[real] {
 			return nil
 		}
+		sources[real] = true
 		src, e := scanreport.ReadSource(path, backend.DefaultMaxSize)
 		if e != nil {
 			code := "INPUT_UNREADABLE"
 			if errors.Is(e, scanreport.ErrLimit) {
 				code = "INPUT_TOO_LARGE"
 			}
-			c.Scan.Add(code, rel, 0, e.Error())
+			c.Scan.Add(code, rel, 0, scanreport.Reason(e).Error())
 			return nil
 		}
 		found, issues := reader.InspectSource(rel, src)
@@ -192,20 +229,44 @@ func scan(root string, tests bool) (*report, error) {
 	}
 	c.Scan.Finish(count, len(c.Scan.Issues) > 0)
 	for _, e := range be.ClassifyLicenses(min(runtime.GOMAXPROCS(0), 8), files, true) {
+		var pe *fs.PathError
+		if errors.As(e, &pe) {
+			l.Scan.Add("INPUT_UNREADABLE", shown(pe.Path), 0, pe.Err.Error())
+			continue
+		}
 		l.Scan.Add("INPUT_UNREADABLE", "", 0, e.Error())
 	}
 	matches, n, large := be.Snapshot()
-	matches = scanreport.Licenses(&l.Scan, matches, n, large, len(l.Scan.Issues) > 0)
 	for _, m := range matches {
-		if rel, e := filepath.Rel(root, m.Filename); e == nil {
-			m.Filename = filepath.ToSlash(rel)
-		}
+		m.Filename = shown(m.Filename)
 	}
+	for i, path := range large {
+		large[i] = shown(path)
+	}
+	matches = scanreport.Licenses(&l.Scan, matches, n, large, len(l.Scan.Issues) > 0)
 	sort.Sort(matches)
 	l.Findings = results.NewJSONResult(matches)
-	r.Models.Report = models.Scan(root)
+
+	found := models.Scan(root)
+	kept := found.Models[:0]
+	for _, m := range found.Models {
+		// The model reader takes a folder with a README and a license file
+		// for a model, and most repositories have both. Here such a folder
+		// is a model when it shows one: a weight file, or a license or a
+		// base model that its card declares.
+		if m.Store == modellicense.StoreFolder && len(m.Files) == 0 && len(m.Declared) == 0 && len(m.BaseModels) == 0 {
+			continue
+		}
+		m.Path = shown(m.Path)
+		kept = append(kept, m)
+	}
+	found.Models = kept
+	for i, msg := range found.Errors {
+		found.Errors[i] = strings.ReplaceAll(strings.ReplaceAll(msg, root+string(filepath.Separator), ""), root, ".")
+	}
+	r.Models.Report = found
 	r.Models.Notice = modellicense.Notice
-	scanreport.Models(&r.Models.Scan, r.Models.Report)
+	scanreport.Models(&r.Models.Scan, found)
 	return r, nil
 }
 
@@ -292,6 +353,6 @@ func run(args []string, out, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "cannot write report: %q\n", err.Error())
 		return 1
 	}
-	fmt.Fprintf(stderr, "scan_status=%s needs_review=%t license_files=%d source_files=%d models=%d\n", r.Status, r.Review, r.Licenses.Scan.Analyzed, r.Crypto.Scan.Analyzed, r.Models.Scan.Analyzed)
+	fmt.Fprintf(stderr, "scan_status=%s needs_review=%t license_files=%d source_files=%d models=%d\n", r.Status, r.Review, r.Licenses.Scan.Analyzed, r.Cryptography.Scan.Analyzed, r.Models.Scan.Analyzed)
 	return code
 }

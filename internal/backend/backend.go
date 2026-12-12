@@ -346,7 +346,7 @@ func (b *ClassifierBackend) tooLarge() string {
 func (b *ClassifierBackend) classifyLicense(filename string, headers bool) error {
 	contents, skip, err := b.readFile(filename)
 	if err != nil {
-		return fmt.Errorf("unable to read %q: %v", filename, err)
+		return fmt.Errorf("unable to read %q: %w", filename, err)
 	}
 	if skip != "" {
 		if skip == b.tooLarge() {

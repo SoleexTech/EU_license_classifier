@@ -189,7 +189,7 @@ func main() {
 	sources := scanner.Catalog().SourcesOf(ids...)
 	if *jsonFname != "" {
 		if err := writeJSON(*jsonFname, assets, sources, scan); err != nil {
-			log.Fatalf("cannot write %s: %v", *jsonFname, reason(err))
+			log.Fatalf("cannot write %s: %v", *jsonFname, scanreport.Reason(err))
 		}
 	}
 	if *cbomFname != "" {
@@ -198,7 +198,7 @@ func main() {
 			component = defaultName(flag.Arg(0))
 		}
 		if err := writeCBOM(*cbomFname, *cbomSpec, component, assets, sources, scan); err != nil {
-			log.Fatalf("cannot write %s: %v", *cbomFname, reason(err))
+			log.Fatalf("cannot write %s: %v", *cbomFname, scanreport.Reason(err))
 		}
 	}
 
@@ -249,9 +249,9 @@ func scanFiles(scanner *cryptography.Scanner, files []sourceFile, maxSize int64,
 				if errors.Is(err, scanreport.ErrLimit) {
 					code = "INPUT_TOO_LARGE"
 				}
-				scan.Add(code, f.name, 0, err.Error())
+				scan.Add(code, f.name, 0, scanreport.Reason(err).Error())
 			}
-			log.Printf("cannot scan %s: %v", f.name, reason(err))
+			log.Printf("cannot scan %s: %v", f.name, scanreport.Reason(err))
 			failed++
 			continue
 		}
@@ -462,17 +462,6 @@ func count(n int, thing string) string {
 	return fmt.Sprintf("%d %ss", n, thing)
 }
 
-// reason returns an error without the path it names. The messages name the
-// path themselves, as the output shows it: the path in the error of a system
-// call is absolute, and reports must not record where the scan ran.
-func reason(err error) error {
-	var pathErr *fs.PathError
-	if errors.As(err, &pathErr) {
-		return pathErr.Err
-	}
-	return err
-}
-
 // trimPattern removes the "/..." a path may end in, as in the go command.
 // Directories are scanned recursively with or without it.
 func trimPattern(arg string) string {
@@ -563,7 +552,7 @@ func sourceFiles(args []string, cwd string, ignore scanpaths.Patterns, tests boo
 			target, err = filepath.EvalSymlinks(root)
 		}
 		if err != nil {
-			log.Printf("cannot read input: %s: %v", arg, reason(err))
+			log.Printf("cannot read input: %s: %v", arg, scanreport.Reason(err))
 			unread++
 			continue
 		}
@@ -584,7 +573,7 @@ func sourceFiles(args []string, cwd string, ignore scanpaths.Patterns, tests boo
 		}
 		filepath.WalkDir(target, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
-				log.Printf("cannot read input: %s: %v", shownName(cwd, root, underRoot(path)), reason(err))
+				log.Printf("cannot read input: %s: %v", shownName(cwd, root, underRoot(path)), scanreport.Reason(err))
 				problems++
 				if d != nil && d.IsDir() {
 					return fs.SkipDir

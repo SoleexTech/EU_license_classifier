@@ -21,6 +21,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -689,5 +690,42 @@ func TestStrictCoverage(t *testing.T) {
 		if err != nil || json.Unmarshal(data, &r) != nil || rc != tc.exit || r.Scan.Status != tc.status || len(r.Assets) != tc.assets || tc.assets > 0 && r.Assets[0].Name != "SHA-256" || tc.issue != "" && (len(r.Scan.Diagnostics) != 1 || r.Scan.Diagnostics[0].Code != tc.issue) {
 			t.Errorf("%v: exit %d %v %s", tc.args, rc, err, data)
 		}
+	}
+}
+
+// TestStrictPlaces checks where a strict diagnostic points: at the line of
+// a Go syntax error, and at a file by the name the output shows, never by
+// its absolute path.
+func TestStrictPlaces(t *testing.T) {
+	dir := t.TempDir()
+	for filename, body := range map[string]string{"ok.py": "import hashlib\nhashlib.sha256()", "bad.go": "package p\nfunc (\n"} {
+		if err := os.WriteFile(filepath.Join(dir, filename), []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := "SOURCE_PARSE_ERROR bad.go:2 expected ')', found 'EOF'; file excluded\n"
+	if err := os.Symlink("nowhere.py", filepath.Join(dir, "gone.py")); err == nil {
+		want += "INPUT_UNREADABLE gone.py:0 no such file or directory\n"
+	}
+	path := filepath.Join(t.TempDir(), "out.json")
+	_, _, rc := identifyCryptography(t, dir, "-strict", "-json", path, ".")
+	var r struct {
+		Scan struct {
+			Diagnostics []struct {
+				Code, Path, Detail string
+				Line               int
+			}
+		}
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || json.Unmarshal(data, &r) != nil || rc != 5 {
+		t.Fatalf("exit %d %v %s", rc, err, data)
+	}
+	got := ""
+	for _, d := range r.Scan.Diagnostics {
+		got += fmt.Sprintf("%s %s:%d %s\n", d.Code, d.Path, d.Line, d.Detail)
+	}
+	if got != want || strings.Contains(string(data), dir) {
+		t.Errorf("diagnostics:\n%swant:\n%s", got, want)
 	}
 }

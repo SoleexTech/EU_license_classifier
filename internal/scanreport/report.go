@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -111,10 +112,23 @@ func ReadSource(path string, limit int64) ([]byte, error) {
 	return src, nil
 }
 
-// OtherSource identifies common unsupported source files, excluding ordinary data.
+// Reason returns an error without the path it names. The path in the error
+// of a system call is absolute. A report names the file itself, as it shows
+// it, and does not record where the scan ran.
+func Reason(err error) error {
+	var pathErr *fs.PathError
+	if errors.As(err, &pathErr) {
+		return pathErr.Err
+	}
+	return err
+}
+
+// OtherSource identifies common unsupported source files, excluding ordinary
+// data. A Python stub (.pyi) is not one: it declares types and holds no code
+// that runs.
 func OtherSource(name string) bool {
 	switch strings.ToLower(filepath.Ext(name)) {
-	case ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".java", ".kt", ".cs", ".rs", ".php", ".c", ".h", ".cc", ".cpp", ".hpp", ".rb", ".swift", ".scala", ".pyi":
+	case ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".java", ".kt", ".cs", ".rs", ".php", ".c", ".h", ".cc", ".cpp", ".hpp", ".rb", ".swift", ".scala":
 		return true
 	}
 	return false

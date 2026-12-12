@@ -65,10 +65,25 @@ report creation. Never read a previous report after a failed write.
 
 License analysis checks text and headers. Cryptography analysis supports Go
 and Python. Common unsupported source extensions raise a diagnostic. Discovery
-is heuristic. Hidden subdirectories, nonregular files and nested symlinks are
-excluded from the shared walk. Text and source reads have a 16 MiB limit per
-file. Model inventories count models. Model paths and diagnostics may contain
-absolute paths. Review exported reports before sharing.
+is heuristic. Hidden subdirectories are excluded from the shared walk. So are
+files that are not regular files, such as pipes and devices. Text and source
+reads have a 16 MiB limit per file.
+
+A symbolic link to a file of the scanned directory is read. A source file
+that a link also leads to is read once. A link that leads out of the
+directory, or nowhere, is not followed: the report is about this directory.
+Such a link is an `INPUT_UNREADABLE` diagnostic. A link to a directory
+inside the scanned directory is not followed. Its files are scanned where
+they are.
+
+Model inventories count models. Most repositories have a README and a
+license file, and that alone does not make one a model. A plain folder is
+reported as a model when it holds a weight file, or when its model card
+declares a license or a base model.
+
+The report names every file by its path below the scanned directory. It does
+not record where the scan ran. Review exported reports before sharing:
+a diagnostic can quote text from a file.
 
 See [strict evidence rules](strict-scans.md) for parsing limitations, including
 formatted strings. Individual commands continue to provide specialized options

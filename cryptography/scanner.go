@@ -50,7 +50,11 @@
 // how that language imports and how its test files are named.
 package cryptography
 
-import "os"
+import (
+	"errors"
+	goscanner "go/scanner"
+	"os"
+)
 
 // Scanner finds cryptography in source files.
 type Scanner struct {
@@ -113,7 +117,14 @@ func (s *Scanner) InspectSource(path string, src []byte) ([]Finding, []SourceIss
 	}
 	found, err := lang.read(s.cat, path, src)
 	if err != nil {
-		return nil, []SourceIssue{{"SOURCE_PARSE_ERROR", 0, err.Error()}}
+		// The first error of the Go parser, with its line. The caller names
+		// the file.
+		line, detail := 0, err.Error()
+		var list goscanner.ErrorList
+		if errors.As(err, &list) && len(list) > 0 {
+			line, detail = list[0].Pos.Line, list[0].Msg
+		}
+		return nil, []SourceIssue{{"SOURCE_PARSE_ERROR", line, detail + "; file excluded"}}
 	}
 	return found, nil
 }
