@@ -18,6 +18,8 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"strings"
@@ -30,6 +32,32 @@ var update = flag.Bool("update", false, "rewrite testdata/<language>.expected.tx
 // schemaDir holds the official CycloneDX schemas. They are shared with the
 // model BOM, so they live next to the shared BOM types, not in testdata.
 const schemaDir = "../internal/cyclonedx/schemas"
+
+// A license header that touches the package clause becomes the
+// documentation of the package.
+func TestPackageDocumentation(t *testing.T) {
+	names, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	documented := 0
+	for _, name := range names {
+		file, err := parser.ParseFile(token.NewFileSet(), name, nil, parser.PackageClauseOnly|parser.ParseComments)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if file.Doc == nil {
+			continue
+		}
+		documented++
+		if strings.Contains(file.Doc.Text(), "Licensed under") {
+			t.Errorf("%s: the license header is part of the package documentation", name)
+		}
+	}
+	if documented != 1 {
+		t.Errorf("%d files document the package, want 1", documented)
+	}
+}
 
 func newScanner(t *testing.T) *Scanner {
 	t.Helper()
