@@ -46,7 +46,11 @@ The cryptography and model license scanners were written for this project.
 
 ## Quick start
 
-You need Go 1.22 or newer.
+For a [combined repository report](docs/repository-scan.md), run
+`eu-classifier scan .` with a prebuilt executable. To build it from this
+checkout, run `go build -o eu-classifier ./cmd/eu-classifier`.
+
+Building from source requires Go 1.22 or newer.
 
 **1. Install** the scanners you need:
 

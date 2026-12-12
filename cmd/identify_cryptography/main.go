@@ -62,11 +62,8 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"github.com/SoleexTech/EU_license_classifier/internal/diagnostics"
-	"io"
 	"io/fs"
 	"log"
-	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -75,9 +72,11 @@ import (
 
 	"github.com/SoleexTech/EU_license_classifier/cryptography"
 	"github.com/SoleexTech/EU_license_classifier/internal/cyclonedx"
+	"github.com/SoleexTech/EU_license_classifier/internal/diagnostics"
 	"github.com/SoleexTech/EU_license_classifier/internal/printable"
 	"github.com/SoleexTech/EU_license_classifier/internal/reportpath"
 	"github.com/SoleexTech/EU_license_classifier/internal/scanpaths"
+	"github.com/SoleexTech/EU_license_classifier/internal/scanreport"
 )
 
 var (
@@ -243,11 +242,11 @@ func languagesOf(files []sourceFile) []cryptography.Language {
 // ones.
 func scanFiles(scanner *cryptography.Scanner, files []sourceFile, maxSize int64, scan *diagnostics.Summary) (findings []cryptography.Finding, failed int, analyzed []sourceFile) {
 	for _, f := range files {
-		src, err := readSource(f.path, maxSize)
+		src, err := scanreport.ReadSource(f.path, maxSize)
 		if err != nil {
 			if scan != nil {
 				code := "INPUT_UNREADABLE"
-				if errors.Is(err, errLimit) {
+				if errors.Is(err, scanreport.ErrLimit) {
 					code = "INPUT_TOO_LARGE"
 				}
 				scan.Add(code, f.name, 0, err.Error())
@@ -287,30 +286,6 @@ func scanFiles(scanner *cryptography.Scanner, files []sourceFile, maxSize int64,
 		return findings[i].Occurrence.Before(findings[j].Occurrence)
 	})
 	return findings, failed, analyzed
-}
-
-var errLimit = errors.New("the file is larger than")
-
-// readSource reads a file of at most limit bytes; 0 means no limit. The
-// size is checked while reading, not before: a file can grow after it was
-// listed, and the limit must hold for what is in memory.
-func readSource(path string, limit int64) ([]byte, error) {
-	if limit <= 0 || limit == math.MaxInt64 {
-		return os.ReadFile(path)
-	}
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	src, err := io.ReadAll(io.LimitReader(f, limit+1))
-	if err != nil {
-		return nil, err
-	}
-	if int64(len(src)) > limit {
-		return nil, fmt.Errorf("%w %d bytes (-max_size)", errLimit, limit)
-	}
-	return src, nil
 }
 
 // writeJSON writes the assets and the catalogue's sources as JSON.
@@ -628,7 +603,7 @@ func sourceFiles(args []string, cwd string, ignore scanpaths.Patterns, tests boo
 			name := underRoot(path)
 			lang, ok := cryptography.LanguageOf(name)
 			if !ok {
-				if scan != nil && (path == target || !ignore.Matches(name) && otherSource(name)) {
+				if scan != nil && (path == target || !ignore.Matches(name) && scanreport.OtherSource(name)) {
 					scan.Add("UNSUPPORTED_LANGUAGE", shownName(cwd, root, name), 0, filepath.Ext(name))
 				}
 				return nil
@@ -684,13 +659,4 @@ func dirsBelow(dir, path string) []string {
 		return nil
 	}
 	return strings.Split(rel, string(filepath.Separator))
-}
-
-// otherSource identifies common unsupported source files, excluding ordinary data.
-func otherSource(name string) bool {
-	switch strings.ToLower(filepath.Ext(name)) {
-	case ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".java", ".kt", ".cs", ".rs", ".php", ".c", ".h", ".cc", ".cpp", ".hpp", ".rb", ".swift", ".scala", ".pyi":
-		return true
-	}
-	return false
 }

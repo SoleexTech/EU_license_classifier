@@ -88,6 +88,8 @@ jobs:
         if: matrix.go == 'stable'
         run: |
           python -m pip install --quiet -r scripts/cyclonedx/requirements.txt
+          go build -o "$RUNNER_TEMP/eu-classifier" ./cmd/eu-classifier
+          python scripts/check_scan_schema.py "$RUNNER_TEMP/eu-classifier"
           go run ./cmd/identify_cryptography -quiet -cbom "$RUNNER_TEMP/cbom-1.7.json" cryptography/testdata
           go run ./cmd/identify_cryptography -quiet -cbom "$RUNNER_TEMP/cbom-1.6.json" -cbom_spec 1.6 cryptography/testdata
           go build -o "$RUNNER_TEMP/identify_model_license" ./cmd/identify_model_license
@@ -127,6 +129,7 @@ jobs:
 
       - name: Build the command-line tools
         run: |
+          go build -o /dev/null ./cmd/eu-classifier
           go build -o /dev/null ./cmd/identify_license
           go build -o /dev/null ./cmd/identify_cryptography
           go build -o /dev/null ./cmd/identify_model_license

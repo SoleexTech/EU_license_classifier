@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EU Classifier repository report v1",
+  "description": "Offline inventory and review evidence. Completion does not imply a policy decision.",
+  "type": "object",
+  "properties": {
+    "schema_version": {"const":1},
+    "scan_status": {"enum":["complete","failed","partial"]},
+    "needs_review": {"type":"boolean"},
+    "licenses": {
+      "type": "object",
+      "properties": {
+        "scan": {"$ref":"#/$defs/summary"},
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "Filepath": {"type":"string","minLength":1},
+              "Classifications": {"type":"array","items":{"$ref":"#/$defs/classification"},"minItems":1}
+            },
+            "required": ["Filepath","Classifications"],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        }
+      },
+      "required": ["scan","findings"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties":{"scan":{"properties":{"analyzed":{"const":0}}}}},
+          "then": {"properties":{"findings":{"maxItems":0}}}
+        }
+      ]
+    },
+    "cryptography": {
+      "type": "object",
+      "properties": {
+        "scan": {"$ref":"#/$defs/summary"},
+        "assets": {"type":"array","items":{"$ref":"#/$defs/asset"},"minItems":0},
+        "catalog": {"type":"object","additionalProperties":{"type":"string","minLength":1}},
+        "analyzed_by_language": {"type":"object","additionalProperties":{"type":"integer","minimum":1}}
+      },
+      "required": ["scan","assets","catalog","analyzed_by_language"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties":{"scan":{"properties":{"analyzed":{"const":0}}}}},
+          "then": {"properties":{"assets":{"maxItems":0}}}
+        }
+      ]
+    },
+    "models": {
+      "type": "object",
+      "properties": {
+        "scan": {"$ref":"#/$defs/summary"},
+        "notice": {"type":"string","minLength":1},
+        "report": {
+          "type": "object",
+          "properties": {
+            "models": {"type":"array","items":{"$ref":"#/$defs/model"},"minItems":0},
+            "errors": {"type":"array","items":{"type":"string","minLength":1},"minItems":0}
+          },
+          "required": ["models"],
+          "additionalProperties": true
+        }
+      },
+      "required": ["scan","notice","report"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["schema_version","scan_status","needs_review","licenses","cryptography","models"],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"properties":{"needs_review":{"const":false}}},
+      "then": {
+        "properties": {
+          "scan_status": {"const":"complete"},
+          "licenses": {"properties":{"scan":{"properties":{"needs_review":{"const":false}}}}},
+          "cryptography": {"properties":{"scan":{"properties":{"needs_review":{"const":false}}}}},
+          "models": {"properties":{"scan":{"properties":{"needs_review":{"const":false}}}}}
+        }
+      }
+    },
+    {
+      "if": {"properties":{"scan_status":{"const":"complete"}}},
+      "then": {
+        "properties": {
+          "licenses": {"properties":{"scan":{"properties":{"scan_status":{"enum":["complete","no_input"]}}}}},
+          "cryptography": {"properties":{"scan":{"properties":{"scan_status":{"enum":["complete","no_input"]}}}}},
+          "models": {"properties":{"scan":{"properties":{"scan_status":{"enum":["complete","no_input"]}}}}}
+        }
+      }
+    },
+    {
+      "if": {"properties":{"scan_status":{"const":"failed"}}},
+      "then": {
+        "properties": {
+          "needs_review": {"const":true},
+          "licenses": {"properties":{"scan":{"properties":{"analyzed":{"const":0}}}}},
+          "cryptography": {"properties":{"scan":{"properties":{"analyzed":{"const":0}}}}},
+          "models": {"properties":{"scan":{"properties":{"analyzed":{"const":0}}}}}
+        }
+      }
+    },
+    {
+      "if": {"properties":{"scan_status":{"enum":["partial","complete"]}}},
+      "then": {
+        "anyOf": [
+          {
+            "properties": {"licenses":{"properties":{"scan":{"properties":{"analyzed":{"type":"integer","minimum":1}}}}}}
+          },
+          {
+            "properties": {
+              "cryptography": {"properties":{"scan":{"properties":{"analyzed":{"type":"integer","minimum":1}}}}}
+            }
+          },
+          {
+            "properties": {"models":{"properties":{"scan":{"properties":{"analyzed":{"type":"integer","minimum":1}}}}}}
+          }
+        ]
+      }
+    },
+    {
+      "if": {"properties":{"scan_status":{"const":"partial"}}},
+      "then": {
+        "anyOf": [
+          {
+            "properties": {
+              "licenses": {"properties":{"scan":{"properties":{"scan_status":{"enum":["failed","partial"]}}}}}
+            }
+          },
+          {
+            "properties": {
+              "cryptography": {"properties":{"scan":{"properties":{"scan_status":{"enum":["failed","partial"]}}}}}
+            }
+          },
+          {
+            "properties": {"models":{"properties":{"scan":{"properties":{"scan_status":{"enum":["failed","partial"]}}}}}}
+          }
+        ]
+      }
+    },
+    {
+      "if": {"properties":{"scan_status":{"const":"complete"},"needs_review":{"const":true}}},
+      "then": {
+        "anyOf": [
+          {
+            "properties": {"licenses":{"properties":{"scan":{"properties":{"needs_review":{"const":true}}}}}}
+          },
+          {
+            "properties": {"cryptography":{"properties":{"scan":{"properties":{"needs_review":{"const":true}}}}}}
+          },
+          {
+            "properties": {"models":{"properties":{"scan":{"properties":{"needs_review":{"const":true}}}}}}
+          }
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "diagnostic": {
+      "type": "object",
+      "properties": {
+        "code": {"type":"string","pattern":"^[A-Z][A-Z_0-9]+$"},
+        "path": {"type":"string","minLength":1},
+        "line": {"type":"integer","minimum":1},
+        "detail": {"type":"string","minLength":1}
+      },
+      "required": ["code"],
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "scan_status": {"enum":["complete","partial","failed","no_input"]},
+        "analyzed": {"type":"integer","minimum":0},
+        "needs_review": {"type":"boolean"},
+        "diagnostics": {"type":"array","items":{"$ref":"#/$defs/diagnostic"},"minItems":0}
+      },
+      "required": ["scan_status","analyzed","needs_review","diagnostics"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties":{"scan_status":{"enum":["failed","partial"]}}},
+          "then": {"properties":{"needs_review":{"const":true},"diagnostics":{"minItems":1}}}
+        },
+        {
+          "if": {"properties":{"scan_status":{"enum":["complete","partial"]}}},
+          "then": {"properties":{"analyzed":{"type":"integer","minimum":1}}}
+        },
+        {
+          "if": {"properties":{"scan_status":{"enum":["failed","no_input"]}}},
+          "then": {"properties":{"analyzed":{"const":0}}}
+        },
+        {
+          "if": {"properties":{"scan_status":{"const":"no_input"}}},
+          "then": {
+            "properties": {
+              "needs_review": {"const":false},
+              "diagnostics": {"minItems":1,"maxItems":1,"items":{"properties":{"code":{"const":"NO_INPUT"}}}}
+            }
+          }
+        },
+        {
+          "if": {"properties":{"scan_status":{"const":"complete"},"needs_review":{"const":false}}},
+          "then": {"properties":{"diagnostics":{"maxItems":0}}}
+        }
+      ]
+    },
+    "classification": {
+      "type": "object",
+      "properties": {
+        "Name": {"type":"string","minLength":1},
+        "MatchType": {"type":"string","minLength":1},
+        "StartLine": {"type":"integer","minimum":1},
+        "EndLine": {"type":"integer","minimum":1},
+        "Confidence": {"type":"number","minimum":0,"maximum":1},
+        "Variant": {"type":"string","minLength":1},
+        "Type": {"type":"string","minLength":1},
+        "Licenses": {"type":"array","items":{"type":"string","minLength":1},"minItems":0},
+        "Network": {"type":"boolean"},
+        "Text": {"type":"string","minLength":1}
+      },
+      "required": ["Name","MatchType","StartLine","EndLine","Confidence"],
+      "additionalProperties": false
+    },
+    "occurrence": {
+      "type": "object",
+      "properties": {
+        "path": {"type":"string","minLength":1},
+        "line": {"type":"integer","minimum":1},
+        "column": {"type":"integer","minimum":1},
+        "symbol": {"type":"string","minLength":1},
+        "language": {"type":"string","minLength":1}
+      },
+      "required": ["path","line","column","symbol","language"],
+      "additionalProperties": false
+    },
+    "asset": {
+      "type": "object",
+      "properties": {
+        "name": {"type":"string","minLength":1},
+        "assetType": {"enum":["algorithm","protocol"]},
+        "occurrences": {"type":"array","items":{"$ref":"#/$defs/occurrence"},"minItems":1},
+        "status": {"type":"string","minLength":1},
+        "functions": {"type":"array","items":{"type":"string","minLength":1},"minItems":0}
+      },
+      "required": ["name","assetType","occurrences"],
+      "additionalProperties": true
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "store": {"type":"string","minLength":1},
+        "path": {"type":"string","minLength":1},
+        "name": {"type":"string","minLength":1},
+        "needs_review": {"type":"boolean"},
+        "findings": {
+          "type": ["array","null"],
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {"type":"string","minLength":1},
+              "needs_review": {"type":"boolean"},
+              "message": {"type":"string","minLength":1}
+            },
+            "required": ["code","needs_review","message"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["store","path","name","needs_review","findings"],
+      "additionalProperties": true
+    }
+  }
+}

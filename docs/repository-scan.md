@@ -1,0 +1,88 @@
+# Mixed-language repository scans
+
+Run the compiled command from a directory outside the project. Python users can
+install the Linux x86-64 preview wheel with `python -m pip install --no-index
+./eu_license_classifier_preview-0.1.0.dev2-py3-none-linux_x86_64.whl`.
+The wheel includes command-line executables. Go is needed only for a source build.
+
+```sh
+eu-classifier scan ./project --strict --json report.json
+eu-classifier schema > report.schema.json
+```
+
+The scan uses strict checks by default. Omit `--json` to print JSON to stdout.
+A named destination must be new. Keep outputs outside the input directory
+so later scans do not read previously exported evidence. Use `--tests` to
+include test files in cryptography analysis.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Root[Repository] --> Discover[Regular files]
+    Root --> Stores[Model folders and stores]
+    Discover --> Text[License texts and SPDX]
+    Discover --> Lang{Source language}
+    Lang --> Go[Go parser]
+    Lang --> Py[Python reader]
+    Lang --> Gap[Unsupported source diagnostic]
+    Go --> Group[Group algorithms and preserve locations]
+    Py --> Group
+    Stores --> Models[Model evidence and review flags]
+    Text --> Report[Versioned repository report]
+    Group --> Report
+    Gap --> Report
+    Models --> Report
+    Report --> JSON[JSON and exit status]
+```
+
+A single file can supply license evidence and cryptography references. File
+counts overlap. The model reader retains its own traversal and storage rules.
+A package dependency graph, direct Python API, and Rust, C and C++ source
+readers are future work.
+
+## Report contract
+
+[JSON Schema v1](../cmd/eu-classifier/report.schema.json) uses Draft 2020-12.
+The command embeds this schema for offline use. The outer envelope is versioned.
+The schema checks the envelope, scanner states, core evidence fields and
+source locations. It permits additional domain-specific model and algorithm
+fields. It cannot prove the evidence is correct or recompute all counts.
+
+| Exit | Report status | How to handle it |
+| --- | --- | --- |
+| 0 | complete | Read the findings. Check your own policy. |
+| 1 | failed or unavailable | No inputs analyzed, invalid root, or operational error. |
+| 2 | unavailable | Correct the command arguments. |
+| 3 | complete | Evidence needs review. |
+| 5 | partial | Retain usable findings and review the coverage gaps. |
+
+Each section has a `scan` object with `scan_status`, `analyzed`, `needs_review`
+and `diagnostics`. A section with no eligible input has status `no_input` and
+does not by itself block another scanner. When every section has no input the
+overall scan fails. Missing input directories and output errors can prevent
+report creation. Never read a previous report after a failed write.
+
+License analysis checks text and headers. Cryptography analysis supports Go
+and Python. Common unsupported source extensions raise a diagnostic. Discovery
+is heuristic. Hidden subdirectories, nonregular files and nested symlinks are
+excluded from the shared walk. Text and source reads have a 16 MiB limit per
+file. Model inventories count models. Model paths and diagnostics may contain
+absolute paths. Review exported reports before sharing.
+
+See [strict evidence rules](strict-scans.md) for parsing limitations, including
+formatted strings. Individual commands continue to provide specialized options
+such as profiles and CycloneDX output.
+
+## Local verification
+
+```sh
+go test ./...
+go build -o eu-classifier ./cmd/eu-classifier
+python -m pip install -r scripts/cyclonedx/requirements.txt
+python scripts/check_scan_schema.py ./eu-classifier
+```
+
+The validation script compares the embedded schema with its source, checks
+real mixed-language and model reports, and rejects deliberately inconsistent
+reports. Python dependencies for this check are unnecessary for normal scans.

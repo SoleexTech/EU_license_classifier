@@ -59,7 +59,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"github.com/SoleexTech/EU_license_classifier/internal/diagnostics"
 	"io"
 	"io/fs"
 	"log"
@@ -70,8 +69,10 @@ import (
 	"time"
 
 	"github.com/SoleexTech/EU_license_classifier/internal/cyclonedx"
+	"github.com/SoleexTech/EU_license_classifier/internal/diagnostics"
 	"github.com/SoleexTech/EU_license_classifier/internal/printable"
 	"github.com/SoleexTech/EU_license_classifier/internal/reportpath"
+	"github.com/SoleexTech/EU_license_classifier/internal/scanreport"
 	"github.com/SoleexTech/EU_license_classifier/modellicense"
 )
 
@@ -187,26 +188,7 @@ func main() {
 	if *strict {
 		scan = &diagnostics.Summary{}
 		report.Errors = append(report.Errors, absent...)
-		for _, msg := range report.Errors {
-			scan.Add("MODEL_SCAN_ERROR", "", 0, msg)
-		}
-		incomplete := len(report.Errors) > 0
-		for _, m := range report.Models {
-			scan.NeedsReview = scan.NeedsReview || m.NeedsReview
-			for _, file := range m.Files {
-				if file.Error != "" {
-					scan.Add("MODEL_FILE_ERROR", file.File, 0, file.Error)
-					incomplete = true
-				}
-			}
-			for _, text := range m.Texts {
-				if text.Error != "" {
-					scan.Add("MODEL_TEXT_ERROR", text.File, 0, text.Error)
-					incomplete = true
-				}
-			}
-		}
-		scan.Finish(len(report.Models), incomplete)
+		scanreport.Models(scan, report)
 		scan.Print()
 	}
 	// A report that could not be written fails the run; the files are

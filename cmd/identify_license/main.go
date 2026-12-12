@@ -62,7 +62,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"github.com/SoleexTech/EU_license_classifier/internal/diagnostics"
 	"io/fs"
 	"log"
 	"os"
@@ -73,9 +72,11 @@ import (
 
 	"github.com/SoleexTech/EU_license_classifier/classifier"
 	"github.com/SoleexTech/EU_license_classifier/internal/backend"
+	"github.com/SoleexTech/EU_license_classifier/internal/diagnostics"
 	"github.com/SoleexTech/EU_license_classifier/internal/printable"
 	"github.com/SoleexTech/EU_license_classifier/internal/results"
 	"github.com/SoleexTech/EU_license_classifier/internal/scanpaths"
+	"github.com/SoleexTech/EU_license_classifier/internal/scanreport"
 )
 
 var (
@@ -288,23 +289,7 @@ func run() int {
 	// the exit status and the lines above say that it is not complete.
 	matches, analyzed, large := be.Snapshot()
 	if *strict {
-		for _, path := range large {
-			scan.Add("INPUT_TOO_LARGE", path, 0, "")
-		}
-		verified := matches[:0]
-		for _, m := range matches {
-			if m.MatchType == "Tag" && (len(m.Problems) > 0 || m.Type == "unknown") {
-				code := "SPDX_REVIEW"
-				if len(m.Licenses) == 0 && len(m.Problems) > 0 {
-					code = "SPDX_INVALID_EXPRESSION"
-				}
-				scan.Add(code, m.Filename, m.StartLine, m.Name+" "+strings.Join(m.Problems, "; "))
-				continue
-			}
-			verified = append(verified, m)
-		}
-		matches = verified
-		scan.Finish(analyzed, failed > 0 || len(large) > 0)
+		matches = scanreport.Licenses(&scan, matches, analyzed, large, failed > 0)
 		scan.Print()
 	}
 	// Highest confidence first, then by file name and line: the matches of
