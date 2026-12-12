@@ -15,6 +15,7 @@
 package cryptography
 
 import (
+	"fmt"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -204,23 +205,12 @@ func TestLexer(t *testing.T) {
 	var at []string
 	for _, tok := range toks {
 		if tok.kind == tokIdent {
-			at = append(at, tok.text+"@"+strings.Join([]string{itoa(tok.line), itoa(tok.column)}, ":"))
+			at = append(at, fmt.Sprintf("%s@%d:%d", tok.text, tok.line, tok.column))
 		}
 	}
 	if got, want := strings.Join(at, " "), "a@1:1 bb@2:3 c@3:4"; got != want {
 		t.Errorf("positions: got %s, want %s", got, want)
 	}
-}
-
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	var digits []byte
-	for ; n > 0; n /= 10 {
-		digits = append([]byte{byte('0' + n%10)}, digits...)
-	}
-	return string(digits)
 }
 
 func TestPublicExtensionsAreCopies(t *testing.T) {
