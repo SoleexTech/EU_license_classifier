@@ -11,9 +11,15 @@ All notable changes to this project are documented here. The format follows
 - `eu-classifier scan` combines software licenses, Go and Python cryptography
   and model evidence. `eu-classifier schema` exports the embedded JSON Schema.
 - Optional `-strict` reporting distinguishes missing coverage from empty
-  findings. The Python reader resolves scoped aliases and ordinary formatted
-  string expressions. See [repository scans](docs/repository-scan.md).
-
+  findings: a `scan` object with a status, the number of files analyzed and
+  a list of diagnostics, and the exit statuses 0, 1, 3 and 5. An SPDX tag
+  that can be read stays a finding when it needs a review, as a deprecated
+  identifier does. See [strict scans](docs/strict-scans.md) and
+  [repository scans](docs/repository-scan.md).
+- The Python reader follows an import to the function it is in, and reads
+  the fields of formatted strings, with their conversions and formats. Of
+  the imports in the branches of a `try` or an `if` statement, it takes the
+  catalogued one.
 - `identify_cryptography`, a command that reports the cryptography a Go program
   uses, and the `cryptography` package behind it. Each use of an algorithm or
   protocol of the standard library's `crypto/...` packages or of
@@ -158,6 +164,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- `identify_cryptography` and `identify_model_license` refuse two report
+  flags that name the same file (`-json out -cbom out`), with exit status
+  2: the second report replaced the first. Two reports sent to one device,
+  such as `/dev/null`, are still accepted.
+- The time limit of `identify_license` (`-timeout`) also covers the search
+  for the files, not only reading them.
+- A company profile for `identify_model_license` must name its places with
+  an ISO 3166-1 country code, `EU`, `EL` or `UK`. Other two-letter codes
+  are refused.
 - The `cryptography` package has one part that every language shares and
   one reader for each language. The Go catalogue moved from
   `cryptography/catalog.json` to `cryptography/catalog/go.json`, and the

@@ -12,8 +12,8 @@ go build -o identify_license ./cmd/identify_license
 | Exit | scan.scan_status | Meaning |
 | --- | --- | --- |
 | 0 | complete | Analysis completed within scope. Findings may be empty. |
-| 1 | failed or unavailable | No eligible unit analyzed, or an operational error such as a failed write. |
-| 2 | unavailable | Invalid arguments or profile. |
+| 1 | failed, or no report | No eligible unit analyzed, or an operational error such as a failed write. |
+| 2 | no report | Invalid arguments or profile. |
 | 3 | complete | Review the evidence before making a decision. |
 | 5 | partial | Some input was analyzed but coverage has gaps. |
 

@@ -52,8 +52,8 @@ fields. It cannot prove the evidence is correct or recompute all counts.
 | Exit | Report status | How to handle it |
 | --- | --- | --- |
 | 0 | complete | Read the findings. Check your own policy. |
-| 1 | failed or unavailable | No inputs analyzed, invalid root, or operational error. |
-| 2 | unavailable | Correct the command arguments. |
+| 1 | failed, or no report | No inputs analyzed, invalid root, or operational error. |
+| 2 | no report | Correct the command arguments. |
 | 3 | complete | Evidence needs review. |
 | 5 | partial | Retain usable findings and review the coverage gaps. |
 

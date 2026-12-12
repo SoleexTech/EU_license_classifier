@@ -906,8 +906,6 @@ in each file of the larger packages.
 
 ## Documentation
 
-For automated consumers, see [strict scan results and exit codes](docs/strict-scans.md).
-
 | | Document | What it covers |
 | --- | --- | --- |
 | 🧭 | [Architecture](docs/architecture.md) | How the three scanners and their packages are organised; the five-stage license pipeline, what this repository owns, integration rules |
@@ -916,6 +914,8 @@ For automated consumers, see [strict scan results and exit codes](docs/strict-sc
 | 🔐 | [Cryptography](docs/cryptography.md) | `identify_cryptography`: algorithms and protocols in Go and Python code, statuses from the documentation of each library, quantum risk, CycloneDX CBOM |
 | 🤖 | [Model licenses](docs/model-licenses.md) | `identify_model_license`: license evidence of AI models on disk, the catalogue of custom model licenses, their conditions, the company profile and the AI Act flag |
 | 📊 | [Reliability](docs/reliability.md) | How reliable detection is across a whole product: 700 npm packages and Go modules, every disagreement explained |
+| 🗂️ | [Repository scans](docs/repository-scan.md) | `eu-classifier scan`: one report for a repository, from all three scanners; its JSON Schema and exit statuses |
+| 🚦 | [Strict scans](docs/strict-scans.md) | `-strict`: tell a scan that found nothing from a scan that could not read everything; the diagnostic codes |
 | 🇪🇺 | [EU licensing notes](docs/eu-licensing-notes.md) | EUPL versions, the official compatibility appendix, CeCILL variants |
 | 🗺️ | [Roadmap](docs/roadmap.md) | Known gaps and planned work |
 | ⚙️ | [Matching engine](docs/engine.md) | How a match is found: q-grams, search sets, scoring |

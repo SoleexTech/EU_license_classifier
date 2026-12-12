@@ -17,6 +17,8 @@
 | 🔐 | [Cryptography](cryptography.md) | know which algorithms and protocols a Go or Python program uses, which the documentation of its libraries calls broken or insecure, which a quantum computer could break, and how to write a CycloneDX CBOM |
 | 🤖 | [Model licenses](model-licenses.md) | find the license evidence of open-weight AI models on disk (Hugging Face cache, GGUF, safetensors, Ollama) with `identify_model_license`, identify 73 custom model license texts from their fingerprints, list their conditions (user and revenue thresholds, hosting gates, EU exclusions), see which apply to your company, read the AI Act open-source flag, and write a CycloneDX BOM |
 | 📊 | [Reliability](reliability.md) | know how far the results can be trusted across a whole product: 700 npm packages and Go modules compared with their metadata and a second detector, every disagreement explained, and what to automate and what to review |
+| 🗂️ | [Repository scans](repository-scan.md) | scan a whole repository with `eu-classifier scan` and get one report from all three scanners, with its JSON Schema and exit statuses |
+| 🚦 | [Strict scans](strict-scans.md) | use the results in a pipeline: `-strict` tells a scan that found nothing from a scan that could not read everything, and names each gap with a diagnostic code |
 | 🇪🇺 | [EU licensing notes](eu-licensing-notes.md) | know which EUPL text is authoritative, what "or later" means, and what the official compatibility appendix says |
 | 🗺️ | [Roadmap](roadmap.md) | see the known gaps and what is planned next |
 | ⚙️ | [Matching engine](engine.md) | understand why a text did or did not match |
