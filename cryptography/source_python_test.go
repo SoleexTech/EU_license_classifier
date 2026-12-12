@@ -461,7 +461,10 @@ func TestScopedImports(t *testing.T) {
 func TestInspectPartialPython(t *testing.T) {
 	for _, tc := range []struct{ src, issue string }{
 		{"import hashlib\nhashlib.md5(", "SOURCE_PARSE_ERROR"},
-		{"import hashlib\nx=f\"{value:hashlib.md5()}\"", "SOURCE_UNSUPPORTED_EXPRESSION"},
+		// A format is text, not code.
+		{"import hashlib\nx=f\"{value:hashlib.md5()}\"", ""},
+		// A field that spans lines is not read.
+		{"import hashlib\nx=f\"\"\"{\nhashlib.md5()\n}\"\"\"", "SOURCE_UNSUPPORTED_EXPRESSION"},
 		{"import hashlib\nx=f\"{{hashlib.md5()}}\"", ""},
 		{"import hashlib as h\nimport other as h\nh.md5()", "CRYPTO_AMBIGUOUS_SYMBOL"},
 	} {
@@ -487,5 +490,43 @@ func TestFormattedPythonEvidence(t *testing.T) {
 		if f.Line != 3 || f.Column != strings.Index(line, want.expr)+1 || f.Symbol != want.symbol || f.Status != want.status {
 			t.Errorf("unexpected occurrence: %+v", f)
 		}
+	}
+}
+
+// TestFormattedFields checks the replacement fields of formatted strings:
+// the expression of a field is code, its conversion and its format are
+// not, and a doubled brace is text.
+func TestFormattedFields(t *testing.T) {
+	for _, tc := range []struct{ src, want, issue string }{
+		{`x = f"{n:>5} {hashlib.md5(d).hexdigest()}"`, "MD5", ""},
+		{`print(f"{total:.2f} {total!r} {when:%Y-%m-%d %H:%M}")`, "", ""},
+		{`x = f"{a != b} {hashlib.md5(d).hexdigest()!r:>{width}}"`, "MD5", ""},
+		{`x = f"{hashlib.md5(d).hexdigest() = !s:>40}"`, "MD5", ""},
+		{`x = f"{x:{'>'}{hashlib.md5(d).digest_size}}"`, "MD5", ""},
+		{`x = f'{f"{hashlib.md5(d).hexdigest()}"}'`, "MD5", ""},
+		{`x = f"{d["key"]} {hashlib.md5(d).hexdigest()}"`, "MD5", ""},
+		{`x = f"{'}'}{hashlib.md5(d).hexdigest()}"`, "MD5", ""},
+		{`x = f"{value:hashlib.md5()}"`, "", ""},
+		// A backslash does not escape a brace.
+		{`x = rf"\{{hashlib.md5(d).hexdigest()}}"`, "", ""},
+		{`x = f"\{{hashlib.md5(d).hexdigest()}}"`, "", ""},
+		{`x = f"\{hashlib.md5(d).hexdigest()}"`, "MD5", ""},
+		{"x = rf'\\{{([^}}]+)\\}}'\nh = hashlib.md5(b'x')", "MD5", ""},
+		// Not read: more fields inside fields than maxFieldLevel (the
+		// innermost ones are still found), and a field on more than one
+		// line.
+		{`x = f"{a:{b:{c:{d:{e:{hashlib.md5()}}}}}}"`, "MD5", "SOURCE_UNSUPPORTED_EXPRESSION"},
+		{"x = f\"\"\"{\nhashlib.md5()\n}\"\"\"", "", "SOURCE_UNSUPPORTED_EXPRESSION"},
+	} {
+		fs, issues := newScanner(t).InspectSource("x.py", []byte("import hashlib\n"+tc.src))
+		got := strings.Join(names(fs), " ")
+		if got != tc.want || tc.issue == "" && len(issues) != 0 || tc.issue != "" && (len(issues) != 1 || issues[0].Code != tc.issue) {
+			t.Errorf("%s: got %q and %+v, want %q and %q", tc.src, got, issues, tc.want, tc.issue)
+		}
+	}
+	// The position is that of the call in the file.
+	fs := scanPython(t, "import hashlib\nx = f\"{n:>5} {hashlib.md5(d).hexdigest()!r}\"")
+	if len(fs) != 1 || fs[0].Line != 2 || fs[0].Column != 15 {
+		t.Errorf("position: %+v, want 2:15", fs)
 	}
 }

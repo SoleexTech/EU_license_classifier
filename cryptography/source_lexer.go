@@ -58,7 +58,10 @@ type sourceToken struct {
 	// constant, for a string: text is the whole value. It is false for a
 	// formatted string with a replacement field, whose value the file does
 	// not fix.
-	constant                  bool
+	constant bool
+	// unterminated: the string is not closed. replacement: the string has
+	// a replacement field that the lexer could not read; the tokens of the
+	// fields it could read follow the string.
 	unterminated, replacement bool
 	line                      int // from 1
 	column                    int // in bytes, from 1, as the Go parser counts
@@ -89,7 +92,8 @@ func lex(src []byte, syn syntax) []sourceToken {
 			src[i] = '\n'
 		}
 	}
-	l := &lexer{src: src, syn: syn, line: 1, lineStart: 0}
+	budget := 2*len(src) + maxField
+	l := &lexer{src: src, syn: syn, line: 1, lineStart: 0, budget: &budget}
 	// A byte order mark is not part of the text.
 	if len(src) >= 3 && src[0] == 0xEF && src[1] == 0xBB && src[2] == 0xBF {
 		l.pos, l.lineStart = 3, 3
@@ -103,11 +107,27 @@ type lexer struct {
 	syn       syntax
 	pos       int
 	line      int
-	lineStart int  // offset of the first byte of the line
-	depth     int  // open brackets
-	inField   bool // stop at the end of one Python replacement expression
-	toks      []sourceToken
+	lineStart int // offset of the first byte of the line
+	depth     int // open brackets
+	// inField: the lexer reads the expression of one replacement field of
+	// a formatted string, and stops where the expression ends. level is
+	// the number of fields around it.
+	inField bool
+	level   int
+	// budget is the number of bytes the lexer may still read ahead in
+	// fields that turn out to be none. It is shared by the lexers of the
+	// fields, and it keeps the work linear in the size of the file.
+	budget *int
+	toks   []sourceToken
 }
+
+// A replacement field is read on one line and within maxField bytes, and
+// fields are read inside fields down to maxFieldLevel: real code has one or
+// two levels.
+const (
+	maxField      = 4096
+	maxFieldLevel = 4
+)
 
 func (l *lexer) emit(kind tokenKind, text string, start int) *sourceToken {
 	l.toks = append(l.toks, sourceToken{kind: kind, text: text, line: l.line, column: start - l.lineStart + 1})
@@ -127,7 +147,8 @@ func (l *lexer) hasPrefix(s string) bool {
 func (l *lexer) run() {
 	for l.pos < len(l.src) {
 		c := l.src[l.pos]
-		if l.inField && (c == '\n' || l.depth == 0 && (c == '}' || c == ':' || c == '!' || c == ';')) {
+		if l.inField && (c == '\n' || l.depth == 0 && (c == '}' || c == ':' || c == ';' ||
+			c == '!' && !l.hasPrefix("!="))) {
 			return
 		}
 		switch {
@@ -243,27 +264,72 @@ func isStringPrefix(word string) bool {
 	return true
 }
 
-// str reads a string that opens at l.pos; start is where its token starts
-// (the prefix, when it has one).
-// replacement reads one ordinary single-line field. Keep a separate cursor
-// so a failed parse cannot consume the rest of the outer string. Limit the
-// lookahead on broken input and never recurse into another formatted string.
-func (l *lexer) replacement() bool {
-	start := l.pos
-	sub := lexer{src: l.src[:min(len(l.src), start+4096)], pos: start + 1, line: l.line, lineStart: l.lineStart, syn: l.syn, inField: true}
-	sub.run()
-	if sub.pos >= len(sub.src) || sub.src[sub.pos] != '}' || sub.line != l.line || len(sub.toks) == 0 {
-		return false
+// field reads the replacement field of a formatted string that opens at
+// offset start, with "{", and returns its tokens and the offset after its
+// "}". closing is what closes the string. A field is
+//
+//	{ expression [=] [!conversion] [:format] }
+//
+// and the format can hold fields of its own: f"{total:>{width}.2f}". The
+// tokens are those of the expression between a "{" and a "}", which keep
+// it apart from the arguments around the string, followed by those of the
+// fields of the format.
+//
+// It reads with a cursor of its own, so that text which is no field costs
+// nothing but the look-ahead: at most maxField bytes, on one line.
+func (l *lexer) field(start int, closing string) ([]sourceToken, int, bool) {
+	if l.level >= maxFieldLevel || *l.budget <= 0 {
+		return nil, 0, false
 	}
-	// Braces isolate the expression from surrounding call arguments. Use
-	// original offsets so diagnostics and asset locations point into the file.
-	l.emit(tokPunct, "{", start)
-	l.toks = append(l.toks, sub.toks...)
-	l.emit(tokPunct, "}", sub.pos)
-	l.pos = sub.pos + 1
-	return true
+	sub := lexer{src: l.src[:min(len(l.src), start+maxField)], pos: start + 1, line: l.line, lineStart: l.lineStart,
+		syn: l.syn, inField: true, level: l.level + 1, budget: l.budget}
+	sub.run()
+	pos := sub.pos
+	fail := func() ([]sourceToken, int, bool) {
+		*l.budget -= pos - start
+		return nil, 0, false
+	}
+	if len(sub.toks) == 0 || sub.line != l.line {
+		return fail()
+	}
+	brace := func(text string, at int) sourceToken {
+		return sourceToken{kind: tokPunct, text: text, line: l.line, column: at - l.lineStart + 1}
+	}
+	toks := append([]sourceToken{brace("{", start)}, sub.toks...)
+	toks = append(toks, brace("}", pos))
+	if pos+1 < len(sub.src) && sub.src[pos] == '!' {
+		// A conversion: !r, !s or !a.
+		if c := sub.src[pos+1]; c < 'a' || c > 'z' {
+			return fail()
+		}
+		pos += 2
+	}
+	if pos < len(sub.src) && sub.src[pos] == ':' {
+		for pos++; pos < len(sub.src) && sub.src[pos] != '}'; {
+			switch {
+			case sub.src[pos] == '\n', bytes.HasPrefix(sub.src[pos:], []byte(closing)):
+				return fail() // the string ends inside the field
+			case sub.src[pos] == '{':
+				sub.pos = pos
+				inner, next, ok := sub.field(pos, closing)
+				if !ok {
+					return fail()
+				}
+				toks = append(toks, inner...)
+				pos = next
+			default:
+				pos++
+			}
+		}
+	}
+	if pos >= len(sub.src) || sub.src[pos] != '}' {
+		return fail()
+	}
+	return toks, pos + 1, true
 }
 
+// str reads a string that opens at l.pos; start is where its token starts
+// (the prefix, when it has one).
 func (l *lexer) str(start int, prefix string) {
 	line, column := l.line, start-l.lineStart+1
 	quote := l.src[l.pos]
@@ -295,13 +361,23 @@ func (l *lexer) str(start int, prefix string) {
 		}
 		if c == '\\' && l.pos+1 < len(l.src) {
 			next := l.src[l.pos+1]
+			crlf := next == '\r' && l.pos+2 < len(l.src) && l.src[l.pos+2] == '\n'
 			switch {
-			case next == '\n':
-				l.newline(l.pos + 1)
+			case next == '\n' || crlf:
+				// A backslash and a line end join two lines.
+				if l.pos++; crlf {
+					l.pos++
+				}
+				l.newline(l.pos)
 				if raw {
 					b.WriteString("\\\n")
 				}
-				l.pos += 2 // a backslash and a line end join two lines
+				l.pos++
+			case formatted && (next == '{' || next == '}'):
+				// A backslash does not escape a brace: "\{{" is a
+				// backslash and one brace, "\{x}" a backslash and a field.
+				b.WriteByte(c)
+				l.pos++
 			case raw:
 				b.WriteByte(c)
 				b.WriteByte(next)
@@ -320,8 +396,12 @@ func (l *lexer) str(start int, prefix string) {
 				l.pos++ // "{{" is one brace
 			} else {
 				constant = false
-				if c == '{' && !l.inField && !field && l.replacement() {
-					continue
+				if c == '{' {
+					if toks, next, ok := l.field(l.pos, closing); ok {
+						l.toks = append(l.toks, toks...)
+						l.pos = next
+						continue
+					}
 				}
 				field = true
 			}
