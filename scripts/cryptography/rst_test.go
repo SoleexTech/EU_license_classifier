@@ -168,9 +168,10 @@ func TestRSTText(t *testing.T) {
 		{m.paragraphs, "It has two", false},
 		{m.paragraphs, "has two sentences.", false},
 		{m.paragraphs, "Do not use them.", true},
-		{m.paragraphs, "Both constructors share this text.", true}, // the text of a name is text of its module
-		{box, "It stays here for now.", true},                      // after ".) "
-		{wantDerive, "Use first instead.", true},                   // after "Deprecated since version N: "
+		{m.paragraphs, "Both constructors share this text.", false}, // the text of a name is not text of its module
+		{m.paragraphs, "A limit.", false},
+		{box, "It stays here for now.", true},    // after ".) "
+		{wantDerive, "Use first instead.", true}, // after "Deprecated since version N: "
 		{wantDerive, "Deprecated since version 3.6: Use first instead.", true},
 		{wantDerive, "first instead.", false},
 		{wantDerive, "", false},

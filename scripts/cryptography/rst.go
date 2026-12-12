@@ -35,7 +35,7 @@ type rstPage struct {
 // rstModule is what the pages say about one module.
 type rstModule struct {
 	// paragraphs is the text of the parts of the pages that document the
-	// module.
+	// module, without the text of the names it declares.
 	paragraphs []string
 	decls      map[string]*rstDecl
 }
@@ -118,11 +118,22 @@ func (p *rstPage) modules(into map[string]*rstModule, titles map[string]string) 
 		}
 		return m
 	}
+	// declared marks the lines of a declaration and of its text. They are
+	// the text of that name, not of the module: a sentence about one name
+	// must not pass for a sentence about another name of the module.
+	declared := make([]bool, len(p.lines))
 	closeModule := func(to int) {
-		if module != "" {
-			m := get(module)
-			m.paragraphs = append(m.paragraphs, rstParagraphs(p.lines[from:to], titles)...)
+		if module == "" {
+			return
 		}
+		lines := make([]string, to-from)
+		for k := range lines {
+			if !declared[from+k] {
+				lines[k] = p.lines[from+k]
+			}
+		}
+		m := get(module)
+		m.paragraphs = append(m.paragraphs, rstParagraphs(lines, titles)...)
 	}
 	for i := 0; i < len(p.lines); i++ {
 		line := p.lines[i]
@@ -137,6 +148,7 @@ func (p *rstPage) modules(into map[string]*rstModule, titles map[string]string) 
 		if m == nil || module == "" {
 			continue
 		}
+		first := i
 		indent, kind, signature := len(m[1]), m[2], strings.TrimSpace(m[3])
 		// A signature can go on after a backslash at the end of the line.
 		for strings.HasSuffix(signature, "\\") && i+1 < len(p.lines) {
@@ -171,6 +183,9 @@ func (p *rstPage) modules(into map[string]*rstModule, titles map[string]string) 
 				break
 			}
 			empty = false
+		}
+		for k := first; k < end; k++ {
+			declared[k] = true
 		}
 		mod := get(module)
 		if _, dup := mod.decls[name]; !dup {

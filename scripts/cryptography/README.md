@@ -134,6 +134,10 @@ A language whose documentation is not Go documentation has a mapping in
 | `inherit` | The arguments whose notices carry over: `hash`, `block` or `curve` |
 | `notices` | Each with a `status`, the `quote`, and `from` when the sentence is in the documentation of another name or module |
 
+A quote must be one or more whole sentences of the text of the name itself,
+or of the text of its module that belongs to no name. A sentence about
+another name does not count: say where it is with `from`.
+
 The generator stops, listing every problem, when:
 
 - a page cannot be downloaded, or its SHA-256 is not the one recorded;
