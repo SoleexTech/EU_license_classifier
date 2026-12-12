@@ -61,10 +61,15 @@ Use the JSON for the complete diagnostic list.
   to include them. Timeouts use `SCAN_TIMEOUT`.
 - Cryptography scans exclude Go parse failures and Python files with
   detected mismatched delimiters or unterminated strings using
-  `SOURCE_PARSE_ERROR`. Python uses lexical analysis. Conflicting imports
-  and unsupported formatted string fields produce partial coverage via
-  `CRYPTO_AMBIGUOUS_SYMBOL` and `SOURCE_UNSUPPORTED_EXPRESSION`. Ordinary single-line
-  replacement fields are scanned. See [Python limits](cryptography.md). A reference does not prove execution.
+  `SOURCE_PARSE_ERROR`. Python uses lexical analysis. A name that the
+  imports of one scope give two meanings produces partial coverage via
+  `CRYPTO_AMBIGUOUS_SYMBOL`, when one of the meanings is in the catalogue.
+  A formatted string field that is not read produces partial coverage via
+  `SOURCE_UNSUPPORTED_EXPRESSION`: a field on more than one line, longer
+  than 4096 bytes or more than four fields deep. Other fields are scanned,
+  with their conversion and format. See
+  [Python limits](cryptography.md#limits). A reference does not prove
+  execution.
   Explicit unsupported files and common unsupported source extensions found
   during traversal produce `UNSUPPORTED_LANGUAGE`. Extension detection is
   heuristic. Existing test, ignore and directory exclusions still apply.

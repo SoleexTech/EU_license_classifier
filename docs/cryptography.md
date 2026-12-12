@@ -275,11 +275,25 @@ import statement is not a use.
 `import hashlib as h`, `from hashlib import md5 as m`, and the modules of a
 package (`from cryptography.hazmat.primitives import hashes`). An import
 inside a function belongs to that function. Two functions may use the same
-alias for different algorithms. Conflicting imports in one scope leave that
-name unresolved. A name is not a use:
+alias for different algorithms. A later import replaces an earlier one of
+the same block. Imports of one name in different blocks are alternatives:
+the branches of a `try` or an `if` statement. The scanner cannot tell which
+branch ran. It reads the name as the catalogued module:
 
-- where the file binds it: `SSLContext = None`, a loop variable, the keyword
-  of an argument (`configure(md5=False)`);
+```python
+try:
+    from hashlib import md5
+except ImportError:
+    from md5 import md5    # md5(data) is still reported as MD5
+```
+
+When two alternatives are in the catalogue, the use takes the nearest one
+before it. With `-strict`, such a name also gets a
+`CRYPTO_AMBIGUOUS_SYMBOL` diagnostic. A name is not a use:
+
+- where the file binds it: `SSLContext = None`, a loop variable, a
+  parameter of a `lambda`, a name in a `case` pattern, the keyword of an
+  argument (`configure(md5=False)`);
 - inside a function that has a parameter or a variable of that name
   (`def digest(data, md5): ...`).
 
@@ -294,6 +308,11 @@ general name:
 def make(bits):
     return rsa.generate_private_key(65537, bits)  # reported as RSA
 ```
+
+So does an asset whose argument is a choice (`a if strong else b`,
+`digest or hashlib.sha256`). Each algorithm in the choice is reported by
+itself: `hmac.new(key, msg, hashlib.sha256 if strong else hashlib.md5)` is
+`HMAC`, `SHA-256` and `MD5`.
 
 The length of a key is read from a string of bytes written in the file, from
 `os.urandom(32)` and `secrets.token_bytes(32)`, and from a call that
@@ -568,11 +587,17 @@ to it (5364 files) was scanned in under five seconds, without an error.
   `context.check_hostname = False` is not reported.
   `ssl._create_unverified_context` is not in the documentation, so it is not
   in the catalogue.
-- **Python formatted strings.** The reader scans ordinary single-line
-  replacement fields such as `f"{hashlib.sha256(data).hexdigest()}"` and
-  ignores literal text and escaped braces. The field reader limits lookahead
-  to 4096 bytes. Conversions, format specifiers, nested formatted fields and
-  multiline expressions may be unresolved. Use `-strict` to surface gaps.
+- **Python formatted strings.** The reader scans the replacement fields of
+  a formatted string, such as `f"{hashlib.sha256(data).hexdigest()}"`, with
+  their conversion (`!r`) and their format (`:>10`, `:{width}`). Literal
+  text and doubled braces are not code. Three kinds of field are not read:
+  one that spans more than one line, one longer than 4096 bytes, and one
+  more than four fields deep. With `-strict`, the file then gets a
+  `SOURCE_UNSUPPORTED_EXPRESSION` diagnostic.
+- **Python: very large files.** The reader follows calls inside calls to a
+  depth of 500, and looks at the 16 nearest imports of one name in one
+  scope. No real code comes near these bounds. They keep a hostile file
+  from stalling a scan.
 - **Python: names the file does not show.** A relative import
   (`from . import hashes`) and a star import (`from hashlib import *`) give
   the scanner no name to look for. Neither does a name built when the

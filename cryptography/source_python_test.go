@@ -493,6 +493,91 @@ func TestFormattedPythonEvidence(t *testing.T) {
 	}
 }
 
+// TestImportAlternatives checks the imports that give one name two
+// meanings in one scope: the branches of a try or an if statement are
+// alternatives, and an import replaces the earlier ones of its block.
+func TestImportAlternatives(t *testing.T) {
+	for _, tc := range []struct{ name, src, want string }{
+		{"fallback to a module outside the catalogue",
+			"try:\n    from hashlib import md5\nexcept ImportError:\n    from md5 import md5\nmd5(b'x')", "MD5"},
+		{"fallback from a module outside the catalogue",
+			"try:\n    from md5 import md5\nexcept ImportError:\n    from hashlib import md5\nmd5(b'x')", "MD5"},
+		{"two catalogued modules",
+			"try:\n    from cryptography.hazmat.decrepit.ciphers.algorithms import ARC4\nexcept ImportError:\n" +
+				"    from cryptography.hazmat.primitives.ciphers.algorithms import ARC4\nARC4(key)", "RC4"},
+		{"branches of an if statement",
+			"if legacy:\n    from hashlib import md5 as digest\nelse:\n    from other import digest\ndigest(b'x')", "MD5"},
+		{"body on the line of try", "try: import hashlib\nexcept ImportError: hashlib = None\nhashlib.md5()", "MD5"},
+		{"body on the line of if", "import sys\nif sys.version_info > (3,): from hashlib import md5\nmd5(b'x')", "MD5"},
+		{"body on the line of def", "def f(): import hashlib; return hashlib.md5()\ndef g(): return hashlib.sha1()", "MD5"},
+		{"replaced in its block", "import hashlib as h\nimport other as h\nh.md5()", ""},
+		{"use between two imports", "from hashlib import md5 as h\nh()\nfrom hashlib import sha256 as h\nh()", "MD5 SHA-256"},
+		{"function that runs later", "def f():\n    return h()\nfrom hashlib import md5 as h\nfrom hashlib import sha256 as h", "SHA-256"},
+		{"global", "def setup():\n    global hashlib\n    import hashlib\ndef use():\n    return hashlib.md5()", "MD5"},
+	} {
+		if got := strings.Join(names(scanPython(t, tc.src)), " "); got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+		}
+	}
+	// With issues: a name with two meanings is one issue, with its line,
+	// when a meaning is in the catalogue.
+	for _, tc := range []struct {
+		src  string
+		line int
+	}{
+		{"try:\n    from hashlib import md5\nexcept ImportError:\n    from md5 import md5\nmd5(b'x')", 4},
+		{"try:\n    import simplejson as json\nexcept ImportError:\n    import json\nimport hashlib\nhashlib.md5()", 0},
+	} {
+		fs, issues := newScanner(t).InspectSource("x.py", []byte(tc.src))
+		if len(fs) != 1 || fs[0].Name != "MD5" {
+			t.Errorf("%q: findings %+v, want MD5", tc.src, fs)
+		}
+		if tc.line == 0 && len(issues) != 0 || tc.line != 0 && (len(issues) != 1 || issues[0].Code != "CRYPTO_AMBIGUOUS_SYMBOL" ||
+			issues[0].Line != tc.line || !strings.Contains(issues[0].Detail, `"md5"`)) {
+			t.Errorf("%q: issues %+v, want line %d", tc.src, issues, tc.line)
+		}
+	}
+}
+
+// TestPythonHiddenNames checks the names that a lambda, a case pattern and
+// a loop bind: they are not what the file imported under the same name.
+func TestPythonHiddenNames(t *testing.T) {
+	for _, tc := range []struct{ name, src, want string }{
+		{"lambda parameter", "from hashlib import sha1\nkey = lambda sha1: sha1.date", ""},
+		{"after a lambda", "from hashlib import sha1\nkey = sorted(xs, key=lambda sha1: sha1.date), sha1()", "SHA-1"},
+		{"lambda default", "from hashlib import sha1\nf = lambda h=sha1: h()", "SHA-1"},
+		{"case capture", "from hashlib import md5\ndef pick(m):\n    match m:\n        case {'sum': md5}:\n            return md5", ""},
+		{"case value", "import hashlib\nmatch m:\n    case hashlib.md5:\n        pass", "MD5"},
+		{"case guard", "import hashlib\nmatch m:\n    case x if x == hashlib.md5(b'').digest():\n        pass", "MD5"},
+		{"tuple target of a comprehension", "import hashlib\nx = [hashlib.md5() for (i, hashlib) in enumerate(c)]", ""},
+		{"tuple target of a loop", "import hashlib\ndef f(pairs):\n    for (i, hashlib) in pairs:\n        hashlib.md5()", ""},
+		{"subscript in a target", "import hashlib\nfor x[hashlib.md5(b'').digest()] in ys:\n    pass", "MD5"},
+	} {
+		if got := strings.Join(names(scanPython(t, tc.src)), " "); got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+// TestPythonChoices checks that an argument which chooses between two
+// algorithms names neither of them in the result of the call.
+func TestPythonChoices(t *testing.T) {
+	const pyca = "from cryptography.hazmat.primitives import hashes\nfrom cryptography.hazmat.primitives.asymmetric import ec\n" +
+		"from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\n"
+	for _, tc := range []struct{ name, src, want string }{
+		{"conditional argument", "import hmac, hashlib\nhmac.new(k, m, hashlib.sha256 if x else hashlib.md5)", "HMAC SHA-256 MD5"},
+		{"conditional in a variable", pyca + "algorithm = hashes.SHA256() if strong else hashes.SHA1()\nkey.sign(data, ec.ECDSA(algorithm))", "SHA-256 SHA-1 ECDSA"},
+		{"conditional mode", pyca + "mode = modes.GCM(iv) if aead else modes.ECB()\nCipher(algorithms.AES(key), mode)", "GCM ECB AES"},
+		{"or", "import hmac, hashlib\nhmac.new(k, m, digestmod or hashlib.sha256)", "HMAC SHA-256"},
+		{"choice of a name", "import hmac, hashlib\nhmac.new(k, m, hashlib.new('sha256' if x else 'md5'))", "HMAC-Hash"},
+		{"no choice", "import hmac, hashlib\nhmac.new(k, m, hashlib.sha256)", "HMAC-SHA-256"},
+	} {
+		if got := strings.Join(names(scanPython(t, tc.src)), " "); got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
 // TestFormattedFields checks the replacement fields of formatted strings:
 // the expression of a field is code, its conversion and its format are
 // not, and a doubled brace is text.
@@ -528,5 +613,44 @@ func TestFormattedFields(t *testing.T) {
 	fs := scanPython(t, "import hashlib\nx = f\"{n:>5} {hashlib.md5(d).hexdigest()!r}\"")
 	if len(fs) != 1 || fs[0].Line != 2 || fs[0].Column != 15 {
 		t.Errorf("position: %+v, want 2:15", fs)
+	}
+}
+
+// TestPythonHostileSource checks that the time grows with the size of the
+// file, not faster, for input made up to be slow, and that calls nested
+// very deep do not exhaust the stack.
+func TestPythonHostileSource(t *testing.T) {
+	const n = 40000
+	clauses := "[x " + strings.Repeat("for a in b ", n) + "]"
+	for _, tc := range []struct{ name, src, want string }{
+		{"fields that are none", strings.Repeat(`f"{" `, n) + "\nhashlib.md5()", "MD5"},
+		{"nested calls", "x = " + strings.Repeat("hashlib.new(", 5*n) + strings.Repeat(")", 5*n), "hashlib.new"},
+		{"del", strings.Repeat("del ", n), ""},
+		{"global", strings.Repeat("global ", n), ""},
+		{"lambda", strings.Repeat("lambda ", n), ""},
+		{"clauses of a comprehension", clauses, ""},
+		{"imports of one name", strings.Repeat("import a as h; import hashlib as h; ", n/4) + strings.Repeat("h.md5(); ", n), "MD5"},
+		{"string continued over a carriage return", "HELP = \"Do not call \\\r\nhashlib.md5(data) in new code.\"\r\n", ""},
+	} {
+		start := time.Now()
+		fs, err := newScanner(t).ScanSource("x.py", []byte("import hashlib\n"+tc.src))
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		got := ""
+		if len(fs) > 0 {
+			got = fs[0].Name
+			if tc.want == "hashlib.new" {
+				got = fs[0].Symbol
+			}
+		}
+		if got != tc.want {
+			t.Errorf("%s: got %q (%d findings), want %q", tc.name, got, len(fs), tc.want)
+		}
+		if d := time.Since(start); d > 10*time.Second {
+			t.Errorf("%s took %v", tc.name, d)
+		} else {
+			t.Logf("%s: %d bytes in %v", tc.name, len(tc.src), d)
+		}
 	}
 }

@@ -28,8 +28,10 @@ var pythonDialect = &dialect{
 		prefixes:     true,
 		newlines:     true,
 	},
-	bind:   bindPython,
-	locals: localsPython,
+	headers: pythonKeywords,
+	choice:  map[string]bool{"if": true, "or": true, "and": true},
+	bind:    bindPython,
+	locals:  localsPython,
 }
 
 var pythonLanguage = Language{
@@ -61,10 +63,11 @@ var pythonLanguage = Language{
 //	from cryptography.hazmat.primitives import hashes
 //	                                  hashes is the module ...primitives.hashes
 //
-// An import inside a function counts for the whole file. A relative import
-// (from . import x) and a star import (from hashlib import *) bind nothing:
-// the first names a module of the program, and after the second the reader
-// cannot tell the names of the module from the names of the program.
+// An import binds its names in the scope it is in: the file, a class or a
+// function (see sourceScan.importAt). A relative import (from . import x)
+// and a star import (from hashlib import *) bind nothing: the first names a
+// module of the program, and after the second the reader cannot tell the
+// names of the module from the names of the program.
 func bindPython(s *sourceScan) {
 	// dotted reads a.b.c at token i and returns it with the token after it.
 	dotted := func(i, end int) (string, int) {
@@ -206,15 +209,6 @@ func localsPython(s *sourceScan) {
 			stack = append(stack, open{name, column})
 		}
 	}
-	for i, b := range s.bound {
-		v := variable{s.scope[i], s.toks[i].text}
-		if old, ok := s.names[v]; ok && old != b {
-			b = binding{}
-			s.ambiguous = true
-		}
-		s.names[v] = b
-	}
-
 	// name returns the identifier at token i when it is a name of its own,
 	// not an attribute (self.key).
 	name := func(i int) (string, bool) {
@@ -265,10 +259,21 @@ func localsPython(s *sourceScan) {
 		}
 		first, _ := name(from)
 		if first == "case" && from+1 < to && !s.toks[from+1].is("=") && !s.toks[from+1].is(".") {
-			// The pattern of a case line binds the names in it.
+			// The pattern of a case line binds the names in it: a name on
+			// its own captures a value (case {"sum": md5}). A name with
+			// dots is a value to compare with (case Color.RED), a name
+			// before "(" a class and a name before "=" one of its
+			// attributes. The guard after "if" binds nothing.
 			if end := colon(from, to, false); end > 0 {
 				for i := from + 1; i < end; i++ {
+					n, ok := name(i)
+					if ok && n == "if" && s.depth[i] == s.depth[from] {
+						break
+					}
 					change(i)
+					if next := s.toks[i+1]; ok && n != "_" && n != "as" && !next.is(".") && !next.is("(") && !next.is("=") {
+						rebind(i)
+					}
 				}
 			}
 		}
@@ -362,31 +367,77 @@ func localsPython(s *sourceScan) {
 					}
 				}
 			}
-		case "for", "lambda", "del":
-			// The names up to "in" (for), ":" (lambda) or the end of the
-			// statement. Only the variables of a for statement are those
-			// of the scope: a comprehension and a lambda have their own.
-			statement := t.text == "for" && (i == 0 || s.toks[i-1].kind == tokNewline ||
-				(s.toks[i-1].kind == tokIdent && s.toks[i-1].text == "async"))
+		case "del":
+			// The names up to the end of the statement.
+			if i > 0 && s.toks[i-1].kind != tokNewline && !s.toks[i-1].is(":") {
+				break // not the start of a statement
+			}
 			for j := i + 1; j < len(s.toks) && s.toks[j].kind != tokNewline; j++ {
-				if s.toks[j].is(":") || (s.toks[j].kind == tokIdent && s.toks[j].text == "in") {
-					break
-				}
 				change(j)
 				if _, ok := name(j); ok && s.depth[j] == s.depth[i] {
-					if t.text == "for" && !statement && s.depth[i] > 0 {
-						s.hideComprehensionTarget(i, s.toks[j].text)
-					}
-					if s.binding[j] = true; statement {
-						rebind(j)
-					}
+					s.binding[j] = true
 				}
+			}
+		case "for", "lambda":
+			// The names up to "in" (for) or ":" (lambda). Only the
+			// variables of a for statement are those of the scope: a
+			// comprehension and a lambda have their own, which hide what
+			// the name stands for outside them.
+			statement := t.text == "for" && (i == 0 || s.toks[i-1].kind == tokNewline ||
+				(s.toks[i-1].kind == tokIdent && s.toks[i-1].text == "async"))
+			var targets []int
+			value := false // in the default value of a parameter: lambda h=sha1: ...
+			j := i + 1
+			for ; j < len(s.toks) && s.toks[j].kind != tokNewline; j++ {
+				if u := s.toks[j]; u.is(":") && s.depth[j] == s.depth[i] ||
+					u.kind == tokIdent && (u.text == "in" || u.text == "for" || u.text == "lambda") {
+					break
+				}
+				if s.depth[j] == s.depth[i] && (s.toks[j].is("=") || s.toks[j].is(",")) {
+					value = s.toks[j].is("=")
+				}
+				if value {
+					continue // a default value reads its names
+				}
+				if open := s.toks[j]; (open.is("(") || open.is("[")) && s.match[j] > j && j > i+1 &&
+					(s.toks[j-1].kind == tokIdent || s.toks[j-1].is(")") || s.toks[j-1].is("]")) {
+					// A call or a subscript in a target (for x[i] in ...)
+					// reads its names.
+					j = s.match[j]
+					continue
+				}
+				change(j)
+				// A target is a name of its own, also inside the brackets
+				// of a tuple: for (i, name) in pairs.
+				if _, ok := name(j); ok && (s.depth[j] == s.depth[i] || t.text == "for") &&
+					!s.toks[j+1].is(".") && !s.toks[j+1].is("(") && !s.toks[j+1].is("[") {
+					targets = append(targets, j)
+				}
+			}
+			for _, k := range targets {
+				switch {
+				case statement:
+					rebind(k)
+				case t.text == "lambda":
+					s.hideLambdaParameter(i, j, s.toks[k].text)
+				case s.depth[i] > 0:
+					s.hideComprehensionTarget(i, s.toks[k].text)
+				}
+				s.binding[k] = true
 			}
 		case "global", "nonlocal":
 			for j := i + 1; j < len(s.toks) && s.toks[j].kind != tokNewline; j++ {
-				if n, ok := name(j); ok {
-					s.shared[n] = true
-					s.binding[j] = true
+				n, ok := name(j)
+				if !ok {
+					continue
+				}
+				if n == "global" || n == "nonlocal" {
+					break // the next one reads its own names
+				}
+				s.shared[n] = true
+				s.binding[j] = true
+				if t.text == "global" {
+					s.globals[variable{s.scope[j], n}] = true
 				}
 			}
 		}
@@ -409,17 +460,44 @@ func localsPython(s *sourceScan) {
 	}
 }
 
+// hideLambdaParameter excludes the uses of a parameter in the body of the
+// lambda at the token lambda. The body runs from the token after colon to
+// the end of the expression the lambda is in: a comma or a closing bracket
+// of the brackets around it, or the end of the statement.
+func (s *sourceScan) hideLambdaParameter(lambda, colon int, name string) {
+	depth := s.depth[lambda]
+	for k := colon + 1; k < len(s.toks) && s.toks[k].kind != tokNewline && s.depth[k] >= depth; k++ {
+		t := s.toks[k]
+		if s.depth[k] == depth && t.is(",") {
+			break
+		}
+		if t.kind == tokIdent && t.text == name && !s.toks[k-1].is(".") {
+			s.binding[k] = true
+		}
+	}
+}
+
 // hideComprehensionTarget excludes uses of the loop variable in the result,
 // filters and subsequent clauses. The iterable itself sees the outer binding.
+//
+// Each clause looks at the whole comprehension. The work of all of them is
+// limited to a multiple of the size of the file: no real comprehension has
+// that many clauses, and one made up to have them must not take minutes.
 func (s *sourceScan) hideComprehensionTarget(loop int, name string) {
 	depth := s.depth[loop]
 	for k := loop - 1; k >= 0 && s.depth[k] >= depth; k-- {
+		if s.hidden++; s.hidden > 16*len(s.toks) {
+			return
+		}
 		if s.toks[k].kind == tokIdent && s.toks[k].text == name {
 			s.binding[k] = true
 		}
 	}
 	inFilter := false
 	for k := loop + 1; k < len(s.toks) && s.depth[k] >= depth; k++ {
+		if s.hidden++; s.hidden > 16*len(s.toks) {
+			return
+		}
 		t := s.toks[k]
 		if t.kind != tokIdent {
 			continue

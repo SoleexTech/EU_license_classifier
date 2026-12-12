@@ -38,6 +38,12 @@ import (
 type dialect struct {
 	id     string
 	syntax syntax
+	// headers holds the words that start a statement whose header ends
+	// with a colon and can have its body on the same line: "try: import x".
+	headers map[string]bool
+	// choice holds the words that make an expression one of several
+	// values: "a if c else b", "a or b".
+	choice map[string]bool
 	// bind reads the import statements and records what each imported name
 	// is, with sourceScan.bind. It marks their tokens in imported (an
 	// import is not a use) and lists in bound the tokens of the names they
@@ -46,8 +52,8 @@ type dialect struct {
 	// locals records the scope of each token (sourceScan.scope, outer and
 	// classes), the variables assigned once (defs), the variables whose
 	// value can change (changed), the tokens that bind a name (binding) and
-	// their variables (rebound, names), and how often each variable is
-	// read (refs).
+	// their variables (rebound), the names a function declares global
+	// (globals), and how often each variable is read (refs).
 	locals func(s *sourceScan)
 }
 
@@ -76,8 +82,11 @@ func (d *dialect) inspect(cat *Catalog, path string, src []byte, strict bool) ([
 		path:     path,
 		toks:     lex(src, d.syntax),
 		prefixes: map[string]bool{},
-		names:    map[variable]binding{},
+		imports:  map[variable][]int{},
+		block:    map[int]int{},
 		bound:    map[int]binding{},
+		globals:  map[variable]bool{},
+		choices:  map[[2]int]bool{},
 		outer:    map[int]int{},
 		classes:  map[int]bool{},
 		defs:     map[variable][2]int{},
@@ -98,8 +107,24 @@ func (d *dialect) inspect(cat *Catalog, path string, src []byte, strict bool) ([
 		return found, nil
 	}
 	var issues []SourceIssue
-	if s.ambiguous {
-		issues = append(issues, SourceIssue{"CRYPTO_AMBIGUOUS_SYMBOL", 0, "conflicting imports in one scope"})
+	// One issue for each name that the imports of a scope give two
+	// meanings, when one of them is in the catalogue: the others cannot
+	// lead to a finding.
+	seen := map[variable]bool{}
+	for _, i := range s.conflicts {
+		v := variable{s.scope[i], s.toks[i].text}
+		if s.globals[v] {
+			v.scope = 0
+		}
+		catalogued := false
+		for _, c := range s.imports[v] {
+			catalogued = catalogued || s.prefixes[s.bound[c].module]
+		}
+		if !catalogued || seen[v] || len(seen) >= maxConflicts {
+			continue
+		}
+		seen[v] = true
+		issues = append(issues, SourceIssue{"CRYPTO_AMBIGUOUS_SYMBOL", s.toks[i].line, "the imports of one scope give " + strconv.Quote(v.name) + " two meanings"})
 	}
 	field := false
 	for i, t := range s.toks {
@@ -157,12 +182,26 @@ type sourceScan struct {
 	// ends at a dot: "cryptography", "cryptography.hazmat", ...
 	prefixes map[string]bool
 
-	ambiguous bool
-	names     map[variable]binding
+	// stmts holds the statements, once statements has listed them.
+	stmts [][2]int
+	// nested counts the calls of resolve that are running, and hidden the
+	// tokens that the dialect looked at to hide the variables of
+	// comprehensions.
+	nested int
+	hidden int
+
 	// imported marks the tokens of the import statements, and bound lists
 	// the tokens of the names they bind.
 	imported []bool
 	bound    map[int]binding
+	// imports lists, for each name a scope imports, the tokens that bind
+	// it, in the order of the file, and block gives the block of
+	// statements each of those tokens is in. conflicts holds the tokens of
+	// the imports that give a name another meaning than the first import
+	// of the name in its scope.
+	imports   map[variable][]int
+	block     map[int]int
+	conflicts []int
 
 	// scope is the scope of each token (see variable) and outer the scope
 	// around each scope other than the file. classes holds the scopes that
@@ -174,13 +213,19 @@ type sourceScan struct {
 	// once. changed holds the variables that are bound in any other way,
 	// and shared the names a function declares to be of another scope
 	// (global, nonlocal): neither has a value the reader can rely on.
+	// globals holds the names each scope declares global: what the scope
+	// binds under such a name is a name of the file.
 	// stars lists, for each scope, the imports of every name of a module
 	// (from m import *): one can bind any name again.
 	defs    map[variable][2]int
 	changed map[variable]bool
 	shared  map[string]bool
+	globals map[variable]bool
 	stars   map[int][]int
 	refs    map[variable]int
+	// choices remembers, for the expressions siteOf has looked at, whether
+	// each one is a choice between values.
+	choices map[[2]int]bool
 	// binding marks the tokens that bind a name or are the keyword of an
 	// argument: no use of what the name stands for. rebound holds the
 	// variables bound by anything but an import.
@@ -210,6 +255,7 @@ func (s *sourceScan) scan() []Finding {
 		return nil // nothing below can match
 	}
 	s.d.locals(s)
+	s.indexImports()
 	s.collect()
 	// Resolve every site first: resolving a site marks the sites in its
 	// arguments, whatever their order in the file, and folded needs all the
@@ -258,22 +304,105 @@ func (s *sourceScan) brackets() {
 }
 
 // statements returns the token ranges of the statements, where the language
-// ends them with a tokNewline.
+// ends them with a tokNewline. A header that has its body on the same line
+// is a statement of its own, and so is the body: "try: import hashlib" is
+// "try:" and "import hashlib". The two ranges touch; other statements have
+// a tokNewline between them.
 func (s *sourceScan) statements() [][2]int {
-	var out [][2]int
+	if s.stmts != nil {
+		return s.stmts
+	}
+	out := [][2]int{}
+	add := func(from, to int) {
+		if t := s.toks[from]; t.kind == tokIdent && s.d.headers[t.text] {
+			for i := from + 1; i < to-1; i++ {
+				if s.depth[i] == s.depth[from] && s.toks[i].is(":") {
+					out = append(out, [2]int{from, i + 1})
+					from = i + 1
+					break
+				}
+			}
+		}
+		out = append(out, [2]int{from, to})
+	}
 	from := 0
 	for i, t := range s.toks {
 		if t.kind == tokNewline {
 			if i > from {
-				out = append(out, [2]int{from, i})
+				add(from, i)
 			}
 			from = i + 1
 		}
 	}
 	if from < len(s.toks) {
-		out = append(out, [2]int{from, len(s.toks)})
+		add(from, len(s.toks))
 	}
+	s.stmts = out
 	return out
+}
+
+// The reader resolves a call inside a call inside a call down to maxNesting
+// calls at a time: no real file nests them deeper, and following them
+// further would use that much stack. It looks at no more than importWindow
+// imports of one name in one scope, and reports no more than maxConflicts
+// names that imports give two meanings.
+const (
+	maxNesting   = 500
+	importWindow = 16
+	maxConflicts = 20
+)
+
+// indexImports files the names that the imports bind under their scopes.
+// It runs after the dialect's locals, which knows the scopes.
+func (s *sourceScan) indexImports() {
+	// A block is a run of statements at one indentation with no statement
+	// between them that is indented less: the statements of a block run
+	// one after the other. A body on the line of its header is a block of
+	// its own.
+	type level struct{ column, id int }
+	var stack []level
+	ids, column := 0, 0
+	first := map[variable]binding{}
+	stmts := s.statements()
+	for k, st := range stmts {
+		id := 0
+		switch {
+		case k > 0 && stmts[k-1][1] == st[0]:
+			ids++
+			id = ids
+		default:
+			// The second statement of a line ("a = 1; import b") is in the
+			// block of the first.
+			if k == 0 || s.toks[stmts[k-1][0]].line != s.toks[st[0]].line {
+				column = s.toks[st[0]].column
+			}
+			for len(stack) > 0 && stack[len(stack)-1].column > column {
+				stack = stack[:len(stack)-1]
+			}
+			if len(stack) == 0 || stack[len(stack)-1].column < column {
+				ids++
+				stack = append(stack, level{column, ids})
+			}
+			id = stack[len(stack)-1].id
+		}
+		for i := st[0]; i < st[1]; i++ {
+			b, ok := s.bound[i]
+			if !ok {
+				continue
+			}
+			v := variable{s.scope[i], s.toks[i].text}
+			if s.globals[v] {
+				v.scope = 0
+			}
+			if old, ok := first[v]; !ok {
+				first[v] = b
+			} else if old != b {
+				s.conflicts = append(s.conflicts, i)
+			}
+			s.imports[v] = append(s.imports[v], i)
+			s.block[i] = id
+		}
+	}
 }
 
 // bind delays import resolution until the lexical scopes are known.
@@ -339,7 +468,9 @@ func (s *sourceScan) collect() {
 	}
 }
 
-// importAt stops at the nearest import, even one outside the catalogue.
+// importAt returns what the name at token i was imported as. It stops at
+// the nearest scope that imports the name, even from a module outside the
+// catalogue, and at a function that binds the name in another way.
 func (s *sourceScan) importAt(i int) (binding, bool) {
 	name := s.toks[i].text
 	for scope := s.scope[i]; ; scope = s.outer[scope] {
@@ -347,13 +478,59 @@ func (s *sourceScan) importAt(i int) (binding, bool) {
 			continue
 		}
 		v := variable{scope, name}
-		if b, ok := s.names[v]; ok {
+		if list := s.imports[v]; len(list) > 0 {
+			b := s.bound[s.importFor(list, i, scope == s.scope[i])]
 			return b, b.module != ""
 		}
 		if scope == 0 || (!s.classes[scope] && s.rebound[v] && !s.shared[name]) {
 			return binding{}, false
 		}
 	}
+}
+
+// importFor returns the import that a use at the token use reads, of the
+// imports in list, which bind one name in one scope. same says that the use
+// is in that scope.
+//
+// An import replaces the earlier imports of its block. Imports in different
+// blocks are alternatives: the branches of a try or an if statement, of
+// which the reader cannot tell which one ran. Of the alternatives it takes
+// one from a catalogued module before any other, and then the nearest one
+// before the use:
+//
+//	try:
+//	    from hashlib import md5
+//	except ImportError:
+//	    from md5 import md5       # md5 is still read as hashlib.md5
+//
+// A use in another scope (a function that runs later) reads the last
+// import of each block.
+func (s *sourceScan) importFor(list []int, use int, same bool) int {
+	before := len(list)
+	if same {
+		before = sort.SearchInts(list, use)
+	}
+	// The imports nearest before the use, and the first one after it.
+	window := list[max(0, before-importWindow):min(len(list), before+1)]
+	best := -1
+	for pass := 0; pass < 2 && best < 0; pass++ {
+		for k, c := range window {
+			if pass == 0 && !s.prefixes[s.bound[c].module] {
+				continue
+			}
+			replaced := false
+			for _, d := range window[k+1:] {
+				if (d < use || !same) && s.block[d] == s.block[c] {
+					replaced = true
+					break
+				}
+			}
+			if !replaced && (best < 0 || c < use || !same) {
+				best = c
+			}
+		}
+	}
+	return best
 }
 
 // An argument is one argument of a call: the tokens of its value, and its
@@ -595,7 +772,8 @@ func (s *sourceScan) stringValue(from, to, depth int) (string, bool) {
 
 // siteOf returns the site an expression comes from: a site that starts the
 // expression (hashlib.sha256, hashes.SHA256()), a lambda that returns one,
-// or a name assigned one. It adds the tokens of the names it went through
+// or a name assigned one. An expression that chooses between values comes
+// from none. It adds the tokens of the names it went through
 // to via. Like the Go reader's siteOf it guesses: what follows the site in
 // the expression (a method called on it) is taken for the site itself, and
 // callers check that the site is of the kind they expect.
@@ -604,7 +782,7 @@ func (s *sourceScan) siteOf(from, to, depth int, via *[]int) *sourceSite {
 		return nil
 	}
 	from, to = s.trim(from, to)
-	if to <= from {
+	if to <= from || s.chooses(from, to) {
 		return nil
 	}
 	if st := s.at[from]; st != nil {
@@ -624,6 +802,25 @@ func (s *sourceScan) siteOf(from, to, depth int, via *[]int) *sourceSite {
 		}
 	}
 	return nil
+}
+
+// chooses reports whether the expression in the tokens from..to is a choice
+// between values (hashlib.sha256 if strong else hashlib.md5): it is none of
+// them for certain.
+func (s *sourceScan) chooses(from, to int) bool {
+	key := [2]int{from, to}
+	found, ok := s.choices[key]
+	if !ok {
+		for i := from; i < to && !found; i++ {
+			if m := s.match[i]; m > i {
+				i = m // what is inside brackets chooses for itself
+				continue
+			}
+			found = s.toks[i].kind == tokIdent && s.d.choice[s.toks[i].text]
+		}
+		s.choices[key] = found
+	}
+	return found
 }
 
 // An operand is an algorithm found in an argument: a site, or a name of a
@@ -662,12 +859,15 @@ func (s *sourceScan) resolve(st *sourceSite) *Properties {
 	if st.resolved != nil {
 		return st.resolved
 	}
-	if st.resolving { // a cycle through assignments
+	if st.resolving || s.nested >= maxNesting {
+		// A cycle through assignments, or calls nested too deep to follow
+		// in one go: the site is resolved when scan comes to it.
 		p := fill(st.spec, nil)
 		return &p
 	}
 	st.resolving = true
-	defer func() { st.resolving = false }()
+	s.nested++
+	defer func() { st.resolving = false; s.nested-- }()
 
 	var v argValues
 	spec := st.spec
