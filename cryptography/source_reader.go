@@ -108,7 +108,7 @@ func (d *dialect) inspect(cat *Catalog, path string, src []byte, strict bool) ([
 		}
 		if t.replacement && !field {
 			field = true
-			issues = append(issues, SourceIssue{"SOURCE_UNSUPPORTED_EXPRESSION", t.line, "formatted string expressions are outside the reader's coverage"})
+			issues = append(issues, SourceIssue{"SOURCE_UNSUPPORTED_EXPRESSION", t.line, "formatted string contains an unsupported field"})
 		}
 	}
 	return found, issues

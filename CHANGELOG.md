@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `eu-classifier scan` combines software licenses, Go and Python cryptography
+  and model evidence. `eu-classifier schema` exports the embedded JSON Schema.
+- Optional `-strict` reporting distinguishes missing coverage from empty
+  findings. The Python reader resolves scoped aliases and ordinary formatted
+  string expressions. See [repository scans](docs/repository-scan.md).
+
 - `identify_cryptography`, a command that reports the cryptography a Go program
   uses, and the `cryptography` package behind it. Each use of an algorithm or
   protocol of the standard library's `crypto/...` packages or of

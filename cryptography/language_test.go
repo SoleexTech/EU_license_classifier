@@ -189,7 +189,7 @@ func TestLexer(t *testing.T) {
 		{"escapes of text", `'\u00e9\U0001F600\101\q'`, "S(é😀A\\q) NL"},
 		{"escape without a known value", `'\N{BULLET}' '\xZ'`, "F() F(Z) NL"},
 		{"triple quotes", "'''a\n'b'\n''' x", "S(a\n'b'\n) x NL"},
-		{"f-string", `f'a{b}' f'a{{b}}' F"c"`, "F(a{b}) S(a{b}) S(c) NL"},
+		{"f-string", `f'a{b}' f'a{{b}}' F"c"`, "F(a) { b } S(a{b}) S(c) NL"},
 		{"prefix that is a name", "rb = 1; f = 2; bytes('x')", "rb = 1 NL f = 2 NL bytes ( S(x) ) NL"},
 		{"numbers", "1_000 0x1F 1.5e3 .5 1j", "1_000 0x1F 1.5e3 .5 1j NL"},
 		{"operators", "a **= b // c << 2 != d -> e := f", "a **= b // c << 2 != d -> e := f NL"},

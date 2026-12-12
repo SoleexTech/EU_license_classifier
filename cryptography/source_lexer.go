@@ -103,8 +103,9 @@ type lexer struct {
 	syn       syntax
 	pos       int
 	line      int
-	lineStart int // offset of the first byte of the line
-	depth     int // open brackets
+	lineStart int  // offset of the first byte of the line
+	depth     int  // open brackets
+	inField   bool // stop at the end of one Python replacement expression
 	toks      []sourceToken
 }
 
@@ -126,6 +127,9 @@ func (l *lexer) hasPrefix(s string) bool {
 func (l *lexer) run() {
 	for l.pos < len(l.src) {
 		c := l.src[l.pos]
+		if l.inField && (c == '\n' || l.depth == 0 && (c == '}' || c == ':' || c == '!' || c == ';')) {
+			return
+		}
 		switch {
 		case c == '\n':
 			if l.syn.newlines && l.depth == 0 {
@@ -241,6 +245,25 @@ func isStringPrefix(word string) bool {
 
 // str reads a string that opens at l.pos; start is where its token starts
 // (the prefix, when it has one).
+// replacement reads one ordinary single-line field. Keep a separate cursor
+// so a failed parse cannot consume the rest of the outer string. Limit the
+// lookahead on broken input and never recurse into another formatted string.
+func (l *lexer) replacement() bool {
+	start := l.pos
+	sub := lexer{src: l.src[:min(len(l.src), start+4096)], pos: start + 1, line: l.line, lineStart: l.lineStart, syn: l.syn, inField: true}
+	sub.run()
+	if sub.pos >= len(sub.src) || sub.src[sub.pos] != '}' || sub.line != l.line || len(sub.toks) == 0 {
+		return false
+	}
+	// Braces isolate the expression from surrounding call arguments. Use
+	// original offsets so diagnostics and asset locations point into the file.
+	l.emit(tokPunct, "{", start)
+	l.toks = append(l.toks, sub.toks...)
+	l.emit(tokPunct, "}", sub.pos)
+	l.pos = sub.pos + 1
+	return true
+}
+
 func (l *lexer) str(start int, prefix string) {
 	line, column := l.line, start-l.lineStart+1
 	quote := l.src[l.pos]
@@ -253,6 +276,9 @@ func (l *lexer) str(start int, prefix string) {
 	formatted := strings.ContainsAny(prefix, "ft")
 	constant := true
 	closed, field := false, false
+	// Reserve a string token before any embedded expressions.
+	idx := len(l.toks)
+	l.toks = append(l.toks, sourceToken{})
 	var b strings.Builder
 	for l.pos < len(l.src) {
 		c := l.src[l.pos]
@@ -294,13 +320,16 @@ func (l *lexer) str(start int, prefix string) {
 				l.pos++ // "{{" is one brace
 			} else {
 				constant = false
+				if c == '{' && !l.inField && !field && l.replacement() {
+					continue
+				}
 				field = true
 			}
 		}
 		b.WriteByte(c)
 		l.pos++
 	}
-	l.toks = append(l.toks, sourceToken{kind: tokString, text: b.String(), constant: constant, unterminated: !closed, replacement: field, line: line, column: column})
+	l.toks[idx] = sourceToken{kind: tokString, text: b.String(), constant: constant, unterminated: !closed, replacement: field, line: line, column: column}
 }
 
 // escape reads the escape sequence at l.pos, a backslash and what follows,

@@ -274,7 +274,9 @@ import statement is not a use.
 **Names.** A name is what the file imports under it: `import hashlib`,
 `import hashlib as h`, `from hashlib import md5 as m`, and the modules of a
 package (`from cryptography.hazmat.primitives import hashes`). An import
-inside a function counts for the whole file. A name is not a use:
+inside a function belongs to that function. Two functions may use the same
+alias for different algorithms. Conflicting imports in one scope leave that
+name unresolved. A name is not a use:
 
 - where the file binds it: `SSLContext = None`, a loop variable, the keyword
   of an argument (`configure(md5=False)`);
@@ -566,6 +568,11 @@ to it (5364 files) was scanned in under five seconds, without an error.
   `context.check_hostname = False` is not reported.
   `ssl._create_unverified_context` is not in the documentation, so it is not
   in the catalogue.
+- **Python formatted strings.** The reader scans ordinary single-line
+  replacement fields such as `f"{hashlib.sha256(data).hexdigest()}"` and
+  ignores literal text and escaped braces. The field reader limits lookahead
+  to 4096 bytes. Conversions, format specifiers, nested formatted fields and
+  multiline expressions may be unresolved. Use `-strict` to surface gaps.
 - **Python: names the file does not show.** A relative import
   (`from . import hashes`) and a star import (`from hashlib import *`) give
   the scanner no name to look for. Neither does a name built when the

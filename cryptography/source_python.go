@@ -374,14 +374,8 @@ func localsPython(s *sourceScan) {
 				}
 				change(j)
 				if _, ok := name(j); ok && s.depth[j] == s.depth[i] {
-					// The result of a comprehension uses the target, but the
-					// outer iterable and code after the comprehension do not.
 					if t.text == "for" && !statement && s.depth[i] > 0 {
-						for k := i - 1; k >= 0 && s.depth[k] >= s.depth[i]; k-- {
-							if s.toks[k].kind == tokIdent && s.toks[k].text == s.toks[j].text {
-								s.binding[k] = true
-							}
-						}
+						s.hideComprehensionTarget(i, s.toks[j].text)
 					}
 					if s.binding[j] = true; statement {
 						rebind(j)
@@ -411,6 +405,30 @@ func localsPython(s *sourceScan) {
 		}
 		if v, ok := s.variableAt(i); ok {
 			s.refs[v]++
+		}
+	}
+}
+
+// hideComprehensionTarget excludes uses of the loop variable in the result,
+// filters and subsequent clauses. The iterable itself sees the outer binding.
+func (s *sourceScan) hideComprehensionTarget(loop int, name string) {
+	depth := s.depth[loop]
+	for k := loop - 1; k >= 0 && s.depth[k] >= depth; k-- {
+		if s.toks[k].kind == tokIdent && s.toks[k].text == name {
+			s.binding[k] = true
+		}
+	}
+	inFilter := false
+	for k := loop + 1; k < len(s.toks) && s.depth[k] >= depth; k++ {
+		t := s.toks[k]
+		if t.kind != tokIdent {
+			continue
+		}
+		if s.depth[k] == depth && (t.text == "if" || t.text == "for") {
+			inFilter = true
+		}
+		if inFilter && t.text == name {
+			s.binding[k] = true
 		}
 	}
 }

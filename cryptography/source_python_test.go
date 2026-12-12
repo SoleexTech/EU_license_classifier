@@ -405,7 +405,7 @@ func TestPythonOddSource(t *testing.T) {
 		{"type hints", "import ssl\ndef f(c: ssl.SSLContext) -> ssl.SSLContext: ...", "TLS TLS"},
 		{"match statement", "import hashlib\nmatch name:\n    case 'a':\n        hashlib.md5()", "MD5"},
 		{"decorator", "import hashlib\n@cache\ndef f():\n    return hashlib.md5()", "MD5"},
-		{"nested f-string", "import hashlib\nx = f\"{d['a']} {hashlib.md5()}\"", ""},
+		{"multiple formatted fields", "import hashlib\nx = f\"{d['a']} {hashlib.md5()}\"", "MD5"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			start := time.Now()
@@ -450,6 +450,7 @@ func TestScopedImports(t *testing.T) {
 	for _, src := range []string{
 		"import hashlib as h\ndef f():\n    import other as h\n    h.md5()\nh.sha256()",
 		"import hashlib\n[hashlib.md5() for hashlib in custom]\nhashlib.sha256()",
+		"import hashlib\n[x for hashlib in [hashlib.sha256()] if hashlib.md5()]",
 	} {
 		if got := strings.Join(names(scanPython(t, src)), " "); got != "SHA-256" {
 			t.Errorf("got %s for %s", got, src)
@@ -460,13 +461,31 @@ func TestScopedImports(t *testing.T) {
 func TestInspectPartialPython(t *testing.T) {
 	for _, tc := range []struct{ src, issue string }{
 		{"import hashlib\nhashlib.md5(", "SOURCE_PARSE_ERROR"},
-		{"import hashlib\nx=f\"{hashlib.md5(b'abc')}\"", "SOURCE_UNSUPPORTED_EXPRESSION"},
+		{"import hashlib\nx=f\"{value:hashlib.md5()}\"", "SOURCE_UNSUPPORTED_EXPRESSION"},
 		{"import hashlib\nx=f\"{{hashlib.md5()}}\"", ""},
 		{"import hashlib as h\nimport other as h\nh.md5()", "CRYPTO_AMBIGUOUS_SYMBOL"},
 	} {
 		fs, issues := newScanner(t).InspectSource("x.py", []byte(tc.src))
 		if len(fs) != 0 || tc.issue == "" && len(issues) > 0 || tc.issue != "" && (len(issues) != 1 || issues[0].Code != tc.issue) {
 			t.Errorf("%q: %+v %+v", tc.src, fs, issues)
+		}
+	}
+}
+
+func TestFormattedPythonEvidence(t *testing.T) {
+	const src = `def f():
+    import hashlib as h
+    return f"{{h.md5()}} {h.md5(b'abc').hexdigest()} {h.sha256()}"
+`
+	fs, issues := newScanner(t).InspectSource("mixed.py", []byte(src))
+	if len(issues) != 0 || len(fs) != 2 {
+		t.Fatalf("findings=%+v issues=%+v", fs, issues)
+	}
+	line := strings.Split(src, "\n")[2]
+	for i, want := range []struct{ expr, symbol, status string }{{"h.md5(b", "hashlib.md5", "insecure"}, {"h.sha256", "hashlib.sha256", ""}} {
+		f := fs[i]
+		if f.Line != 3 || f.Column != strings.Index(line, want.expr)+1 || f.Symbol != want.symbol || f.Status != want.status {
+			t.Errorf("unexpected occurrence: %+v", f)
 		}
 	}
 }
