@@ -496,6 +496,16 @@ func TestTimeout(t *testing.T) {
 		t.Errorf("exit status %d, stderr:\n%s\nwant 1 and a line about the time limit", status, stderr)
 	}
 	readJSON(t, out)
+
+	// The limit is for the scan, not for loading the license texts, which
+	// takes longer than the scan of one small file.
+	file := filepath.Join(t.TempDir(), "x.c")
+	if err := os.WriteFile(file, []byte("// "+tagKey+": MIT\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, stderr, status := identifyLicense(t, "-timeout", "300ms", file); status != 0 {
+		t.Errorf("-timeout 300ms on one small file: exit status %d, stderr:\n%s", status, stderr)
+	}
 }
 
 // TestTrace checks that the trace flags print the classifier's steps on

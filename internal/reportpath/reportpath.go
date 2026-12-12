@@ -20,18 +20,20 @@ import (
 	"path/filepath"
 )
 
-// Same reports whether two enabled output flags name the same file.
+// Same reports whether two enabled output flags name the same file, so
+// that the second report would replace the first. Two reports sent to one
+// device, such as /dev/null, replace nothing: that is not the same file.
 func Same(a, b string) bool {
 	if a == "" || b == "" {
 		return false
 	}
-	if a == b {
-		return true
-	}
 	left, lerr := os.Stat(a)
 	right, rerr := os.Stat(b)
 	if lerr == nil && rerr == nil {
-		return os.SameFile(left, right)
+		return os.SameFile(left, right) && left.Mode().IsRegular()
+	}
+	if a == b {
+		return true
 	}
 	if !os.IsNotExist(lerr) || !os.IsNotExist(rerr) {
 		return false

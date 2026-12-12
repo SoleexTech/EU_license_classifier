@@ -251,9 +251,6 @@ func run() int {
 		return usageError("-max_size must be 0 (no limit) or more, not %d", *maxSize)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
-	defer cancel()
-
 	be, err := backend.New()
 	if err != nil {
 		log.Fatalf("cannot create license classifier: %v", err)
@@ -269,6 +266,10 @@ func run() int {
 		})
 	}
 
+	// The time limit is for the scan: finding the files and reading them.
+	// Loading the license texts, above, is the same work on every run.
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	defer cancel()
 	paths, failed := expandFiles(ctx, flag.Args(), ignore)
 	var scan diagnostics.Summary
 	if failed > 0 {

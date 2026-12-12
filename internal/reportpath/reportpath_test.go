@@ -44,3 +44,25 @@ func TestSameAliases(t *testing.T) {
 		t.Fatal("aliases to existing report")
 	}
 }
+
+// TestSameNames checks two flags with one name: a file would be written
+// twice, a device takes both reports.
+func TestSameNames(t *testing.T) {
+	dir := t.TempDir()
+	report := filepath.Join(dir, "report.json")
+	if !Same(report, report) {
+		t.Error("one new file named twice is not the same file")
+	}
+	if err := os.WriteFile(report, nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if !Same(report, report) {
+		t.Error("one file named twice is not the same file")
+	}
+	if Same(report, "") || Same("", "") {
+		t.Error("a flag that is not set names a file")
+	}
+	if fi, err := os.Stat(os.DevNull); err == nil && !fi.Mode().IsRegular() && Same(os.DevNull, os.DevNull) {
+		t.Errorf("%s named twice is refused: nothing is replaced there", os.DevNull)
+	}
+}
