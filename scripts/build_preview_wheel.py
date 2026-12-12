@@ -53,7 +53,20 @@ def build(stage):
         "Summary: Offline repository scanners for Linux x86-64\n", encoding="utf-8")
 
 
+def pack_environment():
+    """Date the files in the wheel by the last commit, unless the caller set
+    SOURCE_DATE_EPOCH: two builds of one commit then give the same wheel."""
+    env = dict(os.environ)
+    if "SOURCE_DATE_EPOCH" not in env:
+        done = subprocess.run(["git", "log", "-1", "--format=%ct"], cwd=ROOT,
+                              capture_output=True, text=True)
+        if done.returncode == 0 and done.stdout.strip():
+            env["SOURCE_DATE_EPOCH"] = done.stdout.strip()
+    return env
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         build(Path(tmp).resolve())
-        subprocess.run([sys.executable, "-m", "wheel", "pack", tmp], check=True)
+        subprocess.run([sys.executable, "-m", "wheel", "pack", tmp], check=True,
+                       env=pack_environment())

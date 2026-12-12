@@ -94,7 +94,9 @@ such as profiles and CycloneDX output.
 From the repository root, run `python -m pip install wheel` and then
 `python scripts/build_preview_wheel.py`. The build machine needs Go.
 It produces a Linux x86-64 wheel in the current directory. Move it outside
-the scanned tree. Install it in a fresh Python environment to get all four
+the scanned tree. The files in the wheel carry the date of the last commit,
+or of `SOURCE_DATE_EPOCH` when it is set, so two builds of one commit with
+the same Go release give the same file. Install it in a fresh Python environment to get all four
 commands. No Go installation or network connection is needed at scan time.
 The wheel provides command-line tools only. It is not a published PyPI release.
 
