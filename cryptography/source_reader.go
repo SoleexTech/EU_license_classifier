@@ -124,7 +124,7 @@ func (d *dialect) inspect(cat *Catalog, path string, src []byte, strict bool) ([
 			continue
 		}
 		seen[v] = true
-		issues = append(issues, SourceIssue{"CRYPTO_AMBIGUOUS_SYMBOL", s.toks[i].line, "the imports of one scope give " + strconv.Quote(v.name) + " two meanings"})
+		issues = append(issues, SourceIssue{"CRYPTOGRAPHY_AMBIGUOUS_SYMBOL", s.toks[i].line, "the imports of one scope give " + strconv.Quote(v.name) + " two meanings"})
 	}
 	field := false
 	for i, t := range s.toks {

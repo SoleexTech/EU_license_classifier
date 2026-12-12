@@ -466,7 +466,7 @@ func TestInspectPartialPython(t *testing.T) {
 		// A field that spans lines is not read.
 		{"import hashlib\nx=f\"\"\"{\nhashlib.md5()\n}\"\"\"", "SOURCE_UNSUPPORTED_EXPRESSION"},
 		{"import hashlib\nx=f\"{{hashlib.md5()}}\"", ""},
-		{"import hashlib as h\nimport other as h\nh.md5()", "CRYPTO_AMBIGUOUS_SYMBOL"},
+		{"import hashlib as h\nimport other as h\nh.md5()", "CRYPTOGRAPHY_AMBIGUOUS_SYMBOL"},
 	} {
 		fs, issues := newScanner(t).InspectSource("x.py", []byte(tc.src))
 		if len(fs) != 0 || tc.issue == "" && len(issues) > 0 || tc.issue != "" && (len(issues) != 1 || issues[0].Code != tc.issue) {
@@ -532,7 +532,7 @@ func TestImportAlternatives(t *testing.T) {
 		if len(fs) != 1 || fs[0].Name != "MD5" {
 			t.Errorf("%q: findings %+v, want MD5", tc.src, fs)
 		}
-		if tc.line == 0 && len(issues) != 0 || tc.line != 0 && (len(issues) != 1 || issues[0].Code != "CRYPTO_AMBIGUOUS_SYMBOL" ||
+		if tc.line == 0 && len(issues) != 0 || tc.line != 0 && (len(issues) != 1 || issues[0].Code != "CRYPTOGRAPHY_AMBIGUOUS_SYMBOL" ||
 			issues[0].Line != tc.line || !strings.Contains(issues[0].Detail, `"md5"`)) {
 			t.Errorf("%q: issues %+v, want line %d", tc.src, issues, tc.line)
 		}

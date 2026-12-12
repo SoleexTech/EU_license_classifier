@@ -289,7 +289,7 @@ except ImportError:
 
 When two alternatives are in the catalogue, the use takes the nearest one
 before it. With `-strict`, such a name also gets a
-`CRYPTO_AMBIGUOUS_SYMBOL` diagnostic. A name is not a use:
+`CRYPTOGRAPHY_AMBIGUOUS_SYMBOL` diagnostic. A name is not a use:
 
 - where the file binds it: `SSLContext = None`, a loop variable, a
   parameter of a `lambda`, a name in a `case` pattern, the keyword of an
