@@ -472,20 +472,6 @@ func (fs *fileScan) resolve(st *site) *Properties {
 		}
 		return st.call.Args[i]
 	}
-	allowed := func(bits int) bool {
-		if bits <= 0 {
-			return false
-		}
-		if len(spec.Bits) == 0 {
-			return true
-		}
-		for _, b := range spec.Bits {
-			if b == bits {
-				return true
-			}
-		}
-		return false
-	}
 	// argument returns the site behind the argument of a kind, when it is
 	// of the sort the Spec can use, and marks it as an argument. siteOf
 	// guesses (see there), so accept must check what was found.
@@ -503,12 +489,12 @@ func (fs *fileScan) resolve(st *site) *Properties {
 		return t
 	}
 	if a := arg("bits"); a != nil {
-		if n, ok := fs.vars.intValue(a, 0); ok && allowed(n) {
+		if n, ok := fs.vars.intValue(a, 0); ok && spec.accepts(n) {
 			v.bits = n
 		}
 	}
 	if a := arg("keyBytes"); a != nil {
-		if n, ok := fs.vars.byteLen(a, 0); ok && allowed(8*n) {
+		if n, ok := fs.vars.byteLen(a, 0); ok && spec.accepts(8*n) {
 			v.bits = 8 * n
 		}
 	}

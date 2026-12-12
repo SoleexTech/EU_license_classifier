@@ -197,7 +197,7 @@
         "CFB": {"is": "{block}-CFB", "inherit": ["block"], "notices": [{"status": "deprecated", "quote": "This algorithm has been deprecated and moved to the Decrepit cryptography module."}]},
         "CFB8": {"is": "{block}-CFB8", "inherit": ["block"], "notices": [{"status": "deprecated", "quote": "This algorithm has been deprecated and moved to the Decrepit cryptography module."}]},
         "GCM": {"is": "{block}-GCM", "inherit": ["block"]},
-        "XTS": {"is": "{block}-XTS", "inherit": ["block"]},
+        "XTS": {"is": "{block}-XTS", "inherit": ["block"], "bits": [128, 256], "doubleKey": "AES XTS keys are double length. This means that to do AES-128 encryption in XTS mode you need a 256-bit key. Similarly, AES-256 requires passing a 512-bit key. AES 192 is not supported in XTS mode."},
         "ECB": {"is": "{block}-ECB", "inherit": ["block"], "notices": [{"status": "insecure", "quote": "This means identical plaintext blocks will always result in identical ciphertext blocks, which can leave significant patterns in the output."}]}
       }
     },

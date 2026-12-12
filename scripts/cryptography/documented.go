@@ -113,6 +113,11 @@ type documentedEntry struct {
 	Bits    []int             `json:"bits,omitempty"`
 	Inherit []string          `json:"inherit,omitempty"`
 	Notices []statedNotice    `json:"notices,omitempty"`
+	// DoubleKey quotes the sentences of the identifier's documentation that
+	// say that the key of this mode is two keys of its block cipher (see
+	// cryptography.Spec.DoubleKey). They must be whole sentences, as for a
+	// notice.
+	DoubleKey string `json:"doubleKey,omitempty"`
 }
 
 // statedNotice is a notice the mapping states. Quote must be one or more
@@ -458,6 +463,16 @@ func (b *languageBuilder) spec(module, symbol string, e *documentedEntry, shared
 		notices = append(notices, notice)
 	}
 	s.Notices = dedupe(notices)
+	if e.DoubleKey != "" {
+		switch quote := strings.Join(strings.Fields(e.DoubleKey), " "); {
+		case s.Mode == "" || !strings.Contains(s.Name, "{block}"):
+			b.fail("%s: doubleKey is for a mode of operation that is named after its block cipher", where)
+		case !wholeSentencesOf(decl.paragraphs, quote):
+			b.fail("%s: doubleKey %q is not one or more whole sentences of the documentation of the identifier", where, e.DoubleKey)
+		default:
+			s.DoubleKey = true
+		}
+	}
 	for _, p := range validate(&s, b.g.enums, true) {
 		b.fail("%s: %s", where, p)
 	}

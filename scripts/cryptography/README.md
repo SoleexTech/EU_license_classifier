@@ -133,6 +133,7 @@ A language whose documentation is not Go documentation has a mapping in
 | `bits` | The key sizes the algorithm allows, when the documentation lists them |
 | `inherit` | The arguments whose notices carry over: `hash`, `block` or `curve` |
 | `notices` | Each with a `status`, the `quote`, and `from` when the sentence is in the documentation of another name or module |
+| `doubleKey` | For a mode of operation whose key is two keys of its block cipher (XTS): the sentences of the name's documentation that say so. `bits` then lists the cipher sizes the mode takes. The scanner halves the key size: a key of 256 bits is `AES-128-XTS` |
 
 A quote must be one or more whole sentences of the text of the name itself,
 or of the text of its module that belongs to no name. A sentence about

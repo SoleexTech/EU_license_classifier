@@ -191,6 +191,11 @@ type Spec struct {
 	// Bits lists the key sizes "bits" and "keyBytes" accept; other values
 	// are ignored.
 	Bits []int `json:"bits,omitempty"`
+	// DoubleKey says that the key of a mode of operation is two keys of its
+	// block cipher, so the cipher has half the size of the key: an XTS key
+	// of 256 bits is two AES-128 keys. Bits then lists the sizes of the
+	// cipher that the mode takes.
+	DoubleKey bool `json:"doubleKey,omitempty"`
 	// Inherit lists the argument kinds whose notices apply to the result: a
 	// mode of operation is as weak as its block cipher, and a signature as
 	// weak as its hash. Only "hash", "block" and "curve" can be inherited;
@@ -203,6 +208,20 @@ type Spec struct {
 	When string `json:"when,omitempty"`
 	// Notices quote what the documentation says against the identifier.
 	Notices []Notice `json:"notices,omitempty"`
+}
+
+// accepts reports whether bits is a key size the Spec names: any size when
+// it lists none in Bits.
+func (s *Spec) accepts(bits int) bool {
+	if bits <= 0 {
+		return false
+	}
+	for _, b := range s.Bits {
+		if b == bits {
+			return true
+		}
+	}
+	return len(s.Bits) == 0
 }
 
 // Protocol describes a protocol asset.

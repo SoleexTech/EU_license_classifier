@@ -1373,6 +1373,11 @@
           "family": "{block}",
           "primitive": "block-cipher",
           "mode": "other",
+          "bits": [
+            128,
+            256
+          ],
+          "doubleKey": true,
           "inherit": [
             "block"
           ]

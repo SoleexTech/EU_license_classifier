@@ -165,6 +165,7 @@ type sourceSite struct {
 	resolving bool
 	resolved  *Properties
 	bits      int
+	keyBits   int // see operand
 }
 
 // sourceScan is the scan of one file.
@@ -829,6 +830,9 @@ type operand struct {
 	spec  *Spec
 	props *Properties
 	bits  int
+	// keyBits is the length of the key in bits, when the code shows it:
+	// also a length that is no key size of the Spec.
+	keyBits int
 }
 
 // operand returns the algorithm in the argument of a kind, when accept
@@ -841,7 +845,8 @@ func (s *sourceScan) operand(st *sourceSite, kind string, accept func(*Spec) boo
 	var via []int
 	if t := s.siteOf(from, to, 0, &via); t != nil && t != st && accept(t.spec) {
 		s.fold(t, via)
-		return &operand{spec: t.spec, props: s.resolve(t), bits: t.bits}
+		props := s.resolve(t)
+		return &operand{spec: t.spec, props: props, bits: t.bits, keyBits: t.keyBits}
 	}
 	if table := st.spec.Tables[kind]; table != "" {
 		if name, ok := s.stringValue(from, to, 0); ok {
@@ -871,28 +876,17 @@ func (s *sourceScan) resolve(st *sourceSite) *Properties {
 
 	var v argValues
 	spec := st.spec
-	allowed := func(bits int) bool {
-		if bits <= 0 {
-			return false
-		}
-		if len(spec.Bits) == 0 {
-			return true
-		}
-		for _, b := range spec.Bits {
-			if b == bits {
-				return true
-			}
-		}
-		return false
-	}
 	if from, to, ok := s.locate(st, "bits"); ok {
-		if n, ok := s.intValue(from, to, 0); ok && allowed(n) {
+		if n, ok := s.intValue(from, to, 0); ok && spec.accepts(n) {
 			v.bits = n
 		}
 	}
 	if from, to, ok := s.locate(st, "keyBytes"); ok {
-		if n, ok := s.byteLen(from, to, 0); ok && allowed(8*n) {
-			v.bits = 8 * n
+		if n, ok := s.byteLen(from, to, 0); ok {
+			st.keyBits = 8 * n
+			if spec.accepts(8 * n) {
+				v.bits = 8 * n
+			}
 		}
 	}
 	isHash := func(t *Spec) bool { return t.Primitive == primitiveHash || t.Primitive == primitiveXOF }
@@ -906,15 +900,27 @@ func (s *sourceScan) resolve(st *sourceSite) *Properties {
 	// A mode of operation has a mode and the primitive "block-cipher" too
 	// (CBC, CTR). Only a cipher without a mode can be the block of one.
 	isBlock := func(t *Spec) bool { return t.Primitive == primitiveBlockCipher && t.Mode == "" }
-	if o := s.operand(st, "block", isBlock); o != nil {
-		v.block = o.props
-		v.bits = o.bits
+	block := s.operand(st, "block", isBlock)
+	if block != nil {
+		v.block = block.props
+		v.bits = block.bits
 	}
 	if o := s.operand(st, "variant", func(*Spec) bool { return true }); o != nil {
 		v.variant = o.props
 	}
 	var p Properties
 	if o := s.operand(st, "mode", func(t *Spec) bool { return t.Mode != "" }); o != nil {
+		if o.spec.DoubleKey && block != nil && block.keyBits > 0 {
+			// The key is two keys of the block cipher: with XTS, a key of
+			// 256 bits is AES-128 and one of 512 bits is AES-256. The size
+			// is named when the cipher and the mode both take it.
+			v.bits = 0
+			if half := block.keyBits / 2; block.keyBits%2 == 0 && block.spec.accepts(half) && o.spec.accepts(half) {
+				v.bits = half
+			}
+			halved := fill(block.spec, &argValues{bits: v.bits})
+			v.block = &halved
+		}
 		// The mode names the result, filled with the block cipher of this
 		// call: AES-256 and GCM give AES-256-GCM.
 		p = fill(o.spec, &argValues{bits: v.bits, block: v.block})

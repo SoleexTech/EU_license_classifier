@@ -264,6 +264,7 @@ import statement is not a use.
 | `hmac.new(key, msg, hashlib.sha256)` | `HMAC-SHA-256` |
 | `key = os.urandom(32)` … `Cipher(algorithms.AES(key), modes.GCM(nonce))` | `AES-256-GCM` (one finding: the cipher is part of the mode) |
 | `AESGCM(AESGCM.generate_key(bit_length=256))` | `AES-256-GCM` |
+| `key = os.urandom(64)` … `Cipher(algorithms.AES(key), modes.XTS(tweak))` | `AES-256-XTS` (an XTS key is two AES keys: 64 bytes are AES-256, 32 bytes are AES-128) |
 | `rsa.generate_private_key(public_exponent=65537, key_size=2048)` | `RSA-2048` |
 | `ec.generate_private_key(ec.SECP384R1())` | `EC-P-384` |
 | `ec.ECDSA(hashes.SHA256())` | `ECDSA-SHA-256` |

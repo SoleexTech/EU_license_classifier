@@ -654,3 +654,26 @@ func TestPythonHostileSource(t *testing.T) {
 		}
 	}
 }
+
+// TestDoubleKey checks the key size of a mode whose key is two keys of its
+// block cipher. The documentation of pyca/cryptography says of XTS: "AES
+// XTS keys are double length." A key of 32 bytes is AES-128, not AES-256.
+func TestDoubleKey(t *testing.T) {
+	const head = "import os\nfrom cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\n"
+	for _, tc := range []struct{ name, src, want string }{
+		{"a key of 256 bits", "key = os.urandom(32)\nCipher(algorithms.AES(key), modes.XTS(tweak))", "CSPRNG AES-128-XTS"},
+		{"a key of 512 bits", "key = os.urandom(64)\nCipher(algorithms.AES(key), modes.XTS(tweak))", "CSPRNG AES-256-XTS"},
+		{"the cipher in a variable", "key = os.urandom(64)\ncipher = algorithms.AES(key)\nCipher(cipher, modes.XTS(tweak))", "CSPRNG AES-256-XTS"},
+		// XTS takes no AES-192, and a key of 128 bits is no XTS key.
+		{"a key of 384 bits", "key = os.urandom(48)\nCipher(algorithms.AES(key), modes.XTS(tweak))", "CSPRNG AES-XTS"},
+		{"a key of 128 bits", "key = os.urandom(16)\nCipher(algorithms.AES(key), modes.XTS(tweak))", "CSPRNG AES-XTS"},
+		{"a key the file does not show", "Cipher(algorithms.AES(key), modes.XTS(tweak))", "AES-XTS"},
+		// Every other mode has the key of its cipher.
+		{"another mode", "key = os.urandom(32)\nCipher(algorithms.AES(key), modes.CBC(iv))", "CSPRNG AES-256-CBC"},
+		{"another mode, 512 bits", "key = os.urandom(64)\nCipher(algorithms.AES(key), modes.CBC(iv))", "CSPRNG AES-CBC"},
+	} {
+		if got := strings.Join(names(scanPython(t, head+tc.src)), " "); got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}

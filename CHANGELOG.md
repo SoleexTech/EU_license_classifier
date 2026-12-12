@@ -20,6 +20,9 @@ All notable changes to this project are documented here. The format follows
   the fields of formatted strings, with their conversions and formats. Of
   the imports in the branches of a `try` or an `if` statement, it takes the
   catalogued one.
+- The key of an XTS mode is two keys of its cipher, so the reader names the
+  cipher by half the size: a key of 256 bits is `AES-128-XTS`. The catalogue
+  quotes the documentation of pyca/cryptography for this.
 - `identify_cryptography`, a command that reports the cryptography a Go program
   uses, and the `cryptography` package behind it. Each use of an algorithm or
   protocol of the standard library's `crypto/...` packages or of
