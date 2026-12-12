@@ -22,6 +22,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -640,12 +641,24 @@ func TestExpiredDiscoverySkipsInputs(t *testing.T) {
 	}
 }
 
+// TestStrictDeclarations checks what -strict does with an SPDX tag. A tag
+// that cannot be read is a diagnostic and no finding. A tag that can be read
+// stays a finding, with its type, also when it needs a review: a strict
+// report must not lose a GPL declaration because its identifier is an old
+// one.
 func TestStrictDeclarations(t *testing.T) {
 	for _, tc := range []struct {
-		value, code string
-		exit        int
+		value, code, detail, kind string
+		exit                      int
 	}{
-		{"MIT", "", 0}, {"MIT OR Apache-2.0", "", 0}, {"MIT OR", "SPDX_INVALID_EXPRESSION", 3}, {"MIT / GPL-2.0-only", "SPDX_INVALID_EXPRESSION", 3}, {"Unlisted-Example-9.0", "SPDX_REVIEW", 3},
+		{"MIT", "", "", "permissive", 0},
+		{"MIT OR Apache-2.0", "", "", "permissive", 0},
+		{"MIT OR", "SPDX_INVALID_EXPRESSION", "MIT OR: expression ends where a license was expected", "", 3},
+		{"MIT / GPL-2.0-only", "SPDX_INVALID_EXPRESSION", `MIT / GPL-2.0-only: unexpected "/" after "MIT"`, "", 3},
+		{"Unlisted-Example-9.0", "SPDX_REVIEW", "Unlisted-Example-9.0 is not an SPDX license identifier", "unknown", 3},
+		{"GPL-2.0+", "SPDX_REVIEW", "GPL-2.0+ is deprecated; use GPL-2.0-or-later", "strong-copyleft", 3},
+		{"MIT AND Unlisted-Example-9.0", "SPDX_REVIEW", "MIT AND Unlisted-Example-9.0: Unlisted-Example-9.0 is not an SPDX license identifier", "unknown", 3},
+		{"LicenseRef-Example", "SPDX_REVIEW", "LicenseRef-Example: the type of this license is not known", "unknown", 3},
 	} {
 		dir := t.TempDir()
 		input := filepath.Join(dir, "x.c")
@@ -658,12 +671,46 @@ func TestStrictDeclarations(t *testing.T) {
 		var r struct {
 			Scan struct {
 				Review      bool `json:"needs_review"`
-				Diagnostics []struct{ Code, Detail string }
+				Diagnostics []struct {
+					Code, Detail string
+					Line         int
+				}
 			}
-			Findings []json.RawMessage
+			Findings []struct {
+				Classifications []struct {
+					Name, Type string
+					Problems   []string
+				}
+			}
 		}
-		if err != nil || json.Unmarshal(data, &r) != nil || rc != tc.exit || r.Scan.Review != (tc.exit == 3) || tc.exit == 0 && len(r.Findings) != 1 || tc.exit == 3 && (len(r.Findings) != 0 || len(r.Scan.Diagnostics) != 1 || r.Scan.Diagnostics[0].Code != tc.code || !strings.Contains(r.Scan.Diagnostics[0].Detail, tc.value)) {
-			t.Errorf("%s exit %d %v %s", tc.value, rc, err, data)
+		if err != nil || json.Unmarshal(data, &r) != nil || rc != tc.exit || r.Scan.Review != (tc.exit == 3) {
+			t.Errorf("%s: exit %d, %v, %s", tc.value, rc, err, data)
+			continue
+		}
+		var diagnostic string
+		for _, d := range r.Scan.Diagnostics {
+			diagnostic += fmt.Sprintf("%s:%d:%s ", d.Code, d.Line, d.Detail)
+		}
+		want := ""
+		if tc.code != "" {
+			want = tc.code + ":1:" + tc.detail + " "
+		}
+		if diagnostic != want {
+			t.Errorf("%s: diagnostics %q, want %q", tc.value, diagnostic, want)
+		}
+		if tc.kind == "" {
+			if len(r.Findings) != 0 {
+				t.Errorf("%s: a tag that cannot be read is a finding: %s", tc.value, data)
+			}
+			continue
+		}
+		if len(r.Findings) != 1 || len(r.Findings[0].Classifications) != 1 {
+			t.Errorf("%s: want one finding, got %s", tc.value, data)
+			continue
+		}
+		c := r.Findings[0].Classifications[0]
+		if c.Name != tc.value || c.Type != tc.kind || (len(c.Problems) > 0) != (tc.code != "" && tc.value != "LicenseRef-Example") {
+			t.Errorf("%s: finding %+v", tc.value, c)
 		}
 	}
 }

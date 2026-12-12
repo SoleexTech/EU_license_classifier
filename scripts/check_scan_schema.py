@@ -37,6 +37,10 @@ with tempfile.TemporaryDirectory() as work:
     py = root / "app.py"
     py.write_text("# SPDX-License-Identifier: MIT OR\n", encoding="utf-8")
     scan(root, 3)
+    py.write_text("# SPDX-License-Identifier: GPL-2.0+\n", encoding="utf-8")
+    review = scan(root, 3)
+    if review["licenses"]["findings"][0]["Classifications"][0]["Type"] != "strong-copyleft":
+        raise AssertionError("a deprecated tag is not a finding")
     py.write_text("# SPDX-License-Identifier: MIT\nimport hashlib\nhashlib.sha256()\n", encoding="utf-8")
     (root / "main.go").write_text('package p\nimport "crypto/sha256"\nvar f = sha256.Sum256\n', encoding="utf-8")
     complete = scan(root, 0)

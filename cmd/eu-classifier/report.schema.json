@@ -221,6 +221,7 @@
         "Variant": {"type":"string","minLength":1},
         "Type": {"type":"string","minLength":1},
         "Licenses": {"type":"array","items":{"type":"string","minLength":1},"minItems":0},
+        "Problems": {"type":"array","items":{"type":"string","minLength":1},"minItems":1},
         "Network": {"type":"boolean"},
         "Text": {"type":"string","minLength":1}
       },

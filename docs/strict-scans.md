@@ -54,8 +54,12 @@ Use the JSON for the complete diagnostic list.
 
 ## Scope and limits
 
-- License scans move malformed tags to `SPDX_INVALID_EXPRESSION` and other
-  problematic or unknown tags to `SPDX_REVIEW`. This includes deprecations.
+- License scans report a tag that cannot be read as
+  `SPDX_INVALID_EXPRESSION`. It names no license, so it is not a finding.
+  A tag that can be read stays a finding, with its licenses and its type.
+  When something is wrong with it, `SPDX_REVIEW` asks for a review: a
+  deprecated identifier (`GPL-2.0+`), an identifier that is not on the SPDX
+  list, or a `LicenseRef-`. The finding lists the problems too.
   Independent text matches remain available. File size exclusions use
   `INPUT_TOO_LARGE`. Binary files are outside default scope. Use `-binary`
   to include them. Timeouts use `SCAN_TIMEOUT`.

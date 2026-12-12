@@ -29,26 +29,38 @@ import (
 	"github.com/SoleexTech/EU_license_classifier/modellicense"
 )
 
-// Licenses filters a private snapshot in place, retaining invalid tags as diagnostics.
+// Licenses adds the diagnostics of a license scan to scan and returns the
+// matches that are findings.
+//
+// A tag whose expression cannot be read names no license: it is a
+// diagnostic (SPDX_INVALID_EXPRESSION), not a finding. A tag that can be
+// read stays a finding, with its licenses and its type, also when something
+// is wrong with it: a deprecated identifier (GPL-2.0+), or one that is not
+// on the SPDX list. A diagnostic (SPDX_REVIEW) then asks for a review.
 func Licenses(scan *diagnostics.Summary, matches results.Matches, analyzed int, large []string, failed bool) results.Matches {
 	for _, path := range large {
 		scan.Add("INPUT_TOO_LARGE", path, 0, "")
 	}
-	verified := matches[:0]
+	findings := matches[:0]
 	for _, m := range matches {
 		if m.MatchType == "Tag" && (len(m.Problems) > 0 || m.Type == "unknown") {
-			code := "SPDX_REVIEW"
-			if len(m.Licenses) == 0 && len(m.Problems) > 0 {
-				code = "SPDX_INVALID_EXPRESSION"
+			detail := strings.Join(m.Problems, "; ")
+			switch {
+			case detail == "":
+				detail = m.Name + ": the type of this license is not known"
+			case !strings.Contains(detail, m.Name):
+				detail = m.Name + ": " + detail
 			}
-			scan.Add(code, m.Filename, m.StartLine, m.Name+" "+strings.Join(m.Problems, "; "))
-			continue
+			if len(m.Licenses) == 0 {
+				scan.Add("SPDX_INVALID_EXPRESSION", m.Filename, m.StartLine, detail)
+				continue
+			}
+			scan.Add("SPDX_REVIEW", m.Filename, m.StartLine, detail)
 		}
-		verified = append(verified, m)
+		findings = append(findings, m)
 	}
-	matches = verified
 	scan.Finish(analyzed, failed || len(large) > 0)
-	return matches
+	return findings
 }
 
 // Models retains model-specific findings while summarizing missing evidence.
