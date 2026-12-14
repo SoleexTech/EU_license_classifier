@@ -15,18 +15,18 @@ stays open until it lands there.
 | [M3 · Curation](#m3-curation-pipeline-stage-3) | pipeline stage 3 | 📋 Planned |
 | [M4 · EU compatibility and policy](#m4-eu-compatibility-and-policy-pipeline-stage-4) | pipeline stage 4 | 📋 Planned |
 | [M5 · Reporting](#m5-reporting-pipeline-stage-5) | pipeline stage 5 | 📋 Planned |
-| [C1 · Cryptography inventory](#c1-cryptography-inventory) | this repository | Go on main, Python in review |
+| [C1 · Cryptography inventory](#c1-cryptography-inventory) | this repository | 🚧 Go and Python done |
 | [L1 · Model licenses](#l1-model-licenses) | this repository | ✅ Done |
-| [R1 · Mixed repository scans](#r1-mixed-repository-scans) | shared CLI and evidence | In review |
-| [D1 · Distribution](#d1-distribution) | installations without Go | Linux preview in review |
+| [R1 · Mixed repository scans](#r1-mixed-repository-scans) | shared CLI and evidence | ✅ Done |
+| [D1 · Distribution](#d1-distribution) | installations without Go | 🚧 Linux preview done |
 | [E1 · Package inventory](#e1-package-inventory) | components and dependencies | Planned |
 
 ## Review checkpoint
 
-The [Python and repository scan changes](https://github.com/SoleexTech/EU_license_classifier/compare/main...claude/hopeful-archimedes-ahbitl)
-are under review. The [design overview](https://github.com/SoleexTech/EU_license_classifier/blob/b11530d/docs/astra-review.md)
-describes the longer-term proposal. Before marking C1, R1 or D1 complete,
-check the relevant items below against the version merged into main.
+The Python and repository scan changes were checked against the items of
+C1, R1 and D1 below before the merge into main. Each item marked done names
+what was run. The [design overview](https://github.com/SoleexTech/EU_license_classifier/blob/b11530d/docs/astra-review.md)
+describes the longer-term proposal.
 
 ## M0: Fork and EU corpus
 
@@ -181,7 +181,7 @@ in a product's bill of materials. See [cryptography.md](cryptography.md).
   official schemas.
 - [x] A catalogue generated from the Go documentation and checked against
   the CycloneDX schemas and registry, with a CI check that it is current.
-- [ ] **Python reader (in review).** Check the standard library and
+- [x] **Python reader.** Check the standard library and
   `cryptography` catalogue against their pinned sources. Verify that two
   functions using the same alias for SHA-256 and MD5 retain the right
   algorithm and line in either order. In formatted strings, detect calls
@@ -209,16 +209,16 @@ in a product's bill of materials. See [cryptography.md](cryptography.md).
 
 ## R1: Mixed repository scans
 
-- [ ] **Unified command (in review).** Run [`eu-classifier scan`](repository-scan.md)
+- [x] **Unified command.** Run [`eu-classifier scan`](repository-scan.md)
   on Go and Python files using SHA-256 and a TypeScript file carrying an MIT
   tag. Expect one asset with two locations, the MIT declaration and partial
   cryptography coverage. An absent model inventory should show `no_input`.
-- [ ] **Evidence quality (in review).** Check the three individual commands
+- [x] **Evidence quality.** Check the three individual commands
   with [`-strict`](strict-scans.md). Preserve useful findings when a file
   fails. Distinguish a readable file with no findings from a read failure.
   Report `MIT / GPL-2.0-only` as invalid. An unknown territory must never
   clear a model condition.
-- [ ] **Report contract (in review).** Match `eu-classifier schema` to the
+- [x] **Report contract.** Match `eu-classifier schema` to the
   [versioned JSON Schema](../cmd/eu-classifier/report.schema.json). Run
   [the schema checks](../scripts/check_scan_schema.py) on real outputs.
   Reject an asset without locations and a partial scan labeled complete.
@@ -227,7 +227,7 @@ in a product's bill of materials. See [cryptography.md](cryptography.md).
 
 ## D1: Distribution
 
-- [ ] **Linux x86-64 preview (in review).** Build the [Python wheel](../scripts/build_preview_wheel.py).
+- [x] **Linux x86-64 preview.** Build the [Python wheel](../scripts/build_preview_wheel.py).
   Run the [offline installation test](../scripts/check_preview_wheel.py)
   in a fresh environment without Go on PATH. Verify all four commands,
   including partial results when a file cannot be scanned.

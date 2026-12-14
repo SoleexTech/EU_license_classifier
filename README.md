@@ -170,7 +170,9 @@ How to read a line:
 - `start` and `end` are the first and the last line of the match.
 - `Tag:` marks an `SPDX-License-Identifier` tag. The type is that of the
   whole expression. `problem` names an identifier that is not on the SPDX
-  list, or a deprecated one.
+  list, or a deprecated one. A tag with other text joined to it
+  (`MIT / GPL-2.0-only`, `MIT, Apache-2.0`) is reported whole, with the
+  type `unknown` and the problem.
 - `Copyright:` marks a copyright line.
 
 What is read:
