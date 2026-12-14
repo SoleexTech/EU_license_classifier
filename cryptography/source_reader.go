@@ -85,6 +85,8 @@ func (d *dialect) inspect(cat *Catalog, path string, src []byte, strict bool) ([
 		prefixes: map[string]bool{},
 		imports:  map[variable][]int{},
 		block:    map[int]int{},
+		assigns:  map[int]bool{},
+		until:    map[int]int{},
 		bound:    map[int]binding{},
 		globals:  map[variable]bool{},
 		choices:  map[[2]int]bool{},
@@ -204,6 +206,10 @@ type sourceScan struct {
 	imports   map[variable][]int
 	block     map[int]int
 	conflicts []int
+	// assigns marks simple assignment targets. until gives the first
+	// token after an assignment that replaces an import in its own block.
+	assigns map[int]bool
+	until   map[int]int
 
 	// scope is the scope of each token (see variable) and outer the scope
 	// around each scope other than the file. classes holds the scopes that
@@ -387,6 +393,20 @@ func (s *sourceScan) indexImports() {
 			}
 			id = stack[len(stack)-1].id
 		}
+		// Evaluate the RHS with the old binding. A conditional assignment
+		// in a different block cannot rule out the original import.
+		if i := st[0]; s.assigns[i] {
+			list := s.imports[variable{s.scope[i], s.toks[i].text}]
+			for j := len(list) - 1; j >= max(0, len(list)-importWindow); j-- {
+				c := list[j]
+				if s.block[c] == id {
+					if s.until[c] == 0 {
+						s.until[c] = st[1]
+					}
+					break
+				}
+			}
+		}
 		for i := st[0]; i < st[1]; i++ {
 			b, ok := s.bound[i]
 			if !ok {
@@ -481,7 +501,11 @@ func (s *sourceScan) importAt(i int) (binding, bool) {
 		}
 		v := variable{scope, name}
 		if list := s.imports[v]; len(list) > 0 {
-			b := s.bound[s.importFor(list, i, scope == s.scope[i])]
+			c := s.importFor(list, i, scope == s.scope[i])
+			if end := s.until[c]; end != 0 && i >= end {
+				return binding{}, false
+			}
+			b := s.bound[c]
 			return b, b.module != ""
 		}
 		if scope == 0 || (!s.classes[scope] && s.rebound[v] && !s.shared[name]) {

@@ -2,7 +2,7 @@
 
 Run the compiled command from a directory outside the project. Python users can
 install the Linux x86-64 preview wheel with `python -m pip install --no-index
-./eu_license_classifier_preview-0.1.0.dev3-py3-none-linux_x86_64.whl`.
+./eu_license_classifier_preview-0.1.0.dev4-py3-none-linux_x86_64.whl`.
 The wheel includes command-line executables. Go is needed only for a source build.
 
 ```sh

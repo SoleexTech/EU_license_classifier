@@ -65,10 +65,8 @@ var pythonLanguage = Language{
 //	                                  hashes is the module ...primitives.hashes
 //
 // An import binds its names in the scope it is in: the file, a class or a
-// function (see sourceScan.importAt). A relative import (from . import x)
-// and a star import (from hashlib import *) bind nothing: the first names a
-// module of the program, and after the second the reader cannot tell the
-// names of the module from the names of the program.
+// function (see sourceScan.importAt). Relative imports hide outer names but never
+// identify catalogue modules. A star import gives no explicit names.
 func bindPython(s *sourceScan) {
 	// dotted reads a.b.c at token i and returns it with the token after it.
 	dotted := func(i, end int) (string, int) {
@@ -120,7 +118,17 @@ func bindPython(s *sourceScan) {
 				}
 			}
 		case "from":
-			module, next := dotted(i+1, end)
+			start := i + 1
+			for start < end && (s.toks[start].is(".") || s.toks[start].is("...")) {
+				start++
+			}
+			module, next := "", start
+			if start < end && s.toks[start].text != "import" {
+				module, next = dotted(start, end)
+			}
+			if start > i+1 {
+				module = "." + module
+			}
 			if module == "" || next >= end || s.toks[next].kind != tokIdent || s.toks[next].text != "import" {
 				continue
 			}
@@ -292,6 +300,16 @@ func localsPython(s *sourceScan) {
 		if plain {
 			v := variable{s.scope[from], first}
 			assigned[v]++
+			// A wrapper or fallback can keep the imported object (f = wrap(f),
+			// f = f or other). Reading an attribute or calling it uses the
+			// object but does not pass the object itself on.
+			s.assigns[from] = true
+			for i := equals[0] + 1; i < to; i++ {
+				if n, ok := name(i); ok && n == first && (i+1 == to || (!s.toks[i+1].is(".") && !s.toks[i+1].is("("))) {
+					s.assigns[from] = false
+					break
+				}
+			}
 			s.defs[v] = [2]int{equals[0] + 1, to}
 			s.rebound[v] = true
 			s.binding[from] = true

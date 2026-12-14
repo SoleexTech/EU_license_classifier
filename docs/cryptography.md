@@ -600,9 +600,13 @@ to it (5364 files) was scanned in under five seconds, without an error.
   scope. No real code comes near these bounds. They keep a hostile file
   from stalling a scan.
 - **Python: names the file does not show.** A relative import
-  (`from . import hashes`) and a star import (`from hashlib import *`) give
-  the scanner no name to look for. Neither does a name built when the
-  program runs (`getattr(hashlib, name)`). `exec` and changes made through
+  (`from . import hashes`) hides an outer import of that name. The reader
+  does not inspect the local module. A simple reassignment in the import's
+  block (`h = other`) hides the import after the right-hand side. A wrapper
+  such as `h = wrap(h)` or a conditional assignment can retain the import.
+  The reader does not resolve
+  star imports (`from hashlib import *`) or names built when the program
+  runs (`getattr(hashlib, name)`). `exec` and changes made through
   `globals()` are not seen.
 - **Python: `usedforsecurity=False` is not read.** `hashlib.md5(data,
   usedforsecurity=False)` is reported as MD5 with its notice, like any other

@@ -102,6 +102,13 @@ jobs:
           python scripts/cyclonedx/validate_bom.py "$RUNNER_TEMP/cbom-1.7.json" "$RUNNER_TEMP/cbom-1.6.json" \
             "$RUNNER_TEMP/model-bom-1.7.json" "$RUNNER_TEMP/model-bom-1.6.json"
 
+      - name: Install and exercise the Linux preview offline without Go
+        if: matrix.go == 'stable'
+        run: |
+          python -m pip install --quiet wheel==0.48.0
+          (cd "$RUNNER_TEMP" && python "$GITHUB_WORKSPACE/scripts/build_preview_wheel.py")
+          python scripts/check_preview_wheel.py "$RUNNER_TEMP"/eu_license_classifier_preview-*.whl
+
       # The tests log what they check (each scenario, corpus text and CLI run
       # is a subtest with its matches). The readable log is kept as an
       # artifact and the counts and any failures go to the job summary.
