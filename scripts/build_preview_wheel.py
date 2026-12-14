@@ -8,7 +8,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "eu_license_classifier_preview"
-VERSION = "0.1.0.dev4"
+VERSION = (ROOT / "scripts/preview_versions.txt").read_text(encoding="utf-8").splitlines()[-1]
 TARGET = f"{NAME}-{VERSION}"
 COMMANDS = ("eu-classifier", "identify_license", "identify_cryptography",
             "identify_model_license")

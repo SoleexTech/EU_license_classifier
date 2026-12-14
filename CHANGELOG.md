@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- The Linux x86-64 preview wheel for the upcoming `0.1.1` patch installs
+  all four commands offline without Go. See [preview versions](docs/repository-scan.md#versioning).
+
 - `eu-classifier scan` combines software licenses, Go and Python cryptography
   and model evidence. `eu-classifier schema` exports the embedded JSON Schema.
 - Optional `-strict` reporting distinguishes missing coverage from empty
