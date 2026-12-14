@@ -83,6 +83,18 @@ go run ./cmd/identify_model_license -quiet -bom /tmp/model-bom.json modellicense
 python3 scripts/cyclonedx/validate_bom.py /tmp/cbom.json /tmp/model-bom.json
 ```
 
+The report of `eu-classifier scan` must match its schema, and the Linux
+preview wheel must install and run without Go. Build the wheel outside the
+repository:
+
+```bash
+go build -o /tmp/eu-classifier ./cmd/eu-classifier
+python3 scripts/check_scan_schema.py /tmp/eu-classifier
+python3 -m pip install wheel==0.48.0
+(cd /tmp && python3 "$OLDPWD/scripts/build_preview_wheel.py")
+python3 scripts/check_preview_wheel.py /tmp/eu_license_classifier_preview-*.whl
+```
+
 ## Generated files
 
 Change the generator, not its output:

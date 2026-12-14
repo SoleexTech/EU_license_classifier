@@ -31,26 +31,34 @@ def build(stage):
     for name in ("NOTICE", "LICENSE"):
         shutil.copyfile(ROOT / name, licenses / name)
     shutil.copyfile(Path(go("env", "GOROOT")) / "LICENSE", licenses / "go-LICENSE")
+    # A dependency's files are named by its whole module path
+    # (go.yaml.in_yaml_v3@v3.0.6-LICENSE): the last part alone says little
+    # and is not unique.
     modules = go("list", "-buildvcs=false", "-deps", "-f",
-                 "{{if .Module}}{{if not .Module.Main}}{{.Module.Dir}}{{end}}{{end}}",
+                 "{{if .Module}}{{if not .Module.Main}}"
+                 "{{.Module.Path}}@{{.Module.Version}}\t{{.Module.Dir}}{{end}}{{end}}",
                  *(f"./cmd/{name}" for name in COMMANDS))
-    for directory in sorted(set(modules.splitlines()) - {""}):
-        module = Path(directory)
-        notices = [p for p in module.iterdir() if p.is_file()
+    for line in sorted(set(modules.splitlines()) - {""}):
+        module, directory = line.split("\t")
+        notices = [p for p in Path(directory).iterdir() if p.is_file()
                    and ("LICENSE" in p.name or p.name == "NOTICE")]
         if not any("LICENSE" in p.name for p in notices):
-            raise RuntimeError(f"Missing dependency license in {module.name}")
+            raise RuntimeError(f"Missing dependency license in {module}")
         for path in notices:
-            shutil.copyfile(path, licenses / f"{module.name}-{path.name}")
+            shutil.copyfile(path, licenses / f"{module.replace('/', '_')}-{path.name}")
     for doc in ("docs/strict-scans.md", "docs/repository-scan.md",
                 "cmd/eu-classifier/report.schema.json"):
         shutil.copyfile(ROOT / doc, metadata / Path(doc).name)
     (metadata / "WHEEL").write_text(
         "Wheel-Version: 1.0\nGenerator: preview\nRoot-Is-Purelib: false\n"
         "Tag: py3-none-linux_x86_64\n", encoding="utf-8")
+    # The expression names the license of this project. The texts of what
+    # the commands are built with are the license files.
+    files = "".join(f"License-File: {p.name}\n" for p in sorted(licenses.iterdir()))
     (metadata / "METADATA").write_text(
-        f"Metadata-Version: 2.1\nName: {NAME.replace('_', '-')}\nVersion: {VERSION}\n"
-        "Summary: Offline repository scanners for Linux x86-64\n", encoding="utf-8")
+        f"Metadata-Version: 2.4\nName: {NAME.replace('_', '-')}\nVersion: {VERSION}\n"
+        "Summary: Offline repository scanners for Linux x86-64\n"
+        f"License-Expression: Apache-2.0\n{files}", encoding="utf-8")
 
 
 def pack_environment():

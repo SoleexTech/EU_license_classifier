@@ -108,8 +108,13 @@ go test ./...
 go build -o eu-classifier ./cmd/eu-classifier
 python -m pip install -r scripts/cyclonedx/requirements.txt
 python scripts/check_scan_schema.py ./eu-classifier
+python -m pip install wheel==0.48.0
+python scripts/build_preview_wheel.py
+python scripts/check_preview_wheel.py eu_license_classifier_preview-*.whl
 ```
 
 The validation script compares the embedded schema with its source, checks
 real mixed-language and model reports, and rejects deliberately inconsistent
 reports. Python dependencies for this check are unnecessary for normal scans.
+The last script installs the wheel in a new environment without network
+access and runs the four commands with no Go on the path.

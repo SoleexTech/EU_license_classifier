@@ -42,9 +42,9 @@ h.md5()
 
     if "Tag:MIT " not in run("identify_license", "-strict", app):
         raise AssertionError("missing MIT declaration")
-    crypto = run("identify_cryptography", "-strict", app)
-    if "app.py:3:1 SHA-256 " not in crypto or "MD5" in crypto:
-        raise AssertionError(crypto)
+    cryptography = run("identify_cryptography", "-strict", app)
+    if "app.py:3:1 SHA-256 " not in cryptography or "MD5" in cryptography:
+        raise AssertionError(cryptography)
     model = ROOT / "modellicense/testdata/models/example-llama-finetune"
     if "LicenseRef-scancode-llama-3.1-license-2024" not in run(
             "identify_model_license", "-strict", model, expected=3):
