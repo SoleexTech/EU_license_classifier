@@ -73,6 +73,8 @@ type LanguageCatalog struct {
 	// Modules is keyed by the name a program imports, such as "hashlib" or
 	// "cryptography.hazmat.primitives.hashes".
 	Modules map[string]*Module `json:"modules"`
+	// prefixes is the immutable index of dotted module names shared by all files.
+	prefixes map[string]bool
 	// Names holds the tables of algorithm names that a program gives as a
 	// string, such as "sha256" in hashlib.new("sha256"). A Spec refers to a
 	// table by its key (see Spec.Tables). The names are in lower case.
@@ -372,6 +374,15 @@ func LoadCatalog() (*Catalog, error) {
 			if err := json.Unmarshal(data, &lc); err != nil {
 				catalogErr = fmt.Errorf("cryptography: cannot read the embedded %s catalogue: %v", id, err)
 				return
+			}
+			lc.prefixes = make(map[string]bool, len(lc.Modules))
+			for name := range lc.Modules {
+				lc.prefixes[name] = true
+				for i := range name {
+					if name[i] == '.' {
+						lc.prefixes[name[:i]] = true
+					}
+				}
 			}
 			c.Languages[id] = &lc
 		}

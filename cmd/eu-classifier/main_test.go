@@ -209,6 +209,7 @@ func TestLinks(t *testing.T) {
 	})
 	for name, target := range map[string]string{
 		"sub/COPYING": "../LICENSE",
+		"alias.go":    "app.py", // sorted before app.py, but must not choose the parser
 		"linked.py":   "app.py",
 		"NOTICE":      "../outside/NOTICE",
 		"secret.py":   "../outside/secret.py",

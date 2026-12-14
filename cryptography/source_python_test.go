@@ -696,3 +696,56 @@ func TestDoubleKey(t *testing.T) {
 		}
 	}
 }
+
+func TestRepeatedImportConflicts(t *testing.T) {
+	// Unrelated conflicts must not use up the diagnostic budget. A later
+	// catalogued import makes the first conflict of the name relevant.
+	var src strings.Builder
+	for i := 0; i <= maxConflicts; i++ {
+		fmt.Fprintf(&src, "import a as x%d\nimport b as x%d\n", i, i)
+	}
+	src.WriteString("import a as h\nimport b as h\nimport hashlib as h\nh.sha256()")
+	found, issues := newScanner(t).InspectSource("app.py", []byte(src.String()))
+	if len(found) != 1 || found[0].Name != "SHA-256" || len(issues) != 1 ||
+		issues[0].Code != "CRYPTOGRAPHY_AMBIGUOUS_SYMBOL" || issues[0].Line != 2*(maxConflicts+1)+2 {
+		t.Fatalf("findings=%+v issues=%+v", found, issues)
+	}
+}
+
+func TestImportConflictLimit(t *testing.T) {
+	for _, n := range []int{maxConflicts - 1, maxConflicts, maxConflicts + 1} {
+		var src strings.Builder
+		for i := 0; i < n; i++ {
+			fmt.Fprintf(&src, "import hashlib as h%d\nimport other as h%d\n", i, i)
+		}
+		_, issues := newScanner(t).InspectSource("app.py", []byte(src.String()))
+		if len(issues) != min(n, maxConflicts) {
+			t.Fatalf("%d conflicting aliases: got %d diagnostics", n, len(issues))
+		}
+		for i, issue := range issues {
+			if issue.Code != "CRYPTOGRAPHY_AMBIGUOUS_SYMBOL" || issue.Line != 2*(i+1) {
+				t.Fatalf("issue %d: %+v", i, issue)
+			}
+		}
+	}
+}
+
+func BenchmarkPythonInspection(b *testing.B) {
+	scanner, err := New()
+	if err != nil {
+		b.Fatal(err)
+	}
+	for _, tc := range []struct{ name, src string }{
+		{"small", "import hashlib\nhashlib.sha256()\n"},
+		{"unrelated", "import os\nprint(os.getcwd())\n"},
+		{"repeatedAlias", strings.Repeat("import a as h\nimport b as h\n", 512)},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			src := []byte(tc.src)
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				scanner.InspectSource("app.py", src)
+			}
+		})
+	}
+}

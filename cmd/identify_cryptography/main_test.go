@@ -493,6 +493,7 @@ func TestSymbolicLinks(t *testing.T) {
 	for link, target := range map[string]string{
 		filepath.Join(parent, "link"):    dir,
 		filepath.Join(dir, "elsewhere"):  other,
+		filepath.Join(dir, "a.py"):       filepath.Join(dir, "main.go"),
 		filepath.Join(dir, "zz_copy.go"): filepath.Join(dir, "main.go"),
 	} {
 		if err := os.Symlink(target, link); err != nil {

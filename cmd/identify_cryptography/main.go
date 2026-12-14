@@ -628,6 +628,9 @@ func sourceFiles(args []string, cwd string, ignore scanpaths.Patterns, tests boo
 					add(path, path, lang) // a link that leads nowhere: scanFiles reports it
 					return nil
 				}
+				if scanreport.PreferTarget(target, resolved, lang) {
+					return nil
+				}
 				real, mode = resolved, fi.Mode().Type()
 			}
 			if !mode.IsRegular() {

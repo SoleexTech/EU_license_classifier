@@ -124,6 +124,18 @@ func Reason(err error) error {
 	return err
 }
 
+// PreferTarget lets a directory walk select the parser from the actual
+// source file when an earlier symlink gives it another language's suffix.
+// A target outside the walk cannot be picked up later.
+func PreferTarget(root, target string, alias cryptography.Language) bool {
+	lang, ok := cryptography.LanguageOf(target)
+	if !ok || lang.ID == alias.ID {
+		return false
+	}
+	rel, err := filepath.Rel(root, target)
+	return err == nil && filepath.IsLocal(rel)
+}
+
 // OtherSource identifies common unsupported source files, excluding ordinary
 // data. A Python stub (.pyi) is not one: it declares types and holds no code
 // that runs. A file whose extension is that of a language the scanner reads

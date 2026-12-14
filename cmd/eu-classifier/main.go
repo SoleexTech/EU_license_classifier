@@ -177,6 +177,9 @@ func scan(root string, tests bool) (*report, error) {
 			}
 			return nil
 		}
+		if real != path && scanreport.PreferTarget(root, real, lang) {
+			return nil
+		}
 		parts := strings.Split(rel, "/")
 		dirs := parts[:len(parts)-1]
 		for _, dir := range dirs {

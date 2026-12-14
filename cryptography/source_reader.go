@@ -82,7 +82,7 @@ func (d *dialect) inspect(cat *Catalog, path string, src []byte, strict bool) ([
 		cat:      lc,
 		path:     path,
 		toks:     lex(src, d.syntax),
-		prefixes: map[string]bool{},
+		prefixes: lc.prefixes,
 		imports:  map[variable][]int{},
 		block:    map[int]int{},
 		assigns:  map[int]bool{},
@@ -119,15 +119,26 @@ func (d *dialect) inspect(cat *Catalog, path string, src []byte, strict bool) ([
 		if s.globals[v] {
 			v.scope = 0
 		}
-		catalogued := false
-		for _, c := range s.imports[v] {
-			catalogued = catalogued || s.prefixes[s.bound[c].module]
-		}
-		if !catalogued || seen[v] || len(seen) >= maxConflicts {
+		// Check the complete list once per name, including names with
+		// no catalogue match. Only reported conflicts count toward the cap.
+		if seen[v] {
 			continue
 		}
 		seen[v] = true
+		catalogued := false
+		for _, c := range s.imports[v] {
+			if s.prefixes[s.bound[c].module] {
+				catalogued = true
+				break
+			}
+		}
+		if !catalogued {
+			continue
+		}
 		issues = append(issues, SourceIssue{"CRYPTOGRAPHY_AMBIGUOUS_SYMBOL", s.toks[i].line, "the imports of one scope give " + strconv.Quote(v.name) + " two meanings"})
+		if len(issues) == maxConflicts {
+			break
+		}
 	}
 	field := false
 	for i, t := range s.toks {
@@ -250,13 +261,6 @@ type sourceScan struct {
 }
 
 func (s *sourceScan) scan() []Finding {
-	for name := range s.cat.Modules {
-		for i := 0; i <= len(name); i++ {
-			if i == len(name) || name[i] == '.' {
-				s.prefixes[name[:i]] = true
-			}
-		}
-	}
 	s.brackets()
 	s.d.bind(s)
 	if len(s.bound) == 0 {
