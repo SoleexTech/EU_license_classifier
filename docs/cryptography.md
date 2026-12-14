@@ -601,9 +601,10 @@ to it (5364 files) was scanned in under five seconds, without an error.
   from stalling a scan.
 - **Python: names the file does not show.** A relative import
   (`from . import hashes`) hides an outer import of that name. The reader
-  does not inspect the local module. A simple reassignment in the import's
-  block (`h = other`) hides the import after the right-hand side. A wrapper
-  such as `h = wrap(h)` or a conditional assignment can retain the import.
+  does not inspect the local module. A simple reassignment (`h = other`) hides
+  the import after the right-hand side through the end of that block,
+  including nested statements. After a conditional block the original
+  import is possible again. A wrapper such as `h = wrap(h)` can retain it.
   Only that plain form hides the import. After a `for` target,
   `with ... as h`, `del h`, a tuple or chained assignment (`h, k = a, b`,
   `h = k = other`) or `h += 1`, a use of the name is still reported. The

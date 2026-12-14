@@ -106,6 +106,7 @@ jobs:
         if: matrix.go == 'stable'
         run: |
           python -m pip install --quiet wheel==0.48.0
+          python scripts/test_preview_versions.py
           (cd "$RUNNER_TEMP" && python "$GITHUB_WORKSPACE/scripts/build_preview_wheel.py")
           python scripts/check_preview_wheel.py "$RUNNER_TEMP"/eu_license_classifier_preview-*.whl
 

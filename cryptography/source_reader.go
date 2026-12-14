@@ -86,7 +86,7 @@ func (d *dialect) inspect(cat *Catalog, path string, src []byte, strict bool) ([
 		imports:  map[variable][]int{},
 		block:    map[int]int{},
 		assigns:  map[int]bool{},
-		until:    map[int]int{},
+		shadows:  map[int][]int{},
 		bound:    map[int]binding{},
 		globals:  map[variable]bool{},
 		choices:  map[[2]int]bool{},
@@ -206,10 +206,10 @@ type sourceScan struct {
 	imports   map[variable][]int
 	block     map[int]int
 	conflicts []int
-	// assigns marks simple assignment targets. until gives the first
-	// token after an assignment that replaces an import in its own block.
+	// assigns marks simple assignment targets. For each import, shadows
+	// lists the starts and ends of the ranges where assignments hide it.
 	assigns map[int]bool
-	until   map[int]int
+	shadows map[int][]int
 
 	// scope is the scope of each token (see variable) and outer the scope
 	// around each scope other than the file. classes holds the scopes that
@@ -367,7 +367,10 @@ func (s *sourceScan) indexImports() {
 	// between them that is indented less: the statements of a block run
 	// one after the other. A body on the line of its header is a block of
 	// its own.
-	type level struct{ column, id int }
+	type level struct {
+		column, id int
+		hidden     []int // imports first hidden at this level
+	}
 	var stack []level
 	ids, id := 0, 0
 	first := map[variable]binding{}
@@ -377,32 +380,40 @@ func (s *sourceScan) indexImports() {
 		case k > 0 && stmts[k-1][1] == st[0]:
 			ids++
 			id = ids
+			// Pop this inline body on the next logical line.
+			stack = append(stack, level{column: -1, id: id})
 		case k > 0 && s.toks[st[0]-1].line == s.toks[st[0]].line:
 			// A statement after a semicolon ("a = 1; import b", and
 			// "if x: a = 1; import b") is in the block of the statement
 			// before it: the token that ends that one is on this line.
 		default:
 			column := s.toks[st[0]].column
-			for len(stack) > 0 && stack[len(stack)-1].column > column {
+			for len(stack) > 0 {
+				top := stack[len(stack)-1]
+				if top.column >= 0 && top.column <= column {
+					break
+				}
+				for _, c := range top.hidden {
+					s.shadows[c] = append(s.shadows[c], st[0])
+				}
 				stack = stack[:len(stack)-1]
 			}
 			if len(stack) == 0 || stack[len(stack)-1].column < column {
 				ids++
-				stack = append(stack, level{column, ids})
+				stack = append(stack, level{column: column, id: ids})
 			}
 			id = stack[len(stack)-1].id
 		}
-		// Evaluate the RHS with the old binding. A conditional assignment
-		// in a different block cannot rule out the original import.
+		// The RHS still reads the old binding. Hide earlier imports in
+		// this body and its children, then restore them on dedent. A
+		// later import has its own token and starts visible.
 		if i := st[0]; s.assigns[i] {
 			list := s.imports[variable{s.scope[i], s.toks[i].text}]
-			for j := len(list) - 1; j >= max(0, len(list)-importWindow); j-- {
-				c := list[j]
-				if s.block[c] == id {
-					if s.until[c] == 0 {
-						s.until[c] = st[1]
-					}
-					break
+			top := &stack[len(stack)-1]
+			for _, c := range list[max(0, len(list)-importWindow):] {
+				if len(s.shadows[c])%2 == 0 {
+					s.shadows[c] = append(s.shadows[c], st[1])
+					top.hidden = append(top.hidden, c)
 				}
 			}
 		}
@@ -501,7 +512,9 @@ func (s *sourceScan) importAt(i int) (binding, bool) {
 		v := variable{scope, name}
 		if list := s.imports[v]; len(list) > 0 {
 			c := s.importFor(list, i, scope == s.scope[i])
-			if end := s.until[c]; end != 0 && i >= end {
+			// An odd number of boundaries through i means the assignment
+			// still applies. The final range can extend to EOF.
+			if sort.SearchInts(s.shadows[c], i+1)%2 != 0 {
 				return binding{}, false
 			}
 			b := s.bound[c]

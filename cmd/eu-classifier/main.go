@@ -272,6 +272,10 @@ func scan(root string, tests bool) (*report, error) {
 
 func main() { log.SetOutput(io.Discard); os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 func run(args []string, out, stderr io.Writer) int {
+	return runWithScanner(args, out, stderr, scan)
+}
+
+func runWithScanner(args []string, out, stderr io.Writer, scan func(string, bool) (*report, error)) int {
 	if len(args) == 1 && args[0] == "schema" {
 		if _, err := out.Write(schema); err != nil {
 			fmt.Fprintln(stderr, err)

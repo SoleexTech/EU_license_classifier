@@ -1,4 +1,5 @@
 """Install a local Linux preview wheel and test the four installed commands."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def check_versions(history, released):
+    if len(history) < 2:
+        raise ValueError("An upgrade requires two preview versions")
     versions = [Version(value) for value in history]
     for version in versions:
         if version.dev is None or str(version) != f"{version.base_version}.dev{version.dev}":
@@ -22,13 +25,30 @@ def check_versions(history, released):
         if new <= old or new.dev <= old.dev:
             raise ValueError(f"Preview must advance from {old}, got {new}")
     latest = versions[-1]
-    expected = (released.major, released.minor, released.micro + 1)
-    if latest.release != expected:
-        raise ValueError(f"Expected the next patch after {released}, got {latest}")
+    # Recording a release must not invalidate its last preview. Once a
+    # later preview exists it can target only the following patch.
+    following = (released.major, released.minor, released.micro + 1)
+    if latest.release not in (released.release, following):
+        raise ValueError(f"Expected the current or next patch of {released}, got {latest}")
     return latest
 
 
-def check(wheel, work):
+def previous_fixture(work, version):
+    """Provide an installed version for CI without publishing old binaries."""
+    stage = work / "fixture"
+    info = stage / f"eu_license_classifier_preview-{version}.dist-info"
+    info.mkdir(parents=True)
+    (info / "METADATA").write_text(
+        f"Metadata-Version: 2.1\nName: eu-license-classifier-preview\nVersion: {version}\n",
+        encoding="utf-8")
+    (info / "WHEEL").write_text(
+        "Wheel-Version: 1.0\nRoot-Is-Purelib: false\nTag: py3-none-linux_x86_64\n",
+        encoding="utf-8")
+    subprocess.run([sys.executable, "-m", "wheel", "pack", stage], cwd=work, check=True)
+    return next(work.glob("*.whl"))
+
+
+def check(wheel, work, previous=None):
     history = (ROOT / "scripts/preview_versions.txt").read_text(encoding="utf-8").splitlines()
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     released = max(map(Version, re.findall(r"^## \[(\d+\.\d+\.\d+)\]", changelog, re.M)))
@@ -39,7 +59,6 @@ def check(wheel, work):
     for doc in ("README.md", "docs/repository-scan.md"):
         if expected not in (ROOT / doc).read_text(encoding="utf-8"):
             raise ValueError(f"Update the wheel filename in {doc}")
-
 
     if f"/badge/preview-{version}-" not in (ROOT / "README.md").read_text(encoding="utf-8"):
         raise ValueError("Update the preview badge in README.md")
@@ -56,18 +75,32 @@ def check(wheel, work):
                                f"{result.stderr}\n{result.stdout}")
         return result.stdout
 
-    run(sys.executable, "-m", "pip", "--python", prefix / "bin/python",
-        "install", "--no-index", "--no-deps", wheel)
-    installed = run("python", "-c", "from importlib.metadata import version; "
-                    "print(version('eu-license-classifier-preview'))").strip()
-    if installed != str(version):
-        raise AssertionError(f"Installed {installed}, expected {version}")
+    def install(target, artifact, want):
+        python = target / "bin/python"
+        run(sys.executable, "-m", "pip", "--python", python,
+            "install", "--no-index", "--no-deps", "--upgrade", artifact)
+        installed = run(python, "-c", "from importlib.metadata import version; "
+                        "print(version('eu-license-classifier-preview'))").strip()
+        if installed != str(want):
+            raise AssertionError(f"Installed {installed}, expected {want}")
+
+    fresh = work / "fresh"
+    venv.create(fresh, with_pip=False)
+    install(fresh, wheel, version)
+    schema = run(fresh / "bin/eu-classifier", "schema")
+    install(prefix, previous or previous_fixture(work, history[-2]), history[-2])
+    install(prefix, wheel, version)
+    if run("eu-classifier", "schema") != schema:
+        raise AssertionError("Upgrade changed the embedded schema")
     project = work / "project"
     project.mkdir()
     app = project / "app.py"
     app.write_text("""# SPDX-License-Identifier: MIT
 import hashlib as h
 h.sha256()
+if custom:
+    h = Local()
+    h.md5()
 def local():
     from . import h
     return h.md5()
@@ -115,5 +148,9 @@ h.md5()
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("wheel", type=Path)
+    parser.add_argument("previous", type=Path, nargs="?")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        check(Path(sys.argv[1]).resolve(), Path(tmp))
+        check(args.wheel.resolve(), Path(tmp), args.previous and args.previous.resolve())

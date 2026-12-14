@@ -113,7 +113,11 @@ func TestReportDestination(t *testing.T) {
 	}
 	for _, to := range []string{dest, filepath.Join(filepath.Dir(dest), "none", "report.json")} {
 		var out, stderr bytes.Buffer
-		if rc := run([]string{"scan", dir, "--json", to}, &out, &stderr); rc != 1 || !strings.HasPrefix(stderr.String(), "cannot create report: ") || out.Len() != 0 {
+		noScan := func(string, bool) (*report, error) {
+			t.Fatal("started scanning before rejecting the output path")
+			return nil, nil
+		}
+		if rc := runWithScanner([]string{"scan", dir, "--json", to}, &out, &stderr, noScan); rc != 1 || !strings.HasPrefix(stderr.String(), "cannot create report: ") || out.Len() != 0 {
 			t.Errorf("%s: exit %d, %q %q", to, rc, stderr.String(), out.String())
 		}
 	}
