@@ -8,9 +8,9 @@
 <p align="center">
   <a href="https://github.com/SoleexTech/EU_license_classifier/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SoleexTech/EU_license_classifier/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://pkg.go.dev/github.com/SoleexTech/EU_license_classifier"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/SoleexTech/EU_license_classifier.svg"></a>
-  <img alt="Go 1.22 or newer" src="https://img.shields.io/badge/go-1.22%2B-00ADD8?logo=go&logoColor=white">
+  <img alt="Source builds require Go 1.22 or newer" src="https://img.shields.io/badge/source_build-Go_1.22%2B-00ADD8?logo=go&logoColor=white">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
-  <a href="CHANGELOG.md"><img alt="Release: v0.1.0" src="https://img.shields.io/badge/release-v0.1.0-2ecc71"></a>
+  <a href="CHANGELOG.md"><img alt="Preview 0.1.1.dev5" src="https://img.shields.io/badge/preview-0.1.1.dev5-blue"></a>
 </p>
 
 <p align="center">
@@ -23,9 +23,9 @@
   <a href="docs/roadmap.md"><b>Roadmap</b></a>
 </p>
 
-**EU_license_classifier** is three scanners in one Go module. Each one is a
-command-line tool and a Go library. Each works offline and writes text or
-JSON.
+**EU_license_classifier** scans a repository offline for software licenses,
+cryptography and AI model licenses. Run `eu-classifier scan .` for one JSON
+report with evidence and coverage gaps, or use the three scanners separately.
 
 | | Scanner | It reads | It tells you |
 | --- | --- | --- | --- |
@@ -46,11 +46,31 @@ The cryptography and model license scanners were written for this project.
 
 ## Quick start
 
-For a [combined repository report](docs/repository-scan.md), run
-`eu-classifier scan .` with a prebuilt executable. To build it from this
-checkout, run `go build -o eu-classifier ./cmd/eu-classifier`.
+### Scan a repository
 
-Building from source requires Go 1.22 or newer.
+**Linux x86-64 preview · Python and pip** — If you have the local wheel,
+install it in a virtual environment. The wheel includes all four commands
+and runs without Go. [Build instructions](docs/repository-scan.md#build-the-python-preview)
+are available for maintainers. The preview is not published on PyPI.
+
+```bash
+python -m pip install --no-index ./eu_license_classifier_preview-0.1.1.dev5-py3-none-linux_x86_64.whl
+eu-classifier scan ./project
+```
+
+**Source build · Go 1.22 or newer** — From this checkout, run
+
+```bash
+go build -o eu-classifier ./cmd/eu-classifier
+./eu-classifier scan ./project
+```
+
+The [combined report](docs/repository-scan.md) groups matching algorithms
+across Go and Python files and keeps each source location. Unsupported
+source types can still supply license evidence. When cryptography coverage
+is partial, the command keeps the findings and exits with status `5`.
+
+### Individual commands
 
 **1. Install** the scanners you need:
 
