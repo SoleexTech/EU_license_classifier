@@ -274,6 +274,10 @@ func TestPythonNames(t *testing.T) {
 		{"comparison", "if digest == md5:\n    pass", "MD5"},
 		{"subscript", "table[md5] = 1", "MD5"},
 		{"annotation", "context: ssl.SSLContext = make()", "TLS"},
+		{"annotation by an imported name", "from ssl import SSLContext\ncontext: SSLContext = make()", "TLS"},
+		{"annotation of an attribute", "from ssl import SSLContext\nself.context: SSLContext = context", "TLS"},
+		{"annotation after a colon", "from ssl import SSLContext\nif tls: context: SSLContext = make()", "TLS"},
+		{"annotation, and the target of that name", "from ssl import SSLContext\nSSLContext: SSLContext = None", "TLS"},
 
 		// A function with a variable of that name does not use the import.
 		{"parameter", "def f(md5):\n    return md5(b'')", ""},
@@ -510,6 +514,11 @@ func TestImportAlternatives(t *testing.T) {
 		{"body on the line of try", "try: import hashlib\nexcept ImportError: hashlib = None\nhashlib.md5()", "MD5"},
 		{"body on the line of if", "import sys\nif sys.version_info > (3,): from hashlib import md5\nmd5(b'x')", "MD5"},
 		{"body on the line of def", "def f(): import hashlib; return hashlib.md5()\ndef g(): return hashlib.sha1()", "MD5"},
+		{"import after a semicolon in the body of try",
+			"try: ok = True; import hashlib as h\nexcept ImportError: ok = False; h = None\nh.md5()", "MD5"},
+		{"assignment after a semicolon in the body of if", "import hashlib as h\nif legacy: pass; h = None\nh.md5()", "MD5"},
+		{"import after a semicolon in the body of if", "import hashlib as h\nif legacy: pass; import oldlib as h\nh.md5()", "MD5"},
+		{"assignment after a semicolon in the block", "import hashlib as h\nx = 1; h = None\nh.md5()", ""},
 		{"relative import hides outer module", "import hashlib\ndef f():\n    from . import hashlib\n    return hashlib.md5()\nhashlib.sha256()", "SHA-256"},
 		{"relative alias hides outer function", "from hashlib import md5\ndef f():\n    from ...local import (digest as md5,)\n    return md5()", ""},
 		{"assignment after use", "def f():\n    import hashlib as h\n    h = h.sha256()\n    return h.md5()", "SHA-256"},

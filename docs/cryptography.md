@@ -604,6 +604,12 @@ to it (5364 files) was scanned in under five seconds, without an error.
   does not inspect the local module. A simple reassignment in the import's
   block (`h = other`) hides the import after the right-hand side. A wrapper
   such as `h = wrap(h)` or a conditional assignment can retain the import.
+  Only that plain form hides the import. After a `for` target,
+  `with ... as h`, `del h`, a tuple or chained assignment (`h, k = a, b`,
+  `h = k = other`) or `h += 1`, a use of the name is still reported. The
+  rule goes by the place in the file: a function written above the
+  reassignment is still read with the import, although it may run later.
+  In both cases the reader reports a use rather than miss one.
   The reader does not resolve
   star imports (`from hashlib import *`) or names built when the program
   runs (`getattr(hashlib, name)`). `exec` and changes made through

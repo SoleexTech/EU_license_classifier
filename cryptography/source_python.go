@@ -254,6 +254,7 @@ func localsPython(s *sourceScan) {
 		return found
 	}
 	assigned := map[variable]int{}
+	annotation := map[int]bool{}
 	for _, st := range statements {
 		from, to := st[0], st[1]
 		if s.imported[from] {
@@ -294,6 +295,11 @@ func localsPython(s *sourceScan) {
 		}
 		if len(equals) == 0 {
 			continue
+		}
+		// The annotation of a target is read, not bound: the name before
+		// the "=" of "context: SSLContext = make()".
+		if c := colon(from, equals[0], false); c >= 0 && c < equals[0]-1 && !pythonKeywords[first] {
+			annotation[equals[0]-1] = true
 		}
 		plain := len(equals) == 1 && first != "" && !pythonKeywords[first] &&
 			(equals[0] == from+1 || (from+1 < to && s.toks[from+1].is(":")))
@@ -462,12 +468,13 @@ func localsPython(s *sourceScan) {
 		}
 	}
 	// A name is read wherever it stands and is not bound: not a target, and
-	// not the keyword of an argument (f(key_size=2048)).
+	// not the keyword of an argument (f(key_size=2048)). An annotation
+	// before "=" is read.
 	for i := range s.toks {
 		if _, ok := name(i); !ok || s.imported[i] {
 			continue
 		}
-		if i+1 < len(s.toks) && s.toks[i+1].is("=") && (s.depth[i] == 0 || s.toks[i-1].is("(") || s.toks[i-1].is(",")) {
+		if i+1 < len(s.toks) && s.toks[i+1].is("=") && !annotation[i] && (s.depth[i] == 0 || s.toks[i-1].is("(") || s.toks[i-1].is(",")) {
 			s.binding[i] = true
 		}
 		if s.binding[i] {

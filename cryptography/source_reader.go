@@ -369,21 +369,20 @@ func (s *sourceScan) indexImports() {
 	// its own.
 	type level struct{ column, id int }
 	var stack []level
-	ids, column := 0, 0
+	ids, id := 0, 0
 	first := map[variable]binding{}
 	stmts := s.statements()
 	for k, st := range stmts {
-		id := 0
 		switch {
 		case k > 0 && stmts[k-1][1] == st[0]:
 			ids++
 			id = ids
+		case k > 0 && s.toks[st[0]-1].line == s.toks[st[0]].line:
+			// A statement after a semicolon ("a = 1; import b", and
+			// "if x: a = 1; import b") is in the block of the statement
+			// before it: the token that ends that one is on this line.
 		default:
-			// The second statement of a line ("a = 1; import b") is in the
-			// block of the first.
-			if k == 0 || s.toks[stmts[k-1][0]].line != s.toks[st[0]].line {
-				column = s.toks[st[0]].column
-			}
+			column := s.toks[st[0]].column
 			for len(stack) > 0 && stack[len(stack)-1].column > column {
 				stack = stack[:len(stack)-1]
 			}
