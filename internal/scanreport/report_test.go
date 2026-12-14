@@ -143,6 +143,7 @@ func TestReadSource(t *testing.T) {
 func TestOtherSource(t *testing.T) {
 	for name, want := range map[string]bool{
 		"app.js": true, "lib/Main.java": true, "x.RS": true, "a.b.cpp": true, "native.h": true,
+		"APP.PY": true, "MAIN.GO": true, "app.Py": true, "TYPES.PYI": false, "DATA.JSON": false,
 		"main.go": false, "app.py": false, "types.pyi": false, "data.json": false, "README.md": false, "Makefile": false, "js": false,
 	} {
 		if got := OtherSource(name); got != want {

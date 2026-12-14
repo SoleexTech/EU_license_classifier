@@ -99,6 +99,33 @@ func TestMixedReport(t *testing.T) {
 		t.Fatal(out.String())
 	}
 }
+
+// TestReportDestination checks that a report file that exists, or whose
+// directory does not, is refused, and that the file is left as it was. A
+// source file whose extension differs from a language's only by case is
+// not read: the report says so.
+func TestReportDestination(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"OLD.PY": "import hashlib\nhashlib.md5()", "app.py": "import hashlib\nhashlib.sha256()"})
+	dest := filepath.Join(t.TempDir(), "report.json")
+	if err := os.WriteFile(dest, []byte("kept"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, to := range []string{dest, filepath.Join(filepath.Dir(dest), "none", "report.json")} {
+		var out, stderr bytes.Buffer
+		if rc := run([]string{"scan", dir, "--json", to}, &out, &stderr); rc != 1 || !strings.HasPrefix(stderr.String(), "cannot create report: ") || out.Len() != 0 {
+			t.Errorf("%s: exit %d, %q %q", to, rc, stderr.String(), out.String())
+		}
+	}
+	if body, err := os.ReadFile(dest); err != nil || string(body) != "kept" {
+		t.Errorf("the report that was there: %q, %v", body, err)
+	}
+	r, text, rc := scanned(t, dir)
+	if got := issues(r.Cryptography.Scan); rc != 5 || got != "UNSUPPORTED_LANGUAGE OLD.PY:0 .PY" || len(r.Cryptography.Assets) != 1 {
+		t.Errorf("exit %d, issues %q: %s", rc, got, text)
+	}
+}
+
 func TestSchemaAndUsage(t *testing.T) {
 	var out, stderr bytes.Buffer
 	if run([]string{"schema"}, &out, &stderr) != 0 || !json.Valid(out.Bytes()) {

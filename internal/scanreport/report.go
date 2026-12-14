@@ -25,6 +25,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/SoleexTech/EU_license_classifier/cryptography"
 	"github.com/SoleexTech/EU_license_classifier/internal/diagnostics"
 	"github.com/SoleexTech/EU_license_classifier/internal/results"
 	"github.com/SoleexTech/EU_license_classifier/modellicense"
@@ -125,11 +126,19 @@ func Reason(err error) error {
 
 // OtherSource identifies common unsupported source files, excluding ordinary
 // data. A Python stub (.pyi) is not one: it declares types and holds no code
-// that runs.
+// that runs. A file whose extension is that of a language the scanner reads
+// in other letters (APP.PY, MAIN.GO) is one: the scanner goes by the
+// extension as written and does not read it.
 func OtherSource(name string) bool {
-	switch strings.ToLower(filepath.Ext(name)) {
+	ext := filepath.Ext(name)
+	lower := strings.ToLower(ext)
+	switch lower {
 	case ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".java", ".kt", ".cs", ".rs", ".php", ".c", ".h", ".cc", ".cpp", ".hpp", ".rb", ".swift", ".scala":
 		return true
+	}
+	if lower != ext {
+		_, ok := cryptography.LanguageOf("x" + lower)
+		return ok
 	}
 	return false
 }

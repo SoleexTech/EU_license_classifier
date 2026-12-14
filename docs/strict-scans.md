@@ -76,7 +76,9 @@ Use the JSON for the complete diagnostic list.
   execution.
   Explicit unsupported files and common unsupported source extensions found
   during traversal produce `UNSUPPORTED_LANGUAGE`. Extension detection is
-  heuristic. Hidden directories and `-ignore_paths_re` apply to these files.
+  heuristic. The scanner goes by the extension as written: `APP.PY` and
+  `MAIN.GO` are not read, and get this diagnostic. Hidden directories and
+  `-ignore_paths_re` apply to these files.
   The test and directory rules of a language do not: such a file has no
   language that the scanner knows. So a JavaScript file in `testdata` or in
   `node_modules` is reported. A Python stub (`.pyi`) is not: it holds no

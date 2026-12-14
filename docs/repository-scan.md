@@ -11,7 +11,8 @@ eu-classifier schema > report.schema.json
 ```
 
 The scan uses strict checks by default. Omit `--json` to print JSON to stdout.
-A named destination must be new. Keep outputs outside the input directory
+A named destination must be new: the command checks that before it scans.
+Keep outputs outside the input directory
 so later scans do not read previously exported evidence. Use `--tests` to
 include test files in cryptography analysis.
 

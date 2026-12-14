@@ -325,6 +325,19 @@ func run(args []string, out, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "cannot open input: %q\n", err.Error())
 		return 1
 	}
+	// Refuse a report that cannot be created before the scan, not after it.
+	if *dest != "-" {
+		_, err := os.Lstat(*dest)
+		if err == nil {
+			err = &fs.PathError{Op: "open", Path: *dest, Err: fs.ErrExist}
+		} else if errors.Is(err, fs.ErrNotExist) {
+			_, err = os.Stat(filepath.Dir(*dest))
+		}
+		if err != nil {
+			fmt.Fprintf(stderr, "cannot create report: %q\n", err.Error())
+			return 1
+		}
+	}
 	r, err := scan(root, *tests)
 	if err != nil {
 		fmt.Fprintf(stderr, "cannot scan: %q\n", err.Error())
