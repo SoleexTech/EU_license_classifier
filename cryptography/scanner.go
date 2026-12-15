@@ -92,8 +92,15 @@ func (s *Scanner) ScanFile(path string) ([]Finding, error) {
 // then. The readers of the other languages do not check the syntax: they
 // report what they recognise.
 func (s *Scanner) ScanSource(path string, src []byte) ([]Finding, error) {
-	lang, ok := LanguageOf(path)
-	if !ok {
+	lang, _ := LanguageOf(path)
+	return s.ScanSourceAs(lang, path, src)
+}
+
+// ScanSourceAs is ScanSource for a file whose name does not show its
+// language: a link named app.py that leads to a Go file. lang comes from
+// LanguageOf or Languages, and path is only the name in the findings.
+func (s *Scanner) ScanSourceAs(lang Language, path string, src []byte) ([]Finding, error) {
+	if lang.read == nil {
 		lang = languages[0] // Go
 	}
 	return lang.read(s.cat, path, src)
@@ -109,8 +116,14 @@ type SourceIssue struct {
 // InspectSource rejects unsupported extensions and reports known gaps in
 // coverage. The Python reader checks delimiters, not the full grammar.
 func (s *Scanner) InspectSource(path string, src []byte) ([]Finding, []SourceIssue) {
-	lang, ok := LanguageOf(path)
-	if !ok {
+	lang, _ := LanguageOf(path)
+	return s.InspectSourceAs(lang, path, src)
+}
+
+// InspectSourceAs is InspectSource for a file whose name does not show its
+// language (see ScanSourceAs).
+func (s *Scanner) InspectSourceAs(lang Language, path string, src []byte) ([]Finding, []SourceIssue) {
+	if lang.read == nil {
 		return nil, []SourceIssue{{"UNSUPPORTED_LANGUAGE", 0, "unsupported extension"}}
 	}
 	if lang.ID == pythonLanguage.ID {

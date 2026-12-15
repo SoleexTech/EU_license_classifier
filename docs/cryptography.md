@@ -97,10 +97,15 @@ Python virtual environment in a directory such as `venv`: leave it out with
 `-ignore_paths_re venv`.
 
 A symbolic link given on the command line is followed. Inside a directory, a
-link to a directory is not followed, and a link to a file is read. Only
-regular files are read: a named pipe or a device with a `.go` name is passed
-over, so it cannot block the scan. A file that several paths lead to is
-scanned once. When a path leads to no file of these languages, a note on
+link to a directory is not followed, and a link to a file is read. When a
+link with the name of one language leads to a file of another, the file says
+the language: `alias.py` that leads to `real.go` is read as Go. Inside a
+directory, such a link is passed over when its file is in that directory
+too. The file is then read under its own name, by the usual rules.
+
+Only regular files are read: a named pipe or a device with a `.go` name is
+passed over, so it cannot block the scan. A file that several paths lead to
+is scanned once. When a path leads to no file of these languages, a note on
 standard error says so.
 
 ### How files are named

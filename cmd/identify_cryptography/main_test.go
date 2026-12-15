@@ -517,6 +517,34 @@ func TestSymbolicLinks(t *testing.T) {
 			t.Errorf("output has %q", unwanted)
 		}
 	}
+
+	// A link is read as the file it leads to, under the name of the link:
+	// when it is named by itself, and when it leads to another directory,
+	// whichever of the two directories comes first.
+	stdout, stderr, status := identifyCryptography(t, dir, "-strict", "a.py")
+	for _, want := range []string{"scan_status=complete analyzed=1 needs_review=false\n", "a.py:12:10 AES-256-GCM (", "in 1 Go file."} {
+		if status != 0 || !strings.Contains(stderr+stdout, want) {
+			t.Errorf("a.py: exit status %d, output has no %q", status, want)
+		}
+	}
+	base := t.TempDir()
+	for _, sub := range []string{"d1", "d2"} {
+		if err := os.Mkdir(filepath.Join(base, sub), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(base, "d2", "x.py"), []byte("import hashlib\nhashlib.md5()\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join("..", "d2", "x.py"), filepath.Join(base, "d1", "a.go")); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range [][3]string{{"d1", "d2", "d1/a.go:2:1 MD5 ("}, {"d2", "d1", "d2/x.py:2:1 MD5 ("}} {
+		stdout, _, status = identifyCryptography(t, base, tc[0], tc[1])
+		if status != 0 || !strings.Contains(stdout, tc[2]) || !strings.Contains(stdout, "1 use of 1 algorithm and 0 protocols in 1 Python file.") {
+			t.Errorf("%s %s: exit status %d, output has no %q", tc[0], tc[1], status, tc[2])
+		}
+	}
 }
 
 // TestSSL30 checks that SSL 3.0 is not shown as a version of TLS. CycloneDX

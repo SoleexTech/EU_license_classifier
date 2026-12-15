@@ -260,7 +260,7 @@ func scanFiles(scanner *cryptography.Scanner, files []sourceFile, maxSize int64,
 			continue
 		}
 		if scan != nil {
-			found, issues := scanner.InspectSource(f.name, src)
+			found, issues := scanner.InspectSourceAs(f.lang, f.name, src)
 			excluded := false
 			for _, issue := range issues {
 				scan.Add(issue.Code, f.name, issue.Line, issue.Detail)
@@ -278,7 +278,7 @@ func scanFiles(scanner *cryptography.Scanner, files []sourceFile, maxSize int64,
 		}
 		// The scanner is given the name the output shows, so the findings
 		// and the errors of the parser carry it, not the absolute path.
-		found, err := scanner.ScanSource(f.name, src)
+		found, err := scanner.ScanSourceAs(f.lang, f.name, src)
 		if err != nil {
 			log.Printf("cannot scan %v", err) // the error starts with the name and the position
 			failed++
@@ -602,7 +602,13 @@ func sourceFiles(args []string, cwd string, ignore scanpaths.Patterns, tests boo
 				return nil
 			}
 			// A file named on the command line is scanned whatever its name.
-			if path != target {
+			// When the name is a link, the file it leads to says the
+			// language: alias.py that leads to real.go is a Go file.
+			if path == target {
+				if l, is := cryptography.LanguageOf(target); is {
+					lang = l
+				}
+			} else {
 				if ignore.Matches(name) {
 					return nil
 				}
@@ -630,6 +636,10 @@ func sourceFiles(args []string, cwd string, ignore scanpaths.Patterns, tests boo
 				}
 				if scanreport.PreferTarget(target, resolved, lang) {
 					return nil
+				}
+				// A file outside the walk is read here, as what it is.
+				if l, is := cryptography.LanguageOf(resolved); is {
+					lang = l
 				}
 				real, mode = resolved, fi.Mode().Type()
 			}
