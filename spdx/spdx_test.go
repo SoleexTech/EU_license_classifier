@@ -476,7 +476,11 @@ func FuzzParse(f *testing.F) {
 }
 
 func TestDeclarationBoundaries(t *testing.T) {
-	for _, raw := range []string{"MIT | | GPL-2.0-only", "MIT & & Apache-2.0", "MIT &&& Apache-2.0", "MIT ||", "MIT &&", "MIT |", "MIT; GPL-3.0-only", "MIT,, Apache-2.0"} {
+	for _, raw := range []string{
+		"MIT / / GPL-2.0-only", "MIT /", "MIT, ||", "MIT; &",
+		"MIT | | GPL-2.0-only", "MIT & & Apache-2.0", "MIT &&& Apache-2.0",
+		"MIT ||", "MIT &&", "MIT |", "MIT; GPL-3.0-only", "MIT,, Apache-2.0",
+	} {
 		for _, line := range []string{"# @KEY@: " + raw, "/* @KEY@: " + raw + " */", "// @KEY@: " + raw + "\r\n"} {
 			tags := ScanBytes([]byte(withKey(line)))
 			if len(tags) != 1 || tags[0].Raw != raw || tags[0].Expression != nil || len(tags[0].Problems) == 0 {
@@ -484,7 +488,11 @@ func TestDeclarationBoundaries(t *testing.T) {
 			}
 		}
 	}
-	for _, line := range []string{"| @KEY@: MIT | | notes |", "| src | @KEY@: MIT | notes |", "# @KEY@: MIT,", "// @KEY@: MIT // notes", "<!-- @KEY@: MIT -->"} {
+	for _, line := range []string{
+		"src | @KEY@: MIT |", "src | @KEY@: MIT | notes",
+		"| @KEY@: MIT | | notes |", "| src | @KEY@: MIT | notes |",
+		"# @KEY@: MIT,", "// @KEY@: MIT, // notes", "// @KEY@: MIT // notes", "<!-- @KEY@: MIT -->",
+	} {
 		tags := ScanBytes([]byte(withKey(line)))
 		if len(tags) != 1 || tags[0].Raw != "MIT" || len(tags[0].Problems) != 0 {
 			t.Errorf("%q: expected MIT, got %+v", line, tags)
@@ -503,4 +511,38 @@ func TestCatalogTagTypes(t *testing.T) {
 			t.Errorf("%s: got %s/%t, want %s/%t", l.ID, ty, network, l.Type, l.Network)
 		}
 	}
+}
+
+func TestTagIndependentProblems(t *testing.T) {
+	for _, tc := range []struct{ raw, want string }{
+		{"GPL-2.0+ OR LicenseRef-Own", "GPL-2.0+ is deprecated; use GPL-2.0-or-later; unknown license type for LicenseRef-Own"},
+		{"LicenseRef-Own OR GPL-2.0+", "unknown license type for LicenseRef-Own; GPL-2.0+ is deprecated; use GPL-2.0-or-later"},
+		{"GPL-2.0+ WITH AdditionRef-Custom", "GPL-2.0+ is deprecated; use GPL-2.0-or-later; unknown exception type for AdditionRef-Custom"},
+		{"Bogus OR LicenseRef-Own", "Bogus is not an SPDX license identifier; unknown license type for LicenseRef-Own"},
+	} {
+		tag := NewTag(1, tc.raw)
+		if got := strings.Join(tag.Problems, "; "); got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.raw, got, tc.want)
+		}
+	}
+}
+
+func FuzzMalformedSeparator(f *testing.F) {
+	for _, s := range []string{" / / ", ", ||", " && ", " | | ", " / ", "; &"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, sep string) {
+		if len(sep) > 64 || strings.Trim(sep, " \t/|&,;") != "" {
+			return
+		}
+		op := strings.TrimSpace(sep)
+		if op == "" || strings.HasPrefix(op, "//") || (strings.ContainsAny(op[:1], ",;") && strings.HasPrefix(strings.TrimSpace(op[1:]), "//")) {
+			return
+		}
+		raw := "MIT" + sep + "GPL-2.0-only"
+		tags := ScanBytes([]byte(withKey("# @KEY@: " + raw)))
+		if len(tags) != 1 || tags[0].Expression != nil || tags[0].Raw != raw {
+			t.Fatalf("lost malformed declaration %q: %+v", raw, tags)
+		}
+	})
 }

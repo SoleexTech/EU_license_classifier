@@ -61,7 +61,9 @@ Use the JSON for the complete diagnostic list.
   deprecated identifier (`GPL-2.0+`), an identifier that is not on the SPDX
   list, or a license or exception whose type is unknown. For example,
   `MIT OR LicenseRef-Own` retains the permissive option and asks for review
-  of the other choice. An unclassified exception keeps the base type.
+  of the other choice. For `GPL-2.0+ OR LicenseRef-Own`, the finding
+  lists both the deprecated identifier and the unclassified alternative.
+  An unclassified exception keeps the base type.
   A matched license text or header of unknown type stays in the findings
   with a `LICENSE_TYPE_UNKNOWN` diagnostic. Independent text matches remain
   available. File size exclusions use

@@ -173,6 +173,7 @@ def check_license_types(run, work):
         cases.append(("GPL-2.0-only WITH " + item["id"],
                       "strong-copyleft" if kind == "unknown" else kind,
                       False, kind == "unknown" or item.get("deprecated", False)))
+    mixed = "GPL-2.0+ OR LicenseRef-Own"
     cases.extend([
         ("EUPL-1.2 OR MPL-2.0", "weak-copyleft", False, False),
         ("MPL-2.0 OR EUPL-1.2", "weak-copyleft", False, False),
@@ -184,10 +185,12 @@ def check_license_types(run, work):
         ("MIT AND LicenseRef-Own", "unknown", False, True),
         ("GPL-2.0-only WITH AdditionRef-Custom", "strong-copyleft", False, True),
         ("MIT-", "unknown", False, True),
+        (mixed, "strong-copyleft", False, True),
     ])
     folder = work / "licenses"
     folder.mkdir()
-    tags = [case[0] for case in cases] + ["MIT | | GPL-2.0-only"]
+    invalid = ["MIT | | GPL-2.0-only", "MIT / / GPL-2.0-only", "MIT /", "MIT, ||"]
+    tags = [case[0] for case in cases] + invalid
     (folder / "tags.py").write_text("".join(f"# SPDX-License-Identifier: {tag}\n" for tag in tags),
                                     encoding="utf-8")
     out = work / "licenses.json"
@@ -196,9 +199,14 @@ def check_license_types(run, work):
     combined = json.loads(run("eu-classifier", "scan", folder, expected=3))["licenses"]
     expected = [(line, name, kind, network) for line, (name, kind, network, _) in enumerate(cases, 1)]
     issues = [(line, "SPDX_REVIEW") for line, case in enumerate(cases, 1) if case[3]]
-    issues.append((len(tags), "SPDX_INVALID_EXPRESSION"))
+    issues.extend((line, "SPDX_INVALID_EXPRESSION") for line in range(len(cases) + 1, len(tags) + 1))
     for report in (single, combined):
         finding, = report["findings"]
+        mixed_match, = [m for m in finding["Classifications"] if m["Name"] == mixed]
+        problems = mixed_match.get("Problems")
+        if problems != ["GPL-2.0+ is deprecated; use GPL-2.0-or-later",
+                        "unknown license type for LicenseRef-Own"]:
+            raise AssertionError(problems)
         actual = [(m["StartLine"], m["Name"], m["Type"], m.get("Network", False))
                   for m in finding["Classifications"]]
         diagnostics = [(d["line"], d["code"]) for d in report["scan"]["diagnostics"]]
@@ -208,6 +216,18 @@ def check_license_types(run, work):
             for value, target in zip(got, want):
                 if value != target:
                     raise AssertionError((value, target))
+
+    # A clean Markdown table must succeed independently of the review cases.
+    (folder / "tags.py").unlink()
+    (folder / "README.md").write_text(
+        "File | License |\n--- | --- |\nsrc | SPDX-License-Identifier: MIT |\n", encoding="utf-8")
+    run("identify_license", "-strict", "-json", out, folder)
+    for report in (json.loads(out.read_text(encoding="utf-8")),
+                   json.loads(run("eu-classifier", "scan", folder))["licenses"]):
+        finding, = report["findings"]
+        match, = finding["Classifications"]
+        if (match["Name"], match["Type"], match["StartLine"]) != ("MIT", "permissive", 3):
+            raise AssertionError(match)
 
 
 if __name__ == "__main__":

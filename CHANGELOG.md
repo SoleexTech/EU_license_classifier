@@ -282,6 +282,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A spaced slash pair in an SPDX declaration could hide a second license.
+  Markdown table rows now accept an optional opening pipe, and a deprecated
+  identifier no longer hides a separate unknown license or exception type.
+
 - Malformed SPDX operators could leave a misleading license finding.
   Strict scans now flag unknown license text and header types, unclassified
   alternatives and exceptions while preserving readable evidence.

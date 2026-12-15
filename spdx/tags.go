@@ -22,8 +22,6 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
-
-	"github.com/SoleexTech/EU_license_classifier/licensetype"
 )
 
 // Tag is an SPDX-License-Identifier tag found in a file.
@@ -156,22 +154,7 @@ func NewTag(line int, raw string) Tag {
 		t.Problems = []string{err.Error()}
 		return t
 	}
-	t.Expression, t.Problems = e.Check()
-	// OR can select a known type while hiding an unclassified choice.
-	// WITH keeps the base type if the effect of an exception is unknown.
-	// Preserve the computed type and explain the uncertainty on the tag.
-	if len(t.Problems) == 0 {
-		t.Expression.walk(func(term *Expression) {
-			if t.Expression.Op != "" && licensetype.Of(term.License) == licensetype.Unknown {
-				t.Problems = append(t.Problems, "unknown license type for "+term.License)
-			}
-			if term.Exception != "" {
-				if x, ok := licensetype.LookupException(term.Exception); !ok || x.Type == licensetype.Unknown {
-					t.Problems = append(t.Problems, "unknown exception type for "+term.Exception)
-				}
-			}
-		})
-	}
+	t.Expression, t.Problems = e.check(true)
 	return t
 }
 
@@ -213,7 +196,7 @@ func tagValue(prefix, rest []byte) []byte {
 	head = bytes.Trim(head, " \t")
 	// Only a table row gets a cell boundary. A pipe in a source
 	// comment can be part of a malformed license expression instead.
-	if end >= 0 && rest[end] == '|' && bytes.HasPrefix(bytes.TrimSpace(prefix), []byte("|")) {
+	if end >= 0 && rest[end] == '|' && bytes.HasSuffix(bytes.TrimSpace(prefix), []byte("|")) {
 		return head
 	}
 	if len(head) == 0 || end < 0 || !joins(rest[end:]) {
@@ -228,19 +211,23 @@ func joins(tail []byte) bool {
 	next := bytes.TrimLeft(tail[1:], " \t")
 	switch tail[0] {
 	case '/':
-		if len(tail) > 1 && (tail[1] == '/' || tail[1] == '*') {
-			return false
-		}
+		return !startsComment(tail)
 	case '&', '|':
 		return true
 	case ',', ';':
-		next = bytes.TrimLeft(next, " \t,;&|")
+		if len(next) > 0 && strings.ContainsRune(",;&|/", rune(next[0])) && !startsComment(next) {
+			return true
+		}
 	case '_':
 		next = tail[1:]
 	default:
 		return false
 	}
 	return len(next) > 0 && (isWord(next[0]) || next[0] == '(')
+}
+
+func startsComment(b []byte) bool {
+	return bytes.HasPrefix(b, []byte("//")) || bytes.HasPrefix(b, []byte("/*"))
 }
 
 func isWord(c byte) bool {
