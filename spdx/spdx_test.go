@@ -255,6 +255,7 @@ Add an ` + "`@KEY@:`" + ` line to each file.
 # @KEY@: MIT || GPL-2.0-only
 # @KEY@: MIT && Apache-2.0
 # @KEY@: MIT ||
+| @KEY@: MIT | | notes |
 `
 	tags, err := ScanTags(strings.NewReader(withKey(file)))
 	if err != nil {
@@ -315,6 +316,8 @@ Add an ` + "`@KEY@:`" + ` line to each file.
 		{43, "", `unexpected "||" after "MIT"`},
 		{44, "", `unexpected "&&" after "MIT"`},
 		{45, "MIT", ""},
+		// An empty table cell is not a doubled operator.
+		{46, "MIT", ""},
 	}
 	for _, tag := range tags {
 		t.Logf("line %d: raw %q, expression %s, problems %q", tag.Line, tag.Raw, tag.Expression, tag.Problems)

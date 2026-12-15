@@ -208,9 +208,13 @@ func joins(tail []byte) bool {
 		if len(tail) > 1 && (tail[1] == '/' || tail[1] == '*') {
 			return false
 		}
-	case ',', '&', '|':
-		// The operators of other languages are doubled: "||", "&&".
-		next = bytes.TrimLeft(next, " \t,&|")
+	case '&', '|':
+		// The operators of other languages are doubled: "||", "&&". An
+		// empty table cell ("| |") is not such an operator.
+		if len(tail) > 1 && tail[1] == tail[0] {
+			next = bytes.TrimLeft(tail[2:], " \t")
+		}
+	case ',':
 	case '_':
 		next = tail[1:]
 	default:
