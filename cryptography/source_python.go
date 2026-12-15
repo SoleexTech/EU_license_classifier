@@ -308,10 +308,12 @@ func localsPython(s *sourceScan) {
 			assigned[v]++
 			// A wrapper or fallback can keep the imported object (f = wrap(f),
 			// f = f or other). Reading an attribute or calling it uses the
-			// object but does not pass the object itself on.
+			// object but does not pass the object itself on. Nor does the
+			// label of a keyword argument: the h of "h = Local(h=1)" names
+			// a parameter.
 			s.assigns[from] = true
 			for i := equals[0] + 1; i < to; i++ {
-				if n, ok := name(i); ok && n == first && (i+1 == to || (!s.toks[i+1].is(".") && !s.toks[i+1].is("("))) {
+				if n, ok := name(i); ok && n == first && (i+1 == to || (!s.toks[i+1].is(".") && !s.toks[i+1].is("(") && !s.toks[i+1].is("="))) {
 					s.assigns[from] = false
 					break
 				}

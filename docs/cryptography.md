@@ -604,7 +604,10 @@ to it (5364 files) was scanned in under five seconds, without an error.
   does not inspect the local module. A simple reassignment (`h = other`) hides
   the import after the right-hand side through the end of that block,
   including nested statements. After a conditional block the original
-  import is possible again. A wrapper such as `h = wrap(h)` can retain it.
+  import is possible again. That is so even when the import is in that
+  block: a use after the block is then still reported. A wrapper such as
+  `h = wrap(h)` can retain the import. The label of a keyword argument
+  cannot: `h = Local(h=1)` hides it.
   Only that plain form hides the import. After a `for` target,
   `with ... as h`, `del h`, a tuple or chained assignment (`h, k = a, b`,
   `h = k = other`) or `h += 1`, a use of the name is still reported. The
