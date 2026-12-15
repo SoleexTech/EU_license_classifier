@@ -11,6 +11,8 @@ import venv
 
 from packaging.version import Version
 
+from build_preview_wheel import COMMANDS
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -34,10 +36,15 @@ def check_versions(history, released):
 
 
 def previous_fixture(work, version):
-    """Provide an installed version for CI without publishing old binaries."""
+    """Provide an installed version for CI without publishing old binaries.
+    Its commands are placeholders, which the upgrade must replace."""
     stage = work / "fixture"
     info = stage / f"eu_license_classifier_preview-{version}.dist-info"
     info.mkdir(parents=True)
+    scripts = stage / f"eu_license_classifier_preview-{version}.data" / "scripts"
+    scripts.mkdir(parents=True)
+    for name in COMMANDS:
+        (scripts / name).write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
     (info / "METADATA").write_text(
         f"Metadata-Version: 2.1\nName: eu-license-classifier-preview\nVersion: {version}\n",
         encoding="utf-8")
@@ -87,11 +94,13 @@ def check(wheel, work, previous=None):
     fresh = work / "fresh"
     venv.create(fresh, with_pip=False)
     install(fresh, wheel, version)
-    schema = run(fresh / "bin/eu-classifier", "schema")
     install(prefix, previous or previous_fixture(work, history[-2]), history[-2])
+    if not all((prefix / "bin" / name).is_file() for name in COMMANDS):
+        raise AssertionError("The previous version installed no commands")
     install(prefix, wheel, version)
-    if run("eu-classifier", "schema") != schema:
-        raise AssertionError("Upgrade changed the embedded schema")
+    for name in COMMANDS:
+        if (prefix / "bin" / name).read_bytes() != (fresh / "bin" / name).read_bytes():
+            raise AssertionError(f"Upgrade kept the previous {name}")
     project = work / "project"
     project.mkdir()
     app = project / "app.py"

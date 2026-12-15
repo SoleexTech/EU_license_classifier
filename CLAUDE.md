@@ -90,6 +90,7 @@ repository:
 ```bash
 go build -o /tmp/eu-classifier ./cmd/eu-classifier
 python3 scripts/check_scan_schema.py /tmp/eu-classifier
+python3 scripts/test_preview_versions.py
 python3 -m pip install wheel==0.48.0
 (cd /tmp && python3 "$OLDPWD/scripts/build_preview_wheel.py")
 python3 scripts/check_preview_wheel.py /tmp/eu_license_classifier_preview-*.whl
