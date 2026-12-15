@@ -306,9 +306,8 @@ func (e *Expression) Check() (*Expression, []string) {
 	var problems []string
 	out := e.clone()
 	out.walk(func(l *Expression) {
-		// Contains, not HasPrefix: a reference may start with
-		// "DocumentRef-<doc>:".
-		if !strings.Contains(l.License, "LicenseRef-") {
+		// Only complete references bypass catalogue validation.
+		if !licenseRefRx.MatchString(l.License) {
 			lic, ok := licensetype.Lookup(l.License)
 			switch {
 			case !ok || !lic.SPDX:
@@ -320,7 +319,7 @@ func (e *Expression) Check() (*Expression, []string) {
 				}
 			}
 		}
-		if l.Exception != "" && !strings.Contains(l.Exception, "AdditionRef-") {
+		if l.Exception != "" && !additionRefRx.MatchString(l.Exception) {
 			exc, ok := licensetype.LookupException(l.Exception)
 			switch {
 			case !ok:

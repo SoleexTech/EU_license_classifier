@@ -22,6 +22,8 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/SoleexTech/EU_license_classifier/licensetype"
 )
 
 // Tag is an SPDX-License-Identifier tag found in a file.
@@ -36,8 +38,8 @@ type Tag struct {
 	Expression *Expression
 	// Problems lists what is wrong with the expression: a syntax error,
 	// identifiers that are not on the SPDX License List, deprecated
-	// identifiers. A tag with problems is still reported: it is what the
-	// author wrote.
+	// identifiers, or a term of unknown type in a compound expression.
+	// A tag with problems is still reported as evidence.
 	Problems []string
 }
 
@@ -155,6 +157,21 @@ func NewTag(line int, raw string) Tag {
 		return t
 	}
 	t.Expression, t.Problems = e.Check()
+	// OR can select a known type while hiding an unclassified choice.
+	// WITH keeps the base type if the effect of an exception is unknown.
+	// Preserve the computed type and explain the uncertainty on the tag.
+	if len(t.Problems) == 0 {
+		t.Expression.walk(func(term *Expression) {
+			if t.Expression.Op != "" && licensetype.Of(term.License) == licensetype.Unknown {
+				t.Problems = append(t.Problems, "unknown license type for "+term.License)
+			}
+			if term.Exception != "" {
+				if x, ok := licensetype.LookupException(term.Exception); !ok || x.Type == licensetype.Unknown {
+					t.Problems = append(t.Problems, "unknown exception type for "+term.Exception)
+				}
+			}
+		})
+	}
 	return t
 }
 
@@ -165,10 +182,8 @@ var nextLineTag = regexp.MustCompile(`(?i)[ \t]+//[ \t]*spdx-license-identifier\
 // tagValue returns the expression after the tag's colon. prefix is the
 // line before the tag name, rest is the line after the colon.
 //
-// The expression is the longest run of characters an expression can
-// contain, without the hyphens and spaces at its end. No identifier ends in
-// a hyphen, but many comment terminators start with one, and the run takes
-// those hyphens in: "-->", "--%>", "--}}", "-#}", "-%>", "-}".
+// Keep hyphens in identifiers unless they introduce a comment closer.
+// Otherwise "MIT-" would silently become a known permissive license.
 //
 // What stops the run decides whether the run is the whole declaration. A
 // comment closer, a trailing comment, a closing quote or markup ends the
@@ -189,18 +204,26 @@ func tagValue(prefix, rest []byte) []byte {
 	if end >= 0 {
 		head = rest[:end]
 	}
-	head = bytes.TrimRight(bytes.TrimLeft(head, " \t"), " \t-")
+	if end >= 0 && len(head) > 0 && head[len(head)-1] == '-' {
+		start := len(bytes.TrimRight(head, "-"))
+		if loc := blockEnd.FindIndex(rest[start:]); loc != nil && loc[0] == 0 {
+			head = head[:start]
+		}
+	}
+	head = bytes.Trim(head, " \t")
+	// Only a table row gets a cell boundary. A pipe in a source
+	// comment can be part of a malformed license expression instead.
+	if end >= 0 && rest[end] == '|' && bytes.HasPrefix(bytes.TrimSpace(prefix), []byte("|")) {
+		return head
+	}
 	if len(head) == 0 || end < 0 || !joins(rest[end:]) {
 		return head
 	}
 	return bytes.TrimSpace(declaration(prefix, rest))
 }
 
-// joins reports whether tail, the text from the character that stopped the
-// run of an expression, joins the run to more text: "/ GPL-2.0-only",
-// ", Apache-2.0", "& BSD-3-Clause", "| ISC", "|| ISC", "_License". The
-// marks that start a comment ("//", "/*") and a separator with nothing
-// after it do not.
+// joins preserves malformed operators, even when repeated or missing
+// their right operand. A trailing comma or semicolon can be punctuation.
 func joins(tail []byte) bool {
 	next := bytes.TrimLeft(tail[1:], " \t")
 	switch tail[0] {
@@ -209,12 +232,9 @@ func joins(tail []byte) bool {
 			return false
 		}
 	case '&', '|':
-		// The operators of other languages are doubled: "||", "&&". An
-		// empty table cell ("| |") is not such an operator.
-		if len(tail) > 1 && tail[1] == tail[0] {
-			next = bytes.TrimLeft(tail[2:], " \t")
-		}
-	case ',':
+		return true
+	case ',', ';':
+		next = bytes.TrimLeft(next, " \t,;&|")
 	case '_':
 		next = tail[1:]
 	default:

@@ -59,5 +59,11 @@ with tempfile.TemporaryDirectory() as work:
     partial["cryptography"]["scan"]["diagnostics"] = []
     reject(partial)
 
+unknown = scan(ROOT / "corpus/License/LicenseRef-Xcode", 3)["licenses"]
+match, = unknown["findings"][0]["Classifications"]
+if (match["Name"], match["Type"]) != ("LicenseRef-Xcode", "unknown") or [
+        issue["code"] for issue in unknown["scan"]["diagnostics"]] != ["LICENSE_TYPE_UNKNOWN"]:
+    raise AssertionError(unknown)
+
 scan(ROOT / "modellicense/testdata/models", 3)
 print("Validated complete, failed, review, partial and model reports and rejected invalid examples.")

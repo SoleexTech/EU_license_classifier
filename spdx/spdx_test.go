@@ -133,6 +133,10 @@ func TestCheck(t *testing.T) {
 		{"MIT WITH No-Such-exception", "MIT WITH No-Such-exception", []string{"No-Such-exception is not an SPDX license exception"}},
 		{"Apache-with-LLVM-Exception", "Apache-with-LLVM-Exception", []string{"Apache-with-LLVM-Exception is not an SPDX license identifier"}},
 		{"LicenseRef-Proprietary", "LicenseRef-Proprietary", nil},
+		{"DocumentRef-X:LicenseRef-Own", "DocumentRef-X:LicenseRef-Own", nil},
+		{"MIT-", "MIT-", []string{"MIT- is not an SPDX license identifier"}},
+		{"invalidLicenseRef-foo OR MIT", "invalidLicenseRef-foo OR MIT", []string{"invalidLicenseRef-foo is not an SPDX license identifier"}},
+		{"MIT WITH FakeAdditionRef-x", "MIT WITH FakeAdditionRef-x", []string{"FakeAdditionRef-x is not an SPDX license exception"}},
 	} {
 		e, err := Parse(tc.in)
 		if err != nil {
@@ -315,7 +319,7 @@ Add an ` + "`@KEY@:`" + ` line to each file.
 		// A doubled operator joins too.
 		{43, "", `unexpected "||" after "MIT"`},
 		{44, "", `unexpected "&&" after "MIT"`},
-		{45, "MIT", ""},
+		{45, "", `unexpected "||" after "MIT"`},
 		// An empty table cell is not a doubled operator.
 		{46, "MIT", ""},
 	}
@@ -469,4 +473,34 @@ func FuzzParse(f *testing.F) {
 		}
 		e.Check()
 	})
+}
+
+func TestDeclarationBoundaries(t *testing.T) {
+	for _, raw := range []string{"MIT | | GPL-2.0-only", "MIT & & Apache-2.0", "MIT &&& Apache-2.0", "MIT ||", "MIT &&", "MIT |", "MIT; GPL-3.0-only", "MIT,, Apache-2.0"} {
+		for _, line := range []string{"# @KEY@: " + raw, "/* @KEY@: " + raw + " */", "// @KEY@: " + raw + "\r\n"} {
+			tags := ScanBytes([]byte(withKey(line)))
+			if len(tags) != 1 || tags[0].Raw != raw || tags[0].Expression != nil || len(tags[0].Problems) == 0 {
+				t.Errorf("%q: expected the whole invalid expression, got %+v", line, tags)
+			}
+		}
+	}
+	for _, line := range []string{"| @KEY@: MIT | | notes |", "| src | @KEY@: MIT | notes |", "# @KEY@: MIT,", "// @KEY@: MIT // notes", "<!-- @KEY@: MIT -->"} {
+		tags := ScanBytes([]byte(withKey(line)))
+		if len(tags) != 1 || tags[0].Raw != "MIT" || len(tags[0].Problems) != 0 {
+			t.Errorf("%q: expected MIT, got %+v", line, tags)
+		}
+	}
+}
+
+func TestCatalogTagTypes(t *testing.T) {
+	for _, l := range licensetype.All() {
+		tags := ScanBytes([]byte(withKey("# @KEY@: " + l.ID)))
+		if len(tags) != 1 || tags[0].Expression == nil || tags[0].Expression.String() != l.ID {
+			t.Errorf("%s: lost identifier: %+v", l.ID, tags)
+			continue
+		}
+		if ty, network := tags[0].Expression.Type(); ty != l.Type || network != l.Network {
+			t.Errorf("%s: got %s/%t, want %s/%t", l.ID, ty, network, l.Type, l.Network)
+		}
+	}
 }

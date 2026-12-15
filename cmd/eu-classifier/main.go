@@ -180,15 +180,7 @@ func scan(root string, tests bool) (*report, error) {
 		if real != path && scanreport.PreferTarget(root, real, lang) {
 			return nil
 		}
-		parts := strings.Split(rel, "/")
-		dirs := parts[:len(parts)-1]
-		for _, dir := range dirs {
-			if lang.SkipsDir(dir) {
-				return nil
-			}
-		}
-		// A file that a link also leads to is read once.
-		if (!tests && lang.IsTest(d.Name(), dirs)) || sources[real] {
+		if sources[real] || scanreport.SkipSource(lang, root, path, real, tests) {
 			return nil
 		}
 		sources[real] = true

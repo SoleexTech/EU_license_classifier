@@ -28,6 +28,7 @@ import (
 	"github.com/SoleexTech/EU_license_classifier/cryptography"
 	"github.com/SoleexTech/EU_license_classifier/internal/diagnostics"
 	"github.com/SoleexTech/EU_license_classifier/internal/results"
+	"github.com/SoleexTech/EU_license_classifier/licensetype"
 	"github.com/SoleexTech/EU_license_classifier/modellicense"
 )
 
@@ -45,24 +46,36 @@ func Licenses(scan *diagnostics.Summary, matches results.Matches, analyzed int, 
 	}
 	findings := matches[:0]
 	for _, m := range matches {
-		if m.MatchType == "Tag" && (len(m.Problems) > 0 || m.Type == "unknown") {
-			detail := strings.Join(m.Problems, "; ")
-			switch {
-			case detail == "":
-				detail = m.Name + ": the type of this license is not known"
-			case !strings.Contains(detail, m.Name):
-				detail = m.Name + ": " + detail
-			}
+		if (m.MatchType == "License" || m.MatchType == "Header") && m.Type == string(licensetype.Unknown) {
+			scan.Add("LICENSE_TYPE_UNKNOWN", m.Filename, m.StartLine, m.Name+": the type of this license is not known")
+		}
+		if m.MatchType == "Tag" {
+			detail := tagReview(m)
 			if len(m.Licenses) == 0 {
 				scan.Add("SPDX_INVALID_EXPRESSION", m.Filename, m.StartLine, detail)
 				continue
 			}
-			scan.Add("SPDX_REVIEW", m.Filename, m.StartLine, detail)
+			if detail != "" {
+				scan.Add("SPDX_REVIEW", m.Filename, m.StartLine, detail)
+			}
 		}
 		findings = append(findings, m)
 	}
 	scan.Finish(analyzed, failed || len(large) > 0)
 	return findings
+}
+
+func tagReview(m *results.Match) string {
+	if detail := strings.Join(m.Problems, "; "); detail != "" {
+		if !strings.Contains(detail, m.Name) {
+			return m.Name + ": " + detail
+		}
+		return detail
+	}
+	if m.Type == string(licensetype.Unknown) {
+		return m.Name + ": the type of this license is not known"
+	}
+	return ""
 }
 
 // Models retains model-specific findings while summarizing missing evidence.
@@ -122,6 +135,27 @@ func Reason(err error) error {
 		return pathErr.Err
 	}
 	return err
+}
+
+// SkipSource applies the resolved language's rules to both names. A
+// symlink must not turn a test into production evidence. For an external
+// target only its basename is meaningful within the scan.
+func SkipSource(lang cryptography.Language, root, path, real string, tests bool) bool {
+	skip := func(file string) bool {
+		rel, err := filepath.Rel(root, file)
+		var dirs []string
+		if err == nil && filepath.IsLocal(rel) {
+			parts := strings.Split(rel, string(filepath.Separator))
+			dirs = parts[:len(parts)-1]
+			for _, dir := range dirs {
+				if lang.SkipsDir(dir) || strings.HasPrefix(dir, ".") {
+					return true
+				}
+			}
+		}
+		return !tests && lang.IsTest(filepath.Base(file), dirs)
+	}
+	return skip(path) || (path != real && skip(real))
 }
 
 // PreferTarget lets a directory walk select the parser from the actual

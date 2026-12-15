@@ -102,6 +102,10 @@ link with the name of one language leads to a file of another, the file says
 the language: `alias.py` that leads to `real.go` is read as Go. Inside a
 directory, such a link is passed over when its file is in that directory
 too. The file is then read under its own name, by the usual rules.
+For links followed during a directory scan, the target language's exclusions
+apply to both names. Only the basename of a target outside the tree is
+checked. An explicit link without an extension can still select a parser
+from its target.
 
 Only regular files are read: a named pipe or a device with a `.go` name is
 passed over, so it cannot block the scan. A file that several paths lead to

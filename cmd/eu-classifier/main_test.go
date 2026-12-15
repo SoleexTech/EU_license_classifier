@@ -221,21 +221,23 @@ func TestLinks(t *testing.T) {
 	top := t.TempDir()
 	dir := filepath.Join(top, "repository")
 	write(t, top, map[string]string{
-		"repository/LICENSE":  "// SPDX-License-Identifier: MIT\n",
-		"repository/app.py":   "import hashlib\nhashlib.sha256()\n",
-		"repository/sub/x.md": "text\n",
-		"outside/NOTICE":      "// SPDX-License-Identifier: GPL-3.0-only\n",
-		"outside/secret.py":   "import hashlib\nhashlib.md5()\n",
+		"repository/LICENSE":          "// SPDX-License-Identifier: MIT\n",
+		"repository/app.py":           "import hashlib\nhashlib.sha256()\n",
+		"repository/tests/example.py": "import hashlib\nhashlib.md5()\n",
+		"repository/sub/x.md":         "text\n",
+		"outside/NOTICE":              "// SPDX-License-Identifier: GPL-3.0-only\n",
+		"outside/secret.py":           "import hashlib\nhashlib.md5()\n",
 	})
 	for name, target := range map[string]string{
-		"sub/COPYING": "../LICENSE",
-		"alias.go":    "app.py", // sorted before app.py, but must not choose the parser
-		"linked.py":   "app.py",
-		"NOTICE":      "../outside/NOTICE",
-		"secret.py":   "../outside/secret.py",
-		"dangling.py": "nowhere.py",
-		"inside":      "sub",
-		"vendor":      "../outside",
+		"sub/COPYING":           "../LICENSE",
+		"alias.go":              "app.py", // sorted before app.py, but must not choose the parser
+		"hidden_test_source.py": "tests/example.py",
+		"linked.py":             "app.py",
+		"NOTICE":                "../outside/NOTICE",
+		"secret.py":             "../outside/secret.py",
+		"dangling.py":           "nowhere.py",
+		"inside":                "sub",
+		"vendor":                "../outside",
 	} {
 		if err := os.Symlink(filepath.FromSlash(target), filepath.Join(dir, filepath.FromSlash(name))); err != nil {
 			t.Skipf("cannot make a symbolic link: %v", err)

@@ -595,32 +595,20 @@ func sourceFiles(args []string, cwd string, ignore scanpaths.Patterns, tests boo
 			}
 			name := underRoot(path)
 			lang, ok := cryptography.LanguageOf(name)
+			// Explicit file arguments bypass directory filters and use
+			// the target language even when the link has no extension.
+			if path == target {
+				if l, known := cryptography.LanguageOf(target); known {
+					lang, ok = l, true
+				}
+			} else if ignore.Matches(name) {
+				return nil
+			}
 			if !ok {
-				if scan != nil && (path == target || !ignore.Matches(name) && scanreport.OtherSource(name)) {
+				if scan != nil && (path == target || scanreport.OtherSource(name)) {
 					scan.Add("UNSUPPORTED_LANGUAGE", shownName(cwd, root, name), 0, filepath.Ext(name))
 				}
 				return nil
-			}
-			// A file named on the command line is scanned whatever its name.
-			// When the name is a link, the file it leads to says the
-			// language: alias.py that leads to real.go is a Go file.
-			if path == target {
-				if l, is := cryptography.LanguageOf(target); is {
-					lang = l
-				}
-			} else {
-				if ignore.Matches(name) {
-					return nil
-				}
-				dirs := dirsBelow(target, path)
-				for _, dir := range dirs {
-					if lang.SkipsDir(dir) {
-						return nil
-					}
-				}
-				if !tests && lang.IsTest(filepath.Base(path), dirs) {
-					return nil
-				}
 			}
 			// Only regular files are read. Reading a named pipe would block
 			// the scan, and a device such as /dev/zero never ends: a source
@@ -631,7 +619,9 @@ func sourceFiles(args []string, cwd string, ignore scanpaths.Patterns, tests boo
 				fi, err := os.Stat(path)
 				resolved, err2 := filepath.EvalSymlinks(path)
 				if err != nil || err2 != nil {
-					add(path, path, lang) // a link that leads nowhere: scanFiles reports it
+					if !scanreport.SkipSource(lang, target, path, path, tests) {
+						add(path, path, lang) // scanFiles reports the broken link
+					}
 					return nil
 				}
 				if scanreport.PreferTarget(target, resolved, lang) {
@@ -646,6 +636,9 @@ func sourceFiles(args []string, cwd string, ignore scanpaths.Patterns, tests boo
 			if !mode.IsRegular() {
 				return nil // a pipe, a device, a socket, or a link to a directory
 			}
+			if path != target && scanreport.SkipSource(lang, target, path, real, tests) {
+				return nil
+			}
 			add(path, real, lang)
 			return nil
 		})
@@ -655,14 +648,4 @@ func sourceFiles(args []string, cwd string, ignore scanpaths.Patterns, tests boo
 		}
 	}
 	return files, unread
-}
-
-// dirsBelow returns the names of the directories that lead from dir to the
-// file at path, which is inside dir.
-func dirsBelow(dir, path string) []string {
-	rel, err := filepath.Rel(dir, filepath.Dir(path))
-	if err != nil || rel == "." {
-		return nil
-	}
-	return strings.Split(rel, string(filepath.Separator))
 }

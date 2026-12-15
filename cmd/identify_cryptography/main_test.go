@@ -782,3 +782,46 @@ func TestStrictPlaces(t *testing.T) {
 		t.Errorf("diagnostics:\n%swant:\n%s", got, want)
 	}
 }
+
+func TestLinkedSourceExclusions(t *testing.T) {
+	base := t.TempDir()
+	dir := filepath.Join(base, "src")
+	for _, sub := range []string{"tests", "testdata"} {
+		if err := os.MkdirAll(filepath.Join(dir, sub), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct{ alias, target, algorithm string }{
+		{"tests/code.go", "regular.py", "md5"},
+		{"alias.go", "test_external.py", "sha1"},
+		{"testdata/code.go", "production.py", "sha256"},
+	} {
+		target := filepath.Join(base, tc.target)
+		if err := os.WriteFile(target, []byte("import hashlib\nhashlib."+tc.algorithm+"()\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(target, filepath.Join(dir, tc.alias)); err != nil {
+			t.Skipf("cannot create symlinks: %v", err)
+		}
+	}
+	if err := os.Symlink("production.py", filepath.Join(base, "no_extension")); err != nil {
+		t.Fatal(err)
+	}
+	out, stderr, status := identifyCryptography(t, base, "-strict", "no_extension")
+	if status != 0 || !strings.Contains(out, "no_extension:2:1 SHA-256 ") {
+		t.Errorf("direct link: exit %d: %s%s", status, stderr, out)
+	}
+	for _, tests := range []bool{false, true} {
+		out, errout, rc := identifyCryptography(t, base, "-strict", fmt.Sprintf("-tests=%t", tests), "src")
+		want := 1
+		if tests {
+			want = 3
+		}
+		if rc != 0 || !strings.Contains(errout, fmt.Sprintf("scan_status=complete analyzed=%d ", want)) ||
+			!strings.Contains(out, "src/testdata/code.go:2:1 SHA-256 ") ||
+			strings.Contains(out, "src/tests/code.go:2:1 MD5 ") != tests ||
+			strings.Contains(out, "src/alias.go:2:1 SHA-1 ") != tests {
+			t.Errorf("tests=%t exit=%d: %s%s", tests, rc, errout, out)
+		}
+	}
+}

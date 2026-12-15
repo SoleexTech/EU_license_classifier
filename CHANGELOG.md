@@ -282,6 +282,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Malformed SPDX operators could leave a misleading license finding.
+  Strict scans now flag unknown license text and header types, unclassified
+  alternatives and exceptions while preserving readable evidence.
+- A symbolic link could include Python test files in production cryptography
+  results. Directory scans now apply exclusions to both names.
+
 - A scan could end in a panic (a send on a closed channel) when many files
   were classified at once, and `classifier.Match` was not safe to call from
   several goroutines: the diff step wrote into the shared corpus text.

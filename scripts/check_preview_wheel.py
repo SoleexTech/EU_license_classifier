@@ -155,6 +155,60 @@ h.md5()
             raise AssertionError(partial)
         path.unlink()
 
+    check_license_types(run, work)
+
+
+def check_license_types(run, work):
+    """Compare installed commands to the source catalogue and mixed-expression rules."""
+    data = json.loads((ROOT / "licensetype/licenses.json").read_text(encoding="utf-8"))
+    cases = []
+    for item in data["licenses"]:
+        name = item["id"]
+        unlisted = not item.get("spdx") and not name.startswith("LicenseRef-")
+        review = unlisted or item.get("deprecated", False) or item["type"] == "unknown"
+        cases.append((name, item["type"], item.get("network", False), review))
+    for item in data["exceptions"]:
+        kind = item["type"]
+        # An exception of unknown effect leaves GPL's base type intact.
+        cases.append(("GPL-2.0-only WITH " + item["id"],
+                      "strong-copyleft" if kind == "unknown" else kind,
+                      False, kind == "unknown" or item.get("deprecated", False)))
+    cases.extend([
+        ("EUPL-1.2 OR MPL-2.0", "weak-copyleft", False, False),
+        ("MPL-2.0 OR EUPL-1.2", "weak-copyleft", False, False),
+        ("(MIT OR GPL-2.0-only) AND EUPL-1.2", "weak-copyleft", True, False),
+        ("AGPL-3.0-only AND MIT", "network-copyleft", True, False),
+        ("AGPL-3.0-only WITH Classpath-exception-2.0", "weak-copyleft", True, False),
+        ("SSPL-1.0 WITH Classpath-exception-2.0", "source-available", True, False),
+        ("MIT OR LicenseRef-Own", "permissive", False, True),
+        ("MIT AND LicenseRef-Own", "unknown", False, True),
+        ("GPL-2.0-only WITH AdditionRef-Custom", "strong-copyleft", False, True),
+        ("MIT-", "unknown", False, True),
+    ])
+    folder = work / "licenses"
+    folder.mkdir()
+    tags = [case[0] for case in cases] + ["MIT | | GPL-2.0-only"]
+    (folder / "tags.py").write_text("".join(f"# SPDX-License-Identifier: {tag}\n" for tag in tags),
+                                    encoding="utf-8")
+    out = work / "licenses.json"
+    run("identify_license", "-strict", "-json", out, folder, expected=3)
+    single = json.loads(out.read_text(encoding="utf-8"))
+    combined = json.loads(run("eu-classifier", "scan", folder, expected=3))["licenses"]
+    expected = [(line, name, kind, network) for line, (name, kind, network, _) in enumerate(cases, 1)]
+    issues = [(line, "SPDX_REVIEW") for line, case in enumerate(cases, 1) if case[3]]
+    issues.append((len(tags), "SPDX_INVALID_EXPRESSION"))
+    for report in (single, combined):
+        finding, = report["findings"]
+        actual = [(m["StartLine"], m["Name"], m["Type"], m.get("Network", False))
+                  for m in finding["Classifications"]]
+        diagnostics = [(d["line"], d["code"]) for d in report["scan"]["diagnostics"]]
+        for got, want in ((actual, expected), (sorted(diagnostics), issues)):
+            if len(got) != len(want):
+                raise AssertionError((len(got), len(want)))
+            for value, target in zip(got, want):
+                if value != target:
+                    raise AssertionError((value, target))
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

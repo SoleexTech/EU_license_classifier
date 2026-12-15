@@ -2,7 +2,7 @@
 
 Run the compiled command from a directory outside the project. Python users can
 install the Linux x86-64 preview wheel with `python -m pip install --no-index
-./eu_license_classifier_preview-0.1.1.dev8-py3-none-linux_x86_64.whl`.
+./eu_license_classifier_preview-0.1.1.dev9-py3-none-linux_x86_64.whl`.
 The wheel includes command-line executables. Go is needed only for a source build.
 
 ```sh
@@ -107,7 +107,7 @@ The wheel provides command-line tools only. It is not a published PyPI release.
 ## Versioning
 
 The next patch after `0.1.0` is `0.1.1`, followed by `0.1.2`. A development
-wheel such as `0.1.1.dev8` sorts after `0.1.0` and before `0.1.1`.
+wheel such as `0.1.1.dev9` sorts after `0.1.0` and before `0.1.1`.
 For each new preview, append its version to
 [the preview history](../scripts/preview_versions.txt) and update the
 installation examples here and in the README. Keep the counter increasing
@@ -132,6 +132,8 @@ real mixed-language and model reports, and rejects deliberately inconsistent
 reports. Python dependencies for this check are unnecessary for normal scans.
 The last script checks a fresh install and an upgrade from the previous
 version. Pass the previous wheel as a second argument to test the real
-artifact. Otherwise the upgrade uses a temporary metadata-only wheel for
-that version. The script installs the wheels without network
-access and runs the four commands with no Go on the path.
+artifact. Otherwise the upgrade uses a temporary wheel with placeholder
+commands for that version. The script installs the wheels offline and runs
+the four commands with no Go on the path. It checks both license reports
+against the source catalogue, including exceptions paired with GPL-2.0-only,
+mixed expressions, network obligations and review diagnostics.

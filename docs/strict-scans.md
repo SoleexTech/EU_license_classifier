@@ -59,8 +59,12 @@ Use the JSON for the complete diagnostic list.
   A tag that can be read stays a finding, with its licenses and its type.
   When something is wrong with it, `SPDX_REVIEW` asks for a review: a
   deprecated identifier (`GPL-2.0+`), an identifier that is not on the SPDX
-  list, or a `LicenseRef-`. The finding lists the problems too.
-  Independent text matches remain available. File size exclusions use
+  list, or a license or exception whose type is unknown. For example,
+  `MIT OR LicenseRef-Own` retains the permissive option and asks for review
+  of the other choice. An unclassified exception keeps the base type.
+  A matched license text or header of unknown type stays in the findings
+  with a `LICENSE_TYPE_UNKNOWN` diagnostic. Independent text matches remain
+  available. File size exclusions use
   `INPUT_TOO_LARGE`. Binary files are outside default scope. Use `-binary`
   to include them. Timeouts use `SCAN_TIMEOUT`.
 - Cryptography scans exclude Go parse failures and Python files with
