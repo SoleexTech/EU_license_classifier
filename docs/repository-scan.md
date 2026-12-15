@@ -2,7 +2,7 @@
 
 Run the compiled command from a directory outside the project. Python users can
 install the Linux x86-64 preview wheel with `python -m pip install --no-index
-./eu_license_classifier_preview-0.1.1.dev10-py3-none-linux_x86_64.whl`.
+./eu_license_classifier_preview-0.1.1.dev11-py3-none-linux_x86_64.whl`.
 The wheel includes command-line executables. Go is needed only for a source build.
 
 ```sh
@@ -107,7 +107,7 @@ The wheel provides command-line tools only. It is not a published PyPI release.
 ## Versioning
 
 The next patch after `0.1.0` is `0.1.1`, followed by `0.1.2`. A development
-wheel such as `0.1.1.dev10` sorts after `0.1.0` and before `0.1.1`.
+wheel such as `0.1.1.dev11` sorts after `0.1.0` and before `0.1.1`.
 For each new preview, append its version to
 [the preview history](../scripts/preview_versions.txt) and update the
 installation examples here and in the README. Keep the counter increasing
@@ -137,3 +137,35 @@ commands for that version. The script installs the wheels offline and runs
 the four commands with no Go on the path. It checks both license reports
 against the source catalogue, including exceptions paired with GPL-2.0-only,
 mixed expressions, network obligations and review diagnostics.
+
+### Reproduce the mixed-language checks
+
+The offline wheel test uses small local examples. For a larger manual check,
+use a clean directory for each of the following source snapshots. Copy files
+with their original relative paths. No dependencies from either project
+need to be installed.
+
+- [Tink v1.7.0](https://github.com/tink-crypto/tink/tree/27b061bb9ed1af1a6f538410bff443290e427e66).
+  Include the root `LICENSE` and every `.go` and `.py` file. With tests
+  enabled, preview dev11 analyzed 345 Go files and 194 Python files. It
+  identified Apache-2.0 in the license and all 539 source headers. All
+  cryptography occurrences came from Go. A file count measures files read,
+  not recognition of every API used by a project.
+- [Boulder](https://github.com/letsencrypt/boulder/tree/68d322b22ccc1a65fc4a1a1bf7e60ec19c109e57).
+  Include `start.py` and every `.go` and `.py` file under `test/`. With tests
+  enabled, 59 Go files and 10 Python files are analyzed. The Go file in
+  `testdata` remains excluded from cryptography analysis. Expect one
+  RSA-2048 asset with occurrences in [Python](https://github.com/letsencrypt/boulder/blob/68d322b22ccc1a65fc4a1a1bf7e60ec19c109e57/test/chisel2.py#L47)
+  and [Go](https://github.com/letsencrypt/boulder/blob/68d322b22ccc1a65fc4a1a1bf7e60ec19c109e57/test/integration/key_rollover_test.go#L35).
+
+Run from outside each snapshot with a fresh output directory.
+
+```sh
+eu-classifier scan --tests ./snapshot > combined.json
+identify_cryptography -strict -tests -json crypto.json ./snapshot
+identify_license -strict -headers -json licenses.json ./snapshot
+```
+
+Compare paths relative to the snapshot root. Compare the license findings
+and cryptography assets, including occurrence locations. Repeat without
+the test flags to verify the default file selection.

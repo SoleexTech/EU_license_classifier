@@ -196,13 +196,29 @@ func tagValue(prefix, rest []byte) []byte {
 	head = bytes.Trim(head, " \t")
 	// Only a table row gets a cell boundary. A pipe in a source
 	// comment can be part of a malformed license expression instead.
-	if end >= 0 && rest[end] == '|' && bytes.HasSuffix(bytes.TrimSpace(prefix), []byte("|")) {
+	if end >= 0 && rest[end] == '|' && tablePrefix(prefix) {
 		return head
 	}
 	if len(head) == 0 || end < 0 || !joins(rest[end:]) {
 		return head
 	}
 	return bytes.TrimSpace(declaration(prefix, rest))
+}
+
+// tablePrefix accepts a leading table border or a preceding text cell.
+// A source comment such as "# Generated |" is not a table cell. The
+// tag itself can have a label between the preceding pipe and the tag.
+func tablePrefix(prefix []byte) bool {
+	prefix = bytes.TrimSpace(prefix)
+	first, _, found := bytes.Cut(prefix, []byte("|"))
+	if !found {
+		return false
+	}
+	if len(first) == 0 {
+		return true
+	}
+	return !bytes.ContainsAny(first, "#*") && !bytes.Contains(first, []byte("//")) &&
+		!bytes.HasPrefix(first, []byte("--")) && !bytes.HasPrefix(first, []byte("<!--"))
 }
 
 // joins preserves malformed operators, even when repeated or missing

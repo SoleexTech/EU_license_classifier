@@ -282,6 +282,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Pipes in generated source comments no longer hide malformed SPDX operators.
+  A Markdown cell can include a label before the license tag.
+
 - A spaced slash pair in an SPDX declaration could hide a second license.
   Markdown table rows now accept an optional opening pipe, and a deprecated
   identifier no longer hides a separate unknown license or exception type.

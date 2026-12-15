@@ -481,7 +481,11 @@ func TestDeclarationBoundaries(t *testing.T) {
 		"MIT | | GPL-2.0-only", "MIT & & Apache-2.0", "MIT &&& Apache-2.0",
 		"MIT ||", "MIT &&", "MIT |", "MIT; GPL-3.0-only", "MIT,, Apache-2.0",
 	} {
-		for _, line := range []string{"# @KEY@: " + raw, "/* @KEY@: " + raw + " */", "// @KEY@: " + raw + "\r\n"} {
+		for _, line := range []string{
+			"# @KEY@: " + raw, "/* @KEY@: " + raw + " */", "// @KEY@: " + raw + "\r\n",
+			"# Generated | @KEY@: " + raw, "// Generated | @KEY@: " + raw,
+			"/* Generated | @KEY@: " + raw + " */", "<!-- Generated | @KEY@: " + raw + " -->",
+		} {
 			tags := ScanBytes([]byte(withKey(line)))
 			if len(tags) != 1 || tags[0].Raw != raw || tags[0].Expression != nil || len(tags[0].Problems) == 0 {
 				t.Errorf("%q: expected the whole invalid expression, got %+v", line, tags)
@@ -490,6 +494,7 @@ func TestDeclarationBoundaries(t *testing.T) {
 	}
 	for _, line := range []string{
 		"src | @KEY@: MIT |", "src | @KEY@: MIT | notes",
+		"| src | License: @KEY@: MIT |", "src | License: @KEY@: MIT | notes",
 		"| @KEY@: MIT | | notes |", "| src | @KEY@: MIT | notes |",
 		"# @KEY@: MIT,", "// @KEY@: MIT, // notes", "// @KEY@: MIT // notes", "<!-- @KEY@: MIT -->",
 	} {
@@ -540,9 +545,11 @@ func FuzzMalformedSeparator(f *testing.F) {
 			return
 		}
 		raw := "MIT" + sep + "GPL-2.0-only"
-		tags := ScanBytes([]byte(withKey("# @KEY@: " + raw)))
-		if len(tags) != 1 || tags[0].Expression != nil || tags[0].Raw != raw {
-			t.Fatalf("lost malformed declaration %q: %+v", raw, tags)
+		for _, prefix := range []string{"# ", "# Generated | ", "// Generated | ", "-- Generated | "} {
+			tags := ScanBytes([]byte(withKey(prefix + "@KEY@: " + raw)))
+			if len(tags) != 1 || tags[0].Expression != nil || tags[0].Raw != raw {
+				t.Fatalf("lost malformed declaration %q: %+v", prefix+raw, tags)
+			}
 		}
 	})
 }

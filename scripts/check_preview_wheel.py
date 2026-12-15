@@ -156,6 +156,7 @@ h.md5()
         path.unlink()
 
     check_license_types(run, work)
+    check_mixed_keys(run, work)
 
 
 def check_license_types(run, work):
@@ -220,14 +221,54 @@ def check_license_types(run, work):
     # A clean Markdown table must succeed independently of the review cases.
     (folder / "tags.py").unlink()
     (folder / "README.md").write_text(
-        "File | License |\n--- | --- |\nsrc | SPDX-License-Identifier: MIT |\n", encoding="utf-8")
+        "File | License |\n--- | --- |\nsrc | SPDX-License-Identifier: MIT |\n"
+        "| src | License: SPDX-License-Identifier: MIT |\n", encoding="utf-8")
     run("identify_license", "-strict", "-json", out, folder)
     for report in (json.loads(out.read_text(encoding="utf-8")),
                    json.loads(run("eu-classifier", "scan", folder))["licenses"]):
         finding, = report["findings"]
-        match, = finding["Classifications"]
-        if (match["Name"], match["Type"], match["StartLine"]) != ("MIT", "permissive", 3):
-            raise AssertionError(match)
+        rows = [(m["Name"], m["Type"], m["StartLine"]) for m in finding["Classifications"]]
+        if rows != [("MIT", "permissive", 3), ("MIT", "permissive", 4)]:
+            raise AssertionError(rows)
+
+    # Keep source comments separate from Markdown so a warning in one
+    # fixture cannot mask the wrong exit status in the other.
+    (folder / "README.md").unlink()
+    (folder / "app.py").write_text(
+        "# Generated | SPDX-License-Identifier: MIT || GPL-2.0-only\n", encoding="utf-8")
+    (folder / "main.go").write_text(
+        "// Generated | SPDX-License-Identifier: MIT || GPL-2.0-only\npackage main\n", encoding="utf-8")
+    run("identify_license", "-strict", "-json", out, folder, expected=3)
+    for report in (json.loads(out.read_text(encoding="utf-8")),
+                   json.loads(run("eu-classifier", "scan", folder, expected=3))["licenses"]):
+        issues = sorted((Path(d["path"]).name, d["line"], d["code"]) for d in report["scan"]["diagnostics"])
+        if report["findings"] or issues != [(name, 1, "SPDX_INVALID_EXPRESSION") for name in ("app.py", "main.go")]:
+            raise AssertionError(report)
+
+
+def check_mixed_keys(run, work):
+    """Both languages should contribute to a single key-size-specific asset."""
+    folder = work / "keys"
+    folder.mkdir()
+    (folder / "client.py").write_text(
+        "from cryptography.hazmat.primitives.asymmetric import rsa\n"
+        "key = rsa.generate_private_key(65537, 2048)\n", encoding="utf-8")
+    (folder / "server.go").write_text(
+        'package keys\nimport "crypto/rsa"\nimport "crypto/rand"\n'
+        'var key, err = rsa.GenerateKey(rand.Reader, 2048)\n', encoding="utf-8")
+    report = json.loads(run("eu-classifier", "scan", folder))["cryptography"]
+    if report["analyzed_by_language"] != {"python": 1, "go": 1}:
+        raise AssertionError(report)
+    out = work / "crypto.json"
+    run("identify_cryptography", "-strict", "-json", out, folder)
+    for result in (report, json.loads(out.read_text(encoding="utf-8"))):
+        rsa, = [a for a in result["assets"] if a["name"] == "RSA-2048"]
+        locations = [(o["language"], Path(o["path"]).name, o["line"], o["symbol"]) for o in rsa["occurrences"]]
+        if locations != [
+            ("python", "client.py", 2, "cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key"),
+            ("go", "server.go", 4, "crypto/rsa.GenerateKey"),
+        ]:
+            raise AssertionError(locations)
 
 
 if __name__ == "__main__":
