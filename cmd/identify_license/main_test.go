@@ -665,6 +665,8 @@ func TestStrictDeclarations(t *testing.T) {
 		{"MIT OR Apache-2.0", "", "", "permissive", 0},
 		{"MIT OR", "SPDX_INVALID_EXPRESSION", "MIT OR: expression ends where a license was expected", "", 3},
 		{"MIT / GPL-2.0-only", "SPDX_INVALID_EXPRESSION", `MIT / GPL-2.0-only: unexpected "/" after "MIT"`, "", 3},
+		{"MIT || GPL-2.0-only", "SPDX_INVALID_EXPRESSION", `MIT || GPL-2.0-only: unexpected "||" after "MIT"`, "", 3},
+		{"MIT && Apache-2.0", "SPDX_INVALID_EXPRESSION", `MIT && Apache-2.0: unexpected "&&" after "MIT"`, "", 3},
 		{"Unlisted-Example-9.0", "SPDX_REVIEW", "Unlisted-Example-9.0 is not an SPDX license identifier", "unknown", 3},
 		{"GPL-2.0+", "SPDX_REVIEW", "GPL-2.0+ is deprecated; use GPL-2.0-or-later", "strong-copyleft", 3},
 		{"MIT AND Unlisted-Example-9.0", "SPDX_REVIEW", "MIT AND Unlisted-Example-9.0: Unlisted-Example-9.0 is not an SPDX license identifier", "unknown", 3},

@@ -173,9 +173,9 @@ All notable changes to this project are documented here. The format follows
 
 - An SPDX tag with more text joined to it is reported whole, with the type
   `unknown` and a problem: `MIT / GPL-2.0-only`, `MIT, Apache-2.0`,
-  `MIT & BSD-3-Clause`, `MIT | ISC` and `MIT_License`. Before, the report
-  named the first license alone (`MIT`, permissive). This also applies
-  without `-strict`.
+  `MIT & BSD-3-Clause`, `MIT | ISC`, `MIT || GPL-2.0-only`,
+  `MIT && Apache-2.0` and `MIT_License`. Before, the report named the first
+  license alone (`MIT`, permissive). This also applies without `-strict`.
 - `identify_cryptography` and `identify_model_license` refuse two report
   flags that name the same file (`-json out -cbom out`), with exit status
   2: the second report replaced the first. Two reports sent to one device,

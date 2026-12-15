@@ -198,8 +198,9 @@ func tagValue(prefix, rest []byte) []byte {
 
 // joins reports whether tail, the text from the character that stopped the
 // run of an expression, joins the run to more text: "/ GPL-2.0-only",
-// ", Apache-2.0", "& BSD-3-Clause", "| ISC", "_License". The marks that
-// start a comment ("//", "/*") and a separator with nothing after it do not.
+// ", Apache-2.0", "& BSD-3-Clause", "| ISC", "|| ISC", "_License". The
+// marks that start a comment ("//", "/*") and a separator with nothing
+// after it do not.
 func joins(tail []byte) bool {
 	next := bytes.TrimLeft(tail[1:], " \t")
 	switch tail[0] {
@@ -208,6 +209,8 @@ func joins(tail []byte) bool {
 			return false
 		}
 	case ',', '&', '|':
+		// The operators of other languages are doubled: "||", "&&".
+		next = bytes.TrimLeft(next, " \t,&|")
 	case '_':
 		next = tail[1:]
 	default:

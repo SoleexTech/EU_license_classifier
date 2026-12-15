@@ -176,6 +176,26 @@ func TestRepositoryIsNoModel(t *testing.T) {
 	}
 }
 
+// TestDoubledOperators checks that a tag with the "or" or the "and" of
+// another language is no finding for its first license: the combined report
+// asks for a review.
+func TestDoubledOperators(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"a.sh": "# SPDX-License-Identifier: MIT || GPL-2.0-only\n",
+		"b.sh": "# SPDX-License-Identifier: MIT && Apache-2.0\n",
+		"c.sh": "# SPDX-License-Identifier: MIT OR Apache-2.0\n",
+	})
+	r, text, rc := scanned(t, dir)
+	if got := issues(r.Licenses.Scan); rc != 3 || got != `SPDX_INVALID_EXPRESSION a.sh:1 MIT || GPL-2.0-only: unexpected "||" after "MIT"`+"\n"+
+		`SPDX_INVALID_EXPRESSION b.sh:1 MIT && Apache-2.0: unexpected "&&" after "MIT"` {
+		t.Errorf("exit %d, license diagnostics:\n%s", rc, got)
+	}
+	if f := r.Licenses.Findings; len(f) != 1 || f[0].Filepath != "c.sh" || f[0].Classifications[0].Name != "MIT OR Apache-2.0" {
+		t.Errorf("findings: %s", text)
+	}
+}
+
 // TestModelInRepository checks that a model folder inside the scanned
 // directory is reported, by its path below that directory.
 func TestModelInRepository(t *testing.T) {
