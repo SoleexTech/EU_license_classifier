@@ -56,6 +56,10 @@ Use the JSON for the complete diagnostic list.
 
 - License scans report a tag that cannot be read as
   `SPDX_INVALID_EXPRESSION`. It names no license, so it is not a finding.
+  In Markdown, use a header and a matching divider row for tables without
+  outer pipes. An isolated row needs both outer pipes. Otherwise a pipe
+  after the tag remains part of the expression and can trigger review.
+  A blank line or a line without pipes ends table recognition.
   A tag that can be read stays a finding, with its licenses and its type.
   When something is wrong with it, `SPDX_REVIEW` asks for a review: a
   deprecated identifier (`GPL-2.0+`), an identifier that is not on the SPDX

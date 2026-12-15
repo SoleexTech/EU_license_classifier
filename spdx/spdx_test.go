@@ -483,6 +483,7 @@ func TestDeclarationBoundaries(t *testing.T) {
 	} {
 		for _, line := range []string{
 			"# @KEY@: " + raw, "/* @KEY@: " + raw + " */", "// @KEY@: " + raw + "\r\n",
+			"flags = 1 | 2 # @KEY@: " + raw, "const flags = 1 | 2 // @KEY@: " + raw,
 			"# Generated | @KEY@: " + raw, "// Generated | @KEY@: " + raw,
 			"/* Generated | @KEY@: " + raw + " */", "<!-- Generated | @KEY@: " + raw + " -->",
 		} {
@@ -493,8 +494,8 @@ func TestDeclarationBoundaries(t *testing.T) {
 		}
 	}
 	for _, line := range []string{
-		"src | @KEY@: MIT |", "src | @KEY@: MIT | notes",
-		"| src | License: @KEY@: MIT |", "src | License: @KEY@: MIT | notes",
+		"File | License\n--- | ---\nsrc | @KEY@: MIT |", "File | License | Notes\n--- | --- | ---\nsrc | @KEY@: MIT | notes",
+		"| src | License: @KEY@: MIT |", "File | License | Notes\n--- | --- | ---\nsrc | License: @KEY@: MIT | notes",
 		"| @KEY@: MIT | | notes |", "| src | @KEY@: MIT | notes |",
 		"# @KEY@: MIT,", "// @KEY@: MIT, // notes", "// @KEY@: MIT // notes", "<!-- @KEY@: MIT -->",
 	} {
@@ -545,11 +546,52 @@ func FuzzMalformedSeparator(f *testing.F) {
 			return
 		}
 		raw := "MIT" + sep + "GPL-2.0-only"
-		for _, prefix := range []string{"# ", "# Generated | ", "// Generated | ", "-- Generated | "} {
+		for _, prefix := range []string{"# ", "# Generated | ", "// Generated | ", "-- Generated | ", "flags = 1 | 2 # ", "const flags = 1 | 2 // "} {
 			tags := ScanBytes([]byte(withKey(prefix + "@KEY@: " + raw)))
 			if len(tags) != 1 || tags[0].Expression != nil || tags[0].Raw != raw {
 				t.Fatalf("lost malformed declaration %q: %+v", prefix+raw, tags)
 			}
 		}
 	})
+}
+
+func TestTableContext(t *testing.T) {
+	const header = "File | License |\r\n:--- | ---: |\r\n"
+	for _, tc := range []struct {
+		name, input string
+		valid       bool
+	}{
+		{"escaped pipe", header + "src\\|lib | @KEY@: MIT |", true},
+		{"bold", header + "**src** | @KEY@: MIT |", true},
+		{"url", header + "https://example.org | @KEY@: MIT |", true},
+		{"link", header + "[src](#src) | License: @KEY@: MIT |", true},
+		{"first cell", "License | File\n--- | ---\n@KEY@: MIT | src", true},
+		{"second row", header + "source | none |\n**file** | @KEY@: MIT |", true},
+		{"blank ends table", header + "\nmask = a | b # @KEY@: MIT || GPL-2.0-only", false},
+		{"ordinary line ends table", header + "end\nmask = a | b # @KEY@: MIT || GPL-2.0-only", false},
+		{"ignore resets table", header + "REUSE-IgnoreStart\nREUSE-IgnoreEnd\na | b # @KEY@: MIT || GPL-2.0-only", false},
+		{"invalid separator", "File | License\n--- | label\nmask = a | b # @KEY@: MIT || GPL-2.0-only", false},
+		{"extra separator", header + "src | @KEY@: MIT || GPL-2.0-only |", false},
+		{"mismatched columns", "A | B | C\n--- | ---\nflags = a | b # @KEY@: MIT || GPL-2.0-only", false},
+	} {
+		input := withKey(tc.input)
+		streamed, err := ScanTags(strings.NewReader(input))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tags := range [][]Tag{streamed, ScanBytes([]byte(input))} {
+			if len(tags) != 1 {
+				t.Errorf("%s: %+v", tc.name, tags)
+				continue
+			}
+			tag := tags[0]
+			if tc.valid {
+				if tag.Raw != "MIT" || tag.Expression == nil || len(tag.Problems) != 0 {
+					t.Errorf("%s: %+v", tc.name, tag)
+				}
+			} else if tag.Expression != nil || len(tag.Problems) == 0 || !strings.Contains(tag.Raw, "|| GPL-2.0-only") {
+				t.Errorf("%s: %+v", tc.name, tag)
+			}
+		}
+	}
 }

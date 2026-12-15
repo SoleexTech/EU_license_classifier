@@ -61,9 +61,53 @@ var (
 
 // scanner holds the state of a scan between lines.
 type scanner struct {
-	tags     []Tag
-	line     int
-	ignoring bool
+	tags            []Tag
+	line            int
+	ignoring        bool
+	previousColumns int
+	tableColumns    int
+}
+
+// A Markdown delimiter row follows a header with the same number of
+// columns. Cell contents (links, emphasis, comments) do not select the mode.
+var tableDivider = regexp.MustCompile(`^[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*$`)
+
+// tableRow only keeps column counts, never a reference to a preceding line.
+func (s *scanner) tableRow(line []byte) bool {
+	if bytes.IndexByte(line, '|') < 0 {
+		s.previousColumns, s.tableColumns = 0, 0
+		return false
+	}
+	row := bytes.TrimSpace(line)
+	bordered := row[0] == '|'
+	cells := bytes.TrimSuffix(bytes.TrimPrefix(row, []byte("|")), []byte("|"))
+	columns := 1 + bytes.Count(cells, []byte("|"))
+	// An escaped pipe is text. Count the backslashes immediately before
+	// each pipe so an escaped backslash still permits a cell boundary.
+	if bytes.IndexByte(cells, '\\') >= 0 {
+		for i, b := range cells {
+			if b != '|' {
+				continue
+			}
+			j := i
+			for j > 0 && cells[j-1] == '\\' {
+				j--
+			}
+			columns -= (i - j) % 2
+		}
+	}
+	previous := s.previousColumns
+	s.previousColumns = columns
+	if previous == columns && tableDivider.Match(cells) {
+		s.tableColumns = columns
+		return false
+	}
+	if s.tableColumns != 0 {
+		// Extra separators may be malformed operators, not cell boundaries.
+		return columns <= s.tableColumns
+	}
+	// Preserve explicitly bordered standalone rows in document fragments.
+	return bordered && len(row) > 1 && row[len(row)-1] == '|'
 }
 
 // scanLine reads the next line of the file, with or without its line end.
@@ -71,6 +115,7 @@ func (s *scanner) scanLine(b []byte) {
 	s.line++
 	if bytes.Contains(b, ignoreStart) {
 		s.ignoring = true
+		s.previousColumns, s.tableColumns = 0, 0
 	}
 	if bytes.Contains(b, ignoreEnd) {
 		s.ignoring = false
@@ -79,11 +124,12 @@ func (s *scanner) scanLine(b []byte) {
 	if s.ignoring {
 		return
 	}
+	inTable := s.tableRow(b)
 	loc := tagKey.FindIndex(b)
 	if loc == nil {
 		return
 	}
-	raw := tagValue(b[:loc[0]], b[loc[1]:])
+	raw := tagValue(b[:loc[0]], b[loc[1]:], inTable)
 	if len(raw) > maxTagLength {
 		raw = raw[:maxTagLength+1] // NewTag records the truncation.
 	}
@@ -175,7 +221,7 @@ var nextLineTag = regexp.MustCompile(`(?i)[ \t]+//[ \t]*spdx-license-identifier\
 // something that is not an expression. Then the text up to the end of the
 // comment is returned, so that Parse reports the problem and the tag is
 // not read as the first license alone.
-func tagValue(prefix, rest []byte) []byte {
+func tagValue(prefix, rest []byte, inTable bool) []byte {
 	end := bytes.IndexFunc(rest, func(r rune) bool {
 		switch {
 		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
@@ -196,29 +242,13 @@ func tagValue(prefix, rest []byte) []byte {
 	head = bytes.Trim(head, " \t")
 	// Only a table row gets a cell boundary. A pipe in a source
 	// comment can be part of a malformed license expression instead.
-	if end >= 0 && rest[end] == '|' && tablePrefix(prefix) {
+	if inTable && end >= 0 && rest[end] == '|' {
 		return head
 	}
 	if len(head) == 0 || end < 0 || !joins(rest[end:]) {
 		return head
 	}
 	return bytes.TrimSpace(declaration(prefix, rest))
-}
-
-// tablePrefix accepts a leading table border or a preceding text cell.
-// A source comment such as "# Generated |" is not a table cell. The
-// tag itself can have a label between the preceding pipe and the tag.
-func tablePrefix(prefix []byte) bool {
-	prefix = bytes.TrimSpace(prefix)
-	first, _, found := bytes.Cut(prefix, []byte("|"))
-	if !found {
-		return false
-	}
-	if len(first) == 0 {
-		return true
-	}
-	return !bytes.ContainsAny(first, "#*") && !bytes.Contains(first, []byte("//")) &&
-		!bytes.HasPrefix(first, []byte("--")) && !bytes.HasPrefix(first, []byte("<!--"))
 }
 
 // joins preserves malformed operators, even when repeated or missing

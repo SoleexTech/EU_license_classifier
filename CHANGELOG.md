@@ -282,6 +282,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A bitwise OR before an inline SPDX comment in Python or Go could hide
+  invalid operators. The scanner now uses table structure to recognize
+  Markdown cells, including links, emphasis and escaped pipes.
+
 - Pipes in generated source comments no longer hide malformed SPDX operators.
   A Markdown cell can include a label before the license tag.
 
