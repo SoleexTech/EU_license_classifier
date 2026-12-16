@@ -595,3 +595,56 @@ func TestTableContext(t *testing.T) {
 		}
 	}
 }
+
+func TestTableTransitions(t *testing.T) {
+	const table = "A | B | C\n--- | --- | ---\nx | y | z\n"
+	const bad = "MIT || GPL-2.0-only"
+	for _, prefix := range []string{"# ", "   ######\t", "> ", "- ", "1. ", "<!-- "} {
+		input := withKey(table + prefix + "@KEY@: " + bad + "\n@KEY@: " + bad)
+		tags := ScanBytes([]byte(input))
+		if len(tags) != 2 || tags[0].Raw != bad || tags[0].Expression != nil || tags[1].Expression != nil {
+			t.Errorf("block %q: %+v", prefix, tags)
+		}
+	}
+}
+
+func TestHeaderLookahead(t *testing.T) {
+	const first = "File | @KEY@: MIT |"
+	for _, tc := range []struct {
+		name, tail string
+		valid      bool
+	}{
+		{"divider at EOF", "\n--- | --- |", true},
+		{"alignment", "\r\n:-- | --: |\r\n", true},
+		{"EOF", "", false},
+		{"newline at EOF", "\n", false},
+		{"mismatch", "\n--- | --- | ---", false},
+		{"blank", "\n\n--- | --- |", false},
+		{"ignored", "\nREUSE-IgnoreStart\n--- | --- |\nREUSE-IgnoreEnd", false},
+	} {
+		input := withKey(first + tc.tail)
+		streamed, err := ScanTags(strings.NewReader(input))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tags := range [][]Tag{ScanBytes([]byte(input)), streamed} {
+			if len(tags) != 1 || tags[0].Line != 1 {
+				t.Errorf("%s: expected one tag on line 1, got %+v", tc.name, tags)
+				continue
+			}
+			tag := tags[0]
+			if tc.valid {
+				if tag.Raw != "MIT" || tag.Expression == nil || len(tag.Problems) != 0 {
+					t.Errorf("%s: expected MIT, got %+v", tc.name, tag)
+				}
+			} else if tag.Raw != "MIT |" || tag.Expression != nil || len(tag.Problems) == 0 {
+				t.Errorf("%s: lost unconfirmed declaration: %+v", tc.name, tag)
+			}
+		}
+	}
+	broken := errors.New("read error")
+	tags, err := ScanTags(&failAfter{data: withKey(first + "\n"), err: broken})
+	if !errors.Is(err, broken) || len(tags) != 1 || tags[0].Expression != nil || tags[0].Raw != "MIT |" {
+		t.Errorf("partial read: %+v, %v", tags, err)
+	}
+}

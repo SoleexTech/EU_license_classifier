@@ -59,7 +59,11 @@ Use the JSON for the complete diagnostic list.
   In Markdown, use a header and a matching divider row for tables without
   outer pipes. An isolated row needs both outer pipes. Otherwise a pipe
   after the tag remains part of the expression and can trigger review.
-  A blank line or a line without pipes ends table recognition.
+  A matching divider also lets the scanner read a tag in the header itself.
+  At end of file or after a read error, an unconfirmed header keeps its
+  original result. A blank line, a line without pipes or a new Markdown
+  block such as a heading ends table recognition. This check covers common
+  block markers and does not implement the full Markdown grammar.
   A tag that can be read stays a finding, with its licenses and its type.
   When something is wrong with it, `SPDX_REVIEW` asks for a review: a
   deprecated identifier (`GPL-2.0+`), an identifier that is not on the SPDX

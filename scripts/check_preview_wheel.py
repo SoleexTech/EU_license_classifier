@@ -221,7 +221,7 @@ def check_license_types(run, work):
     # A clean Markdown table must succeed independently of the review cases.
     (folder / "tags.py").unlink()
     (folder / "README.md").write_text(
-        "File | License |\n--- | --- |\nsrc | SPDX-License-Identifier: MIT |\n"
+        "File | SPDX-License-Identifier: Apache-2.0 |\n--- | --- |\nsrc | SPDX-License-Identifier: MIT |\n"
         "| src | License: SPDX-License-Identifier: MIT |\n"
         "**src** | SPDX-License-Identifier: MIT |\n", encoding="utf-8")
     run("identify_license", "-strict", "-json", out, folder)
@@ -229,8 +229,19 @@ def check_license_types(run, work):
                    json.loads(run("eu-classifier", "scan", folder))["licenses"]):
         finding, = report["findings"]
         rows = [(m["Name"], m["Type"], m["StartLine"]) for m in finding["Classifications"]]
-        if rows != [("MIT", "permissive", line) for line in (3, 4, 5)]:
+        if rows != [("Apache-2.0", "permissive", 1)] + [("MIT", "permissive", line) for line in (3, 4, 5)]:
             raise AssertionError(rows)
+
+    # A heading starts a new block even when the pipe count matches the table.
+    (folder / "README.md").write_text(
+        "A | B | C\n--- | --- | ---\nx | y | z\n# SPDX-License-Identifier: MIT || GPL-2.0-only\n",
+        encoding="utf-8")
+    run("identify_license", "-strict", "-json", out, folder, expected=3)
+    for report in (json.loads(out.read_text(encoding="utf-8")),
+                   json.loads(run("eu-classifier", "scan", folder, expected=3))["licenses"]):
+        issues = [(d["line"], d["code"]) for d in report["scan"]["diagnostics"]]
+        if report["findings"] or issues != [(4, "SPDX_INVALID_EXPRESSION")]:
+            raise AssertionError(report)
 
     # Keep source comments separate from Markdown so a warning in one
     # fixture cannot mask the wrong exit status in the other.

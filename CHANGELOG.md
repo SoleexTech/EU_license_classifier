@@ -282,6 +282,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Markdown headings after tables now preserve malformed SPDX operators
+  for review. A matching divider confirms a license tag in a table header.
+
 - A bitwise OR before an inline SPDX comment in Python or Go could hide
   invalid operators. The scanner now uses table structure to recognize
   Markdown cells, including links, emphasis and escaped pipes.

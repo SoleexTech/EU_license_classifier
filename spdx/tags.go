@@ -72,9 +72,29 @@ type scanner struct {
 // columns. Cell contents (links, emphasis, comments) do not select the mode.
 var tableDivider = regexp.MustCompile(`^[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*$`)
 
+// A block can interrupt a table without a blank line. Match markers at
+// the start of the row, leaving inline emphasis and links inside cells.
+var tableBreak = regexp.MustCompile("^(?:#{1,6}[ \t]|>|[-+*][ \t]|1[.)][ \t]|<!--|~~~|```)")
+
+// The preceding tag was parsed conservatively as ordinary text. Only
+// a matching divider confirms a header. Keep the original result at EOF,
+// on a read error or if the next line is unrelated.
+func (s *scanner) confirmHeader() {
+	if len(s.tags) == 0 {
+		return
+	}
+	last := &s.tags[len(s.tags)-1]
+	if last.Line != s.line-1 {
+		return
+	}
+	if cell, _, ok := strings.Cut(last.Raw, "|"); ok {
+		*last = NewTag(last.Line, strings.TrimSpace(cell))
+	}
+}
+
 // tableRow only keeps column counts, never a reference to a preceding line.
 func (s *scanner) tableRow(line []byte) bool {
-	if bytes.IndexByte(line, '|') < 0 {
+	if bytes.IndexByte(line, '|') < 0 || tableBreak.Match(bytes.TrimLeft(line, " \t")) {
 		s.previousColumns, s.tableColumns = 0, 0
 		return false
 	}
@@ -100,6 +120,7 @@ func (s *scanner) tableRow(line []byte) bool {
 	s.previousColumns = columns
 	if previous == columns && tableDivider.Match(cells) {
 		s.tableColumns = columns
+		s.confirmHeader()
 		return false
 	}
 	if s.tableColumns != 0 {
