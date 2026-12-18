@@ -326,9 +326,10 @@ that identifies code or software takes precedence over a model hint.
 This check cannot establish what the author intended. A license layer named by an Ollama manifest has explicit scope.
 Custom and unidentified terms retain their existing review checks.
 
-For a pipeline, the card must declare a license or base model and
-`model_index.json` must be a JSON object with a nonempty `_class_name`.
-Only direct component folders named by a pair of nonempty library and
+For a pipeline, `model_index.json` must be a JSON object with a nonempty
+`_class_name`. The folder must also hold a card that declares a license or
+base model, or a license, notice or policy text: an index alone does not
+make a model. Only direct component folders named by a pair of nonempty library and
 class strings can share the pipeline license. For example,
 `{"_class_name":"ExamplePipeline","unet":["diffusers","UNet2DModel"]}`
 can group weights in `unet/`. Weights in `unet/other/` stay independent.

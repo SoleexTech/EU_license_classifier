@@ -555,22 +555,25 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 		}
 	}
 	declared := len(m.Declared) > 0 || len(m.BaseModels) > 0
+	// A pipeline index counts beside a card declaration or terms: a
+	// software folder with neither is not a pipeline.
+	var components map[string]bool
+	if index != "" && (declared || terms) {
+		components = sc.pipelineComponents(filepath.Join(dir, index))
+	}
 	// A direct child without a README or terms of its own is part of the
 	// model above it when that model's index names it, or when that model
 	// holds weights and a card declaration (onnx/ and openvino/ variants).
 	component := parent != nil && !readme && !terms &&
 		(parent.components[rel] || parent.variants && !strings.Contains(rel, "/"))
-	if (weights && !component) || declared || (m.unreadCard != "" && (terms || index != "")) {
+	if (weights && !component) || declared || len(components) > 0 || (m.unreadCard != "" && (terms || index != "")) {
 		if !sc.once(StoreFolder, dir, "") {
 			return
 		}
 		m.Store, m.Path, m.Name = StoreFolder, sc.shown(dir), name
 		sc.report.Models = append(sc.report.Models, &m)
-		parent = &evidence{model: &m, variants: declared && weights}
+		parent = &evidence{model: &m, components: components, variants: declared && weights}
 		rel = "."
-		if declared && index != "" {
-			parent.components = sc.pipelineComponents(filepath.Join(dir, index))
-		}
 		defer parent.finish()
 		parent.collect(sc, dir, rel, entries)
 		// A card alone describes only its own folder.

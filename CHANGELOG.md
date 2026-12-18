@@ -282,6 +282,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A pipeline with a valid `model_index.json` and a license file, but no
+  license in its card, was split into one unlicensed model for each
+  component, and the license file was attached to none. It is one model
+  again. Only the direct components that the index names are grouped.
+
 - The `onnx/` and `openvino/` folders of a downloaded model were reported
   as models without a license. A model that holds weights and a card
   declaration keeps the weights in its direct child folders again. A child

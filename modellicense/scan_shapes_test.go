@@ -890,3 +890,51 @@ func TestDeclaredModelVariantFolders(t *testing.T) {
 		})
 	}
 }
+
+// A valid pipeline index beside a license file makes one model of the
+// named components, even when the card declares nothing. An empty index,
+// or an index without terms, leaves every folder with weights independent.
+func TestPipelineIndexWithTerms(t *testing.T) {
+	s := newTestScanner(t)
+	const valid = `{"_class_name":"ExamplePipeline","unet":["diffusers","UNet"],"vae":["diffusers","VAE"]}`
+	for _, tc := range []struct {
+		name, index    string
+		terms, grouped bool
+	}{
+		{"valid with terms", valid, true, true},
+		{"valid without terms", valid, false, false},
+		{"empty with terms", "{}", true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			files := map[string][]byte{
+				"README.md":                      []byte("# Pipeline"),
+				"model_index.json":               []byte(tc.index),
+				"unet/model.safetensors":         fx.Safetensors(nil),
+				"vae/model.safetensors":          fx.Safetensors(nil),
+				"models/local/model.safetensors": fx.Safetensors(nil),
+			}
+			if tc.terms {
+				files["LICENSE"] = fx.Text(t, "License/MIT/pristine.txt")
+			}
+			fx.WriteFiles(t, dir, files)
+			r := s.Scan(dir)
+			independent := r.Models
+			if tc.grouped && len(r.Models) > 0 {
+				root := r.Models[0]
+				independent = r.Models[1:]
+				if root.NeedsReview || len(root.Texts) != 1 || len(root.Files) != 2 || root.Files[0].File != "unet/model.safetensors" || root.Files[1].File != "vae/model.safetensors" {
+					t.Errorf("root %v", summarise(root))
+				}
+			}
+			if want := map[bool]int{true: 1, false: 3}[tc.grouped]; len(r.Errors) != 0 || len(independent) != want {
+				t.Fatalf("%v %v", r.Errors, modelNames(r))
+			}
+			for _, m := range independent {
+				if !m.NeedsReview || len(m.Texts) != 0 || len(m.Files) != 1 {
+					t.Errorf("independent %s %v", m.Name, summarise(m))
+				}
+			}
+		})
+	}
+}
