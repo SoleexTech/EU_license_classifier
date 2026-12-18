@@ -193,7 +193,7 @@ const (
 
 	// maxWalkDepth: folders below the scanned one in which a model is
 	// looked for.
-	maxWalkDepth = 8
+	maxWalkDepth = 64
 	// maxModelDepth: folders below a model folder that belong to the model.
 	maxModelDepth = 4
 	// maxRefDepth: folders below refs/ of a Hugging Face repository
@@ -524,20 +524,51 @@ func (sc *scan) walk(dir, name string, depth int) {
 		sc.failed(dir, err)
 		return
 	}
-	tree, card := sc.modelEvidence(dir, entries)
-	if tree {
-		sc.scanFolderModel(dir, name, entries, depth)
-		return
+	sc.walkPlain(dir, name, entries, depth)
+}
+
+// A weight name identifies a candidate in this directory. Only a declared
+// pipeline may extend its license to components in other directories.
+func (sc *scan) walkPlain(dir, name string, entries []os.DirEntry, depth int) {
+	var m Model
+	var weights, index, terms bool
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		file := e.Name()
+		switch strings.ToLower(file) {
+		case "readme.md":
+			sc.readCard(&m, filepath.Join(dir, file), file)
+		case "model_index.json":
+			index = true
+		}
+		if format, _ := weightFormat(file); format != "" {
+			weights = true
+		}
+		if _, _, ok := textRole(file); ok {
+			terms = true
+		}
 	}
-	if card {
-		// A declaration alone describes this folder, not its children.
+	declared := len(m.Declared) > 0 || len(m.BaseModels) > 0
+	if weights || declared || (m.unreadCard != "" && (terms || index)) {
+		if !sc.once(StoreFolder, dir, "") {
+			return
+		}
+		m.Store, m.Path, m.Name = StoreFolder, sc.shown(dir), name
+		sc.report.Models = append(sc.report.Models, &m)
+		if declared && (index || weights) {
+			sc.scanTree(&m, dir, entries, index, depth)
+			return
+		}
+		// Keep local evidence and continue independent discovery below.
 		var files []os.DirEntry
 		for _, e := range entries {
 			if !e.IsDir() {
 				files = append(files, e)
 			}
 		}
-		sc.scanFolderModel(dir, name, files, depth)
+		sc.scanTree(&m, dir, files, false, depth)
 	}
 	if depth >= maxWalkDepth {
 		sc.reportDepthLimit(dir, entries, maxWalkDepth)
@@ -554,17 +585,6 @@ func (sc *scan) walk(dir, name string, depth int) {
 	}
 }
 
-// scanFolderModel scans the plain folder dir, whose entries are listed, as
-// one model.
-func (sc *scan) scanFolderModel(dir, name string, entries []os.DirEntry, depth int) {
-	if !sc.once(StoreFolder, dir, "") {
-		return
-	}
-	m := &Model{Store: StoreFolder, Path: sc.shown(dir), Name: name}
-	sc.report.Models = append(sc.report.Models, m)
-	sc.scanTree(m, dir, entries, true, depth)
-}
-
 // Report the first visible child omitted at each boundary. Hidden directories
 // and directory symlinks are excluded even below the limit.
 func (sc *scan) reportDepthLimit(dir string, entries []os.DirEntry, limit int) {
@@ -576,46 +596,11 @@ func (sc *scan) reportDepthLimit(dir string, entries []os.DirEntry, limit int) {
 	}
 }
 
-// Direct weights or a pipeline index identify a model tree. Ordinary
-// software READMEs and config.json files cannot establish that boundary.
-func (sc *scan) modelEvidence(dir string, entries []os.DirEntry) (tree, card bool) {
-	var readme string
-	var index, terms bool
-	for _, e := range entries {
-		if e.IsDir() {
-			continue
-		}
-		name := e.Name()
-		if format, _ := weightFormat(name); format != "" {
-			return true, false
-		}
-		switch strings.ToLower(name) {
-		case "readme.md":
-			readme = name
-		case "model_index.json":
-			index = true
-		}
-		if _, _, ok := textRole(name); ok {
-			terms = true
-		}
-	}
-	if index && terms {
-		return true, false
-	}
-	if readme == "" {
-		return false, false
-	}
-	var probe Model
-	sc.readCard(&probe, filepath.Join(dir, readme), readme)
-	card = len(probe.Declared) > 0 || len(probe.BaseModels) > 0
-	return index && card, card
-}
-
 // ownModel reports whether a folder below a model folder is a model of its
-// own: it holds a weight file and its own README.md or its own license,
+// own: it holds a weight file and (for a pipeline) its own README.md or license,
 // notice or policy text. A folder with only weights and config.json (unet/
 // and text_encoder/ of a pipeline, onnx/) is part of the model above it.
-func ownModel(entries []os.DirEntry) bool {
+func ownModel(entries []os.DirEntry, pipeline bool) bool {
 	var weights, evidence bool
 	for _, e := range entries {
 		if e.IsDir() {
@@ -628,7 +613,7 @@ func ownModel(entries []os.DirEntry) bool {
 			evidence = true
 		}
 	}
-	return weights && evidence
+	return weights && (!pipeline || evidence)
 }
 
 // weightFormat says whether a file name is a weight file, and what is done
@@ -744,19 +729,17 @@ func (l *leftOut) add(name string) {
 // scanTree reads the evidence in the model folder dir, whose entries are
 // top, and in the folders below it, maxModelDepth deep.
 //
-// split is true for a plain folder, depth folders below the scanned path.
-// There a folder that is a model of its own (ownModel) is not part of m: it
-// is scanned as another model. In a Hugging Face snapshot every folder is
-// part of the repository.
-func (sc *scan) scanTree(m *Model, dir string, top []os.DirEntry, split bool, depth int) {
+// A plain model can collect nested terms, but nested weights stay separate
+// unless they are pipeline components. A Hub snapshot is always one model.
+func (sc *scan) scanTree(m *Model, dir string, top []os.DirEntry, pipeline bool, depth int) {
 	var texts, files leftOut
 	sc.walkFolders(dir, top, maxModelDepth, func(rel string, entries []os.DirEntry) bool {
-		if split && rel != "." && ownModel(entries) {
+		if m.Store == StoreFolder && rel != "." && ownModel(entries, pipeline) {
 			if below := depth + strings.Count(rel, "/") + 1; below > maxWalkDepth {
 				sc.errorf("%s: model skipped at depth limit %d", sc.shown(filepath.Join(dir, filepath.FromSlash(rel))), maxWalkDepth)
 				notRead(m, "%s looks like a model of its own, more than %d folders below the scanned one; it was not read", rel, maxWalkDepth)
 			} else {
-				sc.scanFolderModel(filepath.Join(dir, filepath.FromSlash(rel)), path.Base(rel), entries, below)
+				sc.walkPlain(filepath.Join(dir, filepath.FromSlash(rel)), path.Base(rel), entries, below)
 			}
 			return false
 		}
@@ -799,7 +782,10 @@ func (sc *scan) scanTree(m *Model, dir string, top []os.DirEntry, split bool, de
 func (sc *scan) scanEntry(m *Model, full, rel string, top bool, texts, files *leftOut) {
 	base := path.Base(rel)
 	if top && strings.EqualFold(base, "README.md") {
-		sc.readCard(m, full, rel)
+		// Plain folders already read the card during discovery.
+		if m.Store == StoreHuggingFace {
+			sc.readCard(m, full, rel)
+		}
 		return
 	}
 	if role, covers, ok := textRole(base); ok {

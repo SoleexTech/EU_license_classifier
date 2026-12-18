@@ -243,18 +243,9 @@ func scan(root string, tests bool) (*report, error) {
 	l.Findings = results.NewJSONResult(matches)
 
 	found := models.Scan(root)
-	kept := found.Models[:0]
 	for _, m := range found.Models {
-		// An index with terms can identify a pipeline for the standalone
-		// inventory. The combined report also requires weights or a
-		// declaration before counting it.
-		if m.Store == modellicense.StoreFolder && len(m.Files) == 0 && len(m.Declared) == 0 && len(m.BaseModels) == 0 {
-			continue
-		}
 		m.Path = shown(m.Path)
-		kept = append(kept, m)
 	}
-	found.Models = kept
 	for i, msg := range found.Errors {
 		found.Errors[i] = strings.ReplaceAll(strings.ReplaceAll(msg, root+string(filepath.Separator), ""), root, ".")
 	}

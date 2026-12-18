@@ -282,6 +282,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A weight filename or empty pipeline index beside a software license
+  could give unrelated nested models a clean result. Both commands now
+  separate those models and retain malformed or oversized card warnings.
+  Model discovery now searches 64 levels and reports skipped directories
+  at the boundary.
+
 - A software README and license could hide nested models or assign the
   software license to their weights. Model discovery now checks evidence
   in each folder and reports visible directories skipped at depth limits.

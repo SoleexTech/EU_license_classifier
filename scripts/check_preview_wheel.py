@@ -172,24 +172,55 @@ def check_model_discovery(run, work):
     weights = (fixtures / "example-llama-finetune/model.safetensors").read_bytes()
     (nested / "model.safetensors").write_bytes(weights)
     out = work / "inventory.json"
-    run("identify_model_license", "-strict", "-json", out, project, expected=3)
-    combined = json.loads(run("eu-classifier", "scan", project, expected=3))["models"]
-    for result in (json.loads(out.read_bytes()), combined):
-        model, = result["report"]["models"]
-        if (model["name"] != "local" or model.get("texts") or not model["needs_review"]
-                or [f["file"] for f in model["files"]] != ["model.safetensors"]):
-            raise AssertionError(model)
 
-    deep = project.joinpath(*(["sub"] * 8), "skipped")
+    def inventories(project):
+        run("identify_model_license", "-strict", "-json", out, project, expected=3)
+        yield json.loads(out.read_bytes())["report"]["models"]
+        yield json.loads(run("eu-classifier", "scan", project, expected=3))["models"]["report"]["models"]
+
+    for extra in (None, "cache.bin", "model_index.json"):
+        if extra:
+            (project / extra).write_bytes(b"{}")
+        for models in inventories(project):
+            model, = [m for m in models if m["name"] == "local"]
+            if (model.get("texts") or not model["needs_review"]
+                    or [f["file"] for f in model["files"]] != ["model.safetensors"]):
+                raise AssertionError(models)
+        if extra:
+            (project / extra).unlink()
+
+    deep = project.joinpath(*(["sub"] * 64), "deep_artifact")
     deep.mkdir(parents=True)
     (deep / "model.safetensors").write_bytes(weights)
     report = json.loads(run("eu-classifier", "scan", project, expected=5))
     scan = report["models"]["scan"]
     issue, = scan["diagnostics"]
     if (report["scan_status"] != "partial" or scan["analyzed"] != 1
-            or issue["code"] != "MODEL_SCAN_ERROR" or "skipped" not in issue["detail"]
+            or issue["code"] != "MODEL_SCAN_ERROR" or deep.relative_to(project).as_posix() not in issue["detail"]
+            or "depth limit 64" not in issue["detail"]
             or str(work) in issue["detail"]):
         raise AssertionError(scan)
+
+    # Isolate unreadable cards from any weights, including the depth fixture.
+    project = work / "card-only"
+    project.mkdir()
+    (project / "LICENSE").write_bytes((fixtures / "example-mit/LICENSE").read_bytes())
+    for card in (b"---\nlicense: [mit\n---\n", b"x" * (1024 * 1024 + 1)):
+        (project / "README.md").write_bytes(card)
+        for models in inventories(project):
+            model, = models
+            warning, = [f for f in model["findings"] if f["code"] == "file-not-read"]
+            if "README.md" not in warning["message"] or not model["needs_review"]:
+                raise AssertionError(model)
+
+    app = work / "python-only"
+    source = app.joinpath(*(["pkg"] * 9), "app.py")
+    source.parent.mkdir(parents=True)
+    source.write_text("import hashlib\nhashlib.sha256()\n", encoding="utf-8")
+    report = json.loads(run("eu-classifier", "scan", app))
+    if (report["scan_status"] != "complete" or report["models"]["scan"]["scan_status"] != "no_input"
+            or report["cryptography"]["analyzed_by_language"].get("python") != 1):
+        raise AssertionError(report)
 
 
 def check_license_types(run, work):

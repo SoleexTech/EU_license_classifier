@@ -280,7 +280,7 @@ reference:
 | Place | What it reads |
 | --- | --- |
 | Hugging Face cache (`$HF_HUB_CACHE`, `$HF_HOME/hub`, `~/.cache/huggingface/hub`) | Each `models--<org>--<name>/snapshots/<commit>/` folder: the model card, license files and model files. `refs/` gives the commit; `.no_exist/<commit>/LICENSE` records that the publisher has no LICENSE file |
-| A model folder | The same files, without a commit. A folder below it is a model of its own when it holds a weight file and its own `README.md` or its own license, notice or policy text; a folder with only weights and `config.json` (`unet/`, `text_encoder/`, `onnx/`) is part of the model above it. In a Hugging Face snapshot every folder is part of the repository |
+| A model folder | Weight files in separate directories are independent by default. In a declared pipeline, components such as `unet/`, `text_encoder/` and `onnx/` stay together unless they have weights and their own README or terms. A Hugging Face snapshot remains a single inventory unit. |
 | GGUF files | The header: `general.license`, `general.license.name`, `general.license.link`, `general.name`, `general.source.*` and `general.base_model.*` ([GGUF spec](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)) |
 | Ollama store (`$OLLAMA_MODELS` or the default per system) | Manifests, each license layer (`application/vnd.ollama.image.license`, plain text) and the model layer's GGUF header ([layer types](https://github.com/ollama/ollama/blob/main/manifest/layer.go)) |
 
@@ -289,11 +289,16 @@ A path may be written in any way: `.` inside a snapshot, a repository or its
 or a Space of a Hugging Face cache is not a model: it is skipped, and it is
 an error when it is the path that was asked for.
 
-A plain README, a generic `config.json` and a software license do not
-establish a model folder. Discovery continues into child folders. A card
-declaring a license or base model without weights describes only its own
-folder. Direct weight files, or a pipeline `model_index.json` with a card
-declaration or terms, group components as described above.
+A software README and license alone do not identify a model. A weight
+extension identifies a candidate in its own directory. For example, a
+`cache.bin` next to an application license cannot transfer that license
+to `models/local/model.safetensors`. Grouping pipeline components requires
+both `model_index.json` and a card declaring a license or base model.
+The scanner checks the index filename only. Without a declaration, scan
+the child folders independently and review their terms.
+
+Both commands retain a `file-not-read` finding when a card is malformed
+or exceeds 1 MiB and the folder contains weights, terms or an index.
 
 In each model it collects every piece of evidence:
 
@@ -910,7 +915,7 @@ Every count and length is checked against a limit before it is used:
 | A safetensors header | 100 MB, the format's own limit. It is read as a stream; 256 metadata entries of 4 KiB are kept |
 | One model | 64 texts, 1,024 weight files, folders 4 deep |
 | One Ollama model | 16 manifests in a manifest list, 256 different layers; each blob is read once per scan |
-| One path given to the scanner | 20,000 files and folders listed; models looked for 8 folders deep |
+| One path given to the scanner | 20,000 files and folders listed; models looked for 64 folders deep |
 
 What a limit leaves out is said in the report. A file over its limit, a
 GGUF header over one of its limits, a model with more texts, weight files

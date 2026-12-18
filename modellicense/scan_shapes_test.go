@@ -680,16 +680,73 @@ func TestSoftwareRootAndModelDepth(t *testing.T) {
 	for _, tc := range []struct {
 		prefix string
 		limit  int
-	}{{"", maxWalkDepth}, {"m.gguf", maxModelDepth}} {
+	}{{"", maxWalkDepth}, {"model_index.json", maxModelDepth}} {
 		root := t.TempDir()
-		files := map[string][]byte{strings.Repeat("a/", tc.limit) + "skipped/model.gguf": fx.GGUF()}
+		files := map[string][]byte{strings.Repeat("a/", tc.limit) + "deep_artifact/model.gguf": fx.GGUF()}
 		if tc.prefix != "" {
-			files[tc.prefix] = fx.GGUF()
+			files[tc.prefix] = []byte("{}")
+			files["README.md"] = fx.Card("license: mit")
 		}
 		fx.WriteFiles(t, root, files)
 		r := s.Scan(root)
-		if len(r.Errors) != 1 || !strings.Contains(r.Errors[0], "skipped") {
+		if len(r.Errors) != 1 || !strings.Contains(r.Errors[0], filepath.Join(root, strings.Repeat("a/", tc.limit), "deep_artifact")) || !strings.Contains(r.Errors[0], fmt.Sprintf("depth limit %d", tc.limit)) {
 			t.Errorf("limit %d errors %v", tc.limit, r.Errors)
 		}
+	}
+}
+
+func TestWeightNameDoesNotLicenseDescendants(t *testing.T) {
+	s := newTestScanner(t)
+	mit := fx.Text(t, "License/MIT/pristine.txt")
+	for _, file := range strings.Fields("unused.gguf sample.safetensors cache.bin a.pt a.pth a.ckpt cache.pkl a.pickle a.onnx measurements.h5 a.msgpack a.tflite a.mlmodel testdata.npz a.keras schema.pb a.nemo a.llamafile model_index.json") {
+		t.Run(file, func(t *testing.T) {
+			dir := t.TempDir()
+			data := []byte("{}")
+			switch file {
+			case "unused.gguf":
+				data = fx.GGUF()
+			case "sample.safetensors":
+				data = fx.Safetensors(nil)
+			}
+			fx.WriteFiles(t, dir, map[string][]byte{"README.md": []byte("# App"), "LICENSE": mit, file: data, "models/local/model.safetensors": fx.Safetensors(nil)})
+			r := s.Scan(dir)
+			if len(r.Errors) > 0 {
+				t.Fatal(r.Errors)
+			}
+			for _, m := range r.Models {
+				if m.Path == filepath.Join(dir, "models", "local") && m.NeedsReview && len(m.Texts) == 0 && len(m.Files) == 1 && m.Files[0].File == "model.safetensors" {
+					return
+				}
+			}
+			t.Fatalf("missing independent unlicensed model: %v", modelNames(r))
+		})
+	}
+}
+
+func TestCardProbeRetainsReadFailures(t *testing.T) {
+	s := newTestScanner(t)
+	header := string(fx.Card("license: mit"))
+	exact := header + strings.Repeat("x", maxCardFile-len(header))
+	for _, tc := range []struct {
+		name, card string
+		bad        bool
+	}{{"limit", exact, false}, {"over", exact + "x", true}, {"malformed", "---\nlicense: [mit\n---\n", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			fx.WriteFiles(t, dir, map[string][]byte{"README.md": []byte(tc.card), "LICENSE": fx.Text(t, "License/MIT/pristine.txt")})
+			r := s.Scan(dir)
+			if len(r.Errors) > 0 || len(r.Models) != 1 {
+				t.Fatalf("%v %v", r.Errors, modelNames(r))
+			}
+			m := r.Models[0]
+			failures := notReadFindings(m)
+			if tc.bad {
+				if !m.NeedsReview || len(failures) != 1 || !strings.Contains(failures[0], "README.md") {
+					t.Fatalf("missing card warning %v", m.Findings)
+				}
+			} else if len(failures) != 0 || len(m.Declared) != 1 || m.Declared[0].Value != "mit" {
+				t.Fatalf("card %v findings %v", m.Declared, m.Findings)
+			}
+		})
 	}
 }

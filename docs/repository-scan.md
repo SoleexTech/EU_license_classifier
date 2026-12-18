@@ -2,7 +2,7 @@
 
 Run the compiled command from a directory outside the project. Python users can
 install the Linux x86-64 preview wheel with `python -m pip install --no-index
-./eu_license_classifier_preview-0.1.1.dev14-py3-none-linux_x86_64.whl`.
+./eu_license_classifier_preview-0.1.1.dev15-py3-none-linux_x86_64.whl`.
 The wheel includes command-line executables. Go is needed only for a source build.
 
 ```sh
@@ -80,13 +80,16 @@ Such a link is an `INPUT_UNREADABLE` diagnostic. A link to a directory
 inside the scanned directory is not followed. Its files are scanned where
 they are.
 
-Model inventories count models. Most repositories have a README and a
-license file, and that alone does not make one a model. A plain folder is
-reported as a model when it holds a weight file, or when its model card
-declares a license or a base model. Without weights or a pipeline index,
-card evidence stays local to the folder. Nested models are discovered
-independently. A visible folder skipped at the discovery or component
-depth limit produces `MODEL_SCAN_ERROR` and makes coverage incomplete.
+The standalone and combined scans use the same model inventory. A plain
+README and a software license alone do not identify a model. A weight
+filename alone cannot extend that license to nested weights. A pipeline
+needs both `model_index.json` and a card declaring a license or base model
+to group components. An unreadable card alongside weights, terms or an
+index stays visible for review.
+
+Discovery searches 64 levels below the root. Within a model, evidence
+collection has a separate four-level limit. Skipping a visible directory
+at either limit produces `MODEL_SCAN_ERROR` and makes coverage incomplete.
 
 The report names every file by its path below the scanned directory. It does
 not record where the scan ran. Review exported reports before sharing:
@@ -110,7 +113,7 @@ The wheel provides command-line tools only. It is not a published PyPI release.
 ## Versioning
 
 The next patch after `0.1.0` is `0.1.1`, followed by `0.1.2`. A development
-wheel such as `0.1.1.dev14` sorts after `0.1.0` and before `0.1.1`.
+wheel such as `0.1.1.dev15` sorts after `0.1.0` and before `0.1.1`.
 For each new preview, append its version to
 [the preview history](../scripts/preview_versions.txt) and update the
 installation examples here and in the README. Keep the counter increasing
