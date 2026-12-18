@@ -216,22 +216,7 @@ def check_model_discovery(run, work):
                 or not any(f["code"] == "unidentified-text" for f in model["findings"])):
             raise AssertionError(model)
 
-    # A nested helper's license stays visible without licensing root weights.
-    unlicensed = work / "unlicensed-weights"
-    helper = unlicensed / "tools/helper"
-    helper.mkdir(parents=True)
-    (unlicensed / "model.safetensors").write_bytes(weights)
-    (helper / "LICENSE").write_bytes((project / "LICENSE").read_bytes())
-    (helper / "main.go").write_bytes(b"// SPDX-License-Identifier: MIT\npackage main\n")
-    (helper / "helper.py").write_bytes(b"# SPDX-License-Identifier: MIT\n")
-    for models in inventories(unlicensed):
-        model, = models
-        text, = model["texts"]
-        if (text["file"] != "tools/helper/LICENSE" or text["result"] != "standard"
-                or not model["needs_review"] or model["ai_act"]["flag"] != "needs-review"
-                or not any(f["code"] == "no-license" and text["file"] in f["message"]
-                           for f in model["findings"])):
-            raise AssertionError(model)
+    check_model_license_scope(run, work, weights, (project / "LICENSE").read_bytes())
 
     deep = project.joinpath(*(["sub"] * 64), "deep_artifact")
     deep.mkdir(parents=True)
@@ -265,6 +250,65 @@ def check_model_discovery(run, work):
     if (report["scan_status"] != "complete" or report["models"]["scan"]["scan_status"] != "no_input"
             or report["cryptography"]["analyzed_by_language"].get("python") != 1):
         raise AssertionError(report)
+
+
+def check_model_license_scope(run, work, weights, mit):
+    ambiguous = (
+        "LICENSE-model-server", "LICENSE-NOT-FOR-WEIGHTS", "LICENSE-MODEL.bak",
+        "README-model-license.txt", "WEIGHTS-LICENSE.txt.old", "license-modeling.txt",
+        "LICENSE-MODEL-CODE", "LICENSE", "CODESTRAL_MODEL_LICENSE",
+    )
+    explicit = ("LICENSE-MODEL", "WEIGHTS-LICENSE.txt", "MoDeL_LiCeNcE.MD", "COPYING.weights")
+    root = work / "license-scope"
+    expected = {}
+    for language in ("go", "python", "mixed"):
+        for number, filename in enumerate(ambiguous + explicit):
+            project = root / f"{language}-{number:02}"
+            helper = project / "tools/model-server"
+            helper.mkdir(parents=True)
+            (project / "model.safetensors").write_bytes(weights)
+            (helper / filename).write_bytes(mit)
+            if language != "python":
+                (helper / "main.go").write_bytes(b"// SPDX-License-Identifier: MIT\npackage main\n")
+            if language != "go":
+                (helper / "helper.py").write_bytes(b"# SPDX-License-Identifier: MIT\n")
+            expected[project.name] = (f"tools/model-server/{filename}", filename in ambiguous)
+
+    # Batch the cases, but verify each decision independently of the exit code.
+    out = work / "scope.json"
+    run("identify_model_license", "-strict", "-json", out, root, expected=3)
+    combined = json.loads(run("eu-classifier", "scan", root, expected=3))["models"]
+    for result in (json.loads(out.read_bytes()), combined):
+        models = result["report"]["models"]
+        if len(models) != len(expected) or {m["name"] for m in models} != set(expected):
+            raise AssertionError([m["name"] for m in models])
+        for model in models:
+            path, review = expected[model["name"]]
+            text, = model["texts"]
+            if (text["file"] != path or text["result"] != "standard"
+                    or model["needs_review"] != review
+                    or model["ai_act"]["flag"] != ("needs-review" if review else "likely-met")):
+                raise AssertionError(model)
+            if review and not any(f["code"] == "no-license" and path in f["message"]
+                                  for f in model["findings"]):
+                raise AssertionError(model)
+
+    # Check individual exit codes and exported evidence for both outcomes.
+    for filename, status in (("LICENSE-model-server", 3), ("LICENSE-MODEL", 0)):
+        project, = [root / name for name, (path, _) in expected.items()
+                    if name.startswith("mixed-") and Path(path).name == filename]
+        run("eu-classifier", "scan", project, expected=status)
+        for spec in ("1.6", "1.7"):
+            bom = work / f"{filename}-{spec}.json"
+            run("identify_model_license", "-strict", "-bom_spec", spec,
+                "-bom", bom, project, expected=status)
+            document = json.loads(bom.read_bytes())
+            component, = document["components"]
+            paths = [o["location"] for o in component["evidence"]["occurrences"]]
+            want = [] if status else [{"expression": "MIT", "acknowledgement": "concluded"}]
+            if (document["specVersion"] != spec or component.get("licenses", []) != want
+                    or f"tools/model-server/{filename}" not in paths):
+                raise AssertionError(component)
 
 
 def check_license_types(run, work):

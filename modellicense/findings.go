@@ -164,9 +164,12 @@ func (m *Model) kindOf(t *Text) textKind {
 			return textForCode
 		}
 		// An Ollama manifest explicitly identifies its license layers.
-		// For folder paths, a nested standard text needs an explicit scope.
-		if m.Store != StoreOllama && strings.Contains(t.File, "/") && t.Covers != CoversModel {
-			return textUnscoped
+		// Preserve the usual root LICENSE convention, but never let an
+		// ambiguous model filename fall back to it (LICENSE-NOT-FOR-WEIGHTS).
+		if m.Store != StoreOllama && t.Covers != CoversModel {
+			if strings.Contains(t.File, "/") || hasWord(strings.ToLower(t.File), "model", "models", "weight", "weights") {
+				return textUnscoped
+			}
 		}
 		return textLicense
 	case ResultCatalogue:

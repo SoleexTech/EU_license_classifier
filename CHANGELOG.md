@@ -282,6 +282,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A helper named `model-server` or a disclaimer such as
+  `LICENSE-NOT-FOR-WEIGHTS` could make an unrelated standard license
+  count as a model license. The scanner now checks the full filename
+  and retains ambiguous texts as evidence for review.
+
 - A dependency's nested standard license could clear unlicensed parent
   weights. The scanner retains the document, requires explicit model
   scope for nested standard licenses and applies the same rule to

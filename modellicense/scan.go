@@ -22,6 +22,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"unicode"
@@ -678,6 +679,18 @@ var documentFormats = map[string]string{
 	".rtf":  "an RTF document",
 }
 
+// Match the entire lower-case stem. "model" can also name a software
+// product, and "weights" can appear in a disclaimer.
+var modelLicenseStem = regexp.MustCompile(`^((licen[cs]e|copying)[ ._-](models?|weights?)|(models?|weights?)[ ._-]licen[cs]e)$`)
+
+func explicitModelLicense(name string) bool {
+	ext := path.Ext(name)
+	if documentFormats[ext] != "" || ext == ".md" || ext == ".txt" || ext == ".rst" || ext == ".markdown" {
+		name = strings.TrimSuffix(name, ext)
+	}
+	return modelLicenseStem.MatchString(name)
+}
+
 // textRole says whether a file name is a license, notice or use-policy
 // text, and which part of the repository it covers. A name counts when it
 // holds "license" or "licence" anywhere, starts with "copying" or "notice",
@@ -700,7 +713,7 @@ func textRole(name string) (role, covers string, ok bool) {
 	switch {
 	case hasWord(n, "code", "software"):
 		covers = CoversCode
-	case hasWord(n, "model", "models", "weight", "weights"):
+	case role == RoleLicense && explicitModelLicense(n):
 		covers = CoversModel
 	}
 	return role, covers, true

@@ -309,6 +309,16 @@ func TestNestedStandardLicenseScope(t *testing.T) {
 		{"explicit weights", "terms/WEIGHTS-LICENSE.txt", nil, "", "MIT/concluded"},
 		{"substring", "tools/license-modeling.txt", nil, CodeNoLicense, ""},
 		{"model code", "app/LICENSE-MODEL-CODE", nil, CodeNoLicense, ""},
+		{"helper product", "tools/model-server/LICENSE-model-server", nil, CodeNoLicense, ""},
+		{"negative", "tools/LICENSE-NOT-FOR-WEIGHTS", nil, CodeNoLicense, ""},
+		{"root negative", "LICENSE-NOT-FOR-WEIGHTS", nil, CodeNoLicense, ""},
+		{"root product", "LICENSE-model-server", nil, CodeNoLicense, ""},
+		{"unknown extension", "tools/LICENSE-MODEL.bak", nil, CodeNoLicense, ""},
+		{"compound extension", "tools/WEIGHTS-LICENSE.txt.old", nil, CodeNoLicense, ""},
+		{"ambiguous plus declared", "tools/LICENSE-model-server", map[string][]byte{"README.md": fx.Card("license: mit")}, CodeLabelOnly, "MIT/declared"},
+		{"ambiguous plus root", "tools/LICENSE-model-server", map[string][]byte{"LICENSE": apache}, "", "Apache-2.0/concluded"},
+		{"mixed case", "terms/MoDeL_LiCeNcE.MD", nil, "", "MIT/concluded"},
+		{"copying", "terms/COPYING.weights", nil, "", "MIT/concluded"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()

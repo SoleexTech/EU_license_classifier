@@ -301,10 +301,22 @@ A nested standard license such as `tools/helper/LICENSE` can belong to
 a software dependency. The report keeps the match and path. When it is
 the only evidence, the weights still need review. An explicit filename
 such as `terms/LICENSE-MODEL` or `terms/WEIGHTS-LICENSE.txt` indicates
-model scope. The scanner matches whole words and gives `code` or
-`software` precedence. This filename rule is a heuristic. A model card
-that happens to declare the same license still needs its own supporting
-text. A license layer named by an Ollama manifest has explicit scope.
+model scope. A model card that declares the same license still needs
+its own supporting text.
+
+The filename rule is conservative. For a standard text, the entire
+stem must pair `license` or `licence` with `model`, `models`, `weight`
+or `weights`, in either order. `COPYING` can also come first.
+Use one space, hyphen, underscore or period between the words.
+Matching ignores case and allows a single `.txt`, `.md`, `.markdown`
+or `.rst` suffix. The data extension `.model` remains excluded.
+
+A generic `LICENSE` beside the weights still counts. A name with extra
+words such as `LICENSE-model-server`, `LICENSE-NOT-FOR-WEIGHTS` or
+`CODESTRAL_MODEL_LICENSE` cannot establish model scope on its own,
+even beside the weights. These files stay in the evidence. A filename
+that identifies code or software takes precedence over a model hint.
+This check cannot establish what the author intended. A license layer named by an Ollama manifest has explicit scope.
 Custom and unidentified terms retain their existing review checks.
 
 For a pipeline, the card must declare a license or base model and
@@ -843,7 +855,7 @@ of a GGUF header. A license with `acknowledgement: concluded` is the license
 of the model's own license texts, and is given only when every one of them
 was identified in full: a published text of the catalogue, or a standard
 SPDX or OpenMDW text. A standard license in a file for the code only
-(`LICENSE-CODE`), a nested standard license without explicit model scope,
+(`LICENSE-CODE`), a standard license with unclear model scope,
 and use policies are left out of the conclusion. Their files remain in
 the evidence. A similar or changed text, a
 notice or an unidentified text leaves nothing concluded, also when it is a
