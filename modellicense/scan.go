@@ -698,10 +698,10 @@ func textRole(name string) (role, covers string, ok bool) {
 		return "", "", false
 	}
 	switch {
-	case containsAny(n, "model", "weight"):
-		covers = CoversModel
 	case hasWord(n, "code", "software"):
 		covers = CoversCode
+	case hasWord(n, "model", "models", "weight", "weights"):
+		covers = CoversModel
 	}
 	return role, covers, true
 }

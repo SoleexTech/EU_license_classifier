@@ -216,6 +216,23 @@ def check_model_discovery(run, work):
                 or not any(f["code"] == "unidentified-text" for f in model["findings"])):
             raise AssertionError(model)
 
+    # A nested helper's license stays visible without licensing root weights.
+    unlicensed = work / "unlicensed-weights"
+    helper = unlicensed / "tools/helper"
+    helper.mkdir(parents=True)
+    (unlicensed / "model.safetensors").write_bytes(weights)
+    (helper / "LICENSE").write_bytes((project / "LICENSE").read_bytes())
+    (helper / "main.go").write_bytes(b"// SPDX-License-Identifier: MIT\npackage main\n")
+    (helper / "helper.py").write_bytes(b"# SPDX-License-Identifier: MIT\n")
+    for models in inventories(unlicensed):
+        model, = models
+        text, = model["texts"]
+        if (text["file"] != "tools/helper/LICENSE" or text["result"] != "standard"
+                or not model["needs_review"] or model["ai_act"]["flag"] != "needs-review"
+                or not any(f["code"] == "no-license" and text["file"] in f["message"]
+                           for f in model["findings"])):
+            raise AssertionError(model)
+
     deep = project.joinpath(*(["sub"] * 64), "deep_artifact")
     deep.mkdir(parents=True)
     (deep / "model.safetensors").write_bytes(weights)

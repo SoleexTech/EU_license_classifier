@@ -282,6 +282,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A dependency's nested standard license could clear unlicensed parent
+  weights. The scanner retains the document, requires explicit model
+  scope for nested standard licenses and applies the same rule to
+  findings, model assessments and CycloneDX conclusions.
+
 - Model scans again include nested license documents for weights without
   a README. A declared pipeline can share terms only with direct components
   named by valid entries in its index. Unrelated weights remain independent.

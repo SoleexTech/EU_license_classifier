@@ -401,7 +401,7 @@ func concluded(m *Model) []string {
 	}
 	for i := range m.Texts {
 		t := &m.Texts[i]
-		switch kindOf(t) {
+		switch m.kindOf(t) {
 		case textLicense:
 			if t.Result == ResultCatalogue {
 				add(t.Catalogue.License)

@@ -196,7 +196,7 @@ Each model lists:
 
 | Finding | Needs review | Meaning |
 | --- | --- | --- |
-| `no-license` | yes | No license of the model is known: no license value and no license file, or only a file that covers the code or holds a use policy. When the model card could not be read, the finding says so: the card may declare a license |
+| `no-license` | yes | No license of the model is known: no license value and no license file, or only code licenses, use policies or nested standard texts with unclear scope. When the model card could not be read, the finding says so: the card may declare a license |
 | `label-without-text` | yes | A license value, but no license file of the model in this copy |
 | `labels-disagree` | yes | The model card and the GGUF headers declare different licenses |
 | `label-text-mismatch` | yes | The value names one license, the files hold another; or a `license_name` that model cards use for other texts (`modified-mit` on a MiniMax Model License) |
@@ -293,8 +293,19 @@ A software README and license alone do not identify a model. A weight
 extension identifies a candidate in its own directory. For example, a
 `cache.bin` next to an application license cannot transfer that license
 to `models/local/model.safetensors`. A plain folder with weights can still have terms
-in `licenses/LICENSE`, even without a README. Those terms stay with the
-nearest model. A child model keeps its own weights and terms.
+in `licenses/LICENSE`, even without a README. The scanner records these
+documents with the nearest model. A child model keeps its own weights
+and terms.
+
+A nested standard license such as `tools/helper/LICENSE` can belong to
+a software dependency. The report keeps the match and path. When it is
+the only evidence, the weights still need review. An explicit filename
+such as `terms/LICENSE-MODEL` or `terms/WEIGHTS-LICENSE.txt` indicates
+model scope. The scanner matches whole words and gives `code` or
+`software` precedence. This filename rule is a heuristic. A model card
+that happens to declare the same license still needs its own supporting
+text. A license layer named by an Ollama manifest has explicit scope.
+Custom and unidentified terms retain their existing review checks.
 
 For a pipeline, the card must declare a license or base model and
 `model_index.json` must be a JSON object with a nonempty `_class_name`.
@@ -832,7 +843,9 @@ of a GGUF header. A license with `acknowledgement: concluded` is the license
 of the model's own license texts, and is given only when every one of them
 was identified in full: a published text of the catalogue, or a standard
 SPDX or OpenMDW text. A standard license in a file for the code only
-(`LICENSE-CODE`) and use policies are left out. A similar or changed text, a
+(`LICENSE-CODE`), a nested standard license without explicit model scope,
+and use policies are left out of the conclusion. Their files remain in
+the evidence. A similar or changed text, a
 notice or an unidentified text leaves nothing concluded, also when it is a
 use policy or a file for the code: the scanner does not know what it says.
 Several texts are joined with `AND`. "Concluded" means identified by the
