@@ -651,3 +651,45 @@ func TestScanCardNotRead(t *testing.T) {
 		t.Errorf("no-license: %q, want %q", got[CodeNoLicense], want)
 	}
 }
+
+func TestSoftwareRootAndModelDepth(t *testing.T) {
+	s := newTestScanner(t)
+	dir := t.TempDir()
+	deep := strings.Repeat("sub/", maxWalkDepth)
+	fx.WriteFiles(t, dir, map[string][]byte{
+		"README.md":                     []byte("# Python project"),
+		"config.json":                   []byte("{}"),
+		"LICENSE":                       fx.Text(t, "License/MIT/pristine.txt"),
+		"docs/README.md":                fx.Card("license: llama3.1"),
+		"docs/child/m.gguf":             fx.GGUF(),
+		deep + "m.gguf":                 fx.GGUF(),
+		deep + ".hidden/ignored/m.gguf": fx.GGUF(),
+	})
+	r := s.Scan(dir)
+	if len(r.Errors) != 0 || len(r.Models) != 3 {
+		t.Fatalf("models %v errors %v", modelNames(r), r.Errors)
+	}
+	if len(r.Models[0].Declared) != 1 || len(r.Models[0].Files) != 0 {
+		t.Fatal(modelNames(r))
+	}
+	for _, m := range r.Models[1:] {
+		if len(m.Files) != 1 || len(m.Texts) != 0 || len(m.Declared) != 0 || !m.NeedsReview {
+			t.Fatal(modelNames(r))
+		}
+	}
+	for _, tc := range []struct {
+		prefix string
+		limit  int
+	}{{"", maxWalkDepth}, {"m.gguf", maxModelDepth}} {
+		root := t.TempDir()
+		files := map[string][]byte{strings.Repeat("a/", tc.limit) + "skipped/model.gguf": fx.GGUF()}
+		if tc.prefix != "" {
+			files[tc.prefix] = fx.GGUF()
+		}
+		fx.WriteFiles(t, root, files)
+		r := s.Scan(root)
+		if len(r.Errors) != 1 || !strings.Contains(r.Errors[0], "skipped") {
+			t.Errorf("limit %d errors %v", tc.limit, r.Errors)
+		}
+	}
+}

@@ -157,6 +157,39 @@ h.md5()
 
     check_license_types(run, work)
     check_mixed_keys(run, work)
+    check_model_discovery(run, work)
+
+
+def check_model_discovery(run, work):
+    fixtures = ROOT / "modellicense/testdata/models"
+    project = work / "mixed-models"
+    nested = project / "models/local"
+    nested.mkdir(parents=True)
+    (project / "app.py").write_text("import hashlib\n", encoding="utf-8")
+    (project / "main.go").write_text("package p\n", encoding="utf-8")
+    (project / "README.md").write_text("# Application\n", encoding="utf-8")
+    (project / "LICENSE").write_bytes((fixtures / "example-mit/LICENSE").read_bytes())
+    weights = (fixtures / "example-llama-finetune/model.safetensors").read_bytes()
+    (nested / "model.safetensors").write_bytes(weights)
+    out = work / "inventory.json"
+    run("identify_model_license", "-strict", "-json", out, project, expected=3)
+    combined = json.loads(run("eu-classifier", "scan", project, expected=3))["models"]
+    for result in (json.loads(out.read_bytes()), combined):
+        model, = result["report"]["models"]
+        if (model["name"] != "local" or model.get("texts") or not model["needs_review"]
+                or [f["file"] for f in model["files"]] != ["model.safetensors"]):
+            raise AssertionError(model)
+
+    deep = project.joinpath(*(["sub"] * 8), "skipped")
+    deep.mkdir(parents=True)
+    (deep / "model.safetensors").write_bytes(weights)
+    report = json.loads(run("eu-classifier", "scan", project, expected=5))
+    scan = report["models"]["scan"]
+    issue, = scan["diagnostics"]
+    if (report["scan_status"] != "partial" or scan["analyzed"] != 1
+            or issue["code"] != "MODEL_SCAN_ERROR" or "skipped" not in issue["detail"]
+            or str(work) in issue["detail"]):
+        raise AssertionError(scan)
 
 
 def check_license_types(run, work):

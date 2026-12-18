@@ -282,6 +282,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A software README and license could hide nested models or assign the
+  software license to their weights. Model discovery now checks evidence
+  in each folder and reports visible directories skipped at depth limits.
+
 - Markdown headings after tables now preserve malformed SPDX operators
   for review. A matching divider confirms a license tag in a table header.
 

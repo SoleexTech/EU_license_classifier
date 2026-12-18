@@ -101,7 +101,8 @@ Use the JSON for the complete diagnostic list.
   A file that cannot be read is named as the output shows it, without its
   absolute path.
 - Model discovery and file errors produce `MODEL_SCAN_ERROR`,
-  `MODEL_FILE_ERROR` or `MODEL_TEXT_ERROR`. Model-specific review reasons
+  `MODEL_FILE_ERROR` or `MODEL_TEXT_ERROR`. A visible directory skipped at
+  a depth limit yields `MODEL_SCAN_ERROR`. Model-specific review reasons
   remain in the model report. An unrecognized territory in a profile is
   a usage error. Direct evaluation with an unknown territory remains uncertain.
 - `INPUT_UNREADABLE` identifies input errors. `NO_INPUT` marks an empty

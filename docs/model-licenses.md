@@ -289,6 +289,12 @@ A path may be written in any way: `.` inside a snapshot, a repository or its
 or a Space of a Hugging Face cache is not a model: it is skipped, and it is
 an error when it is the path that was asked for.
 
+A plain README, a generic `config.json` and a software license do not
+establish a model folder. Discovery continues into child folders. A card
+declaring a license or base model without weights describes only its own
+folder. Direct weight files, or a pipeline `model_index.json` with a card
+declaration or terms, group components as described above.
+
 In each model it collects every piece of evidence:
 
 - **The model card**: the front matter of the `README.md` at the top of the
@@ -912,8 +918,9 @@ or layers than are read, and a folder of a model that cannot be listed
 each give a `file-not-read` finding, which needs review. What belongs to
 no model (an Ollama manifest that is too large, a folder outside a model)
 gives an error. A path with more than 20,000 files and folders gives one
-error, and the scan of that path stops there. One limit is silent: a model
-more than 8 folders below the scanned path is not found.
+error, and the scan of that path stops there. At the depth limit the report names the
+first visible child skipped at each boundary. A leaf at the limit is
+complete. Hidden folders and directory links are excluded from discovery.
 
 The check of a path and the opening of the file are two steps. The scanner
 opens without waiting for a pipe and, on Unix systems, without following a

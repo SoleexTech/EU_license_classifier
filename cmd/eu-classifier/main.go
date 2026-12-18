@@ -245,10 +245,9 @@ func scan(root string, tests bool) (*report, error) {
 	found := models.Scan(root)
 	kept := found.Models[:0]
 	for _, m := range found.Models {
-		// The model reader takes a folder with a README and a license file
-		// for a model, and most repositories have both. Here such a folder
-		// is a model when it shows one: a weight file, or a license or a
-		// base model that its card declares.
+		// An index with terms can identify a pipeline for the standalone
+		// inventory. The combined report also requires weights or a
+		// declaration before counting it.
 		if m.Store == modellicense.StoreFolder && len(m.Files) == 0 && len(m.Declared) == 0 && len(m.BaseModels) == 0 {
 			continue
 		}

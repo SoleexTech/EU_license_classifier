@@ -180,7 +180,7 @@ func New(opts Options) (*Scanner, error) {
 
 // Limits of the walk and of the files read. What a limit leaves out is
 // said in the report: as a finding of the model that needs review, or as
-// an error of the report. The one exception is maxWalkDepth.
+// an error of the report.
 const (
 	// The largest files read whole. A larger one is reported as not read.
 	maxTextFile  = 1 << 20 // a license, notice or policy text
@@ -192,8 +192,7 @@ const (
 	maxRefFile = 256
 
 	// maxWalkDepth: folders below the scanned one in which a model is
-	// looked for. ATTENTION: deeper folders are not looked at, and nothing
-	// says so.
+	// looked for.
 	maxWalkDepth = 8
 	// maxModelDepth: folders below a model folder that belong to the model.
 	maxModelDepth = 4
@@ -376,7 +375,11 @@ func (sc *scan) walkFolders(dir string, top []os.DirEntry, maxDepth int, each fu
 				return !errors.Is(err, errEntryLimit)
 			}
 		}
-		if !each(rel, entries) || depth >= maxDepth {
+		if !each(rel, entries) {
+			return true
+		}
+		if depth >= maxDepth {
+			sc.reportDepthLimit(filepath.Join(dir, filepath.FromSlash(rel)), entries, maxDepth)
 			return true
 		}
 		for _, e := range entries {
@@ -521,11 +524,23 @@ func (sc *scan) walk(dir, name string, depth int) {
 		sc.failed(dir, err)
 		return
 	}
-	if looksLikeModel(entries) {
+	tree, card := sc.modelEvidence(dir, entries)
+	if tree {
 		sc.scanFolderModel(dir, name, entries, depth)
 		return
 	}
+	if card {
+		// A declaration alone describes this folder, not its children.
+		var files []os.DirEntry
+		for _, e := range entries {
+			if !e.IsDir() {
+				files = append(files, e)
+			}
+		}
+		sc.scanFolderModel(dir, name, files, depth)
+	}
 	if depth >= maxWalkDepth {
+		sc.reportDepthLimit(dir, entries, maxWalkDepth)
 		return
 	}
 	for _, e := range entries {
@@ -550,28 +565,50 @@ func (sc *scan) scanFolderModel(dir, name string, entries []os.DirEntry, depth i
 	sc.scanTree(m, dir, entries, true, depth)
 }
 
-// looksLikeModel reports whether a folder holds a model: a weight file, or
-// a model card, config.json or model_index.json next to a license, notice
-// or policy file.
-func looksLikeModel(entries []os.DirEntry) bool {
-	var card, license bool
+// Report the first visible child omitted at each boundary. Hidden directories
+// and directory symlinks are excluded even below the limit.
+func (sc *scan) reportDepthLimit(dir string, entries []os.DirEntry, limit int) {
+	for _, e := range entries {
+		if e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
+			sc.errorf("%s: folder skipped at depth limit %d", sc.shown(filepath.Join(dir, e.Name())), limit)
+			return
+		}
+	}
+}
+
+// Direct weights or a pipeline index identify a model tree. Ordinary
+// software READMEs and config.json files cannot establish that boundary.
+func (sc *scan) modelEvidence(dir string, entries []os.DirEntry) (tree, card bool) {
+	var readme string
+	var index, terms bool
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
 		}
 		name := e.Name()
 		if format, _ := weightFormat(name); format != "" {
-			return true
+			return true, false
 		}
 		switch strings.ToLower(name) {
-		case "readme.md", "config.json", "model_index.json":
-			card = true
+		case "readme.md":
+			readme = name
+		case "model_index.json":
+			index = true
 		}
 		if _, _, ok := textRole(name); ok {
-			license = true
+			terms = true
 		}
 	}
-	return card && license
+	if index && terms {
+		return true, false
+	}
+	if readme == "" {
+		return false, false
+	}
+	var probe Model
+	sc.readCard(&probe, filepath.Join(dir, readme), readme)
+	card = len(probe.Declared) > 0 || len(probe.BaseModels) > 0
+	return index && card, card
 }
 
 // ownModel reports whether a folder below a model folder is a model of its
@@ -716,6 +753,7 @@ func (sc *scan) scanTree(m *Model, dir string, top []os.DirEntry, split bool, de
 	sc.walkFolders(dir, top, maxModelDepth, func(rel string, entries []os.DirEntry) bool {
 		if split && rel != "." && ownModel(entries) {
 			if below := depth + strings.Count(rel, "/") + 1; below > maxWalkDepth {
+				sc.errorf("%s: model skipped at depth limit %d", sc.shown(filepath.Join(dir, filepath.FromSlash(rel))), maxWalkDepth)
 				notRead(m, "%s looks like a model of its own, more than %d folders below the scanned one; it was not read", rel, maxWalkDepth)
 			} else {
 				sc.scanFolderModel(filepath.Join(dir, filepath.FromSlash(rel)), path.Base(rel), entries, below)
