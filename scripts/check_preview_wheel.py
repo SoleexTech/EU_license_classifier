@@ -189,6 +189,33 @@ def check_model_discovery(run, work):
         if extra:
             (project / extra).unlink()
 
+    # A card declaration plus an empty or corrupt index is not a pipeline.
+    readme = project / "README.md"
+    readme.write_bytes(b"---\nlicense: mit\n---\n")
+    index = project / "model_index.json"
+    for content in (b"{}", b"invalid"):
+        index.write_bytes(content)
+        for models in inventories(project):
+            root, child = models
+            if (root["files"] or child["name"] != "local" or child["texts"]
+                    or not child["needs_review"] or len(child["files"]) != 1):
+                raise AssertionError(models)
+    index.unlink()
+    readme.unlink()
+
+    # Direct weights can have nested terms without any README.
+    standalone = work / "nested-terms"
+    (standalone / "licenses").mkdir(parents=True)
+    (standalone / "model.safetensors").write_bytes(weights)
+    (standalone / "LICENSE").write_bytes((project / "LICENSE").read_bytes())
+    (standalone / "licenses/LICENSE").write_bytes(b"Custom model terms. No commercial use.")
+    for models in inventories(standalone):
+        model, = models
+        if ([t["file"] for t in model["texts"]] != ["LICENSE", "licenses/LICENSE"]
+                or not model["needs_review"]
+                or not any(f["code"] == "unidentified-text" for f in model["findings"])):
+            raise AssertionError(model)
+
     deep = project.joinpath(*(["sub"] * 64), "deep_artifact")
     deep.mkdir(parents=True)
     (deep / "model.safetensors").write_bytes(weights)

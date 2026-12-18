@@ -2,7 +2,7 @@
 
 Run the compiled command from a directory outside the project. Python users can
 install the Linux x86-64 preview wheel with `python -m pip install --no-index
-./eu_license_classifier_preview-0.1.1.dev15-py3-none-linux_x86_64.whl`.
+./eu_license_classifier_preview-0.1.1.dev16-py3-none-linux_x86_64.whl`.
 The wheel includes command-line executables. Go is needed only for a source build.
 
 ```sh
@@ -83,13 +83,16 @@ they are.
 The standalone and combined scans use the same model inventory. A plain
 README and a software license alone do not identify a model. A weight
 filename alone cannot extend that license to nested weights. A pipeline
-needs both `model_index.json` and a card declaring a license or base model
-to group components. An unreadable card alongside weights, terms or an
+needs a card declaring a license or base model and a valid
+[component entry](model-licenses.md) in `model_index.json` to group
+weights in a named child directory. An unreadable card alongside weights, terms or an
 index stays visible for review.
 
 Discovery searches 64 levels below the root. Within a model, evidence
-collection has a separate four-level limit. Skipping a visible directory
-at either limit produces `MODEL_SCAN_ERROR` and makes coverage incomplete.
+collection includes terms up to four levels down even without a card.
+Discovery continues beyond that boundary. Skipping terms beyond the
+evidence limit or a visible directory beyond the discovery limit produces
+`MODEL_SCAN_ERROR` and makes coverage incomplete.
 
 The report names every file by its path below the scanned directory. It does
 not record where the scan ran. Review exported reports before sharing:
@@ -113,7 +116,7 @@ The wheel provides command-line tools only. It is not a published PyPI release.
 ## Versioning
 
 The next patch after `0.1.0` is `0.1.1`, followed by `0.1.2`. A development
-wheel such as `0.1.1.dev15` sorts after `0.1.0` and before `0.1.1`.
+wheel such as `0.1.1.dev16` sorts after `0.1.0` and before `0.1.1`.
 For each new preview, append its version to
 [the preview history](../scripts/preview_versions.txt) and update the
 installation examples here and in the README. Keep the counter increasing

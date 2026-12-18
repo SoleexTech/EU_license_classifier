@@ -190,10 +190,12 @@ func TestScanModelsInsideModels(t *testing.T) {
 	t.Run("a pipeline", func(t *testing.T) {
 		dir := filepath.Join(t.TempDir(), "pipeline")
 		fx.WriteFiles(t, dir, map[string][]byte{
-			"README.md":        fx.Card("license: apache-2.0"),
-			"LICENSE":          apache,
-			"model_index.json": []byte(`{}`),
-			"unet/config.json": []byte(`{}`),
+			"README.md": fx.Card("license: apache-2.0"),
+			"LICENSE":   apache,
+			"model_index.json": []byte(`{"_class_name":"ExamplePipeline",
+                "unet":["diffusers","UNet2DModel"],"text_encoder":["transformers","CLIPTextModel"],
+                "onnx":["optimum","ORTModel"]}`),
+			"unet/config.json":                         []byte(`{}`),
 			"unet/diffusion_pytorch_model.safetensors": fx.Safetensors(nil),
 			"text_encoder/config.json":                 []byte(`{}`),
 			"text_encoder/model.safetensors":           fx.Safetensors(nil),
@@ -684,7 +686,10 @@ func TestSoftwareRootAndModelDepth(t *testing.T) {
 		root := t.TempDir()
 		files := map[string][]byte{strings.Repeat("a/", tc.limit) + "deep_artifact/model.gguf": fx.GGUF()}
 		if tc.prefix != "" {
-			files[tc.prefix] = []byte("{}")
+			files = map[string][]byte{
+				tc.prefix: []byte(`{"_class_name":"ExamplePipeline","a":["lib","Class"]}`),
+				strings.Repeat("a/", tc.limit) + "deep_artifact/LICENSE": []byte(customLicense),
+			}
 			files["README.md"] = fx.Card("license: mit")
 		}
 		fx.WriteFiles(t, root, files)
@@ -748,5 +753,94 @@ func TestCardProbeRetainsReadFailures(t *testing.T) {
 				t.Fatalf("card %v findings %v", m.Declared, m.Findings)
 			}
 		})
+	}
+}
+
+func TestNestedModelTerms(t *testing.T) {
+	s := newTestScanner(t)
+	dir := t.TempDir()
+	fx.WriteFiles(t, dir, map[string][]byte{
+		"model.safetensors":       fx.Safetensors(nil),
+		"LICENSE":                 fx.Text(t, "License/MIT/pristine.txt"),
+		"licenses/LICENSE":        []byte("Custom model terms. No commercial use."),
+		"child/model.safetensors": fx.Safetensors(nil),
+		"child/LICENSE":           fx.Text(t, "License/Apache-2.0/pristine.txt"),
+		strings.Repeat("deep/", 9) + "model.safetensors": fx.Safetensors(nil),
+	})
+	r := s.Scan(dir)
+	if len(r.Errors) != 0 || len(r.Models) != 3 {
+		t.Fatalf("%v %v", r.Errors, modelNames(r))
+	}
+	root, child, deep := r.Models[0], r.Models[1], r.Models[2]
+	if !root.NeedsReview || len(root.Texts) != 2 || root.Texts[1].File != "licenses/LICENSE" || len(root.Files) != 1 {
+		t.Errorf("root %v", summarise(root))
+	}
+	if child.NeedsReview || len(child.Texts) != 1 || child.Texts[0].File != "LICENSE" || !deep.NeedsReview || len(deep.Texts) != 0 {
+		t.Errorf("children %v %v", summarise(child), summarise(deep))
+	}
+}
+
+func TestPipelineComponentScope(t *testing.T) {
+	s := newTestScanner(t)
+	for _, tc := range []struct {
+		name, index string
+		grouped     bool
+	}{
+		{"empty", "{}", false}, {"invalid", "invalid", false},
+		{"missing class", `{"unet":["diffusers","UNet"]}`, false},
+		{"bad tuple", `{"_class_name":"ExamplePipeline","unet":["diffusers","UNet","extra"]}`, false},
+		{"absent", `{"_class_name":"ExamplePipeline","unet":[null,null]}`, false},
+		{"oversize", strings.Repeat(" ", 1<<20) + `{"_class_name":"ExamplePipeline","unet":["diffusers","UNet"]}`, false},
+		{"valid", `{"_class_name":"ExamplePipeline","unet":["diffusers","UNet"],"extra":true}`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			fx.WriteFiles(t, dir, map[string][]byte{
+				"README.md":                      fx.Card("license: mit"),
+				"LICENSE":                        fx.Text(t, "License/MIT/pristine.txt"),
+				"model_index.json":               []byte(tc.index),
+				"unet/model.safetensors":         fx.Safetensors(nil),
+				"models/local/model.safetensors": fx.Safetensors(nil),
+				"unet/other/model.safetensors":   fx.Safetensors(nil),
+			})
+			r := s.Scan(dir)
+			wantFiles := 0
+			if tc.grouped {
+				wantFiles = 1
+			}
+			if len(r.Errors) != 0 || len(r.Models) != 4-wantFiles {
+				t.Fatalf("%v %v", r.Errors, modelNames(r))
+			}
+			root := r.Models[0]
+			if root.NeedsReview || len(root.Files) != wantFiles || (tc.grouped && root.Files[0].File != "unet/model.safetensors") {
+				t.Errorf("root %v", summarise(root))
+			}
+			for _, child := range r.Models[1:] {
+				if !child.NeedsReview || len(child.Texts) != 0 || len(child.Files) != 1 {
+					t.Errorf("child %v", summarise(child))
+				}
+			}
+		})
+	}
+}
+
+func TestPipelineComponentWithOwnEvidence(t *testing.T) {
+	dir := t.TempDir()
+	fx.WriteFiles(t, dir, map[string][]byte{
+		"README.md":                 fx.Card("license: mit"),
+		"LICENSE":                   fx.Text(t, "License/MIT/pristine.txt"),
+		"model_index.json":          []byte(`{"_class_name":"ExamplePipeline","encoder":["lib","Encoder"],"decoder":["lib","Decoder"]}`),
+		"encoder/model.safetensors": fx.Safetensors(nil),
+		"encoder/LICENSE":           fx.Text(t, "License/Apache-2.0/pristine.txt"),
+		"decoder/model.safetensors": fx.Safetensors(nil),
+		"decoder/README.md":         fx.Card("license: llama3.1"),
+	})
+	r := newTestScanner(t).Scan(dir)
+	if len(r.Errors) != 0 || len(r.Models) != 3 {
+		t.Fatalf("%v %v", r.Errors, modelNames(r))
+	}
+	root, decoder, encoder := r.Models[0], r.Models[1], r.Models[2]
+	if len(root.Files) != 0 || len(root.Texts) != 1 || !decoder.NeedsReview || len(decoder.Texts) != 0 || len(decoder.Declared) != 1 || decoder.Declared[0].Value != "llama3.1" || !reflect.DeepEqual(summarise(encoder).Texts, []string{"LICENSE:standard:Apache-2.0"}) {
+		t.Fatalf("root %v, decoder %v, encoder %v", summarise(root), summarise(decoder), summarise(encoder))
 	}
 }

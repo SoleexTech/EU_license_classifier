@@ -282,6 +282,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Model scans again include nested license documents for weights without
+  a README. A declared pipeline can share terms only with direct components
+  named by valid entries in its index. Unrelated weights remain independent.
+
 - A weight filename or empty pipeline index beside a software license
   could give unrelated nested models a clean result. Both commands now
   separate those models and retain malformed or oversized card warnings.

@@ -292,10 +292,20 @@ an error when it is the path that was asked for.
 A software README and license alone do not identify a model. A weight
 extension identifies a candidate in its own directory. For example, a
 `cache.bin` next to an application license cannot transfer that license
-to `models/local/model.safetensors`. Grouping pipeline components requires
-both `model_index.json` and a card declaring a license or base model.
-The scanner checks the index filename only. Without a declaration, scan
-the child folders independently and review their terms.
+to `models/local/model.safetensors`. A plain folder with weights can still have terms
+in `licenses/LICENSE`, even without a README. Those terms stay with the
+nearest model. A child model keeps its own weights and terms.
+
+For a pipeline, the card must declare a license or base model and
+`model_index.json` must be a JSON object with a nonempty `_class_name`.
+Only direct component folders named by a pair of nonempty library and
+class strings can share the pipeline license. For example,
+`{"_class_name":"ExamplePipeline","unet":["diffusers","UNet2DModel"]}`
+can group weights in `unet/`. Weights in `unet/other/` stay independent.
+A component with its own README or terms also stays independent. The
+scanner never treats index keys as paths or loads the named libraries.
+Empty, malformed, unreadable or oversized indexes (over 1 MiB) leave
+child weights independent.
 
 Both commands retain a `file-not-read` finding when a card is malformed
 or exceeds 1 MiB and the folder contains weights, terms or an index.
@@ -923,8 +933,10 @@ or layers than are read, and a folder of a model that cannot be listed
 each give a `file-not-read` finding, which needs review. What belongs to
 no model (an Ollama manifest that is too large, a folder outside a model)
 gives an error. A path with more than 20,000 files and folders gives one
-error, and the scan of that path stops there. At the depth limit the report names the
-first visible child skipped at each boundary. A leaf at the limit is
+error, and the scan of that path stops there. At the discovery limit the report
+names the first visible child skipped at each boundary. In plain folders,
+discovery continues past the four-level evidence limit. Terms found beyond
+that limit are reported as skipped unless a new model scope has begun. A leaf at the limit is
 complete. Hidden folders and directory links are excluded from discovery.
 
 The check of a path and the opening of the file are two steps. The scanner
