@@ -282,6 +282,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The `onnx/` and `openvino/` folders of a downloaded model were reported
+  as models without a license. A model that holds weights and a card
+  declaration keeps the weights in its direct child folders again. A child
+  with its own README or terms stays independent.
+
 - A helper named `model-server` or a disclaimer such as
   `LICENSE-NOT-FOR-WEIGHTS` could make an unrelated standard license
   count as a model license. The scanner now checks the full filename

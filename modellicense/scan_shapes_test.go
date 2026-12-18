@@ -844,3 +844,49 @@ func TestPipelineComponentWithOwnEvidence(t *testing.T) {
 		t.Fatalf("root %v, decoder %v, encoder %v", summarise(root), summarise(decoder), summarise(encoder))
 	}
 }
+
+// A model with weights and a card declaration keeps the weights of its
+// direct child folders. Without the declaration they stay independent, and
+// so do deeper folders and folders with terms of their own.
+func TestDeclaredModelVariantFolders(t *testing.T) {
+	s := newTestScanner(t)
+	for _, tc := range []struct {
+		name, card string
+		root       []string
+		models     int
+	}{
+		{"declared", string(fx.Card("license: mit")), []string{"model.safetensors", "onnx/model.onnx", "openvino/openvino_model.bin"}, 3},
+		{"plain", "# Model", []string{"model.safetensors"}, 5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			fx.WriteFiles(t, dir, map[string][]byte{
+				"README.md":                   []byte(tc.card),
+				"LICENSE":                     fx.Text(t, "License/MIT/pristine.txt"),
+				"model.safetensors":           fx.Safetensors(nil),
+				"onnx/model.onnx":             []byte("x"),
+				"onnx/deeper/model.onnx":      []byte("x"),
+				"openvino/openvino_model.bin": []byte("x"),
+				"own/model.safetensors":       fx.Safetensors(nil),
+				"own/LICENSE":                 fx.Text(t, "License/Apache-2.0/pristine.txt"),
+			})
+			r := s.Scan(dir)
+			if len(r.Errors) != 0 || len(r.Models) != tc.models {
+				t.Fatalf("%v %v", r.Errors, modelNames(r))
+			}
+			var files []string
+			for _, f := range r.Models[0].Files {
+				files = append(files, f.File)
+			}
+			if r.Models[0].NeedsReview || !reflect.DeepEqual(files, tc.root) {
+				t.Errorf("root %v", summarise(r.Models[0]))
+			}
+			for _, m := range r.Models[1:] {
+				own := m.Name == "own"
+				if len(m.Files) != 1 || m.NeedsReview == own || (len(m.Texts) == 1) != own {
+					t.Errorf("child %s %v", m.Name, summarise(m))
+				}
+			}
+		})
+	}
+}

@@ -531,7 +531,7 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 	}
 
 	// Decide ownership before collecting any terms. A child with its own
-	// weights starts a new inventory unless it is a named pipeline component.
+	// weights starts a new inventory unless it is part of the model above.
 	var m Model
 	var weights, terms, readme bool
 	var index string
@@ -555,14 +555,18 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 		}
 	}
 	declared := len(m.Declared) > 0 || len(m.BaseModels) > 0
-	component := parent != nil && parent.components[rel] && !readme && !terms
+	// A direct child without a README or terms of its own is part of the
+	// model above it when that model's index names it, or when that model
+	// holds weights and a card declaration (onnx/ and openvino/ variants).
+	component := parent != nil && !readme && !terms &&
+		(parent.components[rel] || parent.variants && !strings.Contains(rel, "/"))
 	if (weights && !component) || declared || (m.unreadCard != "" && (terms || index != "")) {
 		if !sc.once(StoreFolder, dir, "") {
 			return
 		}
 		m.Store, m.Path, m.Name = StoreFolder, sc.shown(dir), name
 		sc.report.Models = append(sc.report.Models, &m)
-		parent = &evidence{model: &m}
+		parent = &evidence{model: &m, variants: declared && weights}
 		rel = "."
 		if declared && index != "" {
 			parent.components = sc.pipelineComponents(filepath.Join(dir, index))
@@ -763,6 +767,7 @@ func (l *leftOut) add(name string) {
 type evidence struct {
 	model        *Model
 	components   map[string]bool
+	variants     bool // direct children may hold more weights of the model
 	texts, files leftOut
 }
 

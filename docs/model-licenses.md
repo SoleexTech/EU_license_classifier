@@ -280,7 +280,7 @@ reference:
 | Place | What it reads |
 | --- | --- |
 | Hugging Face cache (`$HF_HUB_CACHE`, `$HF_HOME/hub`, `~/.cache/huggingface/hub`) | Each `models--<org>--<name>/snapshots/<commit>/` folder: the model card, license files and model files. `refs/` gives the commit; `.no_exist/<commit>/LICENSE` records that the publisher has no LICENSE file |
-| A model folder | Weight files in separate directories are independent by default. In a declared pipeline, components such as `unet/`, `text_encoder/` and `onnx/` stay together unless they have weights and their own README or terms. A Hugging Face snapshot remains a single inventory unit. |
+| A model folder | Weight files in separate directories are independent by default. Two kinds of direct child folder stay with the model above them: the components that a pipeline index names (`unet/`, `text_encoder/`), and the weight folders of a model that holds weights and a card declaration (`onnx/`, `openvino/`). A child with its own README or terms is always independent. A Hugging Face snapshot remains a single inventory unit. |
 | GGUF files | The header: `general.license`, `general.license.name`, `general.license.link`, `general.name`, `general.source.*` and `general.base_model.*` ([GGUF spec](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)) |
 | Ollama store (`$OLLAMA_MODELS` or the default per system) | Manifests, each license layer (`application/vnd.ollama.image.license`, plain text) and the model layer's GGUF header ([layer types](https://github.com/ollama/ollama/blob/main/manifest/layer.go)) |
 
@@ -296,6 +296,13 @@ to `models/local/model.safetensors`. A plain folder with weights can still have 
 in `licenses/LICENSE`, even without a README. The scanner records these
 documents with the nearest model. A child model keeps its own weights
 and terms.
+
+A model often ships the same weights in other formats, in folders such as
+`onnx/` and `openvino/`. When a folder holds weights and its card declares
+a license or base model, the weights in its direct child folders belong to
+that model. A child with its own README or terms stays independent, and so
+do deeper folders such as `onnx/other/`. Without the card declaration
+every folder with weights is a model of its own.
 
 A nested standard license such as `tools/helper/LICENSE` can belong to
 a software dependency. The report keeps the match and path. When it is
