@@ -845,7 +845,7 @@ func TestPipelineComponentWithOwnEvidence(t *testing.T) {
 	}
 }
 
-// A model with weights and a card declaration keeps the weights of its
+// A model with weights and a card declaration keeps matching exports in
 // direct child folders. Without the declaration they stay independent, and
 // so do deeper folders and folders with terms of their own.
 func TestDeclaredModelVariantFolders(t *testing.T) {
@@ -886,6 +886,76 @@ func TestDeclaredModelVariantFolders(t *testing.T) {
 				if len(m.Files) != 1 || m.NeedsReview == own || (len(m.Texts) == 1) != own {
 					t.Errorf("child %s %v", m.Name, summarise(m))
 				}
+			}
+		})
+	}
+}
+
+func TestMixedExportStaysIndependent(t *testing.T) {
+	dir := t.TempDir()
+	fx.WriteFiles(t, dir, map[string][]byte{
+		"README.md":                   fx.Card("license: mit"),
+		"LICENSE":                     fx.Text(t, "License/MIT/pristine.txt"),
+		"pytorch_model.bin":           []byte("x"),
+		"onnx/cache.bin":              []byte("x"),
+		"onnx/model.onnx":             []byte("x"),
+		"openvino/openvino_model.bin": []byte("x"),
+	})
+	r := newTestScanner(t).Scan(dir)
+	if len(r.Errors) != 0 || len(r.Models) != 2 {
+		t.Fatalf("%v %v", r.Errors, modelNames(r))
+	}
+	root, child := r.Models[0], r.Models[1]
+	if root.NeedsReview || len(root.Files) != 2 || !child.NeedsReview ||
+		child.Name != "onnx" || len(child.Files) != 2 || len(child.Texts) != 0 {
+		t.Fatalf("root %v, child %v", summarise(root), summarise(child))
+	}
+}
+
+func TestDeclaredModelUnverifiedChildren(t *testing.T) {
+	s := newTestScanner(t)
+	const pipeline = `{"_class_name":"ExamplePipeline","unet":["diffusers","UNet"]}`
+	for _, tc := range []struct {
+		name, root, index, child string
+	}{
+		{"unrelated", "model.onnx", "", "unrelated/other.onnx"},
+		{"cache", "cache.bin", "", "onnx/model.onnx"},
+		{"wrong format", "model.onnx", "", "onnx/other.bin"},
+		{"generic binary", "model.onnx", "", "openvino/cache.bin"},
+		{"unlisted export", "model.onnx", pipeline, "onnx/model.onnx"},
+		{"cache with index", "cache.bin", pipeline, "unrelated/other.onnx"},
+		{"invalid index", "model.onnx", "{}", "onnx/model.onnx"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			files := map[string][]byte{
+				"README.md": fx.Card("license: mit"),
+				"LICENSE":   fx.Text(t, "License/MIT/pristine.txt"),
+				tc.root:     []byte("x"),
+				tc.child:    []byte("x"),
+			}
+			want := []string{tc.root}
+			if tc.index != "" {
+				files["model_index.json"] = []byte(tc.index)
+			}
+			if tc.index == pipeline {
+				files["unet/model.onnx"] = []byte("x")
+				want = append(want, "unet/model.onnx")
+			}
+			fx.WriteFiles(t, dir, files)
+			r := s.Scan(dir)
+			if len(r.Errors) != 0 || len(r.Models) != 2 {
+				t.Fatalf("want two models, got %v, errors %v", modelNames(r), r.Errors)
+			}
+			root, child := r.Models[0], r.Models[1]
+			var got []string
+			for _, f := range root.Files {
+				got = append(got, f.File)
+			}
+			if root.NeedsReview || !reflect.DeepEqual(got, want) ||
+				!child.NeedsReview || len(child.Texts) != 0 || len(child.Files) != 1 ||
+				child.Name+"/"+child.Files[0].File != tc.child {
+				t.Fatalf("root %v, child %v", summarise(root), summarise(child))
 			}
 		})
 	}

@@ -288,9 +288,10 @@ All notable changes to this project are documented here. The format follows
   again. Only the direct components that the index names are grouped.
 
 - The `onnx/` and `openvino/` folders of a downloaded model were reported
-  as models without a license. A model that holds weights and a card
-  declaration keeps the weights in its direct child folders again. A child
-  with its own README or terms stays independent.
+  as models without a license. Models without a pipeline index can now
+  group matching exports when the parent has a card declaration and
+  recognized model weights. Unrelated folders, mixed formats and children
+  with their own README or terms stay independent.
 
 - A helper named `model-server` or a disclaimer such as
   `LICENSE-NOT-FOR-WEIGHTS` could make an unrelated standard license

@@ -533,7 +533,8 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 	// Decide ownership before collecting any terms. A child with its own
 	// weights starts a new inventory unless it is part of the model above.
 	var m Model
-	var weights, terms, readme bool
+	var weights, terms, readme, modelWeights bool
+	export := rel == "onnx" || rel == "openvino"
 	var index string
 	for _, e := range entries {
 		if e.IsDir() {
@@ -549,6 +550,17 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 		}
 		if format, _ := weightFormat(file); format != "" {
 			weights = true
+			switch format {
+			case FormatSafetensors, FormatGGUF, "onnx":
+				modelWeights = true
+			case FormatPyTorch:
+				modelWeights = modelWeights || strings.EqualFold(file, "pytorch_model.bin")
+			}
+			// A mixed folder cannot safely inherit one license.
+			if export {
+				export = rel == "onnx" && format == "onnx" ||
+					rel == "openvino" && strings.EqualFold(file, "openvino_model.bin")
+			}
 		}
 		if _, _, ok := textRole(file); ok {
 			terms = true
@@ -561,18 +573,17 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 	if index != "" && (declared || terms) {
 		components = sc.pipelineComponents(filepath.Join(dir, index))
 	}
-	// A direct child without a README or terms of its own is part of the
-	// model above it when that model's index names it, or when that model
-	// holds weights and a card declaration (onnx/ and openvino/ variants).
+	// An index is authoritative. Never fall back to guessing exports
+	// when it omits a component or cannot be read.
 	component := parent != nil && !readme && !terms &&
-		(parent.components[rel] || parent.variants && !strings.Contains(rel, "/"))
+		(parent.components[rel] || parent.variants && export)
 	if (weights && !component) || declared || len(components) > 0 || (m.unreadCard != "" && (terms || index != "")) {
 		if !sc.once(StoreFolder, dir, "") {
 			return
 		}
 		m.Store, m.Path, m.Name = StoreFolder, sc.shown(dir), name
 		sc.report.Models = append(sc.report.Models, &m)
-		parent = &evidence{model: &m, components: components, variants: declared && weights}
+		parent = &evidence{model: &m, components: components, variants: index == "" && declared && modelWeights}
 		rel = "."
 		defer parent.finish()
 		parent.collect(sc, dir, rel, entries)

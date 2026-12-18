@@ -85,9 +85,9 @@ README and a software license alone do not identify a model. A weight
 filename alone cannot extend that license to nested weights. A pipeline
 needs a valid [component entry](model-licenses.md) in `model_index.json`
 to group weights in a named child directory, beside a card declaring a
-license or base model or beside its own terms. A model with weights and
-such a card also keeps the weights in its direct child folders, such as
-`onnx/`. An unreadable card alongside weights, terms or an
+license or base model or beside its own terms. Only models without an
+index can group [recognized exports](model-licenses.md) in `onnx/` or
+`openvino/`. An unreadable card alongside weights, terms or an
 index stays visible for review.
 
 A nested standard license such as `vendor/lib/LICENSE` stays in the
