@@ -16,7 +16,8 @@ stays open until it lands there.
 | [M4 · EU compatibility and policy](#m4-eu-compatibility-and-policy-pipeline-stage-4) | pipeline stage 4 | 📋 Planned |
 | [M5 · Reporting](#m5-reporting-pipeline-stage-5) | pipeline stage 5 | 📋 Planned |
 | [C1 · Cryptography inventory](#c1-cryptography-inventory) | this repository | Go on main, Python in review |
-| [L1 · Model licenses](#l1-model-licenses) | this repository | ✅ Done |
+| [L1 · Model licenses](#l1-model-licenses) | existing on-disk inventory | ✅ Done |
+| [Python release plan](#python-release-plan) | accuracy, model artifacts and packages | Proposed for review |
 | [R1 · Mixed repository scans](#r1-mixed-repository-scans) | shared CLI and evidence | In review |
 | [D1 · Distribution](#d1-distribution) | installations without Go | Linux preview in review |
 | [E1 · Package inventory](#e1-package-inventory) | components and dependencies | Planned |
@@ -27,6 +28,79 @@ The Python reader, mixed repository scans and Linux wheel are under review.
 Mark the corresponding C1, R1 and D1 items complete after the changes land
 on main and the checks below pass there. The [design overview](https://github.com/SoleexTech/EU_license_classifier/blob/b11530d/docs/astra-review.md)
 describes the longer-term proposal.
+
+## Python release plan
+
+[PR #2](https://github.com/SoleexTech/EU_license_classifier/pull/2) is the
+review baseline. The [dev18 snapshot](https://github.com/SoleexTech/EU_license_classifier/commit/b323f4f01a3b402ecfc4dc41627087ebfa005a9b)
+supports mixed Go and Python scans and an offline Linux x86-64 CLI wheel.
+The following versions are proposed targets. Only built previews belong in
+[preview history](../scripts/preview_versions.txt).
+
+| Target | Scope | Acceptance criteria |
+| --- | --- | --- |
+| `0.1.1.dev19` | Python source accuracy and coverage | [Source analysis](#source-analysis) |
+| `0.1.1.dev20` | Local model artifact identification | [Model evidence](#model-evidence) |
+| `0.1.1` | Initial stable Python CLI | [Release checks](#release-checks) on main |
+| `0.1.2` | Python project metadata and dependency licenses | [Package inventory](#e1-package-inventory) |
+| `0.1.3` | Model references in Python and broader cryptography coverage | Resolve literal references and verify each new library against fixtures |
+| `0.2.0` | Additional ecosystems | Start with Rust and Cargo, then C and C++ with OpenSSL |
+
+Keep the compiled Go engine. Language readers identify source references,
+package readers identify components and versions, and the shared evaluator
+decides which license evidence applies. Adding a reader should reuse the
+report schema, diagnostics and CycloneDX exporters. End users should be
+able to install a supported wheel without Go.
+
+### Source analysis
+
+- [ ] **First priority, dev19.** After `import hashlib as h`, the call in
+  `for h in [Helper()]: h.md5(data)` must produce no `hashlib.md5`
+  finding. Test tuple assignment and `with ... as h` too. A later explicit
+  reimport must restore the real MD5 finding with the correct location.
+- [ ] Distinguish an `ssl.SSLContext` annotation from a TLS operation.
+  Preserve an MD5 inventory entry for `hashlib.md5(data, usedforsecurity=False)`
+  and record the caller's stated purpose. The flag alone cannot establish
+  that the usage is safe.
+- [ ] Make coverage limits visible. For a recognized but unsupported call
+  such as PyCryptodome's `AES.new(key, AES.MODE_GCM)`, report the gap and
+  preserve supported findings from the same file. Test strict partial
+  coverage alongside a real SHA-256 call. Document what `complete` covers.
+- [ ] **0.1.3.** Start with PyCryptodome. Once supported, the same AES
+  fixture should yield AES-GCM with its source location. Add PyNaCl,
+  Argon2, bcrypt, pyOpenSSL, X.509 and TLS cases incrementally. For each
+  library, pin the catalogue source and test aliases, unrelated names,
+  malformed inputs and ambiguous calls. Track [current limits](cryptography.md#limits).
+
+### Model evidence
+
+- [ ] **First priority, dev20.** An ordinary `cache.bin` must not identify
+  a PyTorch model. Preserve generic pickle and Joblib files as unverified
+  candidates when appropriate. Require corroborating evidence to name a
+  framework. Never unpickle files or execute project code.
+- [ ] Keep a valid safetensors model and its own card together. A nested
+  helper's MIT license must remain visible without clearing unlicensed
+  weights. Check the review flag and both CycloneDX versions.
+- [ ] **0.1.3.** Record `AutoModel.from_pretrained("org/example")` as an
+  external reference with a source location. Record literal paths in
+  `torch.load("model.pt")` and `joblib.load("model.joblib")` separately
+  from verified files. A dynamic identifier stays unresolved. A reference
+  alone must never establish presence, redistribution or license terms.
+
+### Release checks
+
+- [ ] Run the [wheel tests](../scripts/check_preview_wheel.py) in a fresh
+  environment and upgrade from the previous preview with Go absent from
+  PATH. Verify standalone and combined scans agree on review decisions, retain diagnostic
+  paths and distinguish empty, partial and failed scans.
+- [ ] Re-run a pinned [KServe sample](https://github.com/kserve/kserve/tree/56c0154a6eb955e7da2eb8f79685827224eee1e6)
+  with and without tests. The dev18 sample with tests included 897 Go and
+  783 Python files. Compare source locations, evidence and repeated JSON.
+  Explain changed counts when artifact classification improves. Removing
+  the software root license must leave unrelated model decisions unchanged.
+- [ ] Validate the [JSON contract](repository-scan.md#report-contract)
+  and CycloneDX 1.6 and 1.7. Include positive controls so dropping every
+  license or algorithm fails the tests.
 
 ## M0: Fork and EU corpus
 
@@ -234,10 +308,26 @@ in a product's bill of materials. See [cryptography.md](cryptography.md).
 - [ ] **Release packaging.** Publish standalone binaries and corresponding
   wheels for tested Linux, macOS and Windows targets. Verify checksums,
   license notices and installation on each target before advertising it.
-  Track npm packaging and a Python API separately from the CLI preview.
+  Include Linux ARM64 and test each advertised Python version in CI.
+- [ ] **Later distribution work.** Prepare PyPI publication after the
+  supported wheel matrix passes. Track an importable Python API and npm
+  packaging separately from the CLI preview.
 
 ## E1: Package inventory
 
+- [ ] **Python first, 0.1.2.** Read `pyproject.toml`, `requirements.txt`
+  and static `setup.cfg` metadata. For `[project]` with
+  `license = "Apache-2.0"` and `dependencies = ["requests==2.32.3"]`,
+  report Apache-2.0 as the project's declaration and Requests as a pinned
+  requirement. Keep its license unknown until package evidence is available.
+- [ ] Read `uv.lock`, `poetry.lock` and `Pipfile.lock`. Keep declared,
+  locked and installed versions distinct. Preserve markers and unresolved
+  ranges. Read installed package metadata from `*.dist-info/METADATA`
+  and license files from `*.dist-info/licenses/` when available. Never
+  run `setup.py`, import the package or install dependencies during a scan.
+- [ ] Test two nested projects using different versions of the same
+  dependency. Keep the evidence for each version separate. A malformed
+  lockfile must produce a diagnostic while preserving readable declarations.
 - [ ] Identify component roots and dependency versions from Python, Go,
   npm and Cargo manifests and lockfiles. Preserve unresolved ranges.
   Verify that nested packages keep separate evidence and that checksums
