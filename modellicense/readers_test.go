@@ -512,7 +512,8 @@ func TestTextRole(t *testing.T) {
 		// "code" inside another word says nothing about what is covered.
 		{"LICENSE-encoder", "license", ""},
 		{"CODELLAMA_LICENSE", "license", ""},
-		{"CODESTRAL_MODEL_LICENSE", "license", "model"},
+		// A product prefix alone cannot establish which weights are covered.
+		{"CODESTRAL_MODEL_LICENSE", "license", ""},
 		{"MODEL_LICENSE", "license", "model"},
 		{"LICENSE.OpenMDW-1.1", "license", ""},
 		{"COPYING", "license", ""},
@@ -549,6 +550,43 @@ func TestWithin(t *testing.T) {
 	} {
 		if got := within(tc.dir, tc.p); got != tc.want {
 			t.Errorf("within(%q, %q) = %v", tc.dir, tc.p, got)
+		}
+	}
+}
+
+// Vary the stem and the extension independently. Extra words must never
+// promote a helper or a disclaimer into model terms.
+func TestModelLicenseFilenameScope(t *testing.T) {
+	var stems []string
+	for _, scope := range []string{"model", "models", "weight", "weights"} {
+		for _, sep := range []string{"-", "_", ".", " "} {
+			for _, license := range []string{"license", "licence"} {
+				stems = append(stems, license+sep+scope, scope+sep+license)
+			}
+		}
+	}
+	for _, stem := range stems {
+		for _, ext := range []string{"", ".txt", ".MD", ".rst", ".markdown"} {
+			name := strings.ToUpper(stem) + ext
+			role, covers, ok := textRole(name)
+			// .model is a data extension, even on a file called LICENSE.model.
+			if strings.HasSuffix(name, ".MODEL") {
+				if ok {
+					t.Errorf("treated data file %q as text", name)
+				}
+				continue
+			}
+			if !ok || role != RoleLicense || covers != CoversModel {
+				t.Fatalf("expected explicit model scope for %q, got %q", name, covers)
+			}
+			for _, other := range []string{
+				"not-for-" + name, "third_party_" + name, stem + "-server" + ext,
+				stem + "-tools" + ext, name + ".bak", stem + "-CODE" + ext,
+			} {
+				if _, covers, ok := textRole(other); !ok || covers == CoversModel {
+					t.Fatalf("ambiguous %q: recognized=%t covers=%q", other, ok, covers)
+				}
+			}
 		}
 	}
 }

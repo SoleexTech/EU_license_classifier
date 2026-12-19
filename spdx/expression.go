@@ -303,34 +303,46 @@ func (e *Expression) walk(f func(*Expression)) {
 // identifier to use instead where there is one. LicenseRef- and
 // DocumentRef- names are the author's own and are not checked.
 func (e *Expression) Check() (*Expression, []string) {
+	return e.check(false)
+}
+
+// Tags also report unclassified alternatives and exception effects.
+// Check each term independently so a deprecation cannot hide another issue.
+func (e *Expression) check(reportTypes bool) (*Expression, []string) {
 	var problems []string
 	out := e.clone()
 	out.walk(func(l *Expression) {
-		// Contains, not HasPrefix: a reference may start with
-		// "DocumentRef-<doc>:".
-		if !strings.Contains(l.License, "LicenseRef-") {
-			lic, ok := licensetype.Lookup(l.License)
-			switch {
-			case !ok || !lic.SPDX:
-				problems = append(problems, fmt.Sprintf("%s is not an SPDX license identifier", l.License))
-			default:
+		lic, known := licensetype.Lookup(l.License)
+		ref := licenseRefRx.MatchString(l.License)
+		if !ref && (!known || !lic.SPDX) {
+			problems = append(problems, fmt.Sprintf("%s is not an SPDX license identifier", l.License))
+		} else {
+			if !ref {
 				l.License = lic.ID
 				if lic.Deprecated {
 					problems = append(problems, deprecation(l))
 				}
 			}
-		}
-		if l.Exception != "" && !strings.Contains(l.Exception, "AdditionRef-") {
-			exc, ok := licensetype.LookupException(l.Exception)
-			switch {
-			case !ok:
-				problems = append(problems, fmt.Sprintf("%s is not an SPDX license exception", l.Exception))
-			default:
-				l.Exception = exc.ID
-				if exc.Deprecated {
-					problems = append(problems, fmt.Sprintf("%s is deprecated", exc.ID))
-				}
+			if reportTypes && out.Op != "" && (!known || lic.Type == licensetype.Unknown) {
+				problems = append(problems, "unknown license type for "+l.License)
 			}
+		}
+		if l.Exception == "" {
+			return
+		}
+		exc, ok := licensetype.LookupException(l.Exception)
+		if !ok && !additionRefRx.MatchString(l.Exception) {
+			problems = append(problems, fmt.Sprintf("%s is not an SPDX license exception", l.Exception))
+			return
+		}
+		if ok {
+			l.Exception = exc.ID
+			if exc.Deprecated {
+				problems = append(problems, fmt.Sprintf("%s is deprecated", exc.ID))
+			}
+		}
+		if reportTypes && (!ok || exc.Type == licensetype.Unknown) {
+			problems = append(problems, "unknown exception type for "+l.Exception)
 		}
 	})
 	return out, problems

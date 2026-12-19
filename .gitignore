@@ -2,8 +2,12 @@
 /identify_license
 /identify_cryptography
 /identify_model_license
+/eu-classifier
 /bin/
 /dist/
+
+# Output of scripts/build_preview_wheel.py
+*.whl
 
 # Local scan output
 *.scan.json

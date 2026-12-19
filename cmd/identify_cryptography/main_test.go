@@ -21,6 +21,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -290,6 +291,7 @@ func TestExitStatus(t *testing.T) {
 		{"missing path", noCrypto, []string{"missing"}, 1, "cannot read input"},
 		{"no arguments", noCrypto, nil, 2, "Usage"},
 		{"unknown CycloneDX version", noCrypto, []string{"-cbom_spec", "1.5", "."}, 2, "-cbom_spec must be 1.6 or 1.7"},
+		{"unbalanced filter groups", noCrypto, []string{"-ignore_paths_re", "a)|(b", "."}, 2, "invalid -ignore_paths_re"},
 		{"invalid regular expression", noCrypto, []string{"-ignore_paths_re", "(", "."}, 2, "invalid -ignore_paths_re"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -342,8 +344,9 @@ func TestUnreadablePath(t *testing.T) {
 	}
 }
 
-// TestNoGoFile checks the note for an argument that leads to no Go file.
-func TestNoGoFile(t *testing.T) {
+// TestNoSourceFile checks the note for an argument that leads to no file of
+// a language the scanner reads.
+func TestNoSourceFile(t *testing.T) {
 	dir := project(t, app)
 	if err := os.MkdirAll(filepath.Join(dir, "docs"), 0o755); err != nil {
 		t.Fatal(err)
@@ -355,11 +358,35 @@ func TestNoGoFile(t *testing.T) {
 	if status != 0 {
 		t.Errorf("exit status %d, want 0", status)
 	}
-	if !strings.Contains(stderr, "no Go file to scan in docs\n") {
+	if !strings.Contains(stderr, "no source file to scan in docs\n") {
 		t.Errorf("stderr has no note about docs: %q", stderr)
 	}
 	if strings.Contains(stderr, "gen") {
 		t.Errorf("stderr has a note about gen, which has a Go file: %q", stderr)
+	}
+}
+
+// TestNothingScanned checks the reports of a scan that read no file: they
+// are written, and they cite no documentation.
+func TestNothingScanned(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("notes\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, _, status := identifyCryptography(t, dir, "-quiet", "-json", "scan.json", "-cbom", "cbom.json", ".")
+	if status != 1 {
+		t.Errorf("exit status %d, want 1", status)
+	}
+	for _, name := range []string{"scan.json", "cbom.json"} {
+		data, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, cited := range []string{"go1.", "cpython", "pyca", "golang.org/x/crypto"} {
+			if strings.Contains(string(data), cited) {
+				t.Errorf("%s cites %q, and no file was scanned:\n%s", name, cited, data)
+			}
+		}
 	}
 }
 
@@ -466,6 +493,7 @@ func TestSymbolicLinks(t *testing.T) {
 	for link, target := range map[string]string{
 		filepath.Join(parent, "link"):    dir,
 		filepath.Join(dir, "elsewhere"):  other,
+		filepath.Join(dir, "a.py"):       filepath.Join(dir, "main.go"),
 		filepath.Join(dir, "zz_copy.go"): filepath.Join(dir, "main.go"),
 	} {
 		if err := os.Symlink(target, link); err != nil {
@@ -487,6 +515,34 @@ func TestSymbolicLinks(t *testing.T) {
 	for _, unwanted := range []string{"DES", "zz_copy.go"} {
 		if strings.Contains(stdout, unwanted) {
 			t.Errorf("output has %q", unwanted)
+		}
+	}
+
+	// A link is read as the file it leads to, under the name of the link:
+	// when it is named by itself, and when it leads to another directory,
+	// whichever of the two directories comes first.
+	stdout, stderr, status := identifyCryptography(t, dir, "-strict", "a.py")
+	for _, want := range []string{"scan_status=complete analyzed=1 needs_review=false\n", "a.py:12:10 AES-256-GCM (", "in 1 Go file."} {
+		if status != 0 || !strings.Contains(stderr+stdout, want) {
+			t.Errorf("a.py: exit status %d, output has no %q", status, want)
+		}
+	}
+	base := t.TempDir()
+	for _, sub := range []string{"d1", "d2"} {
+		if err := os.Mkdir(filepath.Join(base, sub), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(base, "d2", "x.py"), []byte("import hashlib\nhashlib.md5()\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join("..", "d2", "x.py"), filepath.Join(base, "d1", "a.go")); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range [][3]string{{"d1", "d2", "d1/a.go:2:1 MD5 ("}, {"d2", "d1", "d2/x.py:2:1 MD5 ("}} {
+		stdout, _, status = identifyCryptography(t, base, tc[0], tc[1])
+		if status != 0 || !strings.Contains(stdout, tc[2]) || !strings.Contains(stdout, "1 use of 1 algorithm and 0 protocols in 1 Python file.") {
+			t.Errorf("%s %s: exit status %d, output has no %q", tc[0], tc[1], status, tc[2])
 		}
 	}
 }
@@ -629,7 +685,7 @@ func TestReportNotWritten(t *testing.T) {
 		t.Skipf("no /dev/full here: %v", err)
 	}
 	defer full.Close()
-	cmd := exec.Command(os.Args[0], []string{"../../cryptography/testdata/src"}...)
+	cmd := exec.Command(os.Args[0], fixtures)
 	cmd.Env = append(os.Environ(), runMainEnv+"=1")
 	var errOut bytes.Buffer
 	cmd.Stdout, cmd.Stderr = full, &errOut
@@ -640,5 +696,132 @@ func TestReportNotWritten(t *testing.T) {
 	}
 	if want := "cannot write the report to standard output: "; !strings.Contains(errOut.String(), want) {
 		t.Errorf("stderr %q lacks %q", errOut.String(), want)
+	}
+}
+
+func TestReportPathCollision(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "report.json")
+	if err := os.WriteFile(out, []byte("previous"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	_, stderr, status := identifyCryptography(t, dir, "-json", out, "-cbom", out, dir)
+	data, err := os.ReadFile(out)
+	if status != 2 || !strings.Contains(stderr, "different files") || err != nil || string(data) != "previous" {
+		t.Fatalf("collision: status %d, stderr %q, existing report %q, read error %v", status, stderr, data, err)
+	}
+}
+
+func TestStrictCoverage(t *testing.T) {
+	dir := t.TempDir()
+	for filename, body := range map[string]string{"ok.py": "import hashlib\nhashlib.sha256()", "bad.py": "import hashlib\nhashlib.md5(", "empty.go": "package p", "other.js": "const x = 1"} {
+		if err := os.WriteFile(filepath.Join(dir, filename), []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct {
+		args          []string
+		exit, assets  int
+		status, issue string
+	}{
+		{[]string{"empty.go"}, 0, 0, "complete", ""},
+		{[]string{"bad.py"}, 1, 0, "failed", "SOURCE_PARSE_ERROR"},
+		{[]string{"ok.py", "bad.py"}, 5, 1, "partial", "SOURCE_PARSE_ERROR"},
+		{[]string{"ok.py", "other.js"}, 5, 1, "partial", "UNSUPPORTED_LANGUAGE"},
+		{[]string{"-max_size", "9223372036854775807", "ok.py"}, 0, 1, "complete", ""},
+	} {
+		path := filepath.Join(t.TempDir(), "out.json")
+		_, _, rc := identifyCryptography(t, dir, append([]string{"-strict", "-json", path}, tc.args...)...)
+		var r struct {
+			Scan struct {
+				Status      string `json:"scan_status"`
+				Diagnostics []struct{ Code string }
+			}
+			Assets []struct{ Name string }
+		}
+		data, err := os.ReadFile(path)
+		if err != nil || json.Unmarshal(data, &r) != nil || rc != tc.exit || r.Scan.Status != tc.status || len(r.Assets) != tc.assets || tc.assets > 0 && r.Assets[0].Name != "SHA-256" || tc.issue != "" && (len(r.Scan.Diagnostics) != 1 || r.Scan.Diagnostics[0].Code != tc.issue) {
+			t.Errorf("%v: exit %d %v %s", tc.args, rc, err, data)
+		}
+	}
+}
+
+// TestStrictPlaces checks where a strict diagnostic points: at the line of
+// a Go syntax error, and at a file by the name the output shows, never by
+// its absolute path.
+func TestStrictPlaces(t *testing.T) {
+	dir := t.TempDir()
+	for filename, body := range map[string]string{"ok.py": "import hashlib\nhashlib.sha256()", "bad.go": "package p\nfunc (\n"} {
+		if err := os.WriteFile(filepath.Join(dir, filename), []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := "SOURCE_PARSE_ERROR bad.go:2 expected ')', found 'EOF'; file excluded\n"
+	if err := os.Symlink("nowhere.py", filepath.Join(dir, "gone.py")); err == nil {
+		want += "INPUT_UNREADABLE gone.py:0 no such file or directory\n"
+	}
+	path := filepath.Join(t.TempDir(), "out.json")
+	_, _, rc := identifyCryptography(t, dir, "-strict", "-json", path, ".")
+	var r struct {
+		Scan struct {
+			Diagnostics []struct {
+				Code, Path, Detail string
+				Line               int
+			}
+		}
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || json.Unmarshal(data, &r) != nil || rc != 5 {
+		t.Fatalf("exit %d %v %s", rc, err, data)
+	}
+	got := ""
+	for _, d := range r.Scan.Diagnostics {
+		got += fmt.Sprintf("%s %s:%d %s\n", d.Code, d.Path, d.Line, d.Detail)
+	}
+	if got != want || strings.Contains(string(data), dir) {
+		t.Errorf("diagnostics:\n%swant:\n%s", got, want)
+	}
+}
+
+func TestLinkedSourceExclusions(t *testing.T) {
+	base := t.TempDir()
+	dir := filepath.Join(base, "src")
+	for _, sub := range []string{"tests", "testdata"} {
+		if err := os.MkdirAll(filepath.Join(dir, sub), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct{ alias, target, algorithm string }{
+		{"tests/code.go", "regular.py", "md5"},
+		{"alias.go", "test_external.py", "sha1"},
+		{"testdata/code.go", "production.py", "sha256"},
+	} {
+		target := filepath.Join(base, tc.target)
+		if err := os.WriteFile(target, []byte("import hashlib\nhashlib."+tc.algorithm+"()\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(target, filepath.Join(dir, tc.alias)); err != nil {
+			t.Skipf("cannot create symlinks: %v", err)
+		}
+	}
+	if err := os.Symlink("production.py", filepath.Join(base, "no_extension")); err != nil {
+		t.Fatal(err)
+	}
+	out, stderr, status := identifyCryptography(t, base, "-strict", "no_extension")
+	if status != 0 || !strings.Contains(out, "no_extension:2:1 SHA-256 ") {
+		t.Errorf("direct link: exit %d: %s%s", status, stderr, out)
+	}
+	for _, tests := range []bool{false, true} {
+		out, errout, rc := identifyCryptography(t, base, "-strict", fmt.Sprintf("-tests=%t", tests), "src")
+		want := 1
+		if tests {
+			want = 3
+		}
+		if rc != 0 || !strings.Contains(errout, fmt.Sprintf("scan_status=complete analyzed=%d ", want)) ||
+			!strings.Contains(out, "src/testdata/code.go:2:1 SHA-256 ") ||
+			strings.Contains(out, "src/tests/code.go:2:1 MD5 ") != tests ||
+			strings.Contains(out, "src/alias.go:2:1 SHA-1 ") != tests {
+			t.Errorf("tests=%t exit=%d: %s%s", tests, rc, errout, out)
+		}
 	}
 }

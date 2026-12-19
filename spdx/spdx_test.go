@@ -133,6 +133,10 @@ func TestCheck(t *testing.T) {
 		{"MIT WITH No-Such-exception", "MIT WITH No-Such-exception", []string{"No-Such-exception is not an SPDX license exception"}},
 		{"Apache-with-LLVM-Exception", "Apache-with-LLVM-Exception", []string{"Apache-with-LLVM-Exception is not an SPDX license identifier"}},
 		{"LicenseRef-Proprietary", "LicenseRef-Proprietary", nil},
+		{"DocumentRef-X:LicenseRef-Own", "DocumentRef-X:LicenseRef-Own", nil},
+		{"MIT-", "MIT-", []string{"MIT- is not an SPDX license identifier"}},
+		{"invalidLicenseRef-foo OR MIT", "invalidLicenseRef-foo OR MIT", []string{"invalidLicenseRef-foo is not an SPDX license identifier"}},
+		{"MIT WITH FakeAdditionRef-x", "MIT WITH FakeAdditionRef-x", []string{"FakeAdditionRef-x is not an SPDX license exception"}},
 	} {
 		e, err := Parse(tc.in)
 		if err != nil {
@@ -233,6 +237,29 @@ REUSE-IgnoreEnd
 {- @KEY@: BSD-3-Clause -}
 --[[ @KEY@: ISC --]]
 // @KEY@: MIT // @KEY@: ISC
+# @KEY@: MIT   #
+# @KEY@: MIT # noqa
+<license>@KEY@: MIT</license>
+// @KEY@: MIT /* generated */
+{ @KEY@: MIT }
+--[[ @KEY@: MIT ]]
+ * @KEY@: MIT *
+// @KEY@: MIT // keep
+fmt.Println("// @KEY@: MIT")
+puts("@KEY@: MIT\n");
+<?php // @KEY@: MIT ?>
+_@KEY@: MIT_
+Add an ` + "`@KEY@:`" + ` line to each file.
+// @KEY@: MIT / GPL-2.0-only
+/* @KEY@: MIT/GPL-2.0-only */
+# @KEY@: MIT, Apache-2.0
+# @KEY@: MIT & ISC
+# @KEY@: MIT_License
+# @KEY@: MIT,
+# @KEY@: MIT || GPL-2.0-only
+# @KEY@: MIT && Apache-2.0
+# @KEY@: MIT ||
+| @KEY@: MIT | | notes |
 `
 	tags, err := ScanTags(strings.NewReader(withKey(file)))
 	if err != nil {
@@ -265,6 +292,36 @@ REUSE-IgnoreEnd
 		{22, "ISC", ""},
 		// Only the first tag on a line is read.
 		{23, "MIT", ""},
+		// What follows the expression ends the comment, the string or the
+		// markup the tag is in.
+		{24, "MIT", ""},
+		{25, "MIT", ""},
+		{26, "MIT", ""},
+		{27, "MIT", ""},
+		{28, "MIT", ""},
+		{29, "MIT", ""},
+		{30, "MIT", ""},
+		{31, "MIT", ""},
+		{32, "MIT", ""},
+		{33, "MIT", ""},
+		{34, "MIT", ""},
+		{35, "MIT", ""},
+		// Line 36 quotes the tag name and declares nothing.
+		// A separator joins the first license to more text: the tag is not
+		// read as the first license alone.
+		{37, "", `unexpected "/" after "MIT"`},
+		{38, "", `"MIT/GPL-2.0-only" is not a license identifier`},
+		{39, "", `"MIT," is not a license identifier`},
+		{40, "", `unexpected "&" after "MIT"`},
+		{41, "", `"MIT_License" is not a license identifier`},
+		// A separator with nothing after it is punctuation.
+		{42, "MIT", ""},
+		// A doubled operator joins too.
+		{43, "", `unexpected "||" after "MIT"`},
+		{44, "", `unexpected "&&" after "MIT"`},
+		{45, "", `unexpected "||" after "MIT"`},
+		// An empty table cell is not a doubled operator.
+		{46, "MIT", ""},
 	}
 	for _, tag := range tags {
 		t.Logf("line %d: raw %q, expression %s, problems %q", tag.Line, tag.Raw, tag.Expression, tag.Problems)
@@ -416,4 +473,178 @@ func FuzzParse(f *testing.F) {
 		}
 		e.Check()
 	})
+}
+
+func TestDeclarationBoundaries(t *testing.T) {
+	for _, raw := range []string{
+		"MIT / / GPL-2.0-only", "MIT /", "MIT, ||", "MIT; &",
+		"MIT | | GPL-2.0-only", "MIT & & Apache-2.0", "MIT &&& Apache-2.0",
+		"MIT ||", "MIT &&", "MIT |", "MIT; GPL-3.0-only", "MIT,, Apache-2.0",
+	} {
+		for _, line := range []string{
+			"# @KEY@: " + raw, "/* @KEY@: " + raw + " */", "// @KEY@: " + raw + "\r\n",
+			"flags = 1 | 2 # @KEY@: " + raw, "const flags = 1 | 2 // @KEY@: " + raw,
+			"# Generated | @KEY@: " + raw, "// Generated | @KEY@: " + raw,
+			"/* Generated | @KEY@: " + raw + " */", "<!-- Generated | @KEY@: " + raw + " -->",
+		} {
+			tags := ScanBytes([]byte(withKey(line)))
+			if len(tags) != 1 || tags[0].Raw != raw || tags[0].Expression != nil || len(tags[0].Problems) == 0 {
+				t.Errorf("%q: expected the whole invalid expression, got %+v", line, tags)
+			}
+		}
+	}
+	for _, line := range []string{
+		"File | License\n--- | ---\nsrc | @KEY@: MIT |", "File | License | Notes\n--- | --- | ---\nsrc | @KEY@: MIT | notes",
+		"| src | License: @KEY@: MIT |", "File | License | Notes\n--- | --- | ---\nsrc | License: @KEY@: MIT | notes",
+		"| @KEY@: MIT | | notes |", "| src | @KEY@: MIT | notes |",
+		"# @KEY@: MIT,", "// @KEY@: MIT, // notes", "// @KEY@: MIT // notes", "<!-- @KEY@: MIT -->",
+	} {
+		tags := ScanBytes([]byte(withKey(line)))
+		if len(tags) != 1 || tags[0].Raw != "MIT" || len(tags[0].Problems) != 0 {
+			t.Errorf("%q: expected MIT, got %+v", line, tags)
+		}
+	}
+}
+
+func TestCatalogTagTypes(t *testing.T) {
+	for _, l := range licensetype.All() {
+		tags := ScanBytes([]byte(withKey("# @KEY@: " + l.ID)))
+		if len(tags) != 1 || tags[0].Expression == nil || tags[0].Expression.String() != l.ID {
+			t.Errorf("%s: lost identifier: %+v", l.ID, tags)
+			continue
+		}
+		if ty, network := tags[0].Expression.Type(); ty != l.Type || network != l.Network {
+			t.Errorf("%s: got %s/%t, want %s/%t", l.ID, ty, network, l.Type, l.Network)
+		}
+	}
+}
+
+func TestTagIndependentProblems(t *testing.T) {
+	for _, tc := range []struct{ raw, want string }{
+		{"GPL-2.0+ OR LicenseRef-Own", "GPL-2.0+ is deprecated; use GPL-2.0-or-later; unknown license type for LicenseRef-Own"},
+		{"LicenseRef-Own OR GPL-2.0+", "unknown license type for LicenseRef-Own; GPL-2.0+ is deprecated; use GPL-2.0-or-later"},
+		{"GPL-2.0+ WITH AdditionRef-Custom", "GPL-2.0+ is deprecated; use GPL-2.0-or-later; unknown exception type for AdditionRef-Custom"},
+		{"Bogus OR LicenseRef-Own", "Bogus is not an SPDX license identifier; unknown license type for LicenseRef-Own"},
+	} {
+		tag := NewTag(1, tc.raw)
+		if got := strings.Join(tag.Problems, "; "); got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.raw, got, tc.want)
+		}
+	}
+}
+
+func FuzzMalformedSeparator(f *testing.F) {
+	for _, s := range []string{" / / ", ", ||", " && ", " | | ", " / ", "; &"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, sep string) {
+		if len(sep) > 64 || strings.Trim(sep, " \t/|&,;") != "" {
+			return
+		}
+		op := strings.TrimSpace(sep)
+		if op == "" || strings.HasPrefix(op, "//") || (strings.ContainsAny(op[:1], ",;") && strings.HasPrefix(strings.TrimSpace(op[1:]), "//")) {
+			return
+		}
+		raw := "MIT" + sep + "GPL-2.0-only"
+		for _, prefix := range []string{"# ", "# Generated | ", "// Generated | ", "-- Generated | ", "flags = 1 | 2 # ", "const flags = 1 | 2 // "} {
+			tags := ScanBytes([]byte(withKey(prefix + "@KEY@: " + raw)))
+			if len(tags) != 1 || tags[0].Expression != nil || tags[0].Raw != raw {
+				t.Fatalf("lost malformed declaration %q: %+v", prefix+raw, tags)
+			}
+		}
+	})
+}
+
+func TestTableContext(t *testing.T) {
+	const header = "File | License |\r\n:--- | ---: |\r\n"
+	for _, tc := range []struct {
+		name, input string
+		valid       bool
+	}{
+		{"escaped pipe", header + "src\\|lib | @KEY@: MIT |", true},
+		{"bold", header + "**src** | @KEY@: MIT |", true},
+		{"url", header + "https://example.org | @KEY@: MIT |", true},
+		{"link", header + "[src](#src) | License: @KEY@: MIT |", true},
+		{"first cell", "License | File\n--- | ---\n@KEY@: MIT | src", true},
+		{"second row", header + "source | none |\n**file** | @KEY@: MIT |", true},
+		{"blank ends table", header + "\nmask = a | b # @KEY@: MIT || GPL-2.0-only", false},
+		{"ordinary line ends table", header + "end\nmask = a | b # @KEY@: MIT || GPL-2.0-only", false},
+		{"ignore resets table", header + "REUSE-IgnoreStart\nREUSE-IgnoreEnd\na | b # @KEY@: MIT || GPL-2.0-only", false},
+		{"invalid separator", "File | License\n--- | label\nmask = a | b # @KEY@: MIT || GPL-2.0-only", false},
+		{"extra separator", header + "src | @KEY@: MIT || GPL-2.0-only |", false},
+		{"mismatched columns", "A | B | C\n--- | ---\nflags = a | b # @KEY@: MIT || GPL-2.0-only", false},
+	} {
+		input := withKey(tc.input)
+		streamed, err := ScanTags(strings.NewReader(input))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tags := range [][]Tag{streamed, ScanBytes([]byte(input))} {
+			if len(tags) != 1 {
+				t.Errorf("%s: %+v", tc.name, tags)
+				continue
+			}
+			tag := tags[0]
+			if tc.valid {
+				if tag.Raw != "MIT" || tag.Expression == nil || len(tag.Problems) != 0 {
+					t.Errorf("%s: %+v", tc.name, tag)
+				}
+			} else if tag.Expression != nil || len(tag.Problems) == 0 || !strings.Contains(tag.Raw, "|| GPL-2.0-only") {
+				t.Errorf("%s: %+v", tc.name, tag)
+			}
+		}
+	}
+}
+
+func TestTableTransitions(t *testing.T) {
+	const table = "A | B | C\n--- | --- | ---\nx | y | z\n"
+	const bad = "MIT || GPL-2.0-only"
+	for _, prefix := range []string{"# ", "   ######\t", "> ", "- ", "1. ", "<!-- "} {
+		input := withKey(table + prefix + "@KEY@: " + bad + "\n@KEY@: " + bad)
+		tags := ScanBytes([]byte(input))
+		if len(tags) != 2 || tags[0].Raw != bad || tags[0].Expression != nil || tags[1].Expression != nil {
+			t.Errorf("block %q: %+v", prefix, tags)
+		}
+	}
+}
+
+func TestHeaderLookahead(t *testing.T) {
+	const first = "File | @KEY@: MIT |"
+	for _, tc := range []struct {
+		name, tail string
+		valid      bool
+	}{
+		{"divider at EOF", "\n--- | --- |", true},
+		{"alignment", "\r\n:-- | --: |\r\n", true},
+		{"EOF", "", false},
+		{"newline at EOF", "\n", false},
+		{"mismatch", "\n--- | --- | ---", false},
+		{"blank", "\n\n--- | --- |", false},
+		{"ignored", "\nREUSE-IgnoreStart\n--- | --- |\nREUSE-IgnoreEnd", false},
+	} {
+		input := withKey(first + tc.tail)
+		streamed, err := ScanTags(strings.NewReader(input))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tags := range [][]Tag{ScanBytes([]byte(input)), streamed} {
+			if len(tags) != 1 || tags[0].Line != 1 {
+				t.Errorf("%s: expected one tag on line 1, got %+v", tc.name, tags)
+				continue
+			}
+			tag := tags[0]
+			if tc.valid {
+				if tag.Raw != "MIT" || tag.Expression == nil || len(tag.Problems) != 0 {
+					t.Errorf("%s: expected MIT, got %+v", tc.name, tag)
+				}
+			} else if tag.Raw != "MIT |" || tag.Expression != nil || len(tag.Problems) == 0 {
+				t.Errorf("%s: lost unconfirmed declaration: %+v", tc.name, tag)
+			}
+		}
+	}
+	broken := errors.New("read error")
+	tags, err := ScanTags(&failAfter{data: withKey(first + "\n"), err: broken})
+	if !errors.Is(err, broken) || len(tags) != 1 || tags[0].Expression != nil || tags[0].Raw != "MIT |" {
+		t.Errorf("partial read: %+v, %v", tags, err)
+	}
 }

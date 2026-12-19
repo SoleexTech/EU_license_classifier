@@ -123,6 +123,9 @@ const (
 	// textForCode: a standard license in a file named for the code
 	// (LICENSE-CODE). It licenses the scripts, not the weights.
 	textForCode
+	// A standard license in a subdirectory may belong to a dependency.
+	// Keep the text as evidence without treating it as a grant for weights.
+	textUnscoped
 	// textLicense: a license, identified in full: a standard text, or a
 	// custom model license of the catalogue.
 	textLicense
@@ -140,7 +143,7 @@ const (
 	textUnknown
 )
 
-// kindOf classifies a text. Two rules need attention.
+// kindOf classifies a text for findings, assessment and BOM conclusions.
 //
 // A file named for the code is left out only when it is a standard
 // license. A custom model license or an unidentified text in such a file
@@ -149,7 +152,7 @@ const (
 //
 // What is not identified in full is textUnknown or textSimilar, never
 // textSilent. Unknown must lead to a review, not to silence.
-func kindOf(t *Text) textKind {
+func (m *Model) kindOf(t *Text) textKind {
 	if t.Role != RoleLicense && t.Role != RoleUsePolicy {
 		return textSilent
 	}
@@ -159,6 +162,14 @@ func kindOf(t *Text) textKind {
 	case ResultStandard:
 		if t.Covers == CoversCode {
 			return textForCode
+		}
+		// An Ollama manifest explicitly identifies its license layers.
+		// Preserve the usual root LICENSE convention, but never let an
+		// ambiguous model filename fall back to it (LICENSE-NOT-FOR-WEIGHTS).
+		if m.Store != StoreOllama && t.Covers != CoversModel {
+			if strings.Contains(t.File, "/") || hasWord(strings.ToLower(t.File), "model", "models", "weight", "weights") {
+				return textUnscoped
+			}
 		}
 		return textLicense
 	case ResultCatalogue:
@@ -180,13 +191,12 @@ func kindOf(t *Text) textKind {
 
 // holdsLicense says whether a text is, or may be, the license of the
 // model: any text identified as a license, and a file named as a license
-// unless it is known to hold something else (a license for the code, a
-// use policy).
-func holdsLicense(t *Text) bool {
-	switch kindOf(t) {
+// unless its scope is unclear or it holds a code license or use policy.
+func (m *Model) holdsLicense(t *Text) bool {
+	switch m.kindOf(t) {
 	case textLicense:
 		return true
-	case textForCode, textPolicy:
+	case textForCode, textUnscoped, textPolicy:
 		return false
 	}
 	return t.Role == RoleLicense
@@ -202,7 +212,9 @@ func notTheLicense(m *Model) string {
 		if t.Role != RoleLicense {
 			continue
 		}
-		switch kindOf(t) {
+		switch m.kindOf(t) {
+		case textUnscoped:
+			parts = append(parts, t.File+" does not specify whether it covers the model")
 		case textForCode:
 			parts = append(parts, t.File+" covers the code")
 		case textPolicy:
@@ -236,7 +248,7 @@ func check(m *Model, cat *Catalog) {
 	licenseValues := licenseDeclarations(m)
 	var licenseTexts []Text
 	for i := range m.Texts {
-		if holdsLicense(&m.Texts[i]) {
+		if m.holdsLicense(&m.Texts[i]) {
 			licenseTexts = append(licenseTexts, m.Texts[i])
 		}
 	}
