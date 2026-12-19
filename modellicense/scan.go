@@ -534,7 +534,7 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 	// weights starts a new inventory unless it is part of the model above.
 	var m Model
 	var weights, terms, readme, modelWeights bool
-	export := rel == "onnx" || rel == "openvino"
+	export := rel == "onnx" || rel == "openvino" || rel == "gguf"
 	var index string
 	for _, e := range entries {
 		if e.IsDir() {
@@ -557,10 +557,7 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 				modelWeights = modelWeights || strings.EqualFold(file, "pytorch_model.bin")
 			}
 			// A mixed folder cannot safely inherit one license.
-			if export {
-				export = rel == "onnx" && format == "onnx" ||
-					rel == "openvino" && strings.EqualFold(file, "openvino_model.bin")
-			}
+			export = export && exportWeight(rel, file, format)
 		}
 		if _, _, ok := textRole(file); ok {
 			terms = true
@@ -669,6 +666,23 @@ func weightFormat(name string) (format, note string) {
 		return strings.TrimPrefix(ext, "."), "listed only"
 	}
 	return "", ""
+}
+
+// exportWeight reports whether a weight file is what the export folder
+// of that name holds by convention: .onnx files in onnx/, .gguf files in
+// gguf/, and in openvino/ the file openvino_model.bin and its variants,
+// such as openvino_model_qint8_quantized.bin.
+func exportWeight(folder, file, format string) bool {
+	switch folder {
+	case "onnx":
+		return format == "onnx"
+	case "gguf":
+		return format == FormatGGUF
+	case "openvino":
+		n := strings.ToLower(file)
+		return strings.HasPrefix(n, "openvino_model") && strings.HasSuffix(n, ".bin")
+	}
+	return false
 }
 
 // textExtensionsSkipped are extensions of files whose name mentions a

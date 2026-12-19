@@ -86,9 +86,9 @@ filename alone cannot extend that license to nested weights. A pipeline
 needs a valid [component entry](model-licenses.md) in `model_index.json`
 to group weights in a named child directory, beside a card declaring a
 license or base model or beside its own terms. Only models without an
-index can group [recognized exports](model-licenses.md) in `onnx/` or
-`openvino/`. An unreadable card alongside weights, terms or an
-index stays visible for review.
+index can group [recognized exports](model-licenses.md) in `onnx/`,
+`openvino/` or `gguf/`. An unreadable card alongside weights, terms or
+an index stays visible for review.
 
 A nested standard license such as `vendor/lib/LICENSE` stays in the
 inventory. Without explicit model scope it cannot clear unlicensed

@@ -297,15 +297,18 @@ in `licenses/LICENSE`, even without a README. The scanner records these
 documents with the nearest model. A child model keeps its own weights
 and terms.
 
-Without a `model_index.json`, a model can include exports in two direct
+Without a `model_index.json`, a model can include exports in three direct
 child folders. The parent card must declare a license or base model, and
 the parent must contain a `.safetensors`, `.gguf`, `.onnx` or
 `pytorch_model.bin` file. In `onnx/` all detected weights must be
-`.onnx` files. In `openvino/` the only supported weight name is
-`openvino_model.bin`. A child with its own README or terms stays
-independent, as do deeper folders such as `onnx/other/`. If an index
-exists, only its named components can join the parent, even when the
-index is empty or unreadable.
+`.onnx` files, and in `gguf/` they must be `.gguf` files. In `openvino/`
+the name of each weight file must start with `openvino_model` and end
+with `.bin`, as `openvino_model.bin` and
+`openvino_model_qint8_quantized.bin` do. A license that the header of a
+grouped GGUF file declares is still compared with the card. A child with
+its own README or terms stays independent, as do deeper folders such as
+`onnx/other/`. If an index exists, only its named components can join
+the parent, even when the index is empty or unreadable.
 
 A nested standard license such as `tools/helper/LICENSE` can belong to
 a software dependency. The report keeps the match and path. When it is

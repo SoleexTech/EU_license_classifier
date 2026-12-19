@@ -287,11 +287,12 @@ All notable changes to this project are documented here. The format follows
   component, and the license file was attached to none. It is one model
   again. Only the direct components that the index names are grouped.
 
-- The `onnx/` and `openvino/` folders of a downloaded model were reported
-  as models without a license. Models without a pipeline index can now
-  group matching exports when the parent has a card declaration and
-  recognized model weights. Unrelated folders, mixed formats and children
-  with their own README or terms stay independent.
+- The `onnx/`, `openvino/` and `gguf/` folders of a downloaded model were
+  reported as models without a license. Models without a pipeline index
+  can now group matching exports when the parent has a card declaration
+  and recognized model weights. An `openvino/` folder can hold variants
+  such as `openvino_model_qint8_quantized.bin`. Unrelated folders, mixed
+  formats and children with their own README or terms stay independent.
 
 - A helper named `model-server` or a disclaimer such as
   `LICENSE-NOT-FOR-WEIGHTS` could make an unrelated standard license
