@@ -39,8 +39,8 @@ The following versions are proposed targets. Only built previews belong in
 
 | Target | Scope | Acceptance criteria |
 | --- | --- | --- |
-| `0.1.1.dev21` | Python source accuracy and coverage | [Source analysis](#source-analysis) |
-| `0.1.1.dev22` | Local model artifact identification | [Model evidence](#model-evidence) |
+| `0.1.1.dev22` | Python source accuracy and coverage | [Source analysis](#source-analysis) |
+| `0.1.1.dev23` | Local model artifact identification | [Model evidence](#model-evidence) |
 | `0.1.1` | Initial stable Python CLI | [Release checks](#release-checks) on main |
 | `0.1.2` | Python project metadata and dependency licenses | [Package inventory](#e1-package-inventory) |
 | `0.1.3` | Model references in Python and broader cryptography coverage | Resolve literal references and verify each new library against fixtures |
@@ -54,7 +54,7 @@ able to install a supported wheel without Go.
 
 ### Source analysis
 
-- [ ] **First priority, dev21.** After `import hashlib as h`, the call in
+- [ ] **First priority, dev22.** After `import hashlib as h`, the call in
   `for h in [Helper()]: h.md5(data)` must produce no `hashlib.md5`
   finding. Test tuple assignment and `with ... as h` too. A later explicit
   reimport must restore the real MD5 finding with the correct location.
@@ -74,7 +74,7 @@ able to install a supported wheel without Go.
 
 ### Model evidence
 
-- [ ] **First priority, dev22.** An ordinary `cache.bin` must not identify
+- [ ] **First priority, dev23.** An ordinary `cache.bin` must not identify
   a PyTorch model. Preserve generic pickle and Joblib files as unverified
   candidates when appropriate. Require corroborating evidence to name a
   framework. Never unpickle files or execute project code.

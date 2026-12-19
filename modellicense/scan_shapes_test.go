@@ -924,6 +924,12 @@ func TestDeclaredModelUnverifiedChildren(t *testing.T) {
 		{"cache", "cache.bin", "", "onnx/model.onnx"},
 		{"wrong format", "model.onnx", "", "onnx/other.bin"},
 		{"generic binary", "model.onnx", "", "openvino/cache.bin"},
+		{"prefix collision", "model.onnx", "", "openvino/openvino_modeling_cache.bin"},
+		{"unknown suffix", "model.onnx", "", "openvino/openvino_model_cache.bin"},
+		{"voices", "model.onnx", "", "voices/af.pt"},
+		{"decoder", "model.onnx", "", "vae_decoder/model.onnx"},
+		{"encoder", "model.onnx", "", "vae_encoder/model.onnx"},
+		{"alternate", "model.onnx", "", "vae_1_0/model.onnx"},
 		{"wrong export", "model.onnx", "", "gguf/model.onnx"},
 		{"unlisted export", "model.onnx", pipeline, "onnx/model.onnx"},
 		{"cache with index", "cache.bin", pipeline, "unrelated/other.onnx"},
@@ -961,6 +967,101 @@ func TestDeclaredModelUnverifiedChildren(t *testing.T) {
 				t.Fatalf("root %v, child %v", summarise(root), summarise(child))
 			}
 		})
+	}
+}
+
+func TestPortableModelLayouts(t *testing.T) {
+	s := newTestScanner(t)
+	for _, layout := range []string{"onnx", "dense"} {
+		t.Run(layout, func(t *testing.T) {
+			files := map[string][]byte{"README.md": fx.Card("license: mit"), "LICENSE": fx.Text(t, "License/MIT/pristine.txt")}
+			want := []string{"onnx/model.onnx"}
+			if layout == "dense" {
+				files["modules.json"] = []byte(`[{"path":"","type":"sentence_transformers.models.Transformer"},{"path":"2_Dense","type":"sentence_transformers.models.Dense"}]`)
+				want = []string{"2_Dense/pytorch_model.bin", "pytorch_model.bin"}
+			}
+			for _, name := range want {
+				files[name] = []byte("x")
+			}
+			dir, cache := t.TempDir(), t.TempDir()
+			fx.WriteFiles(t, dir, files)
+			fx.HFSnapshot(t, cache, "example-org/model", commitMIT, files, "main")
+			for _, source := range []string{dir, cache} {
+				r := s.Scan(source)
+				if len(r.Errors) != 0 || len(r.Models) != 1 {
+					t.Fatalf("%s: %v %v", source, r.Errors, modelNames(r))
+				}
+				m := r.Models[0]
+				var got []string
+				for _, file := range m.Files {
+					got = append(got, file.File)
+				}
+				if m.NeedsReview || len(m.Texts) != 1 || len(m.Texts[0].Matches) != 1 || m.Texts[0].Matches[0].License != "MIT" || !reflect.DeepEqual(got, want) {
+					t.Fatalf("%s: %v", source, summarise(m))
+				}
+			}
+		})
+	}
+}
+
+func TestONNXOnlyBoundaries(t *testing.T) {
+	s := newTestScanner(t)
+	for _, extra := range []string{"onnx/README.md", "onnx/cache.bin", "model_index.json", "onnx/deeper/model.onnx", "voices/af.pt"} {
+		t.Run(extra, func(t *testing.T) {
+			dir := t.TempDir()
+			fx.WriteFiles(t, dir, map[string][]byte{
+				"README.md":       fx.Card("license: mit"),
+				"LICENSE":         fx.Text(t, "License/MIT/pristine.txt"),
+				"onnx/model.onnx": nil,
+				extra:             []byte("{}"),
+			})
+			r := s.Scan(dir)
+			if len(r.Errors) != 0 || len(r.Models) != 2 || !r.Models[1].NeedsReview || len(r.Models[1].Texts) != 0 {
+				t.Fatalf("%v %v", r.Errors, modelNames(r))
+			}
+		})
+	}
+}
+
+func TestRejectUnverifiedModules(t *testing.T) {
+	s := newTestScanner(t)
+	for _, tc := range []struct{ name, modules, extra string }{
+		{"malformed", "[", ""},
+		{"untyped", `[{"path":"2_Dense"}]`, ""},
+		{"other", `[{"path":"2_Dense","type":"app.Dense"}]`, ""},
+		{"traversal", `[{"path":"../2_Dense","type":"sentence_transformers.models.Dense"}]`, ""},
+		{"unlisted", `[{"path":"other","type":"sentence_transformers.models.Dense"}]`, ""},
+		{"own card", `[{"path":"2_Dense","type":"sentence_transformers.models.Dense"}]`, "2_Dense/README.md"},
+		{"index wins", `[{"path":"2_Dense","type":"sentence_transformers.models.Dense"}]`, "model_index.json"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			files := map[string][]byte{"README.md": fx.Card("license: mit"), "LICENSE": fx.Text(t, "License/MIT/pristine.txt"), "modules.json": []byte(tc.modules), "pytorch_model.bin": nil, "2_Dense/pytorch_model.bin": nil}
+			if tc.extra != "" {
+				files[tc.extra] = []byte("{}")
+			}
+			fx.WriteFiles(t, dir, files)
+			r := s.Scan(dir)
+			if len(r.Errors) != 0 || len(r.Models) != 2 || r.Models[1].Name != "2_Dense" || !r.Models[1].NeedsReview || len(r.Models[1].Texts) != 0 {
+				t.Fatalf("%v %v", r.Errors, modelNames(r))
+			}
+		})
+	}
+}
+
+func TestCoreMLPackage(t *testing.T) {
+	s := newTestScanner(t)
+	for _, licensed := range []bool{false, true} {
+		dir := t.TempDir()
+		files := map[string][]byte{"A.mlpackage/Data/com.apple.CoreML/model.mlmodel": nil, "A.mlpackage/Data/com.apple.CoreML/weights/weight.bin": nil}
+		if licensed {
+			files["A.mlpackage/LICENSE"] = fx.Text(t, "License/MIT/pristine.txt")
+		}
+		fx.WriteFiles(t, dir, files)
+		r := s.Scan(dir)
+		if len(r.Errors) != 0 || len(r.Models) != 1 || r.Models[0].Name != "A.mlpackage" || len(r.Models[0].Files) != 2 || r.Models[0].NeedsReview == licensed {
+			t.Fatalf("licensed=%v %v %v", licensed, r.Errors, modelNames(r))
+		}
 	}
 }
 

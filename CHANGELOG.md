@@ -282,6 +282,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The scanner now groups explicitly named Sentence Transformers Dense
+  modules, declared ONNX-only exports and standard Core ML package files.
+  An OpenVINO filename prefix alone no longer extends a parent license
+  to unrelated binaries.
+
 - A pipeline with a valid `model_index.json` and a license file, but no
   license in its card, was split into one unlicensed model for each
   component, and the license file was attached to none. It is one model

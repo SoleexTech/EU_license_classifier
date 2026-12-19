@@ -535,7 +535,8 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 	var m Model
 	var weights, terms, readme, modelWeights bool
 	export := rel == "onnx" || rel == "openvino" || rel == "gguf"
-	var index string
+	var index, modules string
+	corePart := parent != nil && parent.coreML
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
@@ -547,6 +548,8 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 			sc.readCard(&m, filepath.Join(dir, file), file)
 		case "model_index.json":
 			index = file
+		case "modules.json":
+			modules = file
 		}
 		if format, _ := weightFormat(file); format != "" {
 			weights = true
@@ -558,6 +561,8 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 			}
 			// A mixed folder cannot safely inherit one license.
 			export = export && exportWeight(rel, file, format)
+			corePart = corePart && (rel == coreDir && file == "model.mlmodel" ||
+				rel == coreDir+"/weights" && file == "weight.bin")
 		}
 		if _, _, ok := textRole(file); ok {
 			terms = true
@@ -569,24 +574,35 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 	var components map[string]bool
 	if index != "" && (declared || terms) {
 		components = sc.pipelineComponents(filepath.Join(dir, index))
+	} else if index == "" && declared && modules != "" {
+		components = sc.denseComponents(filepath.Join(dir, modules))
+	}
+	core := strings.HasSuffix(name, ".mlpackage") && isCorePackage(dir)
+	// With no root weights, a card can cover only a direct ONNX export.
+	// Do not collect unrelated terms from empty folders or siblings.
+	if parent != nil && parent.onnxOnly && !(rel == "onnx" && weights && export && !readme && !terms) {
+		parent = nil
 	}
 	// An index is authoritative. Never fall back to guessing exports
 	// when it omits a component or cannot be read.
 	component := parent != nil && !readme && !terms &&
-		(parent.components[rel] || parent.variants && export)
-	if (weights && !component) || declared || len(components) > 0 || (m.unreadCard != "" && (terms || index != "")) {
+		(parent.components[rel] || parent.variants && export || parent.onnxOnly || corePart)
+	if (weights && !component) || declared || core || len(components) > 0 || (m.unreadCard != "" && (terms || index != "")) {
 		if !sc.once(StoreFolder, dir, "") {
 			return
 		}
 		m.Store, m.Path, m.Name = StoreFolder, sc.shown(dir), name
 		sc.report.Models = append(sc.report.Models, &m)
-		parent = &evidence{model: &m, components: components, variants: index == "" && declared && modelWeights}
+		parent = &evidence{model: &m, components: components, coreML: core, variants: index == "" && declared && modelWeights}
 		rel = "."
 		defer parent.finish()
 		parent.collect(sc, dir, rel, entries)
-		// A card alone describes only its own folder.
-		if !weights && len(parent.components) == 0 {
-			parent = nil
+		if !weights && !core && len(parent.components) == 0 {
+			if declared && index == "" && modules == "" {
+				parent.onnxOnly = true
+			} else {
+				parent = nil
+			}
 		}
 	} else if parent != nil {
 		// Discovery continues beyond the evidence limit. Only report an
@@ -651,6 +667,36 @@ func (sc *scan) pipelineComponents(file string) map[string]bool {
 	return components
 }
 
+const coreDir = "Data/com.apple.CoreML"
+
+func isCorePackage(dir string) bool {
+	data := filepath.Join(dir, "Data")
+	model := filepath.Join(data, "com.apple.CoreML")
+	if !isRealDir(data) || !isRealDir(model) {
+		return false
+	}
+	fi, err := os.Lstat(filepath.Join(model, "model.mlmodel"))
+	return err == nil && fi.Mode().IsRegular()
+}
+
+// Only direct Dense modules are supported. Never resolve a supplied path
+// on disk or treat an arbitrary application modules.json as a model index.
+func (sc *scan) denseComponents(file string) map[string]bool {
+	data, _, err := sc.root.readFile(file, maxSmallFile)
+	var modules []struct{ Path, Type string }
+	if err != nil || json.Unmarshal(data, &modules) != nil {
+		return nil
+	}
+	components := make(map[string]bool)
+	for _, module := range modules {
+		name := module.Path
+		if module.Type == "sentence_transformers.models.Dense" && name != "" && name != "." && name != ".." && !strings.ContainsAny(name, `/\`) {
+			components[name] = true
+		}
+	}
+	return components
+}
+
 // weightFormat says whether a file name is a weight file, and what is done
 // with it.
 func weightFormat(name string) (format, note string) {
@@ -680,7 +726,7 @@ func exportWeight(folder, file, format string) bool {
 		return format == FormatGGUF
 	case "openvino":
 		n := strings.ToLower(file)
-		return strings.HasPrefix(n, "openvino_model") && strings.HasSuffix(n, ".bin")
+		return n == "openvino_model.bin" || n == "openvino_model_qint8_quantized.bin"
 	}
 	return false
 }
@@ -796,6 +842,8 @@ type evidence struct {
 	model        *Model
 	components   map[string]bool
 	variants     bool // direct children may hold more weights of the model
+	coreML       bool
+	onnxOnly     bool
 	texts, files leftOut
 }
 

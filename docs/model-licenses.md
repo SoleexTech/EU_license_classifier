@@ -302,13 +302,28 @@ child folders. The parent card must declare a license or base model, and
 the parent must contain a `.safetensors`, `.gguf`, `.onnx` or
 `pytorch_model.bin` file. In `onnx/` all detected weights must be
 `.onnx` files, and in `gguf/` they must be `.gguf` files. In `openvino/`
-the name of each weight file must start with `openvino_model` and end
-with `.bin`, as `openvino_model.bin` and
-`openvino_model_qint8_quantized.bin` do. A license that the header of a
+only `openvino_model.bin` and `openvino_model_qint8_quantized.bin`
+qualify. A license that the header of a
 grouped GGUF file declares is still compared with the card. A child with
 its own README or terms stays independent, as do deeper folders such as
 `onnx/other/`. If an index exists, only its named components can join
 the parent, even when the index is empty or unreadable.
+
+An ONNX-only download can have a declared card and no weights at the
+root. With neither index nor `modules.json`, the card can cover a direct
+`onnx/` folder containing only ONNX weights. A child README or terms
+still prevent grouping. The same layout in a Hugging Face snapshot
+keeps its existing snapshot identity.
+
+For Sentence Transformers, a declared card and a root `modules.json`
+can identify a direct child such as `2_Dense/`. The entry must name
+that folder in `path` and have type `sentence_transformers.models.Dense`.
+A pipeline index takes precedence. The scanner never imports the module.
+
+A Core ML `.mlpackage` with `Data/com.apple.CoreML/model.mlmodel`
+groups that file and its adjacent `weights/weight.bin` under the package.
+The package still needs license evidence. Unrecognized layouts and
+other weight names do not gain coverage from this rule.
 
 A nested standard license such as `tools/helper/LICENSE` can belong to
 a software dependency. The report keeps the match and path. When it is
