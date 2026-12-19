@@ -10,7 +10,7 @@
   <a href="https://pkg.go.dev/github.com/SoleexTech/EU_license_classifier"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/SoleexTech/EU_license_classifier.svg"></a>
   <img alt="Source builds require Go 1.22 or newer" src="https://img.shields.io/badge/source_build-Go_1.22%2B-00ADD8?logo=go&logoColor=white">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
-  <a href="CHANGELOG.md"><img alt="Preview 0.1.1.dev21" src="https://img.shields.io/badge/preview-0.1.1.dev21-blue"></a>
+  <a href="CHANGELOG.md"><img alt="Preview 0.1.1.dev22" src="https://img.shields.io/badge/preview-0.1.1.dev22-blue"></a>
 </p>
 
 <p align="center">
@@ -54,7 +54,7 @@ and runs without Go. [Build instructions](docs/repository-scan.md#build-the-pyth
 are available for maintainers. The preview is not published on PyPI.
 
 ```bash
-python -m pip install --no-index ./eu_license_classifier_preview-0.1.1.dev21-py3-none-linux_x86_64.whl
+python -m pip install --no-index ./eu_license_classifier_preview-0.1.1.dev22-py3-none-linux_x86_64.whl
 eu-classifier scan ./project
 ```
 
