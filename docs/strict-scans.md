@@ -82,6 +82,9 @@ Use the JSON for the complete diagnostic list.
   `SOURCE_PARSE_ERROR`. Python uses lexical analysis. A name that the
   imports of one scope give two meanings produces partial coverage via
   `CRYPTOGRAPHY_AMBIGUOUS_SYMBOL`, when one of the meanings is in the catalogue.
+  A resolved `Crypto.Cipher.AES.new` or `Cryptodome.Cipher.AES.new`
+  call produces `CRYPTOGRAPHY_UNSUPPORTED_CALL` and partial coverage.
+  Supported calls in that file still appear in the report.
   A formatted string field that is not read produces partial coverage via
   `SOURCE_UNSUPPORTED_EXPRESSION`: a field on more than one line, longer
   than 4096 bytes or more than four fields deep. Other fields are scanned,

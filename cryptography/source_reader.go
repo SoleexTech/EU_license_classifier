@@ -85,7 +85,7 @@ func (d *dialect) inspect(cat *Catalog, path string, src []byte, strict bool) ([
 		prefixes: lc.prefixes,
 		imports:  map[variable][]int{},
 		block:    map[int]int{},
-		assigns:  map[int]bool{},
+		assigns:  map[int]int{},
 		shadows:  map[int][]int{},
 		bound:    map[int]binding{},
 		globals:  map[variable]bool{},
@@ -150,7 +150,7 @@ func (d *dialect) inspect(cat *Catalog, path string, src []byte, strict bool) ([
 			issues = append(issues, SourceIssue{"SOURCE_UNSUPPORTED_EXPRESSION", t.line, "formatted string contains an unsupported field"})
 		}
 	}
-	return found, issues
+	return found, append(issues, s.gaps...)
 }
 
 // binding says what an imported name is.
@@ -217,10 +217,14 @@ type sourceScan struct {
 	imports   map[variable][]int
 	block     map[int]int
 	conflicts []int
-	// assigns marks simple assignment targets. For each import, shadows
+	// assigns maps targets to the first token after the value is bound.
+	// For each import, shadows
 	// lists the starts and ends of the ranges where assignments hide it.
-	assigns map[int]bool
-	shadows map[int][]int
+	assigns     map[int]int
+	shadows     map[int][]int
+	loopTargets map[int]bool
+	typeHints   []bool
+	gaps        []SourceIssue
 
 	// scope is the scope of each token (see variable) and outer the scope
 	// around each scope other than the file. classes holds the scopes that
@@ -278,9 +282,13 @@ func (s *sourceScan) scan() []Finding {
 	for _, st := range s.sites {
 		if !s.folded(st) {
 			t := s.toks[st.start]
+			occ := Occurrence{Path: s.path, Line: t.line, Column: t.column, Symbol: st.module + "." + st.name, Language: s.d.id}
+			if s.d.id == pythonID && st.module == "hashlib" && st.open >= 0 {
+				occ.UsedForSecurity = s.pythonSecurityFlag(st.open)
+			}
 			s.findings = append(s.findings, Finding{
 				Properties: *st.resolved,
-				Occurrence: Occurrence{Path: s.path, Line: t.line, Column: t.column, Symbol: st.module + "." + st.name, Language: s.d.id},
+				Occurrence: occ,
 			})
 		}
 	}
@@ -379,6 +387,7 @@ func (s *sourceScan) indexImports() {
 	ids, id := 0, 0
 	first := map[variable]binding{}
 	stmts := s.statements()
+	var pending []int
 	for k, st := range stmts {
 		switch {
 		case k > 0 && stmts[k-1][1] == st[0]:
@@ -411,17 +420,28 @@ func (s *sourceScan) indexImports() {
 		// The RHS still reads the old binding. Hide earlier imports in
 		// this body and its children, then restore them on dedent. A
 		// later import has its own token and starts visible.
-		if i := st[0]; s.assigns[i] {
+		hide := func(i, start int) {
 			list := s.imports[variable{s.scope[i], s.toks[i].text}]
 			top := &stack[len(stack)-1]
 			for _, c := range list[max(0, len(list)-importWindow):] {
 				if len(s.shadows[c])%2 == 0 {
-					s.shadows[c] = append(s.shadows[c], st[1])
+					s.shadows[c] = append(s.shadows[c], start)
 					top.hidden = append(top.hidden, c)
 				}
 			}
 		}
+		// A loop may run zero times. Shadow its targets in the body
+		// only, after reading the iterable, and restore them on dedent.
+		for _, i := range pending {
+			hide(i, st[0])
+		}
+		pending = pending[:0]
 		for i := st[0]; i < st[1]; i++ {
+			if s.loopTargets[i] {
+				pending = append(pending, i)
+			} else if start := s.assigns[i]; start != 0 {
+				hide(i, start)
+			}
 			b, ok := s.bound[i]
 			if !ok {
 				continue
@@ -465,6 +485,9 @@ func (s *sourceScan) collect() {
 			parts = append(parts, s.toks[end+1].text)
 			end += 2
 		}
+		if s.d.id == pythonID && end < len(s.toks) && s.toks[end].is("(") && s.match[end] >= 0 {
+			s.checkPythonCoverage(b, parts[1:], t.line)
+		}
 		module, rest := b.module, parts[1:]
 		prefix := b.symbol
 		if prefix == "" {
@@ -498,6 +521,9 @@ func (s *sourceScan) collect() {
 		st := &sourceSite{start: i, open: -1, module: module, name: name, spec: m.Symbols[name]}
 		if last < len(s.toks) && s.toks[last].is("(") && s.match[last] >= 0 {
 			st.open = last
+		}
+		if module == "ssl" && name == "SSLContext" && st.open < 0 && len(s.typeHints) > i && s.typeHints[i] {
+			continue
 		}
 		s.sites = append(s.sites, st)
 		s.at[i] = st

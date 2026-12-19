@@ -71,6 +71,25 @@ func issues(s diagnostics.Summary) string {
 	return strings.Join(out, "\n")
 }
 
+func TestUnsupportedPythonCallKeepsEvidence(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"app.py":  "import hashlib\nfrom Crypto.Cipher import AES as cipher\ncipher.new(key, cipher.MODE_GCM)\nhashlib.sha256(data)",
+		"main.go": "package p\nimport \"crypto/sha256\"\nvar sum = sha256.Sum256",
+	})
+	var out, stderr bytes.Buffer
+	rc := run([]string{"scan", dir, "--strict"}, &out, &stderr)
+	var r report
+	if rc != 5 || json.Unmarshal(out.Bytes(), &r) != nil || r.Status != "partial" || !r.Review {
+		t.Fatalf("exit %d %s %s", rc, stderr.String(), out.String())
+	}
+	c := r.Cryptography
+	if len(c.Scan.Issues) != 1 || c.Scan.Issues[0].Code != "CRYPTOGRAPHY_UNSUPPORTED_CALL" || c.Scan.Issues[0].Line != 3 || c.Scan.Issues[0].Path != "app.py" ||
+		len(c.Assets) != 1 || c.Assets[0].Name != "SHA-256" || len(c.Assets[0].Occurrences) != 2 || c.Assets[0].Occurrences[0].Line != 4 || c.Assets[0].Occurrences[1].Path != "main.go" {
+		t.Fatal(out.String())
+	}
+}
+
 func TestMixedReport(t *testing.T) {
 	dir := t.TempDir()
 	for path, body := range map[string]string{

@@ -578,7 +578,9 @@ to it (5364 files) was scanned in under five seconds, without an error.
 
 ## Limits
 
-- **Go and Python only, and only the official libraries.** Cryptography from
+- **Go and Python only.** Strict scans report a coverage gap for imported
+  `Crypto.Cipher.AES.new` and `Cryptodome.Cipher.AES.new` calls, including
+  aliases. No mode or key size is inferred. Other cryptography from
   third-party libraries (in Python: PyCryptodome, PyNaCl, pyOpenSSL,
   `argon2-cffi` and others), from C code through cgo, or from assembly is
   not seen. A program that implements an algorithm itself is not detected
@@ -617,9 +619,12 @@ to it (5364 files) was scanned in under five seconds, without an error.
   block: a use after the block is then still reported. A wrapper such as
   `h = wrap(h)` can retain the import. The label of a keyword argument
   cannot: `h = Local(h=1)` hides it.
-  Only that plain form hides the import. After a `for` target,
-  `with ... as h`, `del h`, a tuple or chained assignment (`h, k = a, b`,
-  `h = k = other`) or `h += 1`, a use of the name is still reported. The
+  Tuple and list unpacking and `with ... as h` also hide a replaced
+  import. A loop target hides it in the loop body unless the iterable
+  passes the name through. The import is possible again after the loop,
+  which may have run zero times. A later explicit import restores the
+  binding. After `del h`, `h = k = other` or `h += 1`, a use of the name
+  can still be reported. The
   rule goes by the place in the file: a function written above the
   reassignment is still read with the import, although it may run later.
   In both cases the reader reports a use rather than miss one.
@@ -627,12 +632,12 @@ to it (5364 files) was scanned in under five seconds, without an error.
   star imports (`from hashlib import *`) or names built when the program
   runs (`getattr(hashlib, name)`). `exec` and changes made through
   `globals()` are not seen.
-- **Python: `usedforsecurity=False` is not read.** `hashlib.md5(data,
-  usedforsecurity=False)` is reported as MD5 with its notice, like any other
-  use.
-- **Python: a name used in a type hint is reported**, as a type is in Go. A
-  file that only mentions `ssl.SSLContext` in a signature has a `TLS`
-  finding.
+- **Python hash purpose.** Per-occurrence JSON records literal
+  `usedforsecurity=True` or `False` on direct `hashlib` calls. Missing
+  or computed values are omitted. MD5 retains its notice in either case.
+- **Python type hints.** A reference to `ssl.SSLContext` in a parameter,
+  return or variable annotation alone no longer produces a TLS finding.
+  Constructors, default-value calls and factory references still count.
 - **Dot and blank imports are reported once.** After
   `import . "crypto/sha256"` the scanner cannot tell `Sum224` from a name of
   the program. It reports the import with the general name of the package

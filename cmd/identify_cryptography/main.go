@@ -360,6 +360,9 @@ func details(f cryptography.Finding) string {
 		parts = append(parts, "status: "+f.Status)
 	}
 	parts = append(parts, "symbol: "+f.Symbol)
+	if f.UsedForSecurity != nil {
+		parts = append(parts, fmt.Sprintf("usedforsecurity: %t", *f.UsedForSecurity))
+	}
 	return strings.Join(parts, ", ")
 }
 

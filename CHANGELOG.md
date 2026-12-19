@@ -282,6 +282,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Python scans now distinguish import aliases from loop, context manager
+  and unpacking targets, and ignore annotation-only SSLContext references.
+  Hash occurrences preserve literal `usedforsecurity` values without
+  suppressing warnings. Strict scans flag unsupported PyCryptodome AES
+  constructors while retaining supported evidence from the same file.
+
 - The scanner now requires a recognized Sentence Transformers class
   before grouping a module such as `0_StaticEmbedding/`. Empty or
   unknown class names no longer extend a parent license to child files.

@@ -235,6 +235,7 @@
         "line": {"type":"integer","minimum":1},
         "column": {"type":"integer","minimum":1},
         "symbol": {"type":"string","minLength":1},
+        "usedforsecurity": {"type":"boolean"},
         "language": {"type":"string","minLength":1}
       },
       "required": ["path","line","column","symbol","language"],

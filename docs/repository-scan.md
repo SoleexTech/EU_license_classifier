@@ -2,7 +2,7 @@
 
 Run the compiled command from a directory outside the project. Python users can
 install the Linux x86-64 preview wheel with `python -m pip install --no-index
-./eu_license_classifier_preview-0.1.1.dev23-py3-none-linux_x86_64.whl`.
+./eu_license_classifier_preview-0.1.1.dev24-py3-none-linux_x86_64.whl`.
 The wheel includes command-line executables. Go is needed only for a source build.
 
 ```sh
@@ -11,6 +11,15 @@ eu-classifier schema > report.schema.json
 ```
 
 The scan uses strict checks by default. Omit `--json` to print JSON to stdout.
+
+For Python, `complete` means the scanner finished its supported checks
+without detecting a coverage gap. It cannot certify every dependency or
+runtime call. A recognized PyCryptodome `AES.new` call produces
+`CRYPTOGRAPHY_UNSUPPORTED_CALL` and exit 5. Other supported findings
+remain in the report. An optional boolean `usedforsecurity` on each
+`hashlib` occurrence records the literal keyword supplied by the caller.
+It leaves the algorithm's warnings unchanged. Use the accompanying
+schema when validating this preview's reports.
 A named destination must be new: the command checks that before it scans.
 Keep outputs outside the input directory
 so later scans do not read previously exported evidence. Use `--tests` to
@@ -127,7 +136,7 @@ The wheel provides command-line tools only. It is not a published PyPI release.
 ## Versioning
 
 The next patch after `0.1.0` is `0.1.1`, followed by `0.1.2`. A development
-wheel such as `0.1.1.dev23` sorts after `0.1.0` and before `0.1.1`.
+wheel such as `0.1.1.dev24` sorts after `0.1.0` and before `0.1.1`.
 For each new preview, append its version to
 [the preview history](../scripts/preview_versions.txt) and update the
 installation examples here and in the README. Keep the counter increasing

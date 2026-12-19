@@ -52,6 +52,9 @@ type Occurrence struct {
 	// Language is the ID of the language of the file, such as "go" or
 	// "python" (see Languages).
 	Language string `json:"language"`
+	// UsedForSecurity records an explicit literal hashlib keyword at this
+	// call site. It does not change the algorithm's status or notices.
+	UsedForSecurity *bool `json:"usedforsecurity,omitempty"`
 }
 
 // Before reports whether o comes before p in a report: by path, then by

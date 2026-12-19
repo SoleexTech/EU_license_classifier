@@ -58,6 +58,14 @@ with tempfile.TemporaryDirectory() as work:
     reject(dict(partial, needs_review=False))
     partial["cryptography"]["scan"]["diagnostics"] = []
     reject(partial)
+    py.write_text("import hashlib\nhashlib.md5(data, usedforsecurity=False)\n", encoding="utf-8")
+    flagged = scan(root, 5)
+    md5 = next(a for a in flagged["cryptography"]["assets"] if a["name"] == "MD5")
+    occurrence, = md5["occurrences"]
+    if occurrence.get("usedforsecurity") is not False or md5["status"] != "insecure":
+        raise AssertionError(md5)
+    occurrence["usedforsecurity"] = "False"
+    reject(flagged)
 
 unknown = scan(ROOT / "corpus/License/LicenseRef-Xcode", 3)["licenses"]
 match, = unknown["findings"][0]["Classifications"]

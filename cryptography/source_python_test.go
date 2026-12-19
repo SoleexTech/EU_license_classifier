@@ -241,6 +241,66 @@ func TestPythonVariables(t *testing.T) {
 // call they are an argument of.
 // TestPythonNames checks where an imported name is a use and where it is a
 // name of the program.
+func TestPythonTargetShadows(t *testing.T) {
+	for _, body := range []string{
+		"for h in [Helper()]: h.md5(data)",
+		"for _, h in pairs: h.md5(data)",
+		"with manager() as h: h.md5(data)",
+		"with manager() as (_, h): h.md5(data)",
+		"h, other = pair; h.md5(data)",
+		"(other, h) = pair; h.md5(data)",
+		"[other, h] = pair; h.md5(data)",
+	} {
+		t.Run(body, func(t *testing.T) {
+			fs := scanPython(t, "import hashlib as h\n"+body+"\nimport hashlib as h\nh.md5(data)")
+			if len(fs) != 1 || fs[0].Symbol != "hashlib.md5" || fs[0].Line != 4 || fs[0].Column != 1 {
+				t.Fatalf("%v", fs)
+			}
+		})
+	}
+}
+
+func TestPythonHashPurpose(t *testing.T) {
+	fs := scanPython(t, "from hashlib import md5 as digest\ndigest(data, usedforsecurity=False)\ndigest(data, usedforsecurity=(True))\ndigest(data)\ndigest(data, usedforsecurity=setting)\ndigest(data, usedforsecurity='False')")
+	if len(fs) != 5 {
+		t.Fatal(fs)
+	}
+	for i, f := range fs {
+		if f.Name != "MD5" || f.Status != "insecure" || len(f.Notices) == 0 || f.Line != i+2 {
+			t.Fatal(f)
+		}
+		if i < 2 {
+			if f.UsedForSecurity == nil || *f.UsedForSecurity != (i == 1) {
+				t.Fatalf("literal on line %d", f.Line)
+			}
+		} else if f.UsedForSecurity != nil {
+			t.Fatalf("invented purpose on line %d", f.Line)
+		}
+	}
+}
+
+func TestPythonUnsupportedAES(t *testing.T) {
+	s := newScanner(t)
+	for _, tc := range []struct {
+		src string
+		gap bool
+	}{
+		{"from Crypto.Cipher import AES\nAES.new(key, AES.MODE_GCM)", true},
+		{"import Cryptodome.Cipher.AES as a\na.new(k, mode)", true},
+		{"from Crypto.Cipher.AES import new as build\nbuild(k, mode)", true},
+		{"import Crypto.Cipher.AES\nCrypto.Cipher.AES.new(k, mode)", true},
+		{"from local import AES\nAES.new(k, mode)", false},
+		{"from Crypto.Cipher import AES\nAES=Helper()\nAES.new(k, mode)", false},
+		{"from Crypto.Cipher import AES\nf=AES.new", false},
+	} {
+		fs, issues := s.InspectSource("app.py", []byte(tc.src))
+		if len(fs) != 0 || len(issues) > 1 || (len(issues) == 1) != tc.gap ||
+			tc.gap && (issues[0].Line != 2 || issues[0].Code != "CRYPTOGRAPHY_UNSUPPORTED_CALL") {
+			t.Fatalf("%s: %v %v", tc.src, fs, issues)
+		}
+	}
+}
+
 func TestPythonNames(t *testing.T) {
 	const imports = "import hashlib\nimport ssl\nfrom hashlib import md5, sha256\n"
 	for _, c := range []struct{ name, src, want string }{
@@ -254,6 +314,16 @@ func TestPythonNames(t *testing.T) {
 		{"annotated", "md5: object = None", ""},
 		{"augmented", "md5 += 1", ""},
 		{"keyword of an argument", "configure(md5=False, sha256=True)", ""},
+		{"loop iterable", "for hashlib in [hashlib.sha256()]: hashlib.md5()", "SHA-256"},
+		{"loop may be empty", "for hashlib in items:\n    hashlib.md5()\nhashlib.sha1()", "SHA-1"},
+		{"loop passes module", "for hashlib in [hashlib]: hashlib.md5()", "MD5"},
+		{"with alias in later context", "with obj() as hashlib, hashlib.md5(): pass", ""},
+		{"tuple keeps module", "hashlib, other = hashlib, x\nhashlib.md5()", "MD5"},
+		{"tuple RHS", "other, hashlib = hashlib.sha256(), obj\nhashlib.md5()", "SHA-256"},
+		{"subscript target", "items[hashlib.md5()] = 1\nhashlib.sha256()", "MD5 SHA-256"},
+		{"nested type", "def f(c: list[ssl.SSLContext] = ssl.SSLContext()): pass", "TLS"},
+		{"context factory", "factory = ssl.SSLContext", "TLS"},
+		{"actual context", "ctx: ssl.SSLContext = ssl.SSLContext()", "TLS"},
 		{"keyword after a use", "configure(md5(b''), md5=False)", "MD5"},
 		{"loop variable", "for md5 in items:\n    pass", ""},
 		{"comprehension variable", "[1 for md5 in items]", ""},
@@ -273,11 +343,11 @@ func TestPythonNames(t *testing.T) {
 		{"value of a keyword", "configure(digest=md5)", "MD5"},
 		{"comparison", "if digest == md5:\n    pass", "MD5"},
 		{"subscript", "table[md5] = 1", "MD5"},
-		{"annotation", "context: ssl.SSLContext = make()", "TLS"},
-		{"annotation by an imported name", "from ssl import SSLContext\ncontext: SSLContext = make()", "TLS"},
-		{"annotation of an attribute", "from ssl import SSLContext\nself.context: SSLContext = context", "TLS"},
-		{"annotation after a colon", "from ssl import SSLContext\nif tls: context: SSLContext = make()", "TLS"},
-		{"annotation, and the target of that name", "from ssl import SSLContext\nSSLContext: SSLContext = None", "TLS"},
+		{"annotation", "context: ssl.SSLContext = make()", ""},
+		{"annotation by an imported name", "from ssl import SSLContext\ncontext: SSLContext = make()", ""},
+		{"annotation of an attribute", "from ssl import SSLContext\nself.context: SSLContext = context", ""},
+		{"annotation after a colon", "from ssl import SSLContext\nif tls: context: SSLContext = make()", ""},
+		{"annotation, and the target of that name", "from ssl import SSLContext\nSSLContext: SSLContext = None", ""},
 
 		// A function with a variable of that name does not use the import.
 		{"parameter", "def f(md5):\n    return md5(b'')", ""},
@@ -406,7 +476,7 @@ func TestPythonOddSource(t *testing.T) {
 		{"assignment in a cycle", "import hmac\na = b\nb = a\nhmac.new(k, m, a)", "HMAC"},
 		{"keyword without a value", "import hmac\nhmac.new(k, m, digestmod=)", "HMAC"},
 		{"Python 2 print", "import hashlib\nprint hashlib.md5('x').hexdigest()", "MD5"},
-		{"type hints", "import ssl\ndef f(c: ssl.SSLContext) -> ssl.SSLContext: ...", "TLS TLS"},
+		{"type hints", "import ssl\ndef f(c: ssl.SSLContext) -> ssl.SSLContext: ...", ""},
 		{"match statement", "import hashlib\nmatch name:\n    case 'a':\n        hashlib.md5()", "MD5"},
 		{"decorator", "import hashlib\n@cache\ndef f():\n    return hashlib.md5()", "MD5"},
 		{"multiple formatted fields", "import hashlib\nx = f\"{d['a']} {hashlib.md5()}\"", "MD5"},

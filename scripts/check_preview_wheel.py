@@ -107,6 +107,14 @@ def check(wheel, work, previous=None):
     app.write_text("""# SPDX-License-Identifier: MIT
 import hashlib as h
 h.sha256()
+for h in [Helper()]: h.md5(data)
+with manager() as h: h.md5(data)
+import hashlib as h
+(h, other) = pair
+h.md5(data)
+import hashlib as h
+import ssl
+def typed(ctx: ssl.SSLContext) -> ssl.SSLContext: return ctx
 if custom:
     h = Local()
     h.md5()
@@ -145,6 +153,7 @@ h.md5()
     for name, source, code in [
         ("client.ts", "export const x = 1;", "UNSUPPORTED_LANGUAGE"),
         ("broken.py", "import hashlib\nhashlib.md5(", "SOURCE_PARSE_ERROR"),
+        ("unsupported.py", "from Crypto.Cipher import AES\nAES.new(key, AES.MODE_GCM)", "CRYPTOGRAPHY_UNSUPPORTED_CALL"),
     ]:
         path = project / name
         path.write_text(source, encoding="utf-8")

@@ -187,6 +187,8 @@ var augmented = map[string]bool{
 // the name was imported as.
 func localsPython(s *sourceScan) {
 	statements := s.statements()
+	s.typeHints = make([]bool, len(s.toks))
+	s.loopTargets = map[int]bool{}
 	// The scopes. A def or class line at column c ends at the next
 	// statement that starts at column c or less.
 	type open struct{ scope, column int }
@@ -254,6 +256,13 @@ func localsPython(s *sourceScan) {
 		return found
 	}
 	assigned := map[variable]int{}
+	// A bare name can pass the imported object on. A call, attribute
+	// lookup or keyword label cannot.
+	passed := func(i, end int) (string, bool) {
+		n, ok := name(i)
+		return n, ok && (i+1 == end || !s.toks[i+1].is(".") && !s.toks[i+1].is("(") && !s.toks[i+1].is("="))
+	}
+	withTargets := map[int]bool{}
 	annotation := map[int]bool{}
 	for _, st := range statements {
 		from, to := st[0], st[1]
@@ -268,6 +277,14 @@ func localsPython(s *sourceScan) {
 			continue
 		}
 		first, _ := name(from)
+		s.markPythonHints(from, to)
+		if first == "with" || first == "async" && from+1 < to && s.toks[from+1].text == "with" {
+			for j := from + 1; j < to; j++ {
+				if s.toks[j].kind == tokIdent && s.toks[j].text == "as" {
+					withTargets[j] = true
+				}
+			}
+		}
 		if first == "case" && from+1 < to && !s.toks[from+1].is("=") && !s.toks[from+1].is(".") {
 			// The pattern of a case line binds the names in it: a name on
 			// its own captures a value (case {"sum": md5}). A name with
@@ -311,10 +328,10 @@ func localsPython(s *sourceScan) {
 			// object but does not pass the object itself on. Nor does the
 			// label of a keyword argument: the h of "h = Local(h=1)" names
 			// a parameter.
-			s.assigns[from] = true
+			s.assigns[from] = to
 			for i := equals[0] + 1; i < to; i++ {
-				if n, ok := name(i); ok && n == first && (i+1 == to || (!s.toks[i+1].is(".") && !s.toks[i+1].is("(") && !s.toks[i+1].is("="))) {
-					s.assigns[from] = false
+				if n, ok := passed(i, to); ok && n == first {
+					delete(s.assigns, from)
 					break
 				}
 			}
@@ -334,6 +351,22 @@ func localsPython(s *sourceScan) {
 			}
 		} else if c := colon(from, equals[0], false); c >= 0 {
 			stop = c
+		}
+		// In an unpacking assignment the targets can be parenthesized.
+		// Keep an alias if the RHS passes the imported object through.
+		if len(equals) == 1 && stop == equals[0] && start == from {
+			reads := map[string]bool{}
+			for j := stop + 1; j < to; j++ {
+				if n, ok := passed(j, to); ok {
+					reads[n] = true
+				}
+			}
+			s.pythonTargets(start, stop, func(i int) {
+				rebind(i)
+				if !reads[s.toks[i].text] {
+					s.assigns[i] = to
+				}
+			})
 		}
 		for i := start; i < stop; i++ {
 			change(i) // also the names in brackets: (bits, mode) = ...
@@ -371,13 +404,18 @@ func localsPython(s *sourceScan) {
 			if s.imported[i] {
 				break
 			}
-			change(i + 1)
-			rebind(i + 1)
-			// with open(a) as (x, y): the names in the brackets.
-			if open := i + 1; open < len(s.toks) && s.toks[open].is("(") && s.match[open] > open {
-				for j := open + 1; j < s.match[open]; j++ {
-					change(j)
+			if target := i + 1; target < len(s.toks) {
+				end := target + 1
+				if s.match[target] > target {
+					end = s.match[target] + 1
 				}
+				s.pythonTargets(target, end, func(j int) {
+					change(j)
+					rebind(j)
+					if withTargets[i] {
+						s.assigns[j] = end
+					}
+				})
 			}
 		case "class":
 			change(i + 1)
@@ -441,10 +479,25 @@ func localsPython(s *sourceScan) {
 					targets = append(targets, j)
 				}
 			}
+			var carried map[string]bool
+			if statement && j < len(s.toks) && s.toks[j].text == "in" {
+				carried = map[string]bool{}
+				for k := j + 1; k < len(s.toks) && s.toks[k].kind != tokNewline; k++ {
+					if s.depth[k] == s.depth[i] && s.toks[k].is(":") {
+						break
+					}
+					if n, ok := passed(k, len(s.toks)); ok {
+						carried[n] = true
+					}
+				}
+			}
 			for _, k := range targets {
 				switch {
 				case statement:
 					rebind(k)
+					if !carried[s.toks[k].text] {
+						s.loopTargets[k] = true
+					}
 				case t.text == "lambda":
 					s.hideLambdaParameter(i, j, s.toks[k].text)
 				case s.depth[i] > 0:
@@ -485,6 +538,86 @@ func localsPython(s *sourceScan) {
 		if v, ok := s.variableAt(i); ok {
 			s.refs[v]++
 		}
+	}
+}
+
+// pythonTargets visits bare assignment targets, skipping attributes and
+// subscripts. Expressions inside a subscript still use their imports.
+func (s *sourceScan) pythonTargets(from, to int, bind func(int)) {
+	for i := from; i < to; i++ {
+		t := s.toks[i]
+		if (t.is("[") || t.is("(")) && i > from && (s.toks[i-1].kind == tokIdent || s.toks[i-1].is("]") || s.toks[i-1].is(")")) && s.match[i] > i {
+			i = s.match[i]
+			continue
+		}
+		if t.kind != tokIdent || i > from && s.toks[i-1].is(".") {
+			continue
+		}
+		if i+1 < len(s.toks) && (s.toks[i+1].is(".") || s.toks[i+1].is("[") || s.toks[i+1].is("(")) {
+			continue
+		}
+		bind(i)
+	}
+}
+
+// markPythonHints separates annotations from defaults and the function body.
+func (s *sourceScan) markPythonHints(from, to int) {
+	if s.toks[from].text == "async" {
+		from++
+	}
+	if from >= to {
+		return
+	}
+	def := s.toks[from].text == "def"
+	if !def && (pythonKeywords[s.toks[from].text] || s.toks[from].kind != tokIdent) {
+		return
+	}
+	hint := false
+	for i := from; i < to; i++ {
+		t, d := s.toks[i], s.depth[i]
+		if def && d == 1 && t.is(":") || def && d == 0 && t.is("->") || !def && d == 0 && t.is(":") {
+			hint = true
+		} else if def && (d == 1 && (t.is(",") || t.is("=")) || d == 0 && (t.is(")") || t.is(":"))) {
+			hint = false
+		} else if !def && d == 0 && t.is("=") {
+			return
+		} else if hint {
+			s.typeHints[i] = true
+		}
+	}
+}
+
+func (s *sourceScan) pythonSecurityFlag(open int) *bool {
+	_, kw := s.arguments(open)
+	arg, ok := kw["usedforsecurity"]
+	if !ok {
+		return nil
+	}
+	from, to := s.trim(arg.from, arg.to)
+	if from+1 != to || s.toks[from].kind != tokIdent {
+		return nil
+	}
+	value := s.toks[from].text
+	if value != "True" && value != "False" {
+		return nil
+	}
+	flag := value == "True"
+	return &flag
+}
+
+func (s *sourceScan) checkPythonCoverage(b binding, rest []string, line int) {
+	if len(s.gaps) >= maxConflicts || !strings.HasPrefix(b.module, "Crypto") {
+		return
+	}
+	call := b.module
+	if b.symbol != "" {
+		call += "." + b.symbol
+	}
+	if len(rest) > 0 {
+		call += "." + strings.Join(rest, ".")
+	}
+	if call == "Crypto.Cipher.AES.new" || call == "Cryptodome.Cipher.AES.new" {
+		s.gaps = append(s.gaps, SourceIssue{"CRYPTOGRAPHY_UNSUPPORTED_CALL", line, call + " is outside the Python catalogue"})
 	}
 }
 

@@ -10,7 +10,7 @@
   <a href="https://pkg.go.dev/github.com/SoleexTech/EU_license_classifier"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/SoleexTech/EU_license_classifier.svg"></a>
   <img alt="Source builds require Go 1.22 or newer" src="https://img.shields.io/badge/source_build-Go_1.22%2B-00ADD8?logo=go&logoColor=white">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
-  <a href="CHANGELOG.md"><img alt="Preview 0.1.1.dev23" src="https://img.shields.io/badge/preview-0.1.1.dev23-blue"></a>
+  <a href="CHANGELOG.md"><img alt="Preview 0.1.1.dev24" src="https://img.shields.io/badge/preview-0.1.1.dev24-blue"></a>
 </p>
 
 <p align="center">
@@ -54,7 +54,7 @@ and runs without Go. [Build instructions](docs/repository-scan.md#build-the-pyth
 are available for maintainers. The preview is not published on PyPI.
 
 ```bash
-python -m pip install --no-index ./eu_license_classifier_preview-0.1.1.dev23-py3-none-linux_x86_64.whl
+python -m pip install --no-index ./eu_license_classifier_preview-0.1.1.dev24-py3-none-linux_x86_64.whl
 eu-classifier scan ./project
 ```
 
@@ -522,9 +522,9 @@ to standard output.
 
 ### Limits
 
-- **Go and Python only**, and only the official libraries. Cryptography
-  from third-party libraries (PyCryptodome or PyNaCl, for instance), from C
-  code through cgo or from assembly is not seen.
+- **Go and Python only.** Coverage follows the [cryptography catalogue](docs/cryptography.md#limits).
+  Strict scans flag recognized PyCryptodome AES constructor calls as partial.
+  Other unsupported libraries, cgo and assembly can go undetected.
 - **One file at a time, without type information.** A key size that comes
   from another file is not followed. The asset then keeps its general name,
   such as `AES`.

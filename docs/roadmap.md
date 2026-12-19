@@ -54,15 +54,15 @@ able to install a supported wheel without Go.
 
 ### Source analysis
 
-- [ ] **First priority, dev24.** After `import hashlib as h`, the call in
+- [x] **Completed in dev24.** After `import hashlib as h`, the call in
   `for h in [Helper()]: h.md5(data)` must produce no `hashlib.md5`
   finding. Test tuple assignment and `with ... as h` too. A later explicit
   reimport must restore the real MD5 finding with the correct location.
-- [ ] Distinguish an `ssl.SSLContext` annotation from a TLS operation.
+- [x] Distinguish an `ssl.SSLContext` annotation from a TLS operation.
   Preserve an MD5 inventory entry for `hashlib.md5(data, usedforsecurity=False)`
   and record the caller's stated purpose. The flag alone cannot establish
   that the usage is safe.
-- [ ] Make coverage limits visible. For a recognized but unsupported call
+- [x] Make coverage limits visible. For a recognized but unsupported call
   such as PyCryptodome's `AES.new(key, AES.MODE_GCM)`, report the gap and
   preserve supported findings from the same file. Test strict partial
   coverage alongside a real SHA-256 call. Document what `complete` covers.
