@@ -536,7 +536,7 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 	var weights, terms, readme, modelWeights bool
 	export := rel == "onnx" || rel == "openvino" || rel == "gguf"
 	var index, modules string
-	corePart := parent != nil && parent.coreML
+	corePart := parent != nil && parent.coreML != nil
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
@@ -561,8 +561,7 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 			}
 			// A mixed folder cannot safely inherit one license.
 			export = export && exportWeight(rel, file, format)
-			corePart = corePart && (rel == coreDir && file == "model.mlmodel" ||
-				rel == coreDir+"/weights" && file == "weight.bin")
+			corePart = corePart && parent.coreML[rel] == file
 		}
 		if _, _, ok := textRole(file); ok {
 			terms = true
@@ -575,19 +574,21 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 	if index != "" && (declared || terms) {
 		components = sc.pipelineComponents(filepath.Join(dir, index))
 	} else if index == "" && declared && modules != "" {
-		components = sc.denseComponents(filepath.Join(dir, modules))
+		components = sc.moduleComponents(filepath.Join(dir, modules))
 	}
-	core := strings.HasSuffix(name, ".mlpackage") && isCorePackage(dir)
-	// With no root weights, a card can cover only a direct ONNX export.
-	// Do not collect unrelated terms from empty folders or siblings.
-	if parent != nil && parent.onnxOnly && !(rel == "onnx" && weights && export && !readme && !terms) {
+	core := coreBundle(dir, name)
+	// With no root weights, a card covers the modules it names and a
+	// direct ONNX export. With no modules, do not collect unrelated terms
+	// from empty folders or siblings.
+	onnx := rel == "onnx" && weights && export
+	if parent != nil && parent.cardOnly && len(parent.components) == 0 && !(onnx && !readme && !terms) {
 		parent = nil
 	}
 	// An index is authoritative. Never fall back to guessing exports
 	// when it omits a component or cannot be read.
 	component := parent != nil && !readme && !terms &&
-		(parent.components[rel] || parent.variants && export || parent.onnxOnly || corePart)
-	if (weights && !component) || declared || core || len(components) > 0 || (m.unreadCard != "" && (terms || index != "")) {
+		(parent.components[rel] || parent.variants && export || parent.cardOnly && onnx || corePart)
+	if (weights && !component) || declared || core != nil || len(components) > 0 || (m.unreadCard != "" && (terms || index != "")) {
 		if !sc.once(StoreFolder, dir, "") {
 			return
 		}
@@ -597,10 +598,10 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 		rel = "."
 		defer parent.finish()
 		parent.collect(sc, dir, rel, entries)
-		if !weights && !core && len(parent.components) == 0 {
-			if declared && index == "" && modules == "" {
-				parent.onnxOnly = true
-			} else {
+		if !weights && core == nil {
+			if declared && index == "" {
+				parent.cardOnly = true
+			} else if len(components) == 0 {
 				parent = nil
 			}
 		}
@@ -669,19 +670,43 @@ func (sc *scan) pipelineComponents(file string) map[string]bool {
 
 const coreDir = "Data/com.apple.CoreML"
 
-func isCorePackage(dir string) bool {
-	data := filepath.Join(dir, "Data")
-	model := filepath.Join(data, "com.apple.CoreML")
-	if !isRealDir(data) || !isRealDir(model) {
-		return false
+// The weight files of a Core ML bundle, by the folder inside the bundle
+// that holds each. A compiled model also holds coremldata.bin in its own
+// folder.
+var (
+	corePackage  = map[string]string{coreDir: "model.mlmodel", coreDir + "/weights": "weight.bin"}
+	coreCompiled = map[string]string{"analytics": "coremldata.bin", "weights": "weight.bin"}
+)
+
+// coreBundle returns the weight files of the Core ML bundle in dir, or
+// nil. A model package (.mlpackage) and a compiled model (.mlmodelc) are
+// bundles when their main file is there.
+func coreBundle(dir, name string) map[string]string {
+	switch strings.ToLower(path.Ext(name)) {
+	case ".mlpackage":
+		data := filepath.Join(dir, "Data")
+		model := filepath.Join(data, "com.apple.CoreML")
+		if isRealDir(data) && isRealDir(model) && isRegular(filepath.Join(model, "model.mlmodel")) {
+			return corePackage
+		}
+	case ".mlmodelc":
+		if isRegular(filepath.Join(dir, "coremldata.bin")) {
+			return coreCompiled
+		}
 	}
-	fi, err := os.Lstat(filepath.Join(model, "model.mlmodel"))
+	return nil
+}
+
+func isRegular(p string) bool {
+	fi, err := os.Lstat(p)
 	return err == nil && fi.Mode().IsRegular()
 }
 
-// Only direct Dense modules are supported. Never resolve a supplied path
-// on disk or treat an arbitrary application modules.json as a model index.
-func (sc *scan) denseComponents(file string) map[string]bool {
+// moduleComponents returns the direct folders that a Sentence Transformers
+// modules.json names. Only the module types of the library count. Never
+// resolve a supplied path on disk or treat an arbitrary application
+// modules.json as a model index.
+func (sc *scan) moduleComponents(file string) map[string]bool {
 	data, _, err := sc.root.readFile(file, maxSmallFile)
 	var modules []struct{ Path, Type string }
 	if err != nil || json.Unmarshal(data, &modules) != nil {
@@ -690,7 +715,7 @@ func (sc *scan) denseComponents(file string) map[string]bool {
 	components := make(map[string]bool)
 	for _, module := range modules {
 		name := module.Path
-		if module.Type == "sentence_transformers.models.Dense" && name != "" && name != "." && name != ".." && !strings.ContainsAny(name, `/\`) {
+		if strings.HasPrefix(module.Type, "sentence_transformers.models.") && name != "" && name != "." && name != ".." && !strings.ContainsAny(name, `/\`) {
 			components[name] = true
 		}
 	}
@@ -716,8 +741,8 @@ func weightFormat(name string) (format, note string) {
 
 // exportWeight reports whether a weight file is what the export folder
 // of that name holds by convention: .onnx files in onnx/, .gguf files in
-// gguf/, and in openvino/ the file openvino_model.bin and its variants,
-// such as openvino_model_qint8_quantized.bin.
+// gguf/, and in openvino/ the files openvino_model.bin and
+// openvino_model_qint8_quantized.bin.
 func exportWeight(folder, file, format string) bool {
 	switch folder {
 	case "onnx":
@@ -841,9 +866,9 @@ func (l *leftOut) add(name string) {
 type evidence struct {
 	model        *Model
 	components   map[string]bool
-	variants     bool // direct children may hold more weights of the model
-	coreML       bool
-	onnxOnly     bool
+	variants     bool              // direct children may hold more weights of the model
+	cardOnly     bool              // a card and no weights: a direct onnx/ export belongs to it
+	coreML       map[string]string // in a Core ML bundle: its weight files, by folder
 	texts, files leftOut
 }
 

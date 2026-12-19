@@ -310,19 +310,23 @@ its own README or terms stays independent, as do deeper folders such as
 the parent, even when the index is empty or unreadable.
 
 An ONNX-only download can have a declared card and no weights at the
-root. With neither index nor `modules.json`, the card can cover a direct
-`onnx/` folder containing only ONNX weights. A child README or terms
-still prevent grouping. The same layout in a Hugging Face snapshot
-keeps its existing snapshot identity.
+root. With no pipeline index, the card can cover a direct `onnx/` folder
+containing only ONNX weights. A child README or terms still prevent
+grouping. The same layout in a Hugging Face snapshot keeps its existing
+snapshot identity.
 
 For Sentence Transformers, a declared card and a root `modules.json`
-can identify a direct child such as `2_Dense/`. The entry must name
-that folder in `path` and have type `sentence_transformers.models.Dense`.
-A pipeline index takes precedence. The scanner never imports the module.
+can identify a direct child such as `2_Dense/` or `0_StaticEmbedding/`.
+The entry must name that folder in `path`. Its type must be one of
+`sentence_transformers.models`, such as
+`sentence_transformers.models.Dense`. A pipeline index takes precedence.
+The scanner never imports the module.
 
 A Core ML `.mlpackage` with `Data/com.apple.CoreML/model.mlmodel`
 groups that file and its adjacent `weights/weight.bin` under the package.
-The package still needs license evidence. Unrecognized layouts and
+A compiled Core ML model, a `.mlmodelc` folder with `coremldata.bin`,
+groups its `analytics/coremldata.bin` and `weights/weight.bin` in the
+same way. Each still needs license evidence. Unrecognized layouts and
 other weight names do not gain coverage from this rule.
 
 A nested standard license such as `tools/helper/LICENSE` can belong to

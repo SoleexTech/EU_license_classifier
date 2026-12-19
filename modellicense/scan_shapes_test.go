@@ -972,13 +972,18 @@ func TestDeclaredModelUnverifiedChildren(t *testing.T) {
 
 func TestPortableModelLayouts(t *testing.T) {
 	s := newTestScanner(t)
-	for _, layout := range []string{"onnx", "dense"} {
+	for _, layout := range []string{"onnx", "dense", "modules"} {
 		t.Run(layout, func(t *testing.T) {
 			files := map[string][]byte{"README.md": fx.Card("license: mit"), "LICENSE": fx.Text(t, "License/MIT/pristine.txt")}
 			want := []string{"onnx/model.onnx"}
 			if layout == "dense" {
 				files["modules.json"] = []byte(`[{"path":"","type":"sentence_transformers.models.Transformer"},{"path":"2_Dense","type":"sentence_transformers.models.Dense"}]`)
 				want = []string{"2_Dense/pytorch_model.bin", "pytorch_model.bin"}
+			}
+			// No weights at the root: a module of another type, and onnx/.
+			if layout == "modules" {
+				files["modules.json"] = []byte(`[{"path":"0_StaticEmbedding","type":"sentence_transformers.models.StaticEmbedding"}]`)
+				want = []string{"0_StaticEmbedding/pytorch_model.bin", "onnx/model.onnx"}
 			}
 			for _, name := range want {
 				files[name] = []byte("x")
@@ -1049,25 +1054,60 @@ func TestRejectUnverifiedModules(t *testing.T) {
 	}
 }
 
-func TestCoreMLPackage(t *testing.T) {
+func TestCoreMLBundles(t *testing.T) {
 	s := newTestScanner(t)
-	for _, licensed := range []bool{false, true} {
-		dir := t.TempDir()
-		files := map[string][]byte{"A.mlpackage/Data/com.apple.CoreML/model.mlmodel": nil, "A.mlpackage/Data/com.apple.CoreML/weights/weight.bin": nil}
-		if licensed {
-			files["A.mlpackage/LICENSE"] = fx.Text(t, "License/MIT/pristine.txt")
-		}
-		fx.WriteFiles(t, dir, files)
-		r := s.Scan(dir)
-		if len(r.Errors) != 0 || len(r.Models) != 1 || r.Models[0].Name != "A.mlpackage" || len(r.Models[0].Files) != 2 || r.Models[0].NeedsReview == licensed {
-			t.Fatalf("licensed=%v %v %v", licensed, r.Errors, modelNames(r))
+	for bundle, parts := range map[string][]string{
+		"A.mlpackage": {"Data/com.apple.CoreML/model.mlmodel", "Data/com.apple.CoreML/weights/weight.bin"},
+		"B.MLPackage": {"Data/com.apple.CoreML/model.mlmodel", "Data/com.apple.CoreML/weights/weight.bin"},
+		"C.mlmodelc":  {"coremldata.bin", "analytics/coremldata.bin", "weights/weight.bin"},
+	} {
+		for _, licensed := range []bool{false, true} {
+			dir := t.TempDir()
+			files := map[string][]byte{}
+			for _, part := range parts {
+				files[bundle+"/"+part] = nil
+			}
+			if licensed {
+				files[bundle+"/LICENSE"] = fx.Text(t, "License/MIT/pristine.txt")
+			}
+			fx.WriteFiles(t, dir, files)
+			r := s.Scan(dir)
+			if len(r.Errors) != 0 || len(r.Models) != 1 || r.Models[0].Name != bundle || len(r.Models[0].Files) != len(parts) || r.Models[0].NeedsReview == licensed {
+				t.Fatalf("%s licensed=%v %v %v", bundle, licensed, r.Errors, modelNames(r))
+			}
 		}
 	}
 }
 
-// A valid pipeline index beside a license file makes one model of the
-// named components, even when the card declares nothing. An empty index,
-// or an index without terms, leaves every folder with weights independent.
+// A file that the bundle layout does not name stays a model of its own.
+func TestCoreMLBundleUnknownParts(t *testing.T) {
+	s := newTestScanner(t)
+	for _, tc := range []struct{ extra, name string }{
+		{"C.mlmodelc/weights/other.bin", "weights"},
+		{"C.mlmodelc/model/coremldata.bin", "model"},
+		{"A.mlpackage/Data/other/weight.bin", "other"},
+	} {
+		dir := t.TempDir()
+		fx.WriteFiles(t, dir, map[string][]byte{
+			"A.mlpackage/LICENSE":                             fx.Text(t, "License/MIT/pristine.txt"),
+			"A.mlpackage/Data/com.apple.CoreML/model.mlmodel": nil,
+			"C.mlmodelc/LICENSE":                              fx.Text(t, "License/MIT/pristine.txt"),
+			"C.mlmodelc/coremldata.bin":                       nil,
+			tc.extra:                                          nil,
+		})
+		r := s.Scan(dir)
+		var loose []*Model
+		for _, m := range r.Models {
+			if m.NeedsReview {
+				loose = append(loose, m)
+			}
+		}
+		if len(r.Errors) != 0 || len(r.Models) != 3 || len(loose) != 1 || loose[0].Name != tc.name || len(loose[0].Texts) != 0 {
+			t.Fatalf("%s: %v %v", tc.extra, r.Errors, modelNames(r))
+		}
+	}
+}
+
 func TestPipelineIndexWithTerms(t *testing.T) {
 	s := newTestScanner(t)
 	const valid = `{"_class_name":"ExamplePipeline","unet":["diffusers","UNet"],"vae":["diffusers","VAE"]}`

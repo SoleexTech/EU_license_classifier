@@ -77,7 +77,9 @@ able to install a supported wheel without Go.
 - [ ] **First priority, dev23.** An ordinary `cache.bin` must not identify
   a PyTorch model. Preserve generic pickle and Joblib files as unverified
   candidates when appropriate. Require corroborating evidence to name a
-  framework. Never unpickle files or execute project code.
+  framework. The `weight.bin` of a Core ML model and an OpenVINO
+  `openvino_model.bin` are not pickles: do not report them as PyTorch
+  files. Never unpickle files or execute project code.
 - [ ] Keep a valid safetensors model and its own card together. A nested
   helper's MIT license must remain visible without clearing unlicensed
   weights. Check the review flag and both CycloneDX versions.

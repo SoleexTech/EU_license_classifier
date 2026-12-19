@@ -89,7 +89,7 @@ license or base model or beside its own terms. Only models without an
 index can group [recognized exports](model-licenses.md) in `onnx/`,
 `openvino/` or `gguf/`. This includes ONNX-only downloads with a
 declared card. The scanner also recognizes explicit Sentence Transformers
-Dense modules and the standard Core ML package layout.
+modules and the standard Core ML package and compiled model layouts.
 An unreadable card alongside weights, terms or
 an index stays visible for review.
 
