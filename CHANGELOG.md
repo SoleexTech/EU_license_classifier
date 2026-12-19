@@ -282,9 +282,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- A Sentence Transformers module of any type in
-  `sentence_transformers.models`, such as `0_StaticEmbedding/`, is
-  grouped with its model, not only a Dense module. A card with no root
+- The scanner now requires a recognized Sentence Transformers class
+  before grouping a module such as `0_StaticEmbedding/`. Empty or
+  unknown class names no longer extend a parent license to child files.
+  Extra binaries beside a known Core ML file stay separate without
+  taking that file out of its bundle.
+
+- A card with no root
   weights covers a direct `onnx/` export beside a `modules.json` too. A
   compiled Core ML model (`.mlmodelc`) is one model, not one for each of
   its folders. The `.mlpackage` and `.mlmodelc` endings match in any

@@ -317,9 +317,11 @@ snapshot identity.
 
 For Sentence Transformers, a declared card and a root `modules.json`
 can identify a direct child such as `2_Dense/` or `0_StaticEmbedding/`.
-The entry must name that folder in `path`. Its type must be one of
-`sentence_transformers.models`, such as
-`sentence_transformers.models.Dense`. A pipeline index takes precedence.
+The entry must name that folder in `path`. The scanner checks the exact
+class against supported [Sentence Transformers exports](https://github.com/huggingface/sentence-transformers/blob/v5.1.2/sentence_transformers/models/__init__.py),
+including `sentence_transformers.models.Dense` and
+`sentence_transformers.models.StaticEmbedding`. Unknown classes cannot
+establish ownership. A pipeline index takes precedence.
 The scanner never imports the module.
 
 A Core ML `.mlpackage` with `Data/com.apple.CoreML/model.mlmodel`
@@ -327,7 +329,10 @@ groups that file and its adjacent `weights/weight.bin` under the package.
 A compiled Core ML model, a `.mlmodelc` folder with `coremldata.bin`,
 groups its `analytics/coremldata.bin` and `weights/weight.bin` in the
 same way. Each still needs license evidence. Unrecognized layouts and
-other weight names do not gain coverage from this rule.
+other weight names do not gain coverage from this rule. If
+`weights/other.bin` appears beside `weights/weight.bin`, only the
+recognized file stays with the bundle. A child README or terms still
+take precedence.
 
 A nested standard license such as `tools/helper/LICENSE` can belong to
 a software dependency. The report keeps the match and path. When it is

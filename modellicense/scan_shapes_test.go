@@ -1034,6 +1034,10 @@ func TestRejectUnverifiedModules(t *testing.T) {
 		{"malformed", "[", ""},
 		{"untyped", `[{"path":"2_Dense"}]`, ""},
 		{"other", `[{"path":"2_Dense","type":"app.Dense"}]`, ""},
+		{"empty class", `[{"path":"2_Dense","type":"sentence_transformers.models."}]`, ""},
+		{"invented class", `[{"path":"2_Dense","type":"sentence_transformers.models.NotARealClass"}]`, ""},
+		{"nested class", `[{"path":"2_Dense","type":"sentence_transformers.models.Dense.extra"}]`, ""},
+		{"missing namespace", `[{"path":"2_Dense","type":"Dense"}]`, ""},
 		{"traversal", `[{"path":"../2_Dense","type":"sentence_transformers.models.Dense"}]`, ""},
 		{"unlisted", `[{"path":"other","type":"sentence_transformers.models.Dense"}]`, ""},
 		{"own card", `[{"path":"2_Dense","type":"sentence_transformers.models.Dense"}]`, "2_Dense/README.md"},
@@ -1105,6 +1109,42 @@ func TestCoreMLBundleUnknownParts(t *testing.T) {
 		if len(r.Errors) != 0 || len(r.Models) != 3 || len(loose) != 1 || loose[0].Name != tc.name || len(loose[0].Texts) != 0 {
 			t.Fatalf("%s: %v %v", tc.extra, r.Errors, modelNames(r))
 		}
+	}
+}
+
+func TestCoreMLMixedOwnership(t *testing.T) {
+	s := newTestScanner(t)
+	for _, tc := range []struct{ bundle, main, part, extra string }{
+		{"A.mlmodelc", "coremldata.bin", "weights/weight.bin", "weights/other.bin"},
+		{"B.mlmodelc", "coremldata.bin", "analytics/coremldata.bin", "analytics/zzz.bin"},
+		{"C.mlpackage", "Data/com.apple.CoreML/model.mlmodel", "Data/com.apple.CoreML/weights/weight.bin", "Data/com.apple.CoreML/weights/other.bin"},
+		{"D.mlpackage", "Data/com.apple.CoreML/model.mlmodel", "Data/com.apple.CoreML/weights/weight.bin", "Data/com.apple.CoreML/extra.bin"},
+	} {
+		t.Run(tc.bundle, func(t *testing.T) {
+			dir := t.TempDir()
+			fx.WriteFiles(t, filepath.Join(dir, tc.bundle), map[string][]byte{
+				"LICENSE": fx.Text(t, "License/MIT/pristine.txt"),
+				tc.main:   nil,
+				tc.part:   nil,
+				tc.extra:  nil,
+			})
+			r := s.Scan(dir)
+			if len(r.Errors) != 0 || len(r.Models) != 2 {
+				t.Fatalf("%v %v", r.Errors, modelNames(r))
+			}
+			bundle, loose := r.Models[0], r.Models[1]
+			var got []string
+			for _, f := range bundle.Files {
+				got = append(got, f.File)
+			}
+			want := []string{tc.main, tc.part}
+			sort.Strings(want)
+			if bundle.NeedsReview || !reflect.DeepEqual(got, want) ||
+				!loose.NeedsReview || len(loose.Texts) != 0 || len(loose.Files) != 1 ||
+				filepath.Join(loose.Path, loose.Files[0].File) != filepath.Join(dir, tc.bundle, tc.extra) {
+				t.Fatalf("bundle %v loose %v", summarise(bundle), summarise(loose))
+			}
+		})
 	}
 }
 

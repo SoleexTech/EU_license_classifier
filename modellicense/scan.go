@@ -533,11 +533,12 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 	// Decide ownership before collecting any terms. A child with its own
 	// weights starts a new inventory unless it is part of the model above.
 	var m Model
-	var weights, terms, readme, modelWeights bool
+	var terms, readme, modelWeights bool
 	export := rel == "onnx" || rel == "openvino" || rel == "gguf"
 	var index, modules string
-	corePart := parent != nil && parent.coreML != nil
-	for _, e := range entries {
+	coreFile := -1
+	weightCount := 0
+	for i, e := range entries {
 		if e.IsDir() {
 			continue
 		}
@@ -552,7 +553,7 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 			modules = file
 		}
 		if format, _ := weightFormat(file); format != "" {
-			weights = true
+			weightCount++
 			switch format {
 			case FormatSafetensors, FormatGGUF, "onnx":
 				modelWeights = true
@@ -561,7 +562,9 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 			}
 			// A mixed folder cannot safely inherit one license.
 			export = export && exportWeight(rel, file, format)
-			corePart = corePart && parent.coreML[rel] == file
+			if parent != nil && parent.coreML[rel] == file {
+				coreFile = i
+			}
 		}
 		if _, _, ok := textRole(file); ok {
 			terms = true
@@ -580,6 +583,7 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 	// With no root weights, a card covers the modules it names and a
 	// direct ONNX export. With no modules, do not collect unrelated terms
 	// from empty folders or siblings.
+	weights := weightCount > 0
 	onnx := rel == "onnx" && weights && export
 	if parent != nil && parent.cardOnly && len(parent.components) == 0 && !(onnx && !readme && !terms) {
 		parent = nil
@@ -587,8 +591,21 @@ func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) 
 	// An index is authoritative. Never fall back to guessing exports
 	// when it omits a component or cannot be read.
 	component := parent != nil && !readme && !terms &&
-		(parent.components[rel] || parent.variants && export || parent.cardOnly && onnx || corePart)
-	if (weights && !component) || declared || core != nil || len(components) > 0 || (m.unreadCard != "" && (terms || index != "")) {
+		(parent.components[rel] || parent.variants && export || parent.cardOnly && onnx || coreFile >= 0)
+	// Split mixed bundle folders by file. Keep walking subdirectories
+	// under the bundle so a loose sibling cannot take its weights too.
+	if component && coreFile >= 0 && weightCount > 1 {
+		if !sc.once(StoreFolder, dir, "") {
+			return
+		}
+		parent.collect(sc, dir, rel, entries[coreFile:coreFile+1])
+		m.Store, m.Path, m.Name = StoreFolder, sc.shown(dir), name
+		sc.report.Models = append(sc.report.Models, &m)
+		loose := evidence{model: &m}
+		other := append(entries[:coreFile:coreFile], entries[coreFile+1:]...)
+		loose.collect(sc, dir, ".", other)
+		loose.finish()
+	} else if (weights && !component) || declared || core != nil || len(components) > 0 || (m.unreadCard != "" && (terms || index != "")) {
 		if !sc.once(StoreFolder, dir, "") {
 			return
 		}
@@ -715,11 +732,27 @@ func (sc *scan) moduleComponents(file string) map[string]bool {
 	components := make(map[string]bool)
 	for _, module := range modules {
 		name := module.Path
-		if strings.HasPrefix(module.Type, "sentence_transformers.models.") && name != "" && name != "." && name != ".." && !strings.ContainsAny(name, `/\`) {
+		if knownModule(module.Type) && name != "" && name != "." && name != ".." && !strings.ContainsAny(name, `/\`) {
 			components[name] = true
 		}
 	}
 	return components
+}
+
+// Concrete exports from sentence_transformers/models/__init__.py at v5.1.2.
+// Unknown classes cannot establish ownership, even in the same namespace.
+func knownModule(t string) bool {
+	class, ok := strings.CutPrefix(t, "sentence_transformers.models.")
+	if !ok {
+		return false
+	}
+	switch class {
+	case "Asym", "BoW", "CLIPModel", "CNN", "Dense", "Dropout", "LayerNorm",
+		"LSTM", "Normalize", "Pooling", "Router", "StaticEmbedding", "Transformer",
+		"WeightedLayerPooling", "WordEmbeddings", "WordWeights":
+		return true
+	}
+	return false
 }
 
 // weightFormat says whether a file name is a weight file, and what is done
