@@ -2,7 +2,7 @@
 
 Run the compiled command from a directory outside the project. Python users can
 install the Linux x86-64 preview wheel with `python -m pip install --no-index
-./eu_license_classifier_preview-0.1.1.dev19-py3-none-linux_x86_64.whl`.
+./eu_license_classifier_preview-0.1.1.dev20-py3-none-linux_x86_64.whl`.
 The wheel includes command-line executables. Go is needed only for a source build.
 
 ```sh
@@ -124,7 +124,7 @@ The wheel provides command-line tools only. It is not a published PyPI release.
 ## Versioning
 
 The next patch after `0.1.0` is `0.1.1`, followed by `0.1.2`. A development
-wheel such as `0.1.1.dev19` sorts after `0.1.0` and before `0.1.1`.
+wheel such as `0.1.1.dev20` sorts after `0.1.0` and before `0.1.1`.
 For each new preview, append its version to
 [the preview history](../scripts/preview_versions.txt) and update the
 installation examples here and in the README. Keep the counter increasing
