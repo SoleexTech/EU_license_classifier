@@ -260,6 +260,48 @@ func TestPythonTargetShadows(t *testing.T) {
 	}
 }
 
+func TestPythonImportOwnership(t *testing.T) {
+	for _, tc := range []struct{ name, body, want string }{
+		{"pass through", "from contextlib import nullcontext\nwith nullcontext(h) as h:\n    h.md5(data)\nh.sha256(data)", "MD5 SHA-256"},
+		{"qualified", "import contextlib as ctx\nwith ctx.nullcontext(h) as h: h.md5(data)", "MD5"},
+		{"different object", "from contextlib import nullcontext\nwith nullcontext(Local()) as h: h.md5(data)", ""},
+		{"separate contexts", "with first(h) as x, second() as h: h.md5(data)", ""},
+		{"tuple transfer", "h, saved = Local(), h\nh.md5(data)\nsaved.sha256(data)", "SHA-256"},
+		{"copy lifetime", "saved.md5(data)\nh, saved = Local(), h\nsaved.sha256(data)\nsaved = Local()\nsaved.md5(data)", "SHA-256"},
+		{"copy in branch", "if ok:\n    h, saved = Local(), h\n    saved.sha256(data)\nelse:\n    saved.md5(data)\nh.sha1(data)", "SHA-256 SHA-1"},
+		{"tuple RHS uses original", "h, saved = h.sha256(data), h\nsaved.md5(data)", "SHA-256 MD5"},
+		{"starred may keep original", "h, *other = unpack(h)\nh.sha256(data)", "SHA-256"},
+		{"tuple reverse", "(saved, h) = (h, Local(x,y))\nh.md5(data)\nsaved.sha1(data)", "SHA-1"},
+		{"list transfer", "[h, saved] = [Local(), h]\nh.md5(data)", ""},
+		{"keep position", "h, other = h, Local()\nh.md5(data)", "MD5"},
+		{"literal loop", "for h in [Local()]: pass\nh.md5(data)", ""},
+		{"iterable uses import", "for h in [h.sha256(data)]: pass\nh.md5(data)", "SHA-256"},
+		{"empty list", "for h in []: pass\nh.sha256(data)", "SHA-256"},
+		{"possibly empty", "for h in items: pass\nh.sha256(data)", "SHA-256"},
+		{"comprehension may be empty", "for h in [Local() for x in xs]: pass\nh.sha256(data)", "SHA-256"},
+		{"reimport", "for h in [Local()]: pass\nimport hashlib as h\nh.md5(data)", "MD5"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fs := scanPython(t, "import hashlib as h\n"+tc.body)
+			if got := strings.Join(names(fs), " "); got != tc.want {
+				t.Fatalf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestPythonContextCoverage(t *testing.T) {
+	s := newScanner(t)
+	fs, issues := s.InspectSource("app.py", []byte("import hashlib as h\nwith wrap(h) as h: h.md5(data)"))
+	if len(issues) != 1 || issues[0].Code != "CRYPTOGRAPHY_AMBIGUOUS_SYMBOL" || issues[0].Line != 2 || len(fs) != 1 || fs[0].Name != "MD5" {
+		t.Fatalf("%v %v", fs, issues)
+	}
+	fs, issues = s.InspectSource("app.py", []byte("from Crypto.Cipher import AES\nfrom contextlib import nullcontext as keep\nwith keep(AES) as AES: AES.new(key, AES.MODE_GCM)"))
+	if len(fs) != 0 || len(issues) != 1 || issues[0].Code != "CRYPTOGRAPHY_UNSUPPORTED_CALL" || issues[0].Line != 3 {
+		t.Fatalf("%v %v", fs, issues)
+	}
+}
+
 func TestPythonHashPurpose(t *testing.T) {
 	fs := scanPython(t, "from hashlib import md5 as digest\ndigest(data, usedforsecurity=False)\ndigest(data, usedforsecurity=(True))\ndigest(data)\ndigest(data, usedforsecurity=setting)\ndigest(data, usedforsecurity='False')")
 	if len(fs) != 5 {

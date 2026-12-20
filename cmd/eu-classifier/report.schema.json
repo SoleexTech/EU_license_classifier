@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "EU Classifier repository report v1",
+  "title": "EU Classifier repository report v2",
   "description": "Offline inventory and review evidence. Completion does not imply a policy decision.",
   "type": "object",
   "properties": {
-    "schema_version": {"const":1},
+    "schema_version": {"const":2},
     "scan_status": {"enum":["complete","failed","partial"]},
     "needs_review": {"type":"boolean"},
     "licenses": {

@@ -189,6 +189,8 @@ func localsPython(s *sourceScan) {
 	statements := s.statements()
 	s.typeHints = make([]bool, len(s.toks))
 	s.loopTargets = map[int]bool{}
+	s.contexts = map[int][2]int{}
+	s.transfers = map[int]int{}
 	// The scopes. A def or class line at column c ends at the next
 	// statement that starts at column c or less.
 	type open struct{ scope, column int }
@@ -262,7 +264,7 @@ func localsPython(s *sourceScan) {
 		n, ok := name(i)
 		return n, ok && (i+1 == end || !s.toks[i+1].is(".") && !s.toks[i+1].is("(") && !s.toks[i+1].is("="))
 	}
-	withTargets := map[int]bool{}
+	withTargets := map[int]int{}
 	annotation := map[int]bool{}
 	for _, st := range statements {
 		from, to := st[0], st[1]
@@ -279,9 +281,19 @@ func localsPython(s *sourceScan) {
 		first, _ := name(from)
 		s.markPythonHints(from, to)
 		if first == "with" || first == "async" && from+1 < to && s.toks[from+1].text == "with" {
-			for j := from + 1; j < to; j++ {
+			start := from + 1
+			if first == "async" {
+				start++
+			}
+			if start < to && s.toks[start].is("(") && s.match[start] == to-2 {
+				start++
+			}
+			for j := start; j < to; j++ {
+				if s.toks[j].is(",") && s.depth[j] == s.depth[start] {
+					start = j + 1
+				}
 				if s.toks[j].kind == tokIdent && s.toks[j].text == "as" {
-					withTargets[j] = true
+					withTargets[j] = start
 				}
 			}
 		}
@@ -361,8 +373,21 @@ func localsPython(s *sourceScan) {
 					reads[n] = true
 				}
 			}
+			positions := s.unpackPositions(start, stop, to)
 			s.pythonTargets(start, stop, func(i int) {
 				rebind(i)
+				if rhs, ok := positions[i]; ok {
+					for j := rhs[0]; j < rhs[1]; j++ {
+						if n, ok := passed(j, rhs[1]); ok && n == s.toks[i].text {
+							return
+						}
+					}
+					s.assigns[i] = to
+					if rhs[1] == rhs[0]+1 && s.toks[rhs[0]].kind == tokIdent {
+						s.transfers[i] = rhs[0]
+					}
+					return
+				}
 				if !reads[s.toks[i].text] {
 					s.assigns[i] = to
 				}
@@ -412,8 +437,9 @@ func localsPython(s *sourceScan) {
 				s.pythonTargets(target, end, func(j int) {
 					change(j)
 					rebind(j)
-					if withTargets[i] {
+					if start, ok := withTargets[i]; ok {
 						s.assigns[j] = end
+						s.contexts[j] = [2]int{start, i}
 					}
 				})
 			}
@@ -480,11 +506,19 @@ func localsPython(s *sourceScan) {
 				}
 			}
 			var carried map[string]bool
+			boundAt := 0
 			if statement && j < len(s.toks) && s.toks[j].text == "in" {
 				carried = map[string]bool{}
+				comprehension := false
 				for k := j + 1; k < len(s.toks) && s.toks[k].kind != tokNewline; k++ {
 					if s.depth[k] == s.depth[i] && s.toks[k].is(":") {
+						if !comprehension && k > j+3 && s.toks[j+1].is("[") && s.match[j+1] == k-1 {
+							boundAt = k + 1
+						}
 						break
+					}
+					if s.toks[k].text == "for" || s.toks[k].is("*") {
+						comprehension = true
 					}
 					if n, ok := passed(k, len(s.toks)); ok {
 						carried[n] = true
@@ -496,7 +530,11 @@ func localsPython(s *sourceScan) {
 				case statement:
 					rebind(k)
 					if !carried[s.toks[k].text] {
-						s.loopTargets[k] = true
+						if boundAt != 0 {
+							s.assigns[k] = boundAt
+						} else {
+							s.loopTargets[k] = true
+						}
 					}
 				case t.text == "lambda":
 					s.hideLambdaParameter(i, j, s.toks[k].text)
@@ -539,6 +577,88 @@ func localsPython(s *sourceScan) {
 			s.refs[v]++
 		}
 	}
+}
+
+// unpackPositions pairs flat targets with explicit tuple or list elements.
+// Starred, nested or computed sequences retain the conservative fallback.
+func (s *sourceScan) unpackPositions(start, eq, end int) map[int][2]int {
+	split := func(lo, hi int) [][2]int {
+		lo, hi = s.trim(lo, hi)
+		if lo < hi && s.toks[lo].is("[") && s.match[lo] == hi-1 {
+			lo++
+			hi--
+		}
+		var parts [][2]int
+		for i := lo; i < hi; i++ {
+			t := s.toks[i]
+			if i == lo && t.is("*") || t.kind == tokIdent && (t.text == "for" || t.text == "lambda") {
+				return nil
+			}
+			if s.match[i] > i {
+				i = s.match[i]
+				continue
+			}
+			if t.is(",") {
+				parts = append(parts, [2]int{lo, i})
+				lo = i + 1
+			}
+		}
+		if lo < hi {
+			parts = append(parts, [2]int{lo, hi})
+		}
+		return parts
+	}
+	left := split(start, eq)
+	if len(left) < 2 {
+		return nil
+	}
+	right := split(eq+1, end)
+	if len(left) != len(right) {
+		return nil
+	}
+	pairs := map[int][2]int{}
+	for n, l := range left {
+		if l[1] != l[0]+1 || s.toks[l[0]].kind != tokIdent {
+			return nil
+		}
+		pairs[l[0]] = right[n]
+	}
+	return pairs
+}
+
+// keepContextImport runs while indexing names, after preceding imports
+// have been resolved. nullcontext returns its input unchanged.
+func (s *sourceScan) keepContextImport(target int) bool {
+	expr, ok := s.contexts[target]
+	if !ok {
+		return false
+	}
+	start, end := expr[0], expr[1]
+	name := s.toks[target].text
+	for i := start; i < end; i++ {
+		if s.toks[i].kind != tokIdent || s.toks[i].text != name || i > start && s.toks[i-1].is(".") ||
+			i+1 < end && (s.toks[i+1].is(".") || s.toks[i+1].is("=") || s.toks[i+1].is("(")) {
+			continue
+		}
+		b, found := s.importAt(i)
+		if !found {
+			continue
+		}
+		if manager, ok := s.importAt(start); ok && manager.module == "contextlib" {
+			open := start + 1
+			if manager.symbol == "" && start+2 < end && s.toks[start+1].is(".") && s.toks[start+2].text == "nullcontext" {
+				open += 2
+			}
+			if (manager.symbol == "nullcontext" || open == start+3) && open < end && s.toks[open].is("(") && s.match[open] == end-1 && i == open+1 && i == end-2 {
+				return true
+			}
+		}
+		if s.prefixes[b.module] && len(s.gaps) < maxConflicts {
+			s.gaps = append(s.gaps, SourceIssue{"CRYPTOGRAPHY_AMBIGUOUS_SYMBOL", s.toks[target].line, "context manager may replace imported " + name})
+		}
+		return true
+	}
+	return false
 }
 
 // pythonTargets visits bare assignment targets, skipping attributes and

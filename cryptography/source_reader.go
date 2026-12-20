@@ -223,6 +223,8 @@ type sourceScan struct {
 	assigns     map[int]int
 	shadows     map[int][]int
 	loopTargets map[int]bool
+	contexts    map[int][2]int // target -> context expression
+	transfers   map[int]int    // unpacked target -> bare name on the right
 	typeHints   []bool
 	gaps        []SourceIssue
 
@@ -382,6 +384,7 @@ func (s *sourceScan) indexImports() {
 	type level struct {
 		column, id int
 		hidden     []int // imports first hidden at this level
+		copies     []int // aliases created by unpacking in this block
 	}
 	var stack []level
 	ids, id := 0, 0
@@ -407,6 +410,9 @@ func (s *sourceScan) indexImports() {
 					break
 				}
 				for _, c := range top.hidden {
+					s.shadows[c] = append(s.shadows[c], st[0])
+				}
+				for _, c := range top.copies {
 					s.shadows[c] = append(s.shadows[c], st[0])
 				}
 				stack = stack[:len(stack)-1]
@@ -439,8 +445,19 @@ func (s *sourceScan) indexImports() {
 		for i := st[0]; i < st[1]; i++ {
 			if s.loopTargets[i] {
 				pending = append(pending, i)
-			} else if start := s.assigns[i]; start != 0 {
+			} else if start := s.assigns[i]; start != 0 && !s.keepContextImport(i) {
 				hide(i, start)
+			}
+			// A fresh alias becomes visible after the entire RHS, never
+			// inside it. Resolve only direct copies of imported modules.
+			if rhs, ok := s.transfers[i]; ok {
+				v := variable{s.scope[i], s.toks[i].text}
+				if original, found := s.importAt(rhs); found && original.symbol == "" && len(s.imports[v]) == 0 && !s.shared[v.name] {
+					s.bound[i] = original
+					s.shadows[i] = []int{0, st[1]}
+					top := &stack[len(stack)-1]
+					top.copies = append(top.copies, i)
+				}
 			}
 			b, ok := s.bound[i]
 			if !ok {

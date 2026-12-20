@@ -148,6 +148,8 @@ h.md5()
         return report
 
     complete = scan(0)
+    if complete["schema_version"] != 2:
+        raise AssertionError("unexpected combined report version")
     if complete["scan_status"] != "complete" or complete["models"]["scan"]["scan_status"] != "no_input":
         raise AssertionError(complete)
     for name, source, code in [
@@ -163,6 +165,21 @@ h.md5()
                 (i["path"], i["code"]) for i in issues] != [(name, code)]:
             raise AssertionError(partial)
         path.unlink()
+
+    app.write_text("""from contextlib import nullcontext
+import hashlib as h
+with nullcontext(h) as h:
+    h.md5(data, usedforsecurity=False)
+h, saved = Local(), h
+h.md5(data)
+saved.sha256(data)
+""", encoding="utf-8")
+    report = json.loads(run("eu-classifier", "scan", project))
+    uses = [(o["line"], o["symbol"], o.get("usedforsecurity"))
+            for asset in report["cryptography"]["assets"]
+            for o in asset["occurrences"] if o["path"] == "app.py"]
+    if sorted(uses) != [(4, "hashlib.md5", False), (7, "hashlib.sha256", None)]:
+        raise AssertionError(uses)
 
     check_license_types(run, work)
     check_mixed_keys(run, work)

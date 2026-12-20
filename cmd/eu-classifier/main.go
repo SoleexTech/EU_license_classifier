@@ -107,7 +107,7 @@ func scan(root string, tests bool) (*report, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := &report{Schema: 1}
+	r := &report{Schema: 2}
 	l, c := &r.Licenses, &r.Cryptography
 	c.Languages = map[string]int{}
 	// shown names a path as the report does: below the scanned directory,

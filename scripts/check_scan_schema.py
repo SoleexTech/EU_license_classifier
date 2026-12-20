@@ -44,6 +44,9 @@ with tempfile.TemporaryDirectory() as work:
     py.write_text("# SPDX-License-Identifier: MIT\nimport hashlib\nhashlib.sha256()\n", encoding="utf-8")
     (root / "main.go").write_text('package p\nimport "crypto/sha256"\nvar f = sha256.Sum256\n', encoding="utf-8")
     complete = scan(root, 0)
+    if complete["schema_version"] != 2:
+        raise AssertionError("expected repository schema v2")
+    reject(dict(complete, schema_version=1))
     if complete != scan(root, 0):
         raise AssertionError("unstable mixed scan")
     bad = deepcopy(complete)
@@ -60,6 +63,7 @@ with tempfile.TemporaryDirectory() as work:
     reject(partial)
     py.write_text("import hashlib\nhashlib.md5(data, usedforsecurity=False)\n", encoding="utf-8")
     flagged = scan(root, 5)
+    reject(dict(flagged, schema_version=1))
     md5 = next(a for a in flagged["cryptography"]["assets"] if a["name"] == "MD5")
     occurrence, = md5["occurrences"]
     if occurrence.get("usedforsecurity") is not False or md5["status"] != "insecure":

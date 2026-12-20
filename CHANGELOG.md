@@ -282,6 +282,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Combined reports now emit schema version 2 for the optional
+  `usedforsecurity` occurrence field. See the [validator migration notes](docs/repository-scan.md).
+  Python scans preserve imported modules through `nullcontext`, track
+  direct copies in flat unpacking, and keep nonempty list loop targets
+  from being mistaken for prior imports after the loop.
+
 - Python scans now distinguish import aliases from loop, context manager
   and unpacking targets, and ignore annotation-only SSLContext references.
   Hash occurrences preserve literal `usedforsecurity` values without

@@ -2,7 +2,7 @@
 
 Run the compiled command from a directory outside the project. Python users can
 install the Linux x86-64 preview wheel with `python -m pip install --no-index
-./eu_license_classifier_preview-0.1.1.dev24-py3-none-linux_x86_64.whl`.
+./eu_license_classifier_preview-0.1.1.dev25-py3-none-linux_x86_64.whl`.
 The wheel includes command-line executables. Go is needed only for a source build.
 
 ```sh
@@ -53,7 +53,14 @@ readers are future work.
 
 ## Report contract
 
-[JSON Schema v1](../cmd/eu-classifier/report.schema.json) uses Draft 2020-12.
+[JSON Schema v2](../cmd/eu-classifier/report.schema.json) uses Draft 2020-12.
+Starting with dev25, every combined report has `schema_version: 2`,
+including reports without Python files. Update validators before upgrading
+the CLI. Route archived v1 reports to their matching schema. Dev24 added
+the optional `usedforsecurity` boolean while still emitting version 1,
+so use the [dev24 schema](https://github.com/SoleexTech/EU_license_classifier/blob/7362a02b3f288b5684bdfae86506598c09559311/cmd/eu-classifier/report.schema.json)
+for those reports. Older validators can reject this field.
+
 The command embeds this schema for offline use. The outer envelope is versioned.
 The schema checks the envelope, scanner states, core evidence fields and
 source locations. It permits additional domain-specific model and algorithm
@@ -136,7 +143,7 @@ The wheel provides command-line tools only. It is not a published PyPI release.
 ## Versioning
 
 The next patch after `0.1.0` is `0.1.1`, followed by `0.1.2`. A development
-wheel such as `0.1.1.dev24` sorts after `0.1.0` and before `0.1.1`.
+wheel such as `0.1.1.dev25` sorts after `0.1.0` and before `0.1.1`.
 For each new preview, append its version to
 [the preview history](../scripts/preview_versions.txt) and update the
 installation examples here and in the README. Keep the counter increasing

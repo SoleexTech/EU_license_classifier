@@ -40,7 +40,8 @@ The following versions are proposed targets. Only built previews belong in
 | Target | Scope | Acceptance criteria |
 | --- | --- | --- |
 | `0.1.1.dev24` | Python source accuracy and coverage | [Source analysis](#source-analysis) |
-| `0.1.1.dev25` | Local model artifact identification | [Model evidence](#model-evidence) |
+| `0.1.1.dev25` | Python alias handling and report schema v2 | [Source analysis](#source-analysis) |
+| `0.1.1.dev26` | Local model artifact identification | [Model evidence](#model-evidence) |
 | `0.1.1` | Initial stable Python CLI | [Release checks](#release-checks) on main |
 | `0.1.2` | Python project metadata and dependency licenses | [Package inventory](#e1-package-inventory) |
 | `0.1.3` | Model references in Python and broader cryptography coverage | Resolve literal references and verify each new library against fixtures |
@@ -53,6 +54,11 @@ report schema, diagnostics and CycloneDX exporters. End users should be
 able to install a supported wheel without Go.
 
 ### Source analysis
+
+- [x] **Completed in dev25.** Preserve imports through direct
+  `contextlib.nullcontext` calls, follow flat tuple assignments by position,
+  and distinguish nonempty list loops from possibly empty loops. Validate
+  [schema v2](repository-scan.md) and reject mismatched report versions.
 
 - [x] **Completed in dev24.** After `import hashlib as h`, the call in
   `for h in [Helper()]: h.md5(data)` must produce no `hashlib.md5`
@@ -74,7 +80,7 @@ able to install a supported wheel without Go.
 
 ### Model evidence
 
-- [ ] **First priority, dev25.** An ordinary `cache.bin` must not identify
+- [ ] **First priority, dev26.** An ordinary `cache.bin` must not identify
   a PyTorch model. Preserve generic pickle and Joblib files as unverified
   candidates when appropriate. Require corroborating evidence to name a
   framework. The `weight.bin` of a Core ML model and an OpenVINO
