@@ -56,19 +56,18 @@ These are planning examples, not current language support.
 
 ```sh
 go test -count=1 -v ./cmd/eu-classifier -run '^TestLanguageE2E$'
-go test -count=1 -tags releasecheck -v ./cmd/eu-classifier -run '^TestLanguage(E2E|ReleaseRegressions)$'
+go test -count=1 -v ./cmd/eu-classifier -run '^TestLanguageReleaseRegressions$'
 ```
 
-The first runs in both existing GitHub CI jobs via `go test ./...`. It
+Both run in the default GitHub CI jobs via `go test ./...`. The first
 also checks the mixed scan twice for identical JSON, source counts,
-grouping, attribution and schema version. The second is a separate manual
-pre-release check. A green default CI run does not imply it passed.
+grouping, attribution and schema version. The second checks previous
+regressions against the same executable interface.
 
-**Hold release while the second command fails.** The [dev25 cases](../cmd/eu-classifier/release_regression_test.go)
+**Hold release if either command fails.** The [dev25 cases](../cmd/eu-classifier/release_regression_test.go)
 cover swapped imports, an existing tuple target, a loop over another alias,
 and trailing-comma and keyword forms of `nullcontext`. They assert the
-intended result. Move each case into the default suite in the same commit
-as its fix. New reader tests belong in the default suite from the start.
+intended result. Keep future regression cases in the default suite.
 
 For a quick check that the tests can fail, temporarily change one expected
 column or remove a registered example in a disposable checkout. Confirm
@@ -84,7 +83,7 @@ Test the installed executable with the same expectations as the source build.
 
 ```sh
 EU_CLASSIFIER_E2E_BINARY="$VIRTUAL_ENV/bin/eu-classifier" \
-  go test -count=1 -tags releasecheck ./cmd/eu-classifier -run '^TestLanguage(E2E|ReleaseRegressions)$'
+  go test -count=1 ./cmd/eu-classifier -run '^TestLanguage(E2E|ReleaseRegressions)$'
 ```
 
 The test driver needs Go. Users of the Linux wheel do not. For a schema

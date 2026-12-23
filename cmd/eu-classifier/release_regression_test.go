@@ -12,14 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//go:build releasecheck
-
 package main
 
 import "testing"
 
-// Open dev25 defects. Move each case into the default suite with its fix.
-// The release check asserts the correct result, never the existing bug.
+// These previously failing dev25 cases run on every pull request.
 func TestLanguageReleaseRegressions(t *testing.T) {
 	exe := languageCLI(t)
 	const aliases = "import hashlib as h\nimport hashlib as backup\n"

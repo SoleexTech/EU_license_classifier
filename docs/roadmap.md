@@ -41,7 +41,8 @@ The following versions are proposed targets. Only built previews belong in
 | --- | --- | --- |
 | `0.1.1.dev24` | Python source accuracy and coverage | [Source analysis](#source-analysis) |
 | `0.1.1.dev25` | Python alias handling and report schema v2 | [Source analysis](#source-analysis) |
-| `0.1.1.dev26` | Local model artifact identification | [Model evidence](#model-evidence) |
+| `0.1.1.dev26` | Python alias swaps, loop aliases and context arguments | [Language regression tests](language-testing.md) |
+| `0.1.1.dev27` | Local model artifact identification | [Model evidence](#model-evidence) |
 | `0.1.1` | Initial stable Python CLI | [Release checks](#release-checks) on main |
 | `0.1.2` | Python project metadata and dependency licenses | [Package inventory](#e1-package-inventory) |
 | `0.1.3` | Model references in Python and broader cryptography coverage | Resolve literal references and verify each new library against fixtures |
@@ -80,7 +81,7 @@ able to install a supported wheel without Go.
 
 ### Model evidence
 
-- [ ] **First priority, dev26.** An ordinary `cache.bin` must not identify
+- [ ] **First priority, dev27.** An ordinary `cache.bin` must not identify
   a PyTorch model. Preserve generic pickle and Joblib files as unverified
   candidates when appropriate. Require corroborating evidence to name a
   framework. The `weight.bin` of a Core ML model and an OpenVINO
@@ -97,9 +98,8 @@ able to install a supported wheel without Go.
 
 ### Release checks
 
-- [ ] Run both [language checks](language-testing.md#4-run-both-checks-from-the-repository-root).
-  Resolve the dev25 alias and context manager regressions and move those
-  cases into the default suite before release.
+- [x] Run both [language checks](language-testing.md#4-run-both-checks-from-the-repository-root).
+  The five dev25 regressions run in the default suite from dev26.
 
 - [ ] Run the [wheel tests](../scripts/check_preview_wheel.py) in a fresh
   environment and upgrade from the previous preview with Go absent from

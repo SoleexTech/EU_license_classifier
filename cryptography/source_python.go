@@ -514,6 +514,12 @@ func localsPython(s *sourceScan) {
 					if s.depth[k] == s.depth[i] && s.toks[k].is(":") {
 						if !comprehension && k > j+3 && s.toks[j+1].is("[") && s.match[j+1] == k-1 {
 							boundAt = k + 1
+							// A single direct alias has the same value inside
+							// and after the loop. Never guess for mixed lists.
+							if len(targets) == 1 && targets[0] == i+1 && j == i+2 && s.toks[j+2].kind == tokIdent &&
+								(k == j+4 || k == j+5 && s.toks[j+3].is(",")) {
+								s.transfers[targets[0]] = j + 2
+							}
 						}
 						break
 					}
@@ -649,8 +655,18 @@ func (s *sourceScan) keepContextImport(target int) bool {
 			if manager.symbol == "" && start+2 < end && s.toks[start+1].is(".") && s.toks[start+2].text == "nullcontext" {
 				open += 2
 			}
-			if (manager.symbol == "nullcontext" || open == start+3) && open < end && s.toks[open].is("(") && s.match[open] == end-1 && i == open+1 && i == end-2 {
-				return true
+			if (manager.symbol == "nullcontext" || open == start+3) && open < end && s.toks[open].is("(") && s.match[open] == end-1 {
+				pos, kw := s.arguments(open)
+				arg, named := kw["enter_result"]
+				if len(pos) == 1 && len(kw) == 0 {
+					arg = pos[0]
+				} else if !named || len(pos) != 0 || len(kw) != 1 {
+					arg = argument{}
+				}
+				from, to := s.trim(arg.from, arg.to)
+				if from == i && to == i+1 {
+					return true
+				}
 			}
 		}
 		if s.prefixes[b.module] && len(s.gaps) < maxConflicts {

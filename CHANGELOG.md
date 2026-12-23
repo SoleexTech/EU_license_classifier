@@ -282,6 +282,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Python module swaps and loops over a single module alias now preserve
+  the imported symbols. Direct `nullcontext` calls with a trailing comma
+  or `enter_result` no longer produce a spurious coverage warning.
+  All five regressions now run in the default CLI tests.
+
 - Combined reports now emit schema version 2 for the optional
   `usedforsecurity` occurrence field. See the [validator migration notes](docs/repository-scan.md).
   Python scans preserve imported modules through `nullcontext`, track

@@ -619,14 +619,15 @@ to it (5364 files) was scanned in under five seconds, without an error.
   block: a use after the block is then still reported. A wrapper such as
   `h = wrap(h)` can retain the import. The label of a keyword argument
   cannot: `h = Local(h=1)` hides it.
-  Flat tuple and list assignments are matched by position. In
-  `h, saved = Local(), h`, the fresh name `saved` retains the imported
-  module. Computed or starred sequences may be ambiguous.
+  Flat tuple and list assignments read the original module bindings before
+  replacing targets, including in `h, s = s, h`. Computed or starred
+  sequences may be ambiguous.
   `with nullcontext(h) as h` preserves the import when the manager
-  resolves to `contextlib.nullcontext`. For an unknown wrapper passing
+  resolves to `contextlib.nullcontext`, including a trailing comma or
+  the `enter_result` keyword. For an unknown wrapper passing
   the name through, strict mode reports uncertainty and keeps possible uses.
-  A loop target hides the import in the body unless the iterable passes
-  the name through. A nonempty literal list of replacements also hides it
+  A single-element list such as `[backup]` can transfer an imported
+  module to the loop target. A nonempty literal list of replacements hides it
   after the loop. With a possibly empty iterable the original import is
   still possible. A later explicit import restores the
   binding. After `del h`, `h = k = other` or `h += 1`, a use of the name

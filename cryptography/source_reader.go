@@ -384,7 +384,7 @@ func (s *sourceScan) indexImports() {
 	type level struct {
 		column, id int
 		hidden     []int // imports first hidden at this level
-		copies     []int // aliases created by unpacking in this block
+		copies     []int // aliases assigned from imports in this block
 	}
 	var stack []level
 	ids, id := 0, 0
@@ -448,11 +448,11 @@ func (s *sourceScan) indexImports() {
 			} else if start := s.assigns[i]; start != 0 && !s.keepContextImport(i) {
 				hide(i, start)
 			}
-			// A fresh alias becomes visible after the entire RHS, never
-			// inside it. Resolve only direct copies of imported modules.
+			// A copy becomes visible only after the whole RHS, even when
+			// replacing an existing import in a simultaneous swap.
 			if rhs, ok := s.transfers[i]; ok {
 				v := variable{s.scope[i], s.toks[i].text}
-				if original, found := s.importAt(rhs); found && original.symbol == "" && len(s.imports[v]) == 0 && !s.shared[v.name] {
+				if original, found := s.importAt(rhs); found && original.symbol == "" && !s.shared[v.name] {
 					s.bound[i] = original
 					s.shadows[i] = []int{0, st[1]}
 					top := &stack[len(stack)-1]
@@ -467,10 +467,13 @@ func (s *sourceScan) indexImports() {
 			if s.globals[v] {
 				v.scope = 0
 			}
-			if old, ok := first[v]; !ok {
-				first[v] = b
-			} else if old != b {
-				s.conflicts = append(s.conflicts, i)
+			// An explicit assignment is not a competing import.
+			if _, copy := s.transfers[i]; !copy {
+				if old, ok := first[v]; !ok {
+					first[v] = b
+				} else if old != b {
+					s.conflicts = append(s.conflicts, i)
+				}
 			}
 			s.imports[v] = append(s.imports[v], i)
 			s.block[i] = id
@@ -561,7 +564,7 @@ func (s *sourceScan) importAt(i int) (binding, bool) {
 			c := s.importFor(list, i, scope == s.scope[i])
 			// An odd number of boundaries through i means the assignment
 			// still applies. The final range can extend to EOF.
-			if sort.SearchInts(s.shadows[c], i+1)%2 != 0 {
+			if c < 0 || sort.SearchInts(s.shadows[c], i+1)%2 != 0 {
 				return binding{}, false
 			}
 			b := s.bound[c]
@@ -597,6 +600,20 @@ func (s *sourceScan) importFor(list []int, use int, same bool) int {
 	}
 	// The imports nearest before the use, and the first one after it.
 	window := list[max(0, before-importWindow):min(len(list), before+1)]
+	// A copy outside its lifetime must neither win nor displace the
+	// previous import. In particular every RHS reads the pre-swap values.
+	if len(s.transfers) > 0 {
+		var active [importWindow + 1]int
+		n := 0
+		for _, c := range window {
+			if _, copy := s.transfers[c]; copy && sort.SearchInts(s.shadows[c], use+1)%2 != 0 {
+				continue
+			}
+			active[n] = c
+			n++
+		}
+		window = active[:n]
+	}
 	best := -1
 	for pass := 0; pass < 2 && best < 0; pass++ {
 		for k, c := range window {
