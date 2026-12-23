@@ -15,12 +15,14 @@
 package modellicense
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"unicode"
@@ -180,21 +182,20 @@ func New(opts Options) (*Scanner, error) {
 
 // Limits of the walk and of the files read. What a limit leaves out is
 // said in the report: as a finding of the model that needs review, or as
-// an error of the report. The one exception is maxWalkDepth.
+// an error of the report.
 const (
 	// The largest files read whole. A larger one is reported as not read.
 	maxTextFile  = 1 << 20 // a license, notice or policy text
 	maxCardFile  = 1 << 20 // README.md
-	maxSmallFile = 1 << 20 // an Ollama manifest or manifest blob
+	maxSmallFile = 1 << 20 // pipeline index, Ollama manifest or manifest blob
 	// maxRefFile: a ref of a Hugging Face repository holds one commit
 	// hash. 256 bytes is room for a SHA-256 hash and a line end; a longer
 	// file is not a ref.
 	maxRefFile = 256
 
 	// maxWalkDepth: folders below the scanned one in which a model is
-	// looked for. ATTENTION: deeper folders are not looked at, and nothing
-	// says so.
-	maxWalkDepth = 8
+	// looked for.
+	maxWalkDepth = 64
 	// maxModelDepth: folders below a model folder that belong to the model.
 	maxModelDepth = 4
 	// maxRefDepth: folders below refs/ of a Hugging Face repository
@@ -376,7 +377,11 @@ func (sc *scan) walkFolders(dir string, top []os.DirEntry, maxDepth int, each fu
 				return !errors.Is(err, errEntryLimit)
 			}
 		}
-		if !each(rel, entries) || depth >= maxDepth {
+		if !each(rel, entries) {
+			return true
+		}
+		if depth >= maxDepth {
+			sc.reportDepthLimit(filepath.Join(dir, filepath.FromSlash(rel)), entries, maxDepth)
 			return true
 		}
 		for _, e := range entries {
@@ -465,7 +470,7 @@ func (s *Scanner) scanPath(r *Report, p string) {
 		r.Errors = append(r.Errors, notAModel(p))
 	default:
 		if sc := s.newScan(r, p, abs, abs); sc != nil {
-			sc.walk(abs, name, 0)
+			sc.walk(abs, name, 0, nil, ".")
 		}
 	}
 }
@@ -496,7 +501,7 @@ func isRealDir(p string) bool {
 
 // walk looks for model stores and model folders under dir, a folder at
 // depth folders below the scanned path. name is the name of dir.
-func (sc *scan) walk(dir, name string, depth int) {
+func (sc *scan) walk(dir, name string, depth int, parent *evidence, rel string) {
 	if sc.full {
 		return
 	}
@@ -518,14 +523,117 @@ func (sc *scan) walk(dir, name string, depth int) {
 	}
 	entries, err := sc.readDir(dir)
 	if err != nil {
+		if parent != nil {
+			notRead(parent.model, "%s", fileError(rel, err))
+		}
 		sc.failed(dir, err)
 		return
 	}
-	if looksLikeModel(entries) {
-		sc.scanFolderModel(dir, name, entries, depth)
-		return
+
+	// Decide ownership before collecting any terms. A child with its own
+	// weights starts a new inventory unless it is part of the model above.
+	var m Model
+	var terms, readme, modelWeights bool
+	export := rel == "onnx" || rel == "openvino" || rel == "gguf"
+	var index, modules string
+	coreFile := -1
+	weightCount := 0
+	for i, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		file := e.Name()
+		switch strings.ToLower(file) {
+		case "readme.md":
+			readme = true
+			sc.readCard(&m, filepath.Join(dir, file), file)
+		case "model_index.json":
+			index = file
+		case "modules.json":
+			modules = file
+		}
+		if format, _ := weightFormat(file); format != "" {
+			weightCount++
+			switch format {
+			case FormatSafetensors, FormatGGUF, "onnx":
+				modelWeights = true
+			case FormatPyTorch:
+				modelWeights = modelWeights || strings.EqualFold(file, "pytorch_model.bin")
+			}
+			// A mixed folder cannot safely inherit one license.
+			export = export && exportWeight(rel, file, format)
+			if parent != nil && parent.coreML[rel] == file {
+				coreFile = i
+			}
+		}
+		if _, _, ok := textRole(file); ok {
+			terms = true
+		}
+	}
+	declared := len(m.Declared) > 0 || len(m.BaseModels) > 0
+	// A pipeline index counts beside a card declaration or terms: a
+	// software folder with neither is not a pipeline.
+	var components map[string]bool
+	if index != "" && (declared || terms) {
+		components = sc.pipelineComponents(filepath.Join(dir, index))
+	} else if index == "" && declared && modules != "" {
+		components = sc.moduleComponents(filepath.Join(dir, modules))
+	}
+	core := coreBundle(dir, name)
+	// With no root weights, a card covers the modules it names and a
+	// direct ONNX export. With no modules, do not collect unrelated terms
+	// from empty folders or siblings.
+	weights := weightCount > 0
+	onnx := rel == "onnx" && weights && export
+	if parent != nil && parent.cardOnly && len(parent.components) == 0 && !(onnx && !readme && !terms) {
+		parent = nil
+	}
+	// An index is authoritative. Never fall back to guessing exports
+	// when it omits a component or cannot be read.
+	component := parent != nil && !readme && !terms &&
+		(parent.components[rel] || parent.variants && export || parent.cardOnly && onnx || coreFile >= 0)
+	// Split mixed bundle folders by file. Keep walking subdirectories
+	// under the bundle so a loose sibling cannot take its weights too.
+	if component && coreFile >= 0 && weightCount > 1 {
+		if !sc.once(StoreFolder, dir, "") {
+			return
+		}
+		parent.collect(sc, dir, rel, entries[coreFile:coreFile+1])
+		m.Store, m.Path, m.Name = StoreFolder, sc.shown(dir), name
+		sc.report.Models = append(sc.report.Models, &m)
+		loose := evidence{model: &m}
+		other := append(entries[:coreFile:coreFile], entries[coreFile+1:]...)
+		loose.collect(sc, dir, ".", other)
+		loose.finish()
+	} else if (weights && !component) || declared || core != nil || len(components) > 0 || (m.unreadCard != "" && (terms || index != "")) {
+		if !sc.once(StoreFolder, dir, "") {
+			return
+		}
+		m.Store, m.Path, m.Name = StoreFolder, sc.shown(dir), name
+		sc.report.Models = append(sc.report.Models, &m)
+		parent = &evidence{model: &m, components: components, coreML: core, variants: index == "" && declared && modelWeights}
+		rel = "."
+		defer parent.finish()
+		parent.collect(sc, dir, rel, entries)
+		if !weights && core == nil {
+			if declared && index == "" {
+				parent.cardOnly = true
+			} else if len(components) == 0 {
+				parent = nil
+			}
+		}
+	} else if parent != nil {
+		// Discovery continues beyond the evidence limit. Only report an
+		// omission when an actual terms file would have been collected.
+		if strings.Count(rel, "/")+1 <= maxModelDepth {
+			parent.collect(sc, dir, rel, entries)
+		} else if terms {
+			sc.errorf("%s: terms skipped beyond model depth limit %d", sc.shown(dir), maxModelDepth)
+			notRead(parent.model, "%s: terms beyond model depth limit %d", rel, maxModelDepth)
+		}
 	}
 	if depth >= maxWalkDepth {
+		sc.reportDepthLimit(dir, entries, maxWalkDepth)
 		return
 	}
 	for _, e := range entries {
@@ -535,63 +643,116 @@ func (sc *scan) walk(dir, name string, depth int) {
 		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
-		sc.walk(filepath.Join(dir, e.Name()), e.Name(), depth+1)
+		childRel := path.Join(rel, e.Name())
+		sc.walk(filepath.Join(dir, e.Name()), e.Name(), depth+1, parent, childRel)
 	}
 }
 
-// scanFolderModel scans the plain folder dir, whose entries are listed, as
-// one model.
-func (sc *scan) scanFolderModel(dir, name string, entries []os.DirEntry, depth int) {
-	if !sc.once(StoreFolder, dir, "") {
-		return
-	}
-	m := &Model{Store: StoreFolder, Path: sc.shown(dir), Name: name}
-	sc.report.Models = append(sc.report.Models, m)
-	sc.scanTree(m, dir, entries, true, depth)
-}
-
-// looksLikeModel reports whether a folder holds a model: a weight file, or
-// a model card, config.json or model_index.json next to a license, notice
-// or policy file.
-func looksLikeModel(entries []os.DirEntry) bool {
-	var card, license bool
+// Report the first visible child omitted at each boundary. Hidden directories
+// and directory symlinks are excluded even below the limit.
+func (sc *scan) reportDepthLimit(dir string, entries []os.DirEntry, limit int) {
 	for _, e := range entries {
-		if e.IsDir() {
+		if e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
+			sc.errorf("%s: folder skipped at depth limit %d", sc.shown(filepath.Join(dir, e.Name())), limit)
+			return
+		}
+	}
+}
+
+// A Diffusers index maps direct component names to [library, class] pairs.
+// Never use index keys as filesystem paths. Unrecognized or unreadable
+// indexes fall back to independent discovery, without license inheritance.
+func (sc *scan) pipelineComponents(file string) map[string]bool {
+	data, _, err := sc.root.readFile(file, maxSmallFile)
+	if err != nil {
+		return nil
+	}
+	var index map[string]json.RawMessage
+	var class string
+	if json.Unmarshal(data, &index) != nil || json.Unmarshal(index["_class_name"], &class) != nil || strings.TrimSpace(class) == "" {
+		return nil
+	}
+	components := make(map[string]bool)
+	for name, value := range index {
+		if strings.HasPrefix(name, "_") || strings.ContainsAny(name, `/\`) {
 			continue
 		}
-		name := e.Name()
-		if format, _ := weightFormat(name); format != "" {
-			return true
-		}
-		switch strings.ToLower(name) {
-		case "readme.md", "config.json", "model_index.json":
-			card = true
-		}
-		if _, _, ok := textRole(name); ok {
-			license = true
+		var pair []string
+		if json.Unmarshal(value, &pair) == nil && len(pair) == 2 && strings.TrimSpace(pair[0]) != "" && strings.TrimSpace(pair[1]) != "" {
+			components[name] = true
 		}
 	}
-	return card && license
+	return components
 }
 
-// ownModel reports whether a folder below a model folder is a model of its
-// own: it holds a weight file and its own README.md or its own license,
-// notice or policy text. A folder with only weights and config.json (unet/
-// and text_encoder/ of a pipeline, onnx/) is part of the model above it.
-func ownModel(entries []os.DirEntry) bool {
-	var weights, evidence bool
-	for _, e := range entries {
-		if e.IsDir() {
-			continue
+const coreDir = "Data/com.apple.CoreML"
+
+// The weight files of a Core ML bundle, by the folder inside the bundle
+// that holds each. A compiled model also holds coremldata.bin in its own
+// folder.
+var (
+	corePackage  = map[string]string{coreDir: "model.mlmodel", coreDir + "/weights": "weight.bin"}
+	coreCompiled = map[string]string{"analytics": "coremldata.bin", "weights": "weight.bin"}
+)
+
+// coreBundle returns the weight files of the Core ML bundle in dir, or
+// nil. A model package (.mlpackage) and a compiled model (.mlmodelc) are
+// bundles when their main file is there.
+func coreBundle(dir, name string) map[string]string {
+	switch strings.ToLower(path.Ext(name)) {
+	case ".mlpackage":
+		data := filepath.Join(dir, "Data")
+		model := filepath.Join(data, "com.apple.CoreML")
+		if isRealDir(data) && isRealDir(model) && isRegular(filepath.Join(model, "model.mlmodel")) {
+			return corePackage
 		}
-		name := e.Name()
-		if format, _ := weightFormat(name); format != "" {
-			weights = true
-		} else if _, _, ok := textRole(name); ok || strings.EqualFold(name, "README.md") {
-			evidence = true
+	case ".mlmodelc":
+		if isRegular(filepath.Join(dir, "coremldata.bin")) {
+			return coreCompiled
 		}
 	}
-	return weights && evidence
+	return nil
+}
+
+func isRegular(p string) bool {
+	fi, err := os.Lstat(p)
+	return err == nil && fi.Mode().IsRegular()
+}
+
+// moduleComponents returns the direct folders that a Sentence Transformers
+// modules.json names. Only the module types of the library count. Never
+// resolve a supplied path on disk or treat an arbitrary application
+// modules.json as a model index.
+func (sc *scan) moduleComponents(file string) map[string]bool {
+	data, _, err := sc.root.readFile(file, maxSmallFile)
+	var modules []struct{ Path, Type string }
+	if err != nil || json.Unmarshal(data, &modules) != nil {
+		return nil
+	}
+	components := make(map[string]bool)
+	for _, module := range modules {
+		name := module.Path
+		if knownModule(module.Type) && name != "" && name != "." && name != ".." && !strings.ContainsAny(name, `/\`) {
+			components[name] = true
+		}
+	}
+	return components
+}
+
+// Concrete exports from sentence_transformers/models/__init__.py at v5.1.2.
+// Unknown classes cannot establish ownership, even in the same namespace.
+func knownModule(t string) bool {
+	class, ok := strings.CutPrefix(t, "sentence_transformers.models.")
+	if !ok {
+		return false
+	}
+	switch class {
+	case "Asym", "BoW", "CLIPModel", "CNN", "Dense", "Dropout", "LayerNorm",
+		"LSTM", "Normalize", "Pooling", "Router", "StaticEmbedding", "Transformer",
+		"WeightedLayerPooling", "WordEmbeddings", "WordWeights":
+		return true
+	}
+	return false
 }
 
 // weightFormat says whether a file name is a weight file, and what is done
@@ -609,6 +770,23 @@ func weightFormat(name string) (format, note string) {
 		return strings.TrimPrefix(ext, "."), "listed only"
 	}
 	return "", ""
+}
+
+// exportWeight reports whether a weight file is what the export folder
+// of that name holds by convention: .onnx files in onnx/, .gguf files in
+// gguf/, and in openvino/ the files openvino_model.bin and
+// openvino_model_qint8_quantized.bin.
+func exportWeight(folder, file, format string) bool {
+	switch folder {
+	case "onnx":
+		return format == "onnx"
+	case "gguf":
+		return format == FormatGGUF
+	case "openvino":
+		n := strings.ToLower(file)
+		return n == "openvino_model.bin" || n == "openvino_model_qint8_quantized.bin"
+	}
+	return false
 }
 
 // textExtensionsSkipped are extensions of files whose name mentions a
@@ -637,6 +815,18 @@ var documentFormats = map[string]string{
 	".rtf":  "an RTF document",
 }
 
+// Match the entire lower-case stem. "model" can also name a software
+// product, and "weights" can appear in a disclaimer.
+var modelLicenseStem = regexp.MustCompile(`^((licen[cs]e|copying)[ ._-](models?|weights?)|(models?|weights?)[ ._-]licen[cs]e)$`)
+
+func explicitModelLicense(name string) bool {
+	ext := path.Ext(name)
+	if documentFormats[ext] != "" || ext == ".md" || ext == ".txt" || ext == ".rst" || ext == ".markdown" {
+		name = strings.TrimSuffix(name, ext)
+	}
+	return modelLicenseStem.MatchString(name)
+}
+
 // textRole says whether a file name is a license, notice or use-policy
 // text, and which part of the repository it covers. A name counts when it
 // holds "license" or "licence" anywhere, starts with "copying" or "notice",
@@ -657,10 +847,10 @@ func textRole(name string) (role, covers string, ok bool) {
 		return "", "", false
 	}
 	switch {
-	case containsAny(n, "model", "weight"):
-		covers = CoversModel
 	case hasWord(n, "code", "software"):
 		covers = CoversCode
+	case role == RoleLicense && explicitModelLicense(n):
+		covers = CoversModel
 	}
 	return role, covers, true
 }
@@ -704,41 +894,21 @@ func (l *leftOut) add(name string) {
 	l.count++
 }
 
-// scanTree reads the evidence in the model folder dir, whose entries are
-// top, and in the folders below it, maxModelDepth deep.
-//
-// split is true for a plain folder, depth folders below the scanned path.
-// There a folder that is a model of its own (ownModel) is not part of m: it
-// is scanned as another model. In a Hugging Face snapshot every folder is
-// part of the repository.
-func (sc *scan) scanTree(m *Model, dir string, top []os.DirEntry, split bool, depth int) {
-	var texts, files leftOut
+// evidence accumulates per-model limits across directories. Plain folders
+// share the discovery walk, while each Hub snapshot has a fixed boundary.
+type evidence struct {
+	model        *Model
+	components   map[string]bool
+	variants     bool              // direct children may hold more weights of the model
+	cardOnly     bool              // a card and no weights: a direct onnx/ export belongs to it
+	coreML       map[string]string // in a Core ML bundle: its weight files, by folder
+	texts, files leftOut
+}
+
+func (sc *scan) scanSnapshot(m *Model, dir string, top []os.DirEntry) {
+	ev := evidence{model: m}
 	sc.walkFolders(dir, top, maxModelDepth, func(rel string, entries []os.DirEntry) bool {
-		if split && rel != "." && ownModel(entries) {
-			if below := depth + strings.Count(rel, "/") + 1; below > maxWalkDepth {
-				notRead(m, "%s looks like a model of its own, more than %d folders below the scanned one; it was not read", rel, maxWalkDepth)
-			} else {
-				sc.scanFolderModel(filepath.Join(dir, filepath.FromSlash(rel)), path.Base(rel), entries, below)
-			}
-			return false
-		}
-		// The license files first: when the model has more texts than
-		// maxTexts, the ones left out are not the license of the model.
-		for _, first := range []bool{true, false} {
-			for _, e := range entries {
-				// Every entry but a folder goes to scanEntry, so that a
-				// pipe, a socket or a device named LICENSE is reported as
-				// not read instead of passing for a missing license.
-				// root.open checks the type before it opens: they are
-				// never opened. A link is resolved there and refused if it
-				// leaves the root.
-				if e.IsDir() || mainLicenseFile(e.Name()) != first {
-					continue
-				}
-				name := path.Join(rel, e.Name())
-				sc.scanEntry(m, filepath.Join(dir, filepath.FromSlash(name)), name, rel == ".", &texts, &files)
-			}
-		}
+		ev.collect(sc, filepath.Join(dir, filepath.FromSlash(rel)), rel, entries)
 		return true
 	}, func(rel string, err error) {
 		// The folder may hold a license text or a weight file.
@@ -747,6 +917,31 @@ func (sc *scan) scanTree(m *Model, dir string, top []os.DirEntry, split bool, de
 		}
 		notRead(m, "%s", fileError(rel, err))
 	})
+	ev.finish()
+}
+
+func (ev *evidence) collect(sc *scan, dir, rel string, entries []os.DirEntry) {
+	// The license files first: when the model has more texts than
+	// maxTexts, the ones left out are not the license of the model.
+	for _, first := range []bool{true, false} {
+		for _, e := range entries {
+			// Every entry but a folder goes to scanEntry, so that a
+			// pipe, a socket or a device named LICENSE is reported as
+			// not read instead of passing for a missing license.
+			// root.open checks the type before it opens: they are
+			// never opened. A link is resolved there and refused if it
+			// leaves the root.
+			if e.IsDir() || mainLicenseFile(e.Name()) != first {
+				continue
+			}
+			name := path.Join(rel, e.Name())
+			sc.scanEntry(ev.model, filepath.Join(dir, e.Name()), name, rel == ".", &ev.texts, &ev.files)
+		}
+	}
+}
+
+func (ev *evidence) finish() {
+	m, texts, files := ev.model, ev.texts, ev.files
 	if texts.count > 0 {
 		notRead(m, "the model has more than %d license, notice and policy texts: %d were not read, the first is %s", maxTexts, texts.count, texts.first)
 	}
@@ -761,7 +956,10 @@ func (sc *scan) scanTree(m *Model, dir string, top []os.DirEntry, split bool, de
 func (sc *scan) scanEntry(m *Model, full, rel string, top bool, texts, files *leftOut) {
 	base := path.Base(rel)
 	if top && strings.EqualFold(base, "README.md") {
-		sc.readCard(m, full, rel)
+		// Plain folders already read the card during discovery.
+		if m.Store == StoreHuggingFace {
+			sc.readCard(m, full, rel)
+		}
 		return
 	}
 	if role, covers, ok := textRole(base); ok {

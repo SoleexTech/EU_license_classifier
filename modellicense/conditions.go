@@ -141,10 +141,7 @@ const (
 	maxAnchorWords = 12
 )
 
-var (
-	regionRE   = regexp.MustCompile(`^(EU|[A-Z]{2})$`)
-	currencyRE = regexp.MustCompile(`^[A-Z]{3}$`)
-)
+var currencyRE = regexp.MustCompile(`^[A-Z]{3}$`)
 
 // AnchorWords returns the words of s as an anchor: lower case, joined by
 // single spaces.
@@ -186,7 +183,7 @@ func (c *Condition) Check() error {
 		return fmt.Errorf("%s: window %q", c.Type, c.Window)
 	}
 	for _, r := range c.Regions {
-		if !regionRE.MatchString(r) {
+		if !recognizedRegion(r) {
 			return fmt.Errorf("%s: region %q", c.Type, r)
 		}
 	}

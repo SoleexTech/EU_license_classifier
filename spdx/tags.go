@@ -36,8 +36,8 @@ type Tag struct {
 	Expression *Expression
 	// Problems lists what is wrong with the expression: a syntax error,
 	// identifiers that are not on the SPDX License List, deprecated
-	// identifiers. A tag with problems is still reported: it is what the
-	// author wrote.
+	// identifiers, or a term of unknown type in a compound expression.
+	// A tag with problems is still reported as evidence.
 	Problems []string
 }
 
@@ -61,9 +61,74 @@ var (
 
 // scanner holds the state of a scan between lines.
 type scanner struct {
-	tags     []Tag
-	line     int
-	ignoring bool
+	tags            []Tag
+	line            int
+	ignoring        bool
+	previousColumns int
+	tableColumns    int
+}
+
+// A Markdown delimiter row follows a header with the same number of
+// columns. Cell contents (links, emphasis, comments) do not select the mode.
+var tableDivider = regexp.MustCompile(`^[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*$`)
+
+// A block can interrupt a table without a blank line. Match markers at
+// the start of the row, leaving inline emphasis and links inside cells.
+var tableBreak = regexp.MustCompile("^(?:#{1,6}[ \t]|>|[-+*][ \t]|1[.)][ \t]|<!--|~~~|```)")
+
+// The preceding tag was parsed conservatively as ordinary text. Only
+// a matching divider confirms a header. Keep the original result at EOF,
+// on a read error or if the next line is unrelated.
+func (s *scanner) confirmHeader() {
+	if len(s.tags) == 0 {
+		return
+	}
+	last := &s.tags[len(s.tags)-1]
+	if last.Line != s.line-1 {
+		return
+	}
+	if cell, _, ok := strings.Cut(last.Raw, "|"); ok {
+		*last = NewTag(last.Line, strings.TrimSpace(cell))
+	}
+}
+
+// tableRow only keeps column counts, never a reference to a preceding line.
+func (s *scanner) tableRow(line []byte) bool {
+	if bytes.IndexByte(line, '|') < 0 || tableBreak.Match(bytes.TrimLeft(line, " \t")) {
+		s.previousColumns, s.tableColumns = 0, 0
+		return false
+	}
+	row := bytes.TrimSpace(line)
+	bordered := row[0] == '|'
+	cells := bytes.TrimSuffix(bytes.TrimPrefix(row, []byte("|")), []byte("|"))
+	columns := 1 + bytes.Count(cells, []byte("|"))
+	// An escaped pipe is text. Count the backslashes immediately before
+	// each pipe so an escaped backslash still permits a cell boundary.
+	if bytes.IndexByte(cells, '\\') >= 0 {
+		for i, b := range cells {
+			if b != '|' {
+				continue
+			}
+			j := i
+			for j > 0 && cells[j-1] == '\\' {
+				j--
+			}
+			columns -= (i - j) % 2
+		}
+	}
+	previous := s.previousColumns
+	s.previousColumns = columns
+	if previous == columns && tableDivider.Match(cells) {
+		s.tableColumns = columns
+		s.confirmHeader()
+		return false
+	}
+	if s.tableColumns != 0 {
+		// Extra separators may be malformed operators, not cell boundaries.
+		return columns <= s.tableColumns
+	}
+	// Preserve explicitly bordered standalone rows in document fragments.
+	return bordered && len(row) > 1 && row[len(row)-1] == '|'
 }
 
 // scanLine reads the next line of the file, with or without its line end.
@@ -71,6 +136,7 @@ func (s *scanner) scanLine(b []byte) {
 	s.line++
 	if bytes.Contains(b, ignoreStart) {
 		s.ignoring = true
+		s.previousColumns, s.tableColumns = 0, 0
 	}
 	if bytes.Contains(b, ignoreEnd) {
 		s.ignoring = false
@@ -79,18 +145,17 @@ func (s *scanner) scanLine(b []byte) {
 	if s.ignoring {
 		return
 	}
+	inTable := s.tableRow(b)
 	loc := tagKey.FindIndex(b)
 	if loc == nil {
 		return
 	}
-	// Only the start of a long line can be a tag's expression; the cut also
-	// keeps the conversion to a string small.
-	rest := b[loc[1]:]
-	if len(rest) > 2*maxTagLength {
-		rest = rest[:2*maxTagLength]
+	raw := tagValue(b[:loc[0]], b[loc[1]:], inTable)
+	if len(raw) > maxTagLength {
+		raw = raw[:maxTagLength+1] // NewTag records the truncation.
 	}
-	if raw := value(string(rest)); raw != "" {
-		s.tags = append(s.tags, NewTag(s.line, raw))
+	if len(raw) > 0 {
+		s.tags = append(s.tags, NewTag(s.line, string(raw)))
 	}
 }
 
@@ -156,25 +221,104 @@ func NewTag(line int, raw string) Tag {
 		t.Problems = []string{err.Error()}
 		return t
 	}
-	t.Expression, t.Problems = e.Check()
+	t.Expression, t.Problems = e.check(true)
 	return t
 }
 
-// value returns the expression after the tag's colon: the longest run of
-// characters an expression can contain, without the hyphens and spaces at
-// its end. No identifier ends in a hyphen, but many comment terminators
-// start with one, and the run takes those hyphens in: "-->", "--%>",
-// "--}}", "-#}", "-%>", "-}".
-func value(s string) string {
-	end := strings.IndexFunc(s, func(r rune) bool {
+// Block comments can end before the end of a minified source line.
+var blockEnd = regexp.MustCompile(`\*/|\*\)|-{2,}>|--%>|--\]\]|-?%>|-?#\}|-\}|--\}\}`)
+var nextLineTag = regexp.MustCompile(`(?i)[ \t]+//[ \t]*spdx-license-identifier\s*:`)
+
+// tagValue returns the expression after the tag's colon. prefix is the
+// line before the tag name, rest is the line after the colon.
+//
+// Keep hyphens in identifiers unless they introduce a comment closer.
+// Otherwise "MIT-" would silently become a known permissive license.
+//
+// What stops the run decides whether the run is the whole declaration. A
+// comment closer, a trailing comment, a closing quote or markup ends the
+// declaration: "MIT # noqa", "MIT</license>", "MIT */". A separator that
+// joins the run to more text does not: "MIT / GPL-2.0-only" declares
+// something that is not an expression. Then the text up to the end of the
+// comment is returned, so that Parse reports the problem and the tag is
+// not read as the first license alone.
+func tagValue(prefix, rest []byte, inTable bool) []byte {
+	end := bytes.IndexFunc(rest, func(r rune) bool {
 		switch {
 		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
 			return false
 		}
 		return !strings.ContainsRune(".-+:() \t", r)
 	})
+	head := rest
 	if end >= 0 {
-		s = s[:end]
+		head = rest[:end]
 	}
-	return strings.TrimRight(strings.TrimLeft(s, " \t"), " \t-")
+	if end >= 0 && len(head) > 0 && head[len(head)-1] == '-' {
+		start := len(bytes.TrimRight(head, "-"))
+		if loc := blockEnd.FindIndex(rest[start:]); loc != nil && loc[0] == 0 {
+			head = head[:start]
+		}
+	}
+	head = bytes.Trim(head, " \t")
+	// Only a table row gets a cell boundary. A pipe in a source
+	// comment can be part of a malformed license expression instead.
+	if inTable && end >= 0 && rest[end] == '|' {
+		return head
+	}
+	if len(head) == 0 || end < 0 || !joins(rest[end:]) {
+		return head
+	}
+	return bytes.TrimSpace(declaration(prefix, rest))
+}
+
+// joins preserves malformed operators, even when repeated or missing
+// their right operand. A trailing comma or semicolon can be punctuation.
+func joins(tail []byte) bool {
+	next := bytes.TrimLeft(tail[1:], " \t")
+	switch tail[0] {
+	case '/':
+		return !startsComment(tail)
+	case '&', '|':
+		return true
+	case ',', ';':
+		if len(next) > 0 && strings.ContainsRune(",;&|/", rune(next[0])) && !startsComment(next) {
+			return true
+		}
+	case '_':
+		next = tail[1:]
+	default:
+		return false
+	}
+	return len(next) > 0 && (isWord(next[0]) || next[0] == '(')
+}
+
+func startsComment(b []byte) bool {
+	return bytes.HasPrefix(b, []byte("//")) || bytes.HasPrefix(b, []byte("/*"))
+}
+
+func isWord(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
+}
+
+// declaration returns rest without the source delimiters that end the
+// comment or the string the tag is in. Other punctuation stays: it is part
+// of what the author declared.
+func declaration(prefix, rest []byte) []byte {
+	prefix = bytes.TrimSpace(prefix)
+	switch {
+	case bytes.HasSuffix(prefix, []byte(`"`)):
+		rest, _, _ = bytes.Cut(rest, []byte(`"`))
+	case bytes.HasSuffix(prefix, []byte("'")):
+		rest, _, _ = bytes.Cut(rest, []byte("'"))
+	case bytes.HasSuffix(prefix, []byte("//")):
+		if i := nextLineTag.FindIndex(rest); i != nil {
+			rest = rest[:i[0]]
+		}
+	default:
+		if i := blockEnd.FindIndex(rest); i != nil {
+			rest = rest[:i[0]]
+		}
+	}
+	return rest
 }

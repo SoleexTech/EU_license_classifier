@@ -287,7 +287,7 @@ func TestProfile(t *testing.T) {
 	}
 
 	// A profile that cannot be read is a usage error.
-	if _, stderr, status := run(t, nil, "-profile", filepath.Join(dir, "bad.json"), cache); status != exitUsage || !strings.Contains(stderr, "not a two-letter country code") {
+	if _, stderr, status := run(t, nil, "-profile", filepath.Join(dir, "bad.json"), cache); status != exitUsage || !strings.Contains(stderr, "not a recognized country code") {
 		t.Errorf("bad profile: exit status %d, want %d", status, exitUsage)
 	}
 	if _, _, status := run(t, nil, "-profile", filepath.Join(dir, "missing.json"), cache); status != exitUsage {
@@ -421,5 +421,40 @@ func TestReportNotWritten(t *testing.T) {
 	}
 	if want := "cannot write the report to standard output: "; !strings.Contains(errOut.String(), want) {
 		t.Errorf("stderr %q lacks %q", errOut.String(), want)
+	}
+}
+
+func TestReportPathCollision(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "report.json")
+	if err := os.WriteFile(out, []byte("previous"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	_, stderr, status := run(t, nil, "-json", out, "-bom", out, dir)
+	data, err := os.ReadFile(out)
+	if status != 2 || !strings.Contains(stderr, "different files") || err != nil || string(data) != "previous" {
+		t.Fatalf("collision: status %d, stderr %q, existing report %q, read error %v", status, stderr, data, err)
+	}
+}
+
+func TestStrictPartialModel(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "report.json")
+	_, _, rc := run(t, nil, "-strict", "-json", out, "../../modellicense/testdata/models/example-llama-finetune", filepath.Join(dir, "missing"))
+	data, err := os.ReadFile(out)
+	var r struct {
+		Scan struct {
+			Status string `json:"scan_status"`
+			Review bool   `json:"needs_review"`
+		}
+		Report struct {
+			Models []struct {
+				Review bool `json:"needs_review"`
+			}
+			Errors []string
+		}
+	}
+	if err != nil || json.Unmarshal(data, &r) != nil || rc != 5 || r.Scan.Status != "partial" || !r.Scan.Review || len(r.Report.Errors) == 0 || len(r.Report.Models) != 1 || !r.Report.Models[0].Review {
+		t.Errorf("exit %d %v %s", rc, err, data)
 	}
 }
