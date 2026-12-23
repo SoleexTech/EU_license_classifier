@@ -25,6 +25,9 @@
 
 ## Where to start
 
+- **Adding or changing a language reader** — follow the
+  [end-to-end language test procedure](language-testing.md).
+
 - **Using a scanner**: the [quick start](../README.md#quick-start) in the
   README. For license results, continue with
   [Reading the results](../README.md#reading-the-results).

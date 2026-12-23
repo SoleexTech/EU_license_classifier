@@ -97,6 +97,10 @@ able to install a supported wheel without Go.
 
 ### Release checks
 
+- [ ] Run both [language checks](language-testing.md#4-run-both-checks-from-the-repository-root).
+  Resolve the dev25 alias and context manager regressions and move those
+  cases into the default suite before release.
+
 - [ ] Run the [wheel tests](../scripts/check_preview_wheel.py) in a fresh
   environment and upgrade from the previous preview with Go absent from
   PATH. Verify standalone and combined scans agree on review decisions, retain diagnostic

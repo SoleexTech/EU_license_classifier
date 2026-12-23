@@ -181,8 +181,8 @@ overwrites the change.
 
 ### Adding a language to the cryptography scanner
 
-A language is four things, each in a place of its own. Nothing else in the
-package, the command or the CBOM changes.
+Follow the [end-to-end language test procedure](language-testing.md) alongside
+the reader implementation.
 
 | Step | What | Where |
 | --- | --- | --- |
@@ -190,8 +190,9 @@ package, the command or the CBOM changes.
 | 2 | **The reader.** Say how the language imports names, how it assigns variables, and which files are tests. The words-and-symbols reader does the rest | `cryptography/source_<language>.go`: a `dialect` and a `Language` |
 | 3 | **The registration.** Add the `Language` to the list, and embed the catalogue | `languages` in `cryptography/language.go`; `documentedCatalogs` in `cryptography/catalog.go` |
 | 4 | **The examples.** Write example files that use each kind of cryptography, and the cases they must show. Run `go test ./cryptography -update` once to record the findings, and review them line by line | `cryptography/testdata/<language>/`, `<language>.expected.txt`, and `fixtureCases` in `cryptography/cryptography_test.go` |
+| 5 | **Combined CLI.** Register the positive, test and malformed fixtures | `languageCases` in [language_e2e_test.go](../cmd/eu-classifier/language_e2e_test.go) |
 
-The tests then cover the new language without a change to them:
+The tests cover the new language at several levels:
 
 - `TestLanguages` fails when a language has no catalogue, no pinned
   documents or no reader, or when two languages claim one extension.
