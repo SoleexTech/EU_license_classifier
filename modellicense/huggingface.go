@@ -93,7 +93,7 @@ func (sc *scan) scanHFRepo(repo, only string) {
 		}
 		m := &Model{Store: StoreHuggingFace, Path: sc.shown(dir), Name: repoName(repo), Revision: e.Name(), Refs: refs[e.Name()]}
 		sc.report.Models = append(sc.report.Models, m)
-		sc.scanTree(m, dir, files, false, 0)
+		sc.scanSnapshot(m, dir, files)
 		sc.noExist(m, filepath.Join(repo, ".no_exist", e.Name()))
 	}
 }

@@ -196,7 +196,7 @@ Each model lists:
 
 | Finding | Needs review | Meaning |
 | --- | --- | --- |
-| `no-license` | yes | No license of the model is known: no license value and no license file, or only a file that covers the code or holds a use policy. When the model card could not be read, the finding says so: the card may declare a license |
+| `no-license` | yes | No license of the model is known: no license value and no license file, or only code licenses, use policies or nested standard texts with unclear scope. When the model card could not be read, the finding says so: the card may declare a license |
 | `label-without-text` | yes | A license value, but no license file of the model in this copy |
 | `labels-disagree` | yes | The model card and the GGUF headers declare different licenses |
 | `label-text-mismatch` | yes | The value names one license, the files hold another; or a `license_name` that model cards use for other texts (`modified-mit` on a MiniMax Model License) |
@@ -280,7 +280,7 @@ reference:
 | Place | What it reads |
 | --- | --- |
 | Hugging Face cache (`$HF_HUB_CACHE`, `$HF_HOME/hub`, `~/.cache/huggingface/hub`) | Each `models--<org>--<name>/snapshots/<commit>/` folder: the model card, license files and model files. `refs/` gives the commit; `.no_exist/<commit>/LICENSE` records that the publisher has no LICENSE file |
-| A model folder | The same files, without a commit. A folder below it is a model of its own when it holds a weight file and its own `README.md` or its own license, notice or policy text; a folder with only weights and `config.json` (`unet/`, `text_encoder/`, `onnx/`) is part of the model above it. In a Hugging Face snapshot every folder is part of the repository |
+| A model folder | Weight files in separate directories are independent by default. Only named pipeline components or recognized exports can share the parent license. A child with its own README or terms stays independent. A Hugging Face snapshot remains a single inventory unit. |
 | GGUF files | The header: `general.license`, `general.license.name`, `general.license.link`, `general.name`, `general.source.*` and `general.base_model.*` ([GGUF spec](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)) |
 | Ollama store (`$OLLAMA_MODELS` or the default per system) | Manifests, each license layer (`application/vnd.ollama.image.license`, plain text) and the model layer's GGUF header ([layer types](https://github.com/ollama/ollama/blob/main/manifest/layer.go)) |
 
@@ -288,6 +288,88 @@ A path may be written in any way: `.` inside a snapshot, a repository or its
 `snapshots` folder is read like the same folder written in full. A dataset
 or a Space of a Hugging Face cache is not a model: it is skipped, and it is
 an error when it is the path that was asked for.
+
+A software README and license alone do not identify a model. A weight
+extension identifies a candidate in its own directory. For example, a
+`cache.bin` next to an application license cannot transfer that license
+to `models/local/model.safetensors`. A plain folder with weights can still have terms
+in `licenses/LICENSE`, even without a README. The scanner records these
+documents with the nearest model. A child model keeps its own weights
+and terms.
+
+Without a `model_index.json`, a model can include exports in three direct
+child folders. The parent card must declare a license or base model, and
+the parent must contain a `.safetensors`, `.gguf`, `.onnx` or
+`pytorch_model.bin` file. In `onnx/` all detected weights must be
+`.onnx` files, and in `gguf/` they must be `.gguf` files. In `openvino/`
+only `openvino_model.bin` and `openvino_model_qint8_quantized.bin`
+qualify. A license that the header of a
+grouped GGUF file declares is still compared with the card. A child with
+its own README or terms stays independent, as do deeper folders such as
+`onnx/other/`. If an index exists, only its named components can join
+the parent, even when the index is empty or unreadable.
+
+An ONNX-only download can have a declared card and no weights at the
+root. With no pipeline index, the card can cover a direct `onnx/` folder
+containing only ONNX weights. A child README or terms still prevent
+grouping. The same layout in a Hugging Face snapshot keeps its existing
+snapshot identity.
+
+For Sentence Transformers, a declared card and a root `modules.json`
+can identify a direct child such as `2_Dense/` or `0_StaticEmbedding/`.
+The entry must name that folder in `path`. The scanner checks the exact
+class against supported [Sentence Transformers exports](https://github.com/huggingface/sentence-transformers/blob/v5.1.2/sentence_transformers/models/__init__.py),
+including `sentence_transformers.models.Dense` and
+`sentence_transformers.models.StaticEmbedding`. Unknown classes cannot
+establish ownership. A pipeline index takes precedence.
+The scanner never imports the module.
+
+A Core ML `.mlpackage` with `Data/com.apple.CoreML/model.mlmodel`
+groups that file and its adjacent `weights/weight.bin` under the package.
+A compiled Core ML model, a `.mlmodelc` folder with `coremldata.bin`,
+groups its `analytics/coremldata.bin` and `weights/weight.bin` in the
+same way. Each still needs license evidence. Unrecognized layouts and
+other weight names do not gain coverage from this rule. If
+`weights/other.bin` appears beside `weights/weight.bin`, only the
+recognized file stays with the bundle. A child README or terms still
+take precedence.
+
+A nested standard license such as `tools/helper/LICENSE` can belong to
+a software dependency. The report keeps the match and path. When it is
+the only evidence, the weights still need review. An explicit filename
+such as `terms/LICENSE-MODEL` or `terms/WEIGHTS-LICENSE.txt` indicates
+model scope. A model card that declares the same license still needs
+its own supporting text.
+
+The filename rule is conservative. For a standard text, the entire
+stem must pair `license` or `licence` with `model`, `models`, `weight`
+or `weights`, in either order. `COPYING` can also come first.
+Use one space, hyphen, underscore or period between the words.
+Matching ignores case and allows a single `.txt`, `.md`, `.markdown`
+or `.rst` suffix. The data extension `.model` remains excluded.
+
+A generic `LICENSE` beside the weights still counts. A name with extra
+words such as `LICENSE-model-server`, `LICENSE-NOT-FOR-WEIGHTS` or
+`CODESTRAL_MODEL_LICENSE` cannot establish model scope on its own,
+even beside the weights. These files stay in the evidence. A filename
+that identifies code or software takes precedence over a model hint.
+This check cannot establish what the author intended. A license layer named by an Ollama manifest has explicit scope.
+Custom and unidentified terms retain their existing review checks.
+
+For a pipeline, `model_index.json` must be a JSON object with a nonempty
+`_class_name`. The folder must also hold a card that declares a license or
+base model, or a license, notice or policy text: an index alone does not
+make a model. Only direct component folders named by a pair of nonempty library and
+class strings can share the pipeline license. For example,
+`{"_class_name":"ExamplePipeline","unet":["diffusers","UNet2DModel"]}`
+can group weights in `unet/`. Weights in `unet/other/` stay independent.
+A component with its own README or terms also stays independent. The
+scanner never treats index keys as paths or loads the named libraries.
+Empty, malformed, unreadable or oversized indexes (over 1 MiB) leave
+child weights independent.
+
+Both commands retain a `file-not-read` finding when a card is malformed
+or exceeds 1 MiB and the folder contains weights, terms or an index.
 
 In each model it collects every piece of evidence:
 
@@ -478,7 +560,7 @@ open-source licenses, and the scanner cannot tell their duties apart.
 ## The catalogue
 
 `modellicense/catalog.json` is generated by `scripts/modellicense` from a
-hand-written `sources.json`, as `cryptography/catalog.json` is:
+hand-written `sources.json`, as the catalogues in `cryptography/catalog` are:
 
 ```bash
 go -C scripts/modellicense run .          # rewrite the catalogue
@@ -811,7 +893,9 @@ of a GGUF header. A license with `acknowledgement: concluded` is the license
 of the model's own license texts, and is given only when every one of them
 was identified in full: a published text of the catalogue, or a standard
 SPDX or OpenMDW text. A standard license in a file for the code only
-(`LICENSE-CODE`) and use policies are left out. A similar or changed text, a
+(`LICENSE-CODE`), a standard license with unclear model scope,
+and use policies are left out of the conclusion. Their files remain in
+the evidence. A similar or changed text, a
 notice or an unidentified text leaves nothing concluded, also when it is a
 use policy or a file for the code: the scanner does not know what it says.
 Several texts are joined with `AND`. "Concluded" means identified by the
@@ -904,7 +988,7 @@ Every count and length is checked against a limit before it is used:
 | A safetensors header | 100 MB, the format's own limit. It is read as a stream; 256 metadata entries of 4 KiB are kept |
 | One model | 64 texts, 1,024 weight files, folders 4 deep |
 | One Ollama model | 16 manifests in a manifest list, 256 different layers; each blob is read once per scan |
-| One path given to the scanner | 20,000 files and folders listed; models looked for 8 folders deep |
+| One path given to the scanner | 20,000 files and folders listed; models looked for 64 folders deep |
 
 What a limit leaves out is said in the report. A file over its limit, a
 GGUF header over one of its limits, a model with more texts, weight files
@@ -912,8 +996,11 @@ or layers than are read, and a folder of a model that cannot be listed
 each give a `file-not-read` finding, which needs review. What belongs to
 no model (an Ollama manifest that is too large, a folder outside a model)
 gives an error. A path with more than 20,000 files and folders gives one
-error, and the scan of that path stops there. One limit is silent: a model
-more than 8 folders below the scanned path is not found.
+error, and the scan of that path stops there. At the discovery limit the report
+names the first visible child skipped at each boundary. In plain folders,
+discovery continues past the four-level evidence limit. Terms found beyond
+that limit are reported as skipped unless a new model scope has begun. A leaf at the limit is
+complete. Hidden folders and directory links are excluded from discovery.
 
 The check of a path and the opening of the file are two steps. The scanner
 opens without waiting for a pipe and, on Unix systems, without following a

@@ -12,13 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// The identify_cryptography program reports the cryptography a Go program
-// uses: each use of an algorithm or protocol of the standard library's
-// crypto/... packages or of golang.org/x/crypto, with what it is (primitive,
-// mode, padding, curve), whether a quantum computer could break it, and
-// what the Go documentation says about its security. Files and directories
-// are given on the command line; directories are scanned recursively for
-// .go files, with or without a trailing "/..." as in the go command.
+// The identify_cryptography program reports the cryptography a program
+// uses: each use of an algorithm or protocol of the cryptography libraries
+// it has a catalogue for, with what it is (primitive, mode, padding, curve),
+// whether a quantum computer could break it, and what the documentation of
+// the library says about its security. For Go these libraries are the
+// standard library's crypto/... packages and golang.org/x/crypto, and for
+// Python the standard library and the cryptography package. Files and
+// directories are given on the command line; directories are scanned
+// recursively for the source files of these languages, with or without a
+// trailing "/..." as in the go command.
 //
 //	$ identify_cryptography ./...
 //	seal.go:19:15 AES-256-GCM (ae, mode: gcm, symbol: crypto/cipher.NewGCM)
@@ -26,14 +29,16 @@
 //	legacy.go:17:9 MD5 (hash, status: broken, symbol: crypto/md5.Sum)
 //	tls.go:14:15 TLS 1.0 (protocol: tls 1.0, symbol: crypto/tls.VersionTLS10)
 //
-// After the uses it prints the notices quoted from the Go documentation and
-// a summary. -cbom writes a CycloneDX cryptography bill of materials (CBOM)
+// After the uses it prints the notices quoted from the documentation and a
+// summary. -cbom writes a CycloneDX cryptography bill of materials (CBOM)
 // and -json the assets with every place each is used.
 //
-// Test files (_test.go) are skipped unless -tests is given, and so are
-// directories named testdata or starting with "." or "_", as the go command
-// skips them. A file or directory named on the command line is always
-// scanned. Vendored code is scanned: it is part of the program. A symbolic
+// Test files are skipped unless -tests is given: _test.go files for Go, and
+// for Python test_*.py, *_test.py, conftest.py and the directories named
+// tests or test. Directories starting with "." are skipped. Go files are
+// also skipped in directories named testdata or starting with "_", as the
+// go command skips them. A file or directory named on the command line is
+// always scanned. Vendored code is scanned: it is part of the program. A symbolic
 // link given on the command line is followed. Inside a directory, a link to
 // a directory is not followed and a link to a file is read. Only regular
 // files are read, never a pipe or a device. A file that is reached twice is
@@ -57,43 +62,48 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/SoleexTech/EU_license_classifier/cryptography"
 	"github.com/SoleexTech/EU_license_classifier/internal/cyclonedx"
+	"github.com/SoleexTech/EU_license_classifier/internal/diagnostics"
 	"github.com/SoleexTech/EU_license_classifier/internal/printable"
+	"github.com/SoleexTech/EU_license_classifier/internal/reportpath"
+	"github.com/SoleexTech/EU_license_classifier/internal/scanpaths"
+	"github.com/SoleexTech/EU_license_classifier/internal/scanreport"
 )
 
 var (
+	strict      = diagnostics.StrictFlag()
 	jsonFname   = flag.String("json", "", "write the assets, with every place each is used, as JSON to this file")
 	cbomFname   = flag.String("cbom", "", "write a CycloneDX cryptography bill of materials to this file")
 	cbomSpec    = flag.String("cbom_spec", cyclonedx.DefaultSpecVersion, "CycloneDX version of the -cbom file: 1.7, or 1.6 for tools that do not read 1.7")
 	name        = flag.String("name", "", "name of the scanned software in the -cbom file (default: the name of the first directory given)")
-	tests       = flag.Bool("tests", false, "also scan _test.go files")
+	tests       = flag.Bool("tests", false, "also scan test files: _test.go for Go; test_*.py, *_test.py, conftest.py and the directories tests and test for Python")
 	quiet       = flag.Bool("quiet", false, "print only the summary, not every use")
 	maxSize     = flag.Int64("max_size", defaultMaxSize, "do not scan files larger than this number of bytes, and name them on standard error; 0 for no limit")
 	ignorePaths = flag.String("ignore_paths_re", "", "comma-separated regular expressions of paths to skip: a directory is skipped when one matches its whole name (vendor), a file when one matches its whole absolute path (.*_gen\\.go). An expression cannot contain a comma")
 )
 
 // defaultMaxSize is the default of -max_size: 16 MiB, the limit
-// identify_license has too. Go source files are far smaller. The limit keeps
-// one huge file with a .go name from using up the memory of the scan.
+// identify_license has too. Source files are far smaller. The limit keeps
+// one huge file with the name of a source file from using up the memory of
+// the scan.
 const defaultMaxSize = 16 << 20
 
 func init() {
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, `Usage: %s [flags] <file or directory> ...
 
-Reports the cryptographic algorithms and protocols that Go source files use
-through the standard library's crypto packages and golang.org/x/crypto.
+Reports the cryptographic algorithms and protocols that source files use.
+Go: the standard library's crypto packages and golang.org/x/crypto.
+Python: the standard library and the cryptography package.
 Directories are scanned recursively.
 
 Exit status: 0 when cryptography was found, 1 when nothing was found or a
@@ -120,6 +130,10 @@ func main() {
 		flag.Usage()
 		os.Exit(2)
 	}
+	if reportpath.Same(*jsonFname, *cbomFname) {
+		log.Print("-json and -cbom must name different files")
+		os.Exit(2)
+	}
 	if !cyclonedx.Supported(*cbomSpec) {
 		fmt.Fprintf(os.Stderr, "-cbom_spec must be 1.6 or 1.7, not %q\n", *cbomSpec)
 		os.Exit(2)
@@ -128,7 +142,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "-max_size must be 0 (no limit) or more, not %d\n", *maxSize)
 		os.Exit(2)
 	}
-	ignore, err := parseIgnorePaths(*ignorePaths)
+	ignore, err := scanpaths.Parse(*ignorePaths)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "invalid -ignore_paths_re: %v\n", err)
 		os.Exit(2)
@@ -139,25 +153,47 @@ func main() {
 	}
 
 	cwd, _ := os.Getwd() // without it, every file is named from its argument
-	files, unread := goFiles(flag.Args(), cwd, ignore, *tests)
-	findings, failed := scanFiles(scanner, files, *maxSize)
+	var scan *diagnostics.Summary
+	if *strict {
+		scan = &diagnostics.Summary{}
+	}
+	files, unread := sourceFiles(flag.Args(), cwd, ignore, *tests, scan)
+	findings, failed, analyzed := scanFiles(scanner, files, *maxSize, scan)
+	if scan != nil {
+		if unread > 0 {
+			scan.Add("INPUT_UNREADABLE", "", 0, fmt.Sprintf("%d input paths failed discovery", unread))
+		}
+		files = analyzed
+		scan.Finish(len(files), len(scan.Issues) > 0)
+		scan.Print()
+	}
 	assets := cryptography.Group(findings)
+	scanned := languagesOf(files)
 
 	if !*quiet {
 		for _, f := range findings {
 			fmt.Fprintln(stdout, printable.String(fmt.Sprintf("%s:%d:%d %s (%s)", f.Path, f.Line, f.Column, f.Name, details(f))))
 		}
-		printNotices(assets)
+		printNotices(assets, scanned)
 	}
-	printSummary(assets, findings, len(files), *quiet)
+	printSummary(assets, findings, files, scanned, *quiet)
 
 	// The files are written even when a path or a file failed: they hold
 	// what could be scanned, and the exit status says that something is
 	// missing.
-	sources := scanner.Catalog().Sources
+	// The report cites the documentation of the languages it scanned: none
+	// when no file was scanned.
+	sources := map[string]string{}
+	if len(scanned) > 0 {
+		ids := make([]string, len(scanned))
+		for i, l := range scanned {
+			ids[i] = l.ID
+		}
+		sources = scanner.Catalog().SourcesOf(ids...)
+	}
 	if *jsonFname != "" {
-		if err := writeJSON(*jsonFname, assets, sources); err != nil {
-			log.Fatalf("cannot write %s: %v", *jsonFname, reason(err))
+		if err := writeJSON(*jsonFname, assets, sources, scan); err != nil {
+			log.Fatalf("cannot write %s: %v", *jsonFname, scanreport.Reason(err))
 		}
 	}
 	if *cbomFname != "" {
@@ -165,40 +201,84 @@ func main() {
 		if component == "" {
 			component = defaultName(flag.Arg(0))
 		}
-		if err := writeCBOM(*cbomFname, *cbomSpec, component, assets, sources); err != nil {
-			log.Fatalf("cannot write %s: %v", *cbomFname, reason(err))
+		if err := writeCBOM(*cbomFname, *cbomSpec, component, assets, sources, scan); err != nil {
+			log.Fatalf("cannot write %s: %v", *cbomFname, scanreport.Reason(err))
 		}
 	}
 
 	if err := stdout.Err(); err != nil {
 		log.Fatalf("cannot write the report to standard output: %v", err)
 	}
+	if scan != nil {
+		os.Exit(scan.Exit())
+	}
 	if unread > 0 || failed > 0 || len(findings) == 0 {
 		os.Exit(1)
 	}
 }
 
-// A sourceFile is a Go file to scan.
+// A sourceFile is a file to scan.
 type sourceFile struct {
 	path string // where to read it
 	name string // what the output calls it: never an absolute path
+	lang cryptography.Language
+}
+
+// languagesOf returns the languages of the files, in the order of
+// cryptography.Languages.
+func languagesOf(files []sourceFile) []cryptography.Language {
+	has := map[string]bool{}
+	for _, f := range files {
+		has[f.lang.ID] = true
+	}
+	var out []cryptography.Language
+	for _, l := range cryptography.Languages() {
+		if has[l.ID] {
+			out = append(out, l)
+		}
+	}
+	return out
 }
 
 // scanFiles scans the files and returns the findings in the order of the
 // report, and the number of files that could not be read or parsed, or are
 // larger than maxSize bytes (0: no limit). It says on standard error which
 // ones.
-func scanFiles(scanner *cryptography.Scanner, files []sourceFile, maxSize int64) (findings []cryptography.Finding, failed int) {
+func scanFiles(scanner *cryptography.Scanner, files []sourceFile, maxSize int64, scan *diagnostics.Summary) (findings []cryptography.Finding, failed int, analyzed []sourceFile) {
 	for _, f := range files {
-		src, err := readSource(f.path, maxSize)
+		src, err := scanreport.ReadSource(f.path, maxSize)
 		if err != nil {
-			log.Printf("cannot scan %s: %v", f.name, reason(err))
+			if scan != nil {
+				code := "INPUT_UNREADABLE"
+				if errors.Is(err, scanreport.ErrLimit) {
+					code = "INPUT_TOO_LARGE"
+				}
+				scan.Add(code, f.name, 0, scanreport.Reason(err).Error())
+			}
+			log.Printf("cannot scan %s: %v", f.name, scanreport.Reason(err))
 			failed++
+			continue
+		}
+		if scan != nil {
+			found, issues := scanner.InspectSourceAs(f.lang, f.name, src)
+			excluded := false
+			for _, issue := range issues {
+				scan.Add(issue.Code, f.name, issue.Line, issue.Detail)
+				if issue.Code == "SOURCE_PARSE_ERROR" {
+					excluded = true
+				}
+			}
+			if excluded {
+				failed++
+				continue
+			}
+			analyzed = append(analyzed, f)
+			findings = append(findings, found...)
 			continue
 		}
 		// The scanner is given the name the output shows, so the findings
 		// and the errors of the parser carry it, not the absolute path.
-		found, err := scanner.ScanSource(f.name, src)
+		found, err := scanner.ScanSourceAs(f.lang, f.name, src)
 		if err != nil {
 			log.Printf("cannot scan %v", err) // the error starts with the name and the position
 			failed++
@@ -209,40 +289,19 @@ func scanFiles(scanner *cryptography.Scanner, files []sourceFile, maxSize int64)
 	sort.SliceStable(findings, func(i, j int) bool {
 		return findings[i].Occurrence.Before(findings[j].Occurrence)
 	})
-	return findings, failed
-}
-
-// readSource reads a file of at most limit bytes; 0 means no limit. The
-// size is checked while reading, not before: a file can grow after it was
-// listed, and the limit must hold for what is in memory.
-func readSource(path string, limit int64) ([]byte, error) {
-	if limit <= 0 {
-		return os.ReadFile(path)
-	}
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	src, err := io.ReadAll(io.LimitReader(f, limit+1))
-	if err != nil {
-		return nil, err
-	}
-	if int64(len(src)) > limit {
-		return nil, fmt.Errorf("the file is larger than %d bytes (-max_size)", limit)
-	}
-	return src, nil
+	return findings, failed, analyzed
 }
 
 // writeJSON writes the assets and the catalogue's sources as JSON.
-func writeJSON(fname string, assets []cryptography.Asset, sources map[string]string) error {
+func writeJSON(fname string, assets []cryptography.Asset, sources map[string]string, scan *diagnostics.Summary) error {
 	if assets == nil {
 		assets = []cryptography.Asset{} // "assets": [], not null
 	}
 	out, err := json.MarshalIndent(struct {
+		Scan    *diagnostics.Summary `json:"scan,omitempty"`
 		Catalog map[string]string    `json:"catalog"`
 		Assets  []cryptography.Asset `json:"assets"`
-	}{sources, assets}, "", "  ")
+	}{scan, sources, assets}, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -251,9 +310,9 @@ func writeJSON(fname string, assets []cryptography.Asset, sources map[string]str
 
 // writeCBOM writes the assets as a CycloneDX cryptography bill of
 // materials. The serial number and the timestamp are new on every run.
-func writeCBOM(fname, specVersion, component string, assets []cryptography.Asset, sources map[string]string) error {
+func writeCBOM(fname, specVersion, component string, assets []cryptography.Asset, sources map[string]string, scan *diagnostics.Summary) error {
 	out, err := cryptography.CBOM(assets, cryptography.CBOMOptions{
-		SpecVersion:  specVersion,
+		ScanStatus: scan.Coverage(), SpecVersion: specVersion,
 		SerialNumber: cyclonedx.SerialNumber(),
 		Timestamp:    time.Now(),
 		ToolName:     "identify_cryptography",
@@ -301,12 +360,15 @@ func details(f cryptography.Finding) string {
 		parts = append(parts, "status: "+f.Status)
 	}
 	parts = append(parts, "symbol: "+f.Symbol)
+	if f.UsedForSecurity != nil {
+		parts = append(parts, fmt.Sprintf("usedforsecurity: %t", *f.UsedForSecurity))
+	}
 	return strings.Join(parts, ", ")
 }
 
 // printNotices prints each notice once, the most severe first, with the
 // assets it applies to.
-func printNotices(assets []cryptography.Asset) {
+func printNotices(assets []cryptography.Asset, scanned []cryptography.Language) {
 	var order []cryptography.Notice
 	names := map[cryptography.Notice][]string{}
 	for _, a := range assets {
@@ -330,16 +392,24 @@ func printNotices(assets []cryptography.Asset) {
 		}
 		return order[i].Source < order[j].Source
 	})
-	fmt.Fprintln(stdout, "\nNotices from the Go documentation:")
+	// Each notice names the package, module or identifier whose
+	// documentation it quotes. The heading names the language when the scan
+	// read one language only.
+	heading := "Notices from the documentation:"
+	if len(scanned) == 1 {
+		heading = "Notices from the " + scanned[0].Name + " documentation:"
+	}
+	fmt.Fprintln(stdout, "\n"+heading)
 	for _, n := range order {
 		fmt.Fprintf(stdout, "  %s: %s\n    %s (%s)\n", n.Status, strings.Join(names[n], ", "), n.Text, n.Source)
 	}
 }
 
 // printSummary prints the counts: uses, assets and files, then the assets
-// with a status or a quantum value. files counts every file that was to be
-// scanned, the ones that failed included.
-func printSummary(assets []cryptography.Asset, findings []cryptography.Finding, files int, quiet bool) {
+// with a status or a quantum value. The files are counted for each
+// language, and every file that was to be scanned counts, the ones that
+// failed included.
+func printSummary(assets []cryptography.Asset, findings []cryptography.Finding, files []sourceFile, scanned []cryptography.Language, quiet bool) {
 	algorithms, protocols := 0, 0
 	status := map[string]int{}
 	quantum := map[string]int{}
@@ -355,7 +425,18 @@ func printSummary(assets []cryptography.Asset, findings []cryptography.Finding, 
 	if !quiet && len(findings) > 0 {
 		fmt.Fprintln(stdout)
 	}
-	fmt.Fprintf(stdout, "%s of %s and %s in %s.\n", count(len(findings), "use"), count(algorithms, "algorithm"), count(protocols, "protocol"), count(files, "Go file"))
+	perLanguage := map[string]int{}
+	for _, f := range files {
+		perLanguage[f.lang.ID]++
+	}
+	var in []string
+	for _, l := range scanned {
+		in = append(in, count(perLanguage[l.ID], l.Name+" file"))
+	}
+	if len(in) == 0 {
+		in = []string{"0 files"}
+	}
+	fmt.Fprintf(stdout, "%s of %s and %s in %s.\n", count(len(findings), "use"), count(algorithms, "algorithm"), count(protocols, "protocol"), list(in))
 	var parts []string
 	for _, s := range cryptography.Statuses {
 		if status[s] > 0 {
@@ -372,23 +453,20 @@ func printSummary(assets []cryptography.Asset, findings []cryptography.Finding, 
 	}
 }
 
+// list joins the parts of a sentence: "a", "a and b", "a, b and c".
+func list(parts []string) string {
+	if n := len(parts); n > 1 {
+		return strings.Join(parts[:n-1], ", ") + " and " + parts[n-1]
+	}
+	return strings.Join(parts, "")
+}
+
 // count returns "1 thing" or "n things".
 func count(n int, thing string) string {
 	if n == 1 {
 		return "1 " + thing
 	}
 	return fmt.Sprintf("%d %ss", n, thing)
-}
-
-// reason returns an error without the path it names. The messages name the
-// path themselves, as the output shows it: the path in the error of a system
-// call is absolute, and reports must not record where the scan ran.
-func reason(err error) error {
-	var pathErr *fs.PathError
-	if errors.As(err, &pathErr) {
-		return pathErr.Err
-	}
-	return err
 }
 
 // trimPattern removes the "/..." a path may end in, as in the go command.
@@ -449,47 +527,26 @@ func shownName(cwd, root, path string) string {
 	return filepath.Base(path)
 }
 
-// parseIgnorePaths compiles the comma-separated expressions of
-// -ignore_paths_re. Each must match a whole name or path. A comma always
-// separates two expressions, so an expression cannot contain one: a{1,3} is
-// read as "a{1" and "3}".
-func parseIgnorePaths(s string) ([]*regexp.Regexp, error) {
-	if s == "" {
-		return nil, nil
-	}
-	var out []*regexp.Regexp
-	for _, p := range strings.Split(s, ",") {
-		r, err := regexp.Compile("^(?:" + p + ")$")
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, r)
-	}
-	return out, nil
-}
-
-func matchesAny(rs []*regexp.Regexp, s string) bool {
-	for _, r := range rs {
-		if r.MatchString(s) {
-			return true
-		}
-	}
-	return false
-}
-
-// goFiles returns the Go files to scan under the paths given on the command
-// line, and the number of paths and directories that could not be read. It
-// says on standard error which ones, and goes on with the rest.
+// sourceFiles returns the files to scan under the paths given on the
+// command line: those whose name has the extension of a language the
+// scanner reads (cryptography.LanguageOf). It also returns the number of
+// paths and directories that could not be read. It says on standard error
+// which ones, and goes on with the rest.
 //
 // A path may end in "/...", as in the go command; directories are scanned
 // recursively either way. A file or directory named on the command line is
 // scanned even when its name would be skipped inside a directory (a test
 // file, testdata). A symbolic link named on the command line is followed.
 // Inside a directory, a link to a directory is not followed and a link to a
-// file is read. Only regular files are returned: a pipe or a device with a
-// .go name is passed over. A file reached twice, because two paths overlap
-// or a link leads to it, is returned once.
-func goFiles(args []string, cwd string, ignore []*regexp.Regexp, tests bool) (files []sourceFile, unread int) {
+// file is read. Only regular files are returned: a pipe or a device with
+// the name of a source file is passed over. A file reached twice, because
+// two paths overlap or a link leads to it, is returned once.
+//
+// Which files are tests, and which directories a language's own tools pass
+// over, is for each language to say (Language.IsTest, Language.SkipsDir).
+// So a directory named testdata or _tools hides its Go files, as the go
+// command does, and not its Python files.
+func sourceFiles(args []string, cwd string, ignore scanpaths.Patterns, tests bool, scan *diagnostics.Summary) (files []sourceFile, unread int) {
 	seen := map[string]bool{} // by the path without symbolic links
 	for _, arg := range args {
 		// root is the path as the user gave it and target the directory or
@@ -502,7 +559,7 @@ func goFiles(args []string, cwd string, ignore []*regexp.Regexp, tests bool) (fi
 			target, err = filepath.EvalSymlinks(root)
 		}
 		if err != nil {
-			log.Printf("cannot read input: %s: %v", arg, reason(err))
+			log.Printf("cannot read input: %s: %v", arg, scanreport.Reason(err))
 			unread++
 			continue
 		}
@@ -514,16 +571,16 @@ func goFiles(args []string, cwd string, ignore []*regexp.Regexp, tests bool) (fi
 			return filepath.Join(root, rel)
 		}
 		found, problems := 0, 0
-		add := func(path, real string) {
+		add := func(path, real string, lang cryptography.Language) {
 			found++
 			if !seen[real] {
 				seen[real] = true
-				files = append(files, sourceFile{path: path, name: shownName(cwd, root, underRoot(path))})
+				files = append(files, sourceFile{path: path, name: shownName(cwd, root, underRoot(path)), lang: lang})
 			}
 		}
 		filepath.WalkDir(target, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
-				log.Printf("cannot read input: %s: %v", shownName(cwd, root, underRoot(path)), reason(err))
+				log.Printf("cannot read input: %s: %v", shownName(cwd, root, underRoot(path)), scanreport.Reason(err))
 				problems++
 				if d != nil && d.IsDir() {
 					return fs.SkipDir
@@ -533,18 +590,27 @@ func goFiles(args []string, cwd string, ignore []*regexp.Regexp, tests bool) (fi
 			if d.IsDir() {
 				if path != target {
 					n := d.Name()
-					if n == "testdata" || strings.HasPrefix(n, ".") || strings.HasPrefix(n, "_") || matchesAny(ignore, n) {
+					if strings.HasPrefix(n, ".") || ignore.Matches(n) {
 						return fs.SkipDir
 					}
 				}
 				return nil
 			}
 			name := underRoot(path)
-			if !strings.HasSuffix(name, ".go") {
+			lang, ok := cryptography.LanguageOf(name)
+			// Explicit file arguments bypass directory filters and use
+			// the target language even when the link has no extension.
+			if path == target {
+				if l, known := cryptography.LanguageOf(target); known {
+					lang, ok = l, true
+				}
+			} else if ignore.Matches(name) {
 				return nil
 			}
-			// A file named on the command line is scanned whatever its name.
-			if path != target && ((!tests && strings.HasSuffix(name, "_test.go")) || matchesAny(ignore, name)) {
+			if !ok {
+				if scan != nil && (path == target || scanreport.OtherSource(name)) {
+					scan.Add("UNSUPPORTED_LANGUAGE", shownName(cwd, root, name), 0, filepath.Ext(name))
+				}
 				return nil
 			}
 			// Only regular files are read. Reading a named pipe would block
@@ -556,20 +622,32 @@ func goFiles(args []string, cwd string, ignore []*regexp.Regexp, tests bool) (fi
 				fi, err := os.Stat(path)
 				resolved, err2 := filepath.EvalSymlinks(path)
 				if err != nil || err2 != nil {
-					add(path, path) // a link that leads nowhere: scanFiles reports it
+					if !scanreport.SkipSource(lang, target, path, path, tests) {
+						add(path, path, lang) // scanFiles reports the broken link
+					}
 					return nil
+				}
+				if scanreport.PreferTarget(target, resolved, lang) {
+					return nil
+				}
+				// A file outside the walk is read here, as what it is.
+				if l, is := cryptography.LanguageOf(resolved); is {
+					lang = l
 				}
 				real, mode = resolved, fi.Mode().Type()
 			}
 			if !mode.IsRegular() {
 				return nil // a pipe, a device, a socket, or a link to a directory
 			}
-			add(path, real)
+			if path != target && scanreport.SkipSource(lang, target, path, real, tests) {
+				return nil
+			}
+			add(path, real, lang)
 			return nil
 		})
 		unread += problems
 		if found == 0 && problems == 0 {
-			log.Printf("no Go file to scan in %s", arg)
+			log.Printf("no source file to scan in %s", arg)
 		}
 	}
 	return files, unread

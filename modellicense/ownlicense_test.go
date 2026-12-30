@@ -227,11 +227,12 @@ func TestKindOf(t *testing.T) {
 		{name: "catalogue result without an entry", t: Text{Role: "license", Result: ResultCatalogue}, want: textUnknown, holds: true},
 		{name: "similar result without an entry", t: Text{Role: "license", Result: ResultSimilar}, want: textUnknown, holds: true},
 	} {
+		m := Model{Store: StoreFolder}
 		tx := tc.t
-		if got := kindOf(&tx); got != tc.want {
+		if got := m.kindOf(&tx); got != tc.want {
 			t.Errorf("%s: kind %d, want %d", tc.name, got, tc.want)
 		}
-		if got := holdsLicense(&tx); got != tc.holds {
+		if got := m.holdsLicense(&tx); got != tc.holds {
 			t.Errorf("%s: holds the license %v, want %v", tc.name, got, tc.holds)
 		}
 	}
@@ -285,6 +286,84 @@ func TestLabelOfSeveralTexts(t *testing.T) {
 		es := cat.entriesOfLicense(id)
 		if len(es) != want.entries || (len(es) > 0 && sameTerms(es) != want.same) {
 			t.Errorf("%s: %d entries, same terms %v; want %d, %v", id, len(es), len(es) > 0 && sameTerms(es), want.entries, want.same)
+		}
+	}
+}
+
+func TestNestedStandardLicenseScope(t *testing.T) {
+	s := newTestScanner(t)
+	mit := fx.Text(t, "License/MIT/pristine.txt")
+	apache := fx.Text(t, "License/Apache-2.0/pristine.txt")
+	for _, tc := range []struct {
+		name, file        string
+		extra             map[string][]byte
+		finding, licenses string
+	}{
+		{"vendored", "vendor/lib/LICENSE", nil, CodeNoLicense, ""},
+		{"python", "app/LICENSE", map[string][]byte{"app/main.py": []byte("# SPDX-License-Identifier: MIT\n")}, CodeNoLicense, ""},
+		{"go", "tools/helper/LICENSE", map[string][]byte{"tools/helper/main.go": []byte("package main\n")}, CodeNoLicense, ""},
+		{"mixed", "tools/helper/LICENSE", map[string][]byte{"tools/helper/main.go": []byte("package main\n"), "tools/helper/helper.py": []byte("# helper\n")}, CodeNoLicense, ""},
+		{"matching label", "sub/LICENSE", map[string][]byte{"README.md": fx.Card("license: mit")}, CodeLabelOnly, "MIT/declared"},
+		{"other root license", "sub/LICENSE", map[string][]byte{"LICENSE": apache}, "", "Apache-2.0/concluded"},
+		{"explicit model", "terms/LICENSE-MODEL", nil, "", "MIT/concluded"},
+		{"explicit weights", "terms/WEIGHTS-LICENSE.txt", nil, "", "MIT/concluded"},
+		{"substring", "tools/license-modeling.txt", nil, CodeNoLicense, ""},
+		{"model code", "app/LICENSE-MODEL-CODE", nil, CodeNoLicense, ""},
+		{"helper product", "tools/model-server/LICENSE-model-server", nil, CodeNoLicense, ""},
+		{"negative", "tools/LICENSE-NOT-FOR-WEIGHTS", nil, CodeNoLicense, ""},
+		{"root negative", "LICENSE-NOT-FOR-WEIGHTS", nil, CodeNoLicense, ""},
+		{"root product", "LICENSE-model-server", nil, CodeNoLicense, ""},
+		{"unknown extension", "tools/LICENSE-MODEL.bak", nil, CodeNoLicense, ""},
+		{"compound extension", "tools/WEIGHTS-LICENSE.txt.old", nil, CodeNoLicense, ""},
+		{"ambiguous plus declared", "tools/LICENSE-model-server", map[string][]byte{"README.md": fx.Card("license: mit")}, CodeLabelOnly, "MIT/declared"},
+		{"ambiguous plus root", "tools/LICENSE-model-server", map[string][]byte{"LICENSE": apache}, "", "Apache-2.0/concluded"},
+		{"mixed case", "terms/MoDeL_LiCeNcE.MD", nil, "", "MIT/concluded"},
+		{"copying", "terms/COPYING.weights", nil, "", "MIT/concluded"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			files := map[string][]byte{"model.safetensors": fx.Safetensors(nil), tc.file: mit}
+			for k, v := range tc.extra {
+				files[k] = v
+			}
+			fx.WriteFiles(t, dir, files)
+			r := s.Scan(dir)
+			if len(r.Errors) != 0 || len(r.Models) != 1 {
+				t.Fatalf("models %v errors %v", modelNames(r), r.Errors)
+			}
+			m := r.Models[0]
+			found := false
+			for _, txt := range m.Texts {
+				if txt.File == tc.file && txt.Result == ResultStandard {
+					found = true
+				}
+			}
+			if !found {
+				t.Fatalf("lost evidence %v", summarise(m))
+			}
+			if m.NeedsReview != (tc.finding != "") || (tc.finding != "" && !strings.Contains(findingOf(m, tc.finding), tc.file)) {
+				t.Errorf("findings %v", m.Findings)
+			}
+			if tc.finding == CodeNoLicense && (m.AIAct == nil || m.AIAct.Flag != AIActNeedsReview) {
+				t.Errorf("assessment %v", m.AIAct)
+			}
+			if got := licenseString(licenseChoice(m, "1.7")); got != tc.licenses {
+				t.Errorf("licenses %q want %q", got, tc.licenses)
+			}
+			if tc.finding == CodeNoLicense && len(licenseChoice(m, "1.6")) != 0 {
+				t.Error("unexpected concluded license in 1.6")
+			}
+		})
+	}
+}
+
+func TestLicenseLayerScope(t *testing.T) {
+	// Only an Ollama manifest gives a generic blob path model scope.
+	layer := Text{File: "blobs/sha256-example", Role: RoleLicense, Result: ResultStandard}
+	for _, store := range []string{StoreOllama, StoreFolder, StoreHuggingFace} {
+		m := Model{Store: store}
+		if m.holdsLicense(&layer) != (store == StoreOllama) {
+			t.Errorf("unexpected license scope for %s", store)
 		}
 	}
 }

@@ -32,7 +32,7 @@ import (
 const maxDepth = 6
 
 // locals records what a file does with the variables and constants it
-// declares. It needs the parser's object resolution (see ScanSource).
+// declares. It needs the parser's object resolution (see scanGo).
 type locals struct {
 	// changed holds the variables whose value can differ from the one in
 	// their declaration: they are assigned again somewhere in the file, or

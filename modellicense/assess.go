@@ -231,7 +231,7 @@ func ownLicenses(m *Model, cat *Catalog) (out []ownLicense, unidentified bool) {
 	mayBeLicense := false
 	for i := range m.Texts {
 		t := &m.Texts[i]
-		switch kindOf(t) {
+		switch m.kindOf(t) {
 		case textLicense, textPolicy:
 			if t.Result != ResultCatalogue {
 				for _, mt := range t.Matches {

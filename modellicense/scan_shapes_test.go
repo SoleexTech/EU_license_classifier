@@ -190,10 +190,12 @@ func TestScanModelsInsideModels(t *testing.T) {
 	t.Run("a pipeline", func(t *testing.T) {
 		dir := filepath.Join(t.TempDir(), "pipeline")
 		fx.WriteFiles(t, dir, map[string][]byte{
-			"README.md":        fx.Card("license: apache-2.0"),
-			"LICENSE":          apache,
-			"model_index.json": []byte(`{}`),
-			"unet/config.json": []byte(`{}`),
+			"README.md": fx.Card("license: apache-2.0"),
+			"LICENSE":   apache,
+			"model_index.json": []byte(`{"_class_name":"ExamplePipeline",
+                "unet":["diffusers","UNet2DModel"],"text_encoder":["transformers","CLIPTextModel"],
+                "onnx":["optimum","ORTModel"]}`),
+			"unet/config.json":                         []byte(`{}`),
 			"unet/diffusion_pytorch_model.safetensors": fx.Safetensors(nil),
 			"text_encoder/config.json":                 []byte(`{}`),
 			"text_encoder/model.safetensors":           fx.Safetensors(nil),
@@ -649,5 +651,544 @@ func TestScanCardNotRead(t *testing.T) {
 	}
 	if want := "README.md could not be read, and no license file was found"; got[CodeNoLicense] != want {
 		t.Errorf("no-license: %q, want %q", got[CodeNoLicense], want)
+	}
+}
+
+func TestSoftwareRootAndModelDepth(t *testing.T) {
+	s := newTestScanner(t)
+	dir := t.TempDir()
+	deep := strings.Repeat("sub/", maxWalkDepth)
+	fx.WriteFiles(t, dir, map[string][]byte{
+		"README.md":                     []byte("# Python project"),
+		"config.json":                   []byte("{}"),
+		"LICENSE":                       fx.Text(t, "License/MIT/pristine.txt"),
+		"docs/README.md":                fx.Card("license: llama3.1"),
+		"docs/child/m.gguf":             fx.GGUF(),
+		deep + "m.gguf":                 fx.GGUF(),
+		deep + ".hidden/ignored/m.gguf": fx.GGUF(),
+	})
+	r := s.Scan(dir)
+	if len(r.Errors) != 0 || len(r.Models) != 3 {
+		t.Fatalf("models %v errors %v", modelNames(r), r.Errors)
+	}
+	if len(r.Models[0].Declared) != 1 || len(r.Models[0].Files) != 0 {
+		t.Fatal(modelNames(r))
+	}
+	for _, m := range r.Models[1:] {
+		if len(m.Files) != 1 || len(m.Texts) != 0 || len(m.Declared) != 0 || !m.NeedsReview {
+			t.Fatal(modelNames(r))
+		}
+	}
+	for _, tc := range []struct {
+		prefix string
+		limit  int
+	}{{"", maxWalkDepth}, {"model_index.json", maxModelDepth}} {
+		root := t.TempDir()
+		files := map[string][]byte{strings.Repeat("a/", tc.limit) + "deep_artifact/model.gguf": fx.GGUF()}
+		if tc.prefix != "" {
+			files = map[string][]byte{
+				tc.prefix: []byte(`{"_class_name":"ExamplePipeline","a":["lib","Class"]}`),
+				strings.Repeat("a/", tc.limit) + "deep_artifact/LICENSE": []byte(customLicense),
+			}
+			files["README.md"] = fx.Card("license: mit")
+		}
+		fx.WriteFiles(t, root, files)
+		r := s.Scan(root)
+		if len(r.Errors) != 1 || !strings.Contains(r.Errors[0], filepath.Join(root, strings.Repeat("a/", tc.limit), "deep_artifact")) || !strings.Contains(r.Errors[0], fmt.Sprintf("depth limit %d", tc.limit)) {
+			t.Errorf("limit %d errors %v", tc.limit, r.Errors)
+		}
+	}
+}
+
+func TestWeightNameDoesNotLicenseDescendants(t *testing.T) {
+	s := newTestScanner(t)
+	mit := fx.Text(t, "License/MIT/pristine.txt")
+	for _, file := range strings.Fields("unused.gguf sample.safetensors cache.bin a.pt a.pth a.ckpt cache.pkl a.pickle a.onnx measurements.h5 a.msgpack a.tflite a.mlmodel testdata.npz a.keras schema.pb a.nemo a.llamafile model_index.json") {
+		t.Run(file, func(t *testing.T) {
+			dir := t.TempDir()
+			data := []byte("{}")
+			switch file {
+			case "unused.gguf":
+				data = fx.GGUF()
+			case "sample.safetensors":
+				data = fx.Safetensors(nil)
+			}
+			fx.WriteFiles(t, dir, map[string][]byte{"README.md": []byte("# App"), "LICENSE": mit, file: data, "models/local/model.safetensors": fx.Safetensors(nil)})
+			r := s.Scan(dir)
+			if len(r.Errors) > 0 {
+				t.Fatal(r.Errors)
+			}
+			for _, m := range r.Models {
+				if m.Path == filepath.Join(dir, "models", "local") && m.NeedsReview && len(m.Texts) == 0 && len(m.Files) == 1 && m.Files[0].File == "model.safetensors" {
+					return
+				}
+			}
+			t.Fatalf("missing independent unlicensed model: %v", modelNames(r))
+		})
+	}
+}
+
+func TestCardProbeRetainsReadFailures(t *testing.T) {
+	s := newTestScanner(t)
+	header := string(fx.Card("license: mit"))
+	exact := header + strings.Repeat("x", maxCardFile-len(header))
+	for _, tc := range []struct {
+		name, card string
+		bad        bool
+	}{{"limit", exact, false}, {"over", exact + "x", true}, {"malformed", "---\nlicense: [mit\n---\n", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			fx.WriteFiles(t, dir, map[string][]byte{"README.md": []byte(tc.card), "LICENSE": fx.Text(t, "License/MIT/pristine.txt")})
+			r := s.Scan(dir)
+			if len(r.Errors) > 0 || len(r.Models) != 1 {
+				t.Fatalf("%v %v", r.Errors, modelNames(r))
+			}
+			m := r.Models[0]
+			failures := notReadFindings(m)
+			if tc.bad {
+				if !m.NeedsReview || len(failures) != 1 || !strings.Contains(failures[0], "README.md") {
+					t.Fatalf("missing card warning %v", m.Findings)
+				}
+			} else if len(failures) != 0 || len(m.Declared) != 1 || m.Declared[0].Value != "mit" {
+				t.Fatalf("card %v findings %v", m.Declared, m.Findings)
+			}
+		})
+	}
+}
+
+func TestNestedModelTerms(t *testing.T) {
+	s := newTestScanner(t)
+	dir := t.TempDir()
+	fx.WriteFiles(t, dir, map[string][]byte{
+		"model.safetensors":       fx.Safetensors(nil),
+		"LICENSE":                 fx.Text(t, "License/MIT/pristine.txt"),
+		"licenses/LICENSE":        []byte("Custom model terms. No commercial use."),
+		"child/model.safetensors": fx.Safetensors(nil),
+		"child/LICENSE":           fx.Text(t, "License/Apache-2.0/pristine.txt"),
+		strings.Repeat("deep/", 9) + "model.safetensors": fx.Safetensors(nil),
+	})
+	r := s.Scan(dir)
+	if len(r.Errors) != 0 || len(r.Models) != 3 {
+		t.Fatalf("%v %v", r.Errors, modelNames(r))
+	}
+	root, child, deep := r.Models[0], r.Models[1], r.Models[2]
+	if !root.NeedsReview || len(root.Texts) != 2 || root.Texts[1].File != "licenses/LICENSE" || len(root.Files) != 1 {
+		t.Errorf("root %v", summarise(root))
+	}
+	if child.NeedsReview || len(child.Texts) != 1 || child.Texts[0].File != "LICENSE" || !deep.NeedsReview || len(deep.Texts) != 0 {
+		t.Errorf("children %v %v", summarise(child), summarise(deep))
+	}
+}
+
+func TestPipelineComponentScope(t *testing.T) {
+	s := newTestScanner(t)
+	for _, tc := range []struct {
+		name, index string
+		grouped     bool
+	}{
+		{"empty", "{}", false}, {"invalid", "invalid", false},
+		{"missing class", `{"unet":["diffusers","UNet"]}`, false},
+		{"bad tuple", `{"_class_name":"ExamplePipeline","unet":["diffusers","UNet","extra"]}`, false},
+		{"absent", `{"_class_name":"ExamplePipeline","unet":[null,null]}`, false},
+		{"oversize", strings.Repeat(" ", 1<<20) + `{"_class_name":"ExamplePipeline","unet":["diffusers","UNet"]}`, false},
+		{"valid", `{"_class_name":"ExamplePipeline","unet":["diffusers","UNet"],"extra":true}`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			fx.WriteFiles(t, dir, map[string][]byte{
+				"README.md":                      fx.Card("license: mit"),
+				"LICENSE":                        fx.Text(t, "License/MIT/pristine.txt"),
+				"model_index.json":               []byte(tc.index),
+				"unet/model.safetensors":         fx.Safetensors(nil),
+				"models/local/model.safetensors": fx.Safetensors(nil),
+				"unet/other/model.safetensors":   fx.Safetensors(nil),
+			})
+			r := s.Scan(dir)
+			wantFiles := 0
+			if tc.grouped {
+				wantFiles = 1
+			}
+			if len(r.Errors) != 0 || len(r.Models) != 4-wantFiles {
+				t.Fatalf("%v %v", r.Errors, modelNames(r))
+			}
+			root := r.Models[0]
+			if root.NeedsReview || len(root.Files) != wantFiles || (tc.grouped && root.Files[0].File != "unet/model.safetensors") {
+				t.Errorf("root %v", summarise(root))
+			}
+			for _, child := range r.Models[1:] {
+				if !child.NeedsReview || len(child.Texts) != 0 || len(child.Files) != 1 {
+					t.Errorf("child %v", summarise(child))
+				}
+			}
+		})
+	}
+}
+
+func TestPipelineComponentWithOwnEvidence(t *testing.T) {
+	dir := t.TempDir()
+	fx.WriteFiles(t, dir, map[string][]byte{
+		"README.md":                 fx.Card("license: mit"),
+		"LICENSE":                   fx.Text(t, "License/MIT/pristine.txt"),
+		"model_index.json":          []byte(`{"_class_name":"ExamplePipeline","encoder":["lib","Encoder"],"decoder":["lib","Decoder"]}`),
+		"encoder/model.safetensors": fx.Safetensors(nil),
+		"encoder/LICENSE":           fx.Text(t, "License/Apache-2.0/pristine.txt"),
+		"decoder/model.safetensors": fx.Safetensors(nil),
+		"decoder/README.md":         fx.Card("license: llama3.1"),
+	})
+	r := newTestScanner(t).Scan(dir)
+	if len(r.Errors) != 0 || len(r.Models) != 3 {
+		t.Fatalf("%v %v", r.Errors, modelNames(r))
+	}
+	root, decoder, encoder := r.Models[0], r.Models[1], r.Models[2]
+	if len(root.Files) != 0 || len(root.Texts) != 1 || !decoder.NeedsReview || len(decoder.Texts) != 0 || len(decoder.Declared) != 1 || decoder.Declared[0].Value != "llama3.1" || !reflect.DeepEqual(summarise(encoder).Texts, []string{"LICENSE:standard:Apache-2.0"}) {
+		t.Fatalf("root %v, decoder %v, encoder %v", summarise(root), summarise(decoder), summarise(encoder))
+	}
+}
+
+// A model with weights and a card declaration keeps matching exports in
+// direct child folders. Without the declaration they stay independent, and
+// so do deeper folders and folders with terms of their own.
+func TestDeclaredModelVariantFolders(t *testing.T) {
+	s := newTestScanner(t)
+	for _, tc := range []struct {
+		name, card string
+		root       []string
+		models     int
+	}{
+		{"declared", string(fx.Card("license: mit")), []string{"gguf/model-f16.gguf", "model.safetensors", "onnx/model.onnx", "openvino/openvino_model.bin", "openvino/openvino_model_qint8_quantized.bin"}, 3},
+		{"plain", "# Model", []string{"model.safetensors"}, 6},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			fx.WriteFiles(t, dir, map[string][]byte{
+				"README.md":                   []byte(tc.card),
+				"LICENSE":                     fx.Text(t, "License/MIT/pristine.txt"),
+				"model.safetensors":           fx.Safetensors(nil),
+				"onnx/model.onnx":             []byte("x"),
+				"onnx/deeper/model.onnx":      []byte("x"),
+				"openvino/openvino_model.bin": []byte("x"),
+				"openvino/openvino_model_qint8_quantized.bin": []byte("x"),
+				"gguf/model-f16.gguf":                         fx.GGUF(),
+				"own/model.safetensors":                       fx.Safetensors(nil),
+				"own/LICENSE":                                 fx.Text(t, "License/Apache-2.0/pristine.txt"),
+			})
+			r := s.Scan(dir)
+			if len(r.Errors) != 0 || len(r.Models) != tc.models {
+				t.Fatalf("%v %v", r.Errors, modelNames(r))
+			}
+			var files []string
+			for _, f := range r.Models[0].Files {
+				files = append(files, f.File)
+			}
+			if r.Models[0].NeedsReview || !reflect.DeepEqual(files, tc.root) {
+				t.Errorf("root %v", summarise(r.Models[0]))
+			}
+			for _, m := range r.Models[1:] {
+				own := m.Name == "own"
+				if len(m.Files) == 0 || m.NeedsReview == own || (len(m.Texts) == 1) != own {
+					t.Errorf("child %s %v", m.Name, summarise(m))
+				}
+			}
+		})
+	}
+}
+
+func TestMixedExportStaysIndependent(t *testing.T) {
+	dir := t.TempDir()
+	fx.WriteFiles(t, dir, map[string][]byte{
+		"README.md":                   fx.Card("license: mit"),
+		"LICENSE":                     fx.Text(t, "License/MIT/pristine.txt"),
+		"pytorch_model.bin":           []byte("x"),
+		"onnx/cache.bin":              []byte("x"),
+		"onnx/model.onnx":             []byte("x"),
+		"openvino/openvino_model.bin": []byte("x"),
+	})
+	r := newTestScanner(t).Scan(dir)
+	if len(r.Errors) != 0 || len(r.Models) != 2 {
+		t.Fatalf("%v %v", r.Errors, modelNames(r))
+	}
+	root, child := r.Models[0], r.Models[1]
+	if root.NeedsReview || len(root.Files) != 2 || !child.NeedsReview ||
+		child.Name != "onnx" || len(child.Files) != 2 || len(child.Texts) != 0 {
+		t.Fatalf("root %v, child %v", summarise(root), summarise(child))
+	}
+}
+
+func TestDeclaredModelUnverifiedChildren(t *testing.T) {
+	s := newTestScanner(t)
+	const pipeline = `{"_class_name":"ExamplePipeline","unet":["diffusers","UNet"]}`
+	for _, tc := range []struct {
+		name, root, index, child string
+	}{
+		{"unrelated", "model.onnx", "", "unrelated/other.onnx"},
+		{"cache", "cache.bin", "", "onnx/model.onnx"},
+		{"wrong format", "model.onnx", "", "onnx/other.bin"},
+		{"generic binary", "model.onnx", "", "openvino/cache.bin"},
+		{"prefix collision", "model.onnx", "", "openvino/openvino_modeling_cache.bin"},
+		{"unknown suffix", "model.onnx", "", "openvino/openvino_model_cache.bin"},
+		{"voices", "model.onnx", "", "voices/af.pt"},
+		{"decoder", "model.onnx", "", "vae_decoder/model.onnx"},
+		{"encoder", "model.onnx", "", "vae_encoder/model.onnx"},
+		{"alternate", "model.onnx", "", "vae_1_0/model.onnx"},
+		{"wrong export", "model.onnx", "", "gguf/model.onnx"},
+		{"unlisted export", "model.onnx", pipeline, "onnx/model.onnx"},
+		{"cache with index", "cache.bin", pipeline, "unrelated/other.onnx"},
+		{"invalid index", "model.onnx", "{}", "onnx/model.onnx"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			files := map[string][]byte{
+				"README.md": fx.Card("license: mit"),
+				"LICENSE":   fx.Text(t, "License/MIT/pristine.txt"),
+				tc.root:     []byte("x"),
+				tc.child:    []byte("x"),
+			}
+			want := []string{tc.root}
+			if tc.index != "" {
+				files["model_index.json"] = []byte(tc.index)
+			}
+			if tc.index == pipeline {
+				files["unet/model.onnx"] = []byte("x")
+				want = append(want, "unet/model.onnx")
+			}
+			fx.WriteFiles(t, dir, files)
+			r := s.Scan(dir)
+			if len(r.Errors) != 0 || len(r.Models) != 2 {
+				t.Fatalf("want two models, got %v, errors %v", modelNames(r), r.Errors)
+			}
+			root, child := r.Models[0], r.Models[1]
+			var got []string
+			for _, f := range root.Files {
+				got = append(got, f.File)
+			}
+			if root.NeedsReview || !reflect.DeepEqual(got, want) ||
+				!child.NeedsReview || len(child.Texts) != 0 || len(child.Files) != 1 ||
+				child.Name+"/"+child.Files[0].File != tc.child {
+				t.Fatalf("root %v, child %v", summarise(root), summarise(child))
+			}
+		})
+	}
+}
+
+func TestPortableModelLayouts(t *testing.T) {
+	s := newTestScanner(t)
+	for _, layout := range []string{"onnx", "dense", "modules"} {
+		t.Run(layout, func(t *testing.T) {
+			files := map[string][]byte{"README.md": fx.Card("license: mit"), "LICENSE": fx.Text(t, "License/MIT/pristine.txt")}
+			want := []string{"onnx/model.onnx"}
+			if layout == "dense" {
+				files["modules.json"] = []byte(`[{"path":"","type":"sentence_transformers.models.Transformer"},{"path":"2_Dense","type":"sentence_transformers.models.Dense"}]`)
+				want = []string{"2_Dense/pytorch_model.bin", "pytorch_model.bin"}
+			}
+			// No weights at the root: a module of another type, and onnx/.
+			if layout == "modules" {
+				files["modules.json"] = []byte(`[{"path":"0_StaticEmbedding","type":"sentence_transformers.models.StaticEmbedding"}]`)
+				want = []string{"0_StaticEmbedding/pytorch_model.bin", "onnx/model.onnx"}
+			}
+			for _, name := range want {
+				files[name] = []byte("x")
+			}
+			dir, cache := t.TempDir(), t.TempDir()
+			fx.WriteFiles(t, dir, files)
+			fx.HFSnapshot(t, cache, "example-org/model", commitMIT, files, "main")
+			for _, source := range []string{dir, cache} {
+				r := s.Scan(source)
+				if len(r.Errors) != 0 || len(r.Models) != 1 {
+					t.Fatalf("%s: %v %v", source, r.Errors, modelNames(r))
+				}
+				m := r.Models[0]
+				var got []string
+				for _, file := range m.Files {
+					got = append(got, file.File)
+				}
+				if m.NeedsReview || len(m.Texts) != 1 || len(m.Texts[0].Matches) != 1 || m.Texts[0].Matches[0].License != "MIT" || !reflect.DeepEqual(got, want) {
+					t.Fatalf("%s: %v", source, summarise(m))
+				}
+			}
+		})
+	}
+}
+
+func TestONNXOnlyBoundaries(t *testing.T) {
+	s := newTestScanner(t)
+	for _, extra := range []string{"onnx/README.md", "onnx/cache.bin", "model_index.json", "onnx/deeper/model.onnx", "voices/af.pt"} {
+		t.Run(extra, func(t *testing.T) {
+			dir := t.TempDir()
+			fx.WriteFiles(t, dir, map[string][]byte{
+				"README.md":       fx.Card("license: mit"),
+				"LICENSE":         fx.Text(t, "License/MIT/pristine.txt"),
+				"onnx/model.onnx": nil,
+				extra:             []byte("{}"),
+			})
+			r := s.Scan(dir)
+			if len(r.Errors) != 0 || len(r.Models) != 2 || !r.Models[1].NeedsReview || len(r.Models[1].Texts) != 0 {
+				t.Fatalf("%v %v", r.Errors, modelNames(r))
+			}
+		})
+	}
+}
+
+func TestRejectUnverifiedModules(t *testing.T) {
+	s := newTestScanner(t)
+	for _, tc := range []struct{ name, modules, extra string }{
+		{"malformed", "[", ""},
+		{"untyped", `[{"path":"2_Dense"}]`, ""},
+		{"other", `[{"path":"2_Dense","type":"app.Dense"}]`, ""},
+		{"empty class", `[{"path":"2_Dense","type":"sentence_transformers.models."}]`, ""},
+		{"invented class", `[{"path":"2_Dense","type":"sentence_transformers.models.NotARealClass"}]`, ""},
+		{"nested class", `[{"path":"2_Dense","type":"sentence_transformers.models.Dense.extra"}]`, ""},
+		{"missing namespace", `[{"path":"2_Dense","type":"Dense"}]`, ""},
+		{"traversal", `[{"path":"../2_Dense","type":"sentence_transformers.models.Dense"}]`, ""},
+		{"unlisted", `[{"path":"other","type":"sentence_transformers.models.Dense"}]`, ""},
+		{"own card", `[{"path":"2_Dense","type":"sentence_transformers.models.Dense"}]`, "2_Dense/README.md"},
+		{"index wins", `[{"path":"2_Dense","type":"sentence_transformers.models.Dense"}]`, "model_index.json"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			files := map[string][]byte{"README.md": fx.Card("license: mit"), "LICENSE": fx.Text(t, "License/MIT/pristine.txt"), "modules.json": []byte(tc.modules), "pytorch_model.bin": nil, "2_Dense/pytorch_model.bin": nil}
+			if tc.extra != "" {
+				files[tc.extra] = []byte("{}")
+			}
+			fx.WriteFiles(t, dir, files)
+			r := s.Scan(dir)
+			if len(r.Errors) != 0 || len(r.Models) != 2 || r.Models[1].Name != "2_Dense" || !r.Models[1].NeedsReview || len(r.Models[1].Texts) != 0 {
+				t.Fatalf("%v %v", r.Errors, modelNames(r))
+			}
+		})
+	}
+}
+
+func TestCoreMLBundles(t *testing.T) {
+	s := newTestScanner(t)
+	for bundle, parts := range map[string][]string{
+		"A.mlpackage": {"Data/com.apple.CoreML/model.mlmodel", "Data/com.apple.CoreML/weights/weight.bin"},
+		"B.MLPackage": {"Data/com.apple.CoreML/model.mlmodel", "Data/com.apple.CoreML/weights/weight.bin"},
+		"C.mlmodelc":  {"coremldata.bin", "analytics/coremldata.bin", "weights/weight.bin"},
+	} {
+		for _, licensed := range []bool{false, true} {
+			dir := t.TempDir()
+			files := map[string][]byte{}
+			for _, part := range parts {
+				files[bundle+"/"+part] = nil
+			}
+			if licensed {
+				files[bundle+"/LICENSE"] = fx.Text(t, "License/MIT/pristine.txt")
+			}
+			fx.WriteFiles(t, dir, files)
+			r := s.Scan(dir)
+			if len(r.Errors) != 0 || len(r.Models) != 1 || r.Models[0].Name != bundle || len(r.Models[0].Files) != len(parts) || r.Models[0].NeedsReview == licensed {
+				t.Fatalf("%s licensed=%v %v %v", bundle, licensed, r.Errors, modelNames(r))
+			}
+		}
+	}
+}
+
+// A file that the bundle layout does not name stays a model of its own.
+func TestCoreMLBundleUnknownParts(t *testing.T) {
+	s := newTestScanner(t)
+	for _, tc := range []struct{ extra, name string }{
+		{"C.mlmodelc/weights/other.bin", "weights"},
+		{"C.mlmodelc/model/coremldata.bin", "model"},
+		{"A.mlpackage/Data/other/weight.bin", "other"},
+	} {
+		dir := t.TempDir()
+		fx.WriteFiles(t, dir, map[string][]byte{
+			"A.mlpackage/LICENSE":                             fx.Text(t, "License/MIT/pristine.txt"),
+			"A.mlpackage/Data/com.apple.CoreML/model.mlmodel": nil,
+			"C.mlmodelc/LICENSE":                              fx.Text(t, "License/MIT/pristine.txt"),
+			"C.mlmodelc/coremldata.bin":                       nil,
+			tc.extra:                                          nil,
+		})
+		r := s.Scan(dir)
+		var loose []*Model
+		for _, m := range r.Models {
+			if m.NeedsReview {
+				loose = append(loose, m)
+			}
+		}
+		if len(r.Errors) != 0 || len(r.Models) != 3 || len(loose) != 1 || loose[0].Name != tc.name || len(loose[0].Texts) != 0 {
+			t.Fatalf("%s: %v %v", tc.extra, r.Errors, modelNames(r))
+		}
+	}
+}
+
+func TestCoreMLMixedOwnership(t *testing.T) {
+	s := newTestScanner(t)
+	for _, tc := range []struct{ bundle, main, part, extra string }{
+		{"A.mlmodelc", "coremldata.bin", "weights/weight.bin", "weights/other.bin"},
+		{"B.mlmodelc", "coremldata.bin", "analytics/coremldata.bin", "analytics/zzz.bin"},
+		{"C.mlpackage", "Data/com.apple.CoreML/model.mlmodel", "Data/com.apple.CoreML/weights/weight.bin", "Data/com.apple.CoreML/weights/other.bin"},
+		{"D.mlpackage", "Data/com.apple.CoreML/model.mlmodel", "Data/com.apple.CoreML/weights/weight.bin", "Data/com.apple.CoreML/extra.bin"},
+	} {
+		t.Run(tc.bundle, func(t *testing.T) {
+			dir := t.TempDir()
+			fx.WriteFiles(t, filepath.Join(dir, tc.bundle), map[string][]byte{
+				"LICENSE": fx.Text(t, "License/MIT/pristine.txt"),
+				tc.main:   nil,
+				tc.part:   nil,
+				tc.extra:  nil,
+			})
+			r := s.Scan(dir)
+			if len(r.Errors) != 0 || len(r.Models) != 2 {
+				t.Fatalf("%v %v", r.Errors, modelNames(r))
+			}
+			bundle, loose := r.Models[0], r.Models[1]
+			var got []string
+			for _, f := range bundle.Files {
+				got = append(got, f.File)
+			}
+			want := []string{tc.main, tc.part}
+			sort.Strings(want)
+			if bundle.NeedsReview || !reflect.DeepEqual(got, want) ||
+				!loose.NeedsReview || len(loose.Texts) != 0 || len(loose.Files) != 1 ||
+				filepath.Join(loose.Path, loose.Files[0].File) != filepath.Join(dir, tc.bundle, tc.extra) {
+				t.Fatalf("bundle %v loose %v", summarise(bundle), summarise(loose))
+			}
+		})
+	}
+}
+
+func TestPipelineIndexWithTerms(t *testing.T) {
+	s := newTestScanner(t)
+	const valid = `{"_class_name":"ExamplePipeline","unet":["diffusers","UNet"],"vae":["diffusers","VAE"]}`
+	for _, tc := range []struct {
+		name, index    string
+		terms, grouped bool
+	}{
+		{"valid with terms", valid, true, true},
+		{"valid without terms", valid, false, false},
+		{"empty with terms", "{}", true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			files := map[string][]byte{
+				"README.md":                      []byte("# Pipeline"),
+				"model_index.json":               []byte(tc.index),
+				"unet/model.safetensors":         fx.Safetensors(nil),
+				"vae/model.safetensors":          fx.Safetensors(nil),
+				"models/local/model.safetensors": fx.Safetensors(nil),
+			}
+			if tc.terms {
+				files["LICENSE"] = fx.Text(t, "License/MIT/pristine.txt")
+			}
+			fx.WriteFiles(t, dir, files)
+			r := s.Scan(dir)
+			independent := r.Models
+			if tc.grouped && len(r.Models) > 0 {
+				root := r.Models[0]
+				independent = r.Models[1:]
+				if root.NeedsReview || len(root.Texts) != 1 || len(root.Files) != 2 || root.Files[0].File != "unet/model.safetensors" || root.Files[1].File != "vae/model.safetensors" {
+					t.Errorf("root %v", summarise(root))
+				}
+			}
+			if want := map[bool]int{true: 1, false: 3}[tc.grouped]; len(r.Errors) != 0 || len(independent) != want {
+				t.Fatalf("%v %v", r.Errors, modelNames(r))
+			}
+			for _, m := range independent {
+				if !m.NeedsReview || len(m.Texts) != 0 || len(m.Files) != 1 {
+					t.Errorf("independent %s %v", m.Name, summarise(m))
+				}
+			}
+		})
 	}
 }

@@ -31,6 +31,8 @@ import (
 // BOMOptions configure a CycloneDX bill of materials of the models of a
 // report.
 type BOMOptions struct {
+	// ScanStatus is an optional coverage status from the caller.
+	ScanStatus string
 	// SpecVersion is the CycloneDX version: "1.7" (the default) or "1.6",
 	// for tools that do not read 1.7 yet.
 	SpecVersion string
@@ -116,6 +118,9 @@ func BOM(r *Report, opts BOMOptions) ([]byte, error) {
 	}
 
 	meta := &bom.Metadata.Properties
+	if opts.ScanStatus != "" {
+		addProperty(meta, "soleex:scan:status", opts.ScanStatus)
+	}
 	addProperty(meta, PropertyNotice, Notice)
 	for _, s := range cat.Sources {
 		v := s.URL
@@ -396,7 +401,7 @@ func concluded(m *Model) []string {
 	}
 	for i := range m.Texts {
 		t := &m.Texts[i]
-		switch kindOf(t) {
+		switch m.kindOf(t) {
 		case textLicense:
 			if t.Result == ResultCatalogue {
 				add(t.Catalogue.License)

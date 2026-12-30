@@ -27,6 +27,8 @@ import (
 
 // CBOMOptions configure a CycloneDX cryptography bill of materials.
 type CBOMOptions struct {
+	// ScanStatus is an optional coverage status from the caller.
+	ScanStatus string
 	// SpecVersion is the CycloneDX version: "1.7" (the default) or
 	// "1.6", for tools that do not read 1.7 yet. 1.6 has no algorithm
 	// family and calls the elliptic curve "curve".
@@ -84,6 +86,9 @@ func CBOM(assets []Asset, opts CBOMOptions) ([]byte, error) {
 	})
 	if err != nil {
 		return nil, fmt.Errorf("cryptography: %v", err)
+	}
+	if opts.ScanStatus != "" {
+		bom.Metadata.Properties = append(bom.Metadata.Properties, cyclonedx.Property{Name: "soleex:scan:status", Value: opts.ScanStatus})
 	}
 	spec := bom.SpecVersion
 	var sources []string

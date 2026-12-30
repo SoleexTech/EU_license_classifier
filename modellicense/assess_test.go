@@ -217,6 +217,9 @@ func TestTri(t *testing.T) {
 		{"below", above(1, 2), no},
 		{"at the figure", above(1, 1), unknown},
 		{"EU in EU", inRegions("EU", []string{"EU"}), yes},
+		{"unassigned country", inRegions("ZZ", []string{"EU"}), unknown},
+		{"UK alias", inRegions("GB", []string{"UK"}), yes},
+		{"Greece alias", inRegions("EL", []string{"EU"}), yes},
 		{"NL in EU", inRegions("nl", []string{"EU"}), yes},
 		{"CH in EU", inRegions("CH", []string{"EU"}), no},
 		{"EU in DE", inRegions("EU", []string{"DE"}), unknown},
@@ -252,9 +255,11 @@ func TestParseProfile(t *testing.T) {
 		t.Errorf("empty profile: %+v, %v", p, err)
 	}
 	for _, tc := range []struct{ in, want string }{
+		{`{"principal_place_of_business": "ZZ"}`, "not a recognized country code"},
+		{`{"places_of_use": ["ZZ"]}`, "not a recognized country code"},
 		{`{"revenue": 1}`, `unknown field "revenue"`},
-		{`{"principal_place_of_business": "Netherlands"}`, "not a two-letter country code"},
-		{`{"places_of_use": ["EU", "Europe"]}`, "not a two-letter country code"},
+		{`{"principal_place_of_business": "Netherlands"}`, "not a recognized country code"},
+		{`{"places_of_use": ["EU", "Europe"]}`, "not a recognized country code"},
 		{`{"monthly_active_users": -1}`, "negative"},
 		{`{"commercial_use": "yes"}`, "commercial_use"},
 		{`[]`, "profile"},

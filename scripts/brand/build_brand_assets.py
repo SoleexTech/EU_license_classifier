@@ -677,10 +677,10 @@ MINDMAP = [
         "Network clause (AGPL, EUPL, OSL)",
     ], set()),
     ("left", "lock", "Cryptography", "identify_cryptography", [
-        "Algorithms and protocols in Go code",
+        "Algorithms and protocols in Go, Python",
         "Broken, insecure, deprecated: quoted",
         "Quantum: vulnerable, hybrid, resistant",
-        "61 official Go packages catalogued",
+        "61 Go packages, 32 Python modules",
     ], set()),
     ("left", "chip", "Model licenses", "identify_model_license", [
         "Open-weight AI models on disk",

@@ -14,7 +14,7 @@ shows where the code and the data of each one live.
 | --- | --- |
 | A file whose license is classified wrongly, or not at all | Open a **Misclassification** issue with the file (or the relevant excerpt) and the licence you expected. |
 | A licence that should be recognised | Open a **License request** issue with its SPDX identifier and a link to its official text. |
-| Go code whose cryptography is reported wrongly, or missed | Open a **Bug report** issue with the smallest Go file that shows it and the output of `identify_cryptography -json`. |
+| Go or Python code whose cryptography is reported wrongly, or missed | Open a **Bug report** issue with the smallest file that shows it and the output of `identify_cryptography -json`. |
 | A model whose license is read wrongly, or a model license that is not in the catalogue | Open a **Bug report** issue with the model's name and revision, a link to the publisher's own copy of the license, and the output of `identify_model_license -json`. Do not paste the text of a custom model license. |
 | A fix, a new licence text or a new catalogue entry | Open a pull request (see below). |
 | A security problem | Follow [SECURITY.md](SECURITY.md); do not open a public issue. |
@@ -90,14 +90,17 @@ under the Apache-2.0 license; see [scripts/brand](scripts/brand/README.md).
 - **Do not weaken the self-match guard** to make a test pass. If
   `TestCorpusSelfMatch` fails, two corpus texts are competing; explain the
   case in the pull request.
-- **Change the generator, not its output.** `cryptography/catalog.json`,
+- **Change the generator, not its output.** `cryptography/catalog/*.json`,
   `modellicense/catalog.json`, `licensetype/licenses.json` and the images
   are generated. The table in
   [docs/architecture.md](docs/architecture.md#where-to-change-what) says
   which file to edit for each.
-- **Cryptography facts come from the Go documentation.** A new mapping in
-  `scripts/cryptography/mapping.json` names what the documentation of the
-  package says; see [docs/cryptography.md](docs/cryptography.md).
+- **Cryptography facts come from the documentation of the library.** A new
+  mapping in `scripts/cryptography/mapping.json` (Go) or
+  `scripts/cryptography/languages/` (Python) names what the documentation
+  says, and a notice quotes its sentences; see
+  [docs/cryptography.md](docs/cryptography.md). To add a language, follow
+  [docs/architecture.md](docs/architecture.md#adding-a-language-to-the-cryptography-scanner).
 - **Never commit the text of a custom model license** (Llama, Gemma, Qwen
   and the like). Their publishers do not allow copying the text on its own.
   A catalogue entry pins the publisher's copy by URL and SHA-256 and holds
