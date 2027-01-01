@@ -81,6 +81,39 @@ Text of the module.  It has two sentences.
         Not used any more.
 `
 
+// contentsPage is a page with tables of contents, in the forms the real pages
+// use.
+const contentsPage = `Example
+=======
+
+.. toctree::
+    :maxdepth: 2
+    :caption: The ciphers
+
+    ciphers
+    The project <about/index>
+
+Text between the tables.
+
+.. toctree::
+
+   /about/license.rst
+`
+
+func TestRSTContents(t *testing.T) {
+	for name, want := range map[string][]string{
+		"index.rst":       {"ciphers.rst", "about/index.rst", "about/license.rst"},
+		"guide/index.rst": {"guide/ciphers.rst", "guide/about/index.rst", "about/license.rst"},
+	} {
+		if got := newRSTPage(contentsPage).contents(name); !reflect.DeepEqual(got, want) {
+			t.Errorf("the contents of %s = %q, want %q", name, got, want)
+		}
+	}
+	if got := newRSTPage(page).contents("ciphers.rst"); len(got) != 0 {
+		t.Errorf("the contents of a page without a table = %q", got)
+	}
+}
+
 func parsePage(t *testing.T) map[string]*rstModule {
 	t.Helper()
 	p := newRSTPage(page)

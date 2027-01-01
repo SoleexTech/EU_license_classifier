@@ -40,6 +40,8 @@ import (
 // described once for all these languages. The generator checks that
 //
 //   - every page has the SHA-256 the mapping records;
+//   - every page that the documentation's tables of contents lead to is
+//     read, or left out with a reason;
 //   - every module a page documents is mapped or excluded with a reason,
 //     and every name of a mapped module is mapped or skipped, unless the
 //     mapping says why the rest of the module is left out;
@@ -63,6 +65,10 @@ type documentedMapping struct {
 	// Documents lists the pages of each source: their path under the URL of
 	// the source, and their SHA-256.
 	Documents map[string]map[string]string `json:"documents"`
+	// Omitted gives the reason for each page that the tables of contents of
+	// a source lead to and that is not read. The pages below it are left
+	// out with it.
+	Omitted map[string]map[string]string `json:"omitted,omitempty"`
 	// Excluded gives the reason for each module that the pages document and
 	// the catalogue leaves out.
 	Excluded map[string]string `json:"excluded"`
@@ -78,6 +84,9 @@ type documentedSource struct {
 	// URL is where the pages are. It holds the version, so that a page
 	// cannot change.
 	URL string `json:"url"`
+	// Contents is the page whose table of contents leads to every other
+	// page, or to those of the chapter on cryptography.
+	Contents string `json:"contents"`
 }
 
 // documentedNames is a table of names: each name stands for the identifier
@@ -284,6 +293,7 @@ func (b *languageBuilder) build(cache string) (*cryptography.LanguageCatalog, er
 			titles["/"+strings.TrimSuffix(name, path.Ext(name))] = pages[name].title
 			lc.Documents = append(lc.Documents, cryptography.Document{Source: source, URL: src.URL + name, SHA256: m.Documents[source][name]})
 		}
+		b.contents(source, src.Contents, pages)
 		modules := map[string]*rstModule{}
 		for _, name := range sortedKeys(pages) {
 			pages[name].modules(modules, titles)
@@ -366,14 +376,57 @@ func (b *languageBuilder) build(cache string) (*cryptography.LanguageCatalog, er
 	return lc, nil
 }
 
+// contents follows the tables of contents of a documentation, from the page
+// start. Each page they list must be read, or left out with a reason: a page
+// that a later release adds must not go unnoticed.
+func (b *languageBuilder) contents(source, start string, pages map[string]*rstPage) {
+	if pages[start] == nil {
+		b.fail("source %s: the page with the table of contents, %q, is not one of its documents", source, start)
+		return
+	}
+	omitted := b.m.Omitted[source]
+	listed := map[string]bool{start: true}
+	for queue := []string{start}; len(queue) > 0; queue = queue[1:] {
+		for _, name := range pages[queue[0]].contents(queue[0]) {
+			if listed[name] {
+				continue
+			}
+			listed[name] = true
+			switch {
+			case pages[name] != nil:
+				queue = append(queue, name)
+			case omitted[name] == "":
+				b.fail("source %s: the page %s is neither read nor left out with a reason", source, name)
+			}
+		}
+	}
+	for _, name := range sortedKeys(omitted) {
+		if !listed[name] || pages[name] != nil {
+			b.fail("source %s: the page %s is left out, but it is read or no table of contents lists it", source, name)
+		}
+	}
+}
+
 // module builds one module of the catalogue.
 func (b *languageBuilder) module(name string, mm *documentedModule) *cryptography.Module {
 	doc := b.modules[name]
 	out := &cryptography.Module{Source: mm.Source, Symbols: map[string]*cryptography.Spec{}}
+	// A class of which an attribute is mapped is a list of algorithms
+	// (KEM.X25519): each of its attributes is then a name to decide on.
+	lists := map[string]bool{}
+	for n := range mm.Symbols {
+		if d := doc.decls[n]; d != nil && !d.top && d.kind == "attribute" {
+			lists[n[:strings.LastIndex(n, ".")]] = true
+		}
+	}
+	toDecide := func(n string) bool {
+		d := doc.decls[n]
+		return d != nil && (d.top || d.kind == "attribute" && lists[n[:strings.LastIndex(n, ".")]])
+	}
 	skipped := map[string]bool{}
 	for _, n := range mm.Skipped {
 		skipped[n] = true
-		if d := doc.decls[n]; d == nil || !d.top {
+		if !toDecide(n) {
 			b.fail("%s: skipped name %s is not declared by the documentation", name, n)
 		}
 		if mm.Symbols[n] != nil {
@@ -381,8 +434,8 @@ func (b *languageBuilder) module(name string, mm *documentedModule) *cryptograph
 		}
 	}
 	if mm.Rest == "" {
-		for n, d := range doc.decls {
-			if d.top && mm.Symbols[n] == nil && !skipped[n] {
+		for n := range doc.decls {
+			if toDecide(n) && mm.Symbols[n] == nil && !skipped[n] {
 				b.fail("%s: %s is neither mapped nor skipped", name, n)
 			}
 		}

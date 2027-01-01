@@ -278,9 +278,11 @@ var fixtureCases = map[string][]fixtureCase{
 		{"ciphers.py", 58, "AES-CBC", "", "cbc"},              // the cipher and the mode are in variables
 		{"ciphers.py", 63, "AES-256-GCM", "", "gcm"},          // key = AESGCM.generate_key(bit_length=256)
 		{"ciphers.py", 70, "CMAC-AES", "", ""},
-		{"pubkey.py", 11, "RSA-2048", "", ""}, // key_size=2048
-		{"pubkey.py", 12, "RSA-4096", "", ""}, // RSA_BITS = 4096
-		{"pubkey.py", 13, "RSA", "", ""},      // the size is a parameter
+		{"ciphers.py", 79, "Cobblestone-128", "", ""},
+		{"ciphers.py", 86, "AES-256-CFB8", "deprecated", "cfb"}, // the notice of the decrepit modes
+		{"pubkey.py", 11, "RSA-2048", "", ""},                   // key_size=2048
+		{"pubkey.py", 12, "RSA-4096", "", ""},                   // RSA_BITS = 4096
+		{"pubkey.py", 13, "RSA", "", ""},                        // the size is a parameter
 		{"pubkey.py", 20, "RSA-PKCS1-1.5", "deprecated", ""},
 		{"pubkey.py", 21, "RSA-OAEP-SHA-256", "", ""},
 		{"pubkey.py", 27, "EC-P-384", "", ""},                     // curve=ec.SECP384R1()
@@ -297,6 +299,12 @@ var fixtureCases = map[string][]fixtureCase{
 		{"names.py", 23, "RSA-3072", "", ""},       // import ... as rsa_keys
 		{"names.py", 24, "AES-128-CBC", "", "cbc"}, // KEY = b"0123456789abcdef"
 		{"names.py", 30, "RSA", "", ""},            // bits is assigned twice
+		{"postquantum.py", 14, "ML-KEM-768", "", ""},
+		{"postquantum.py", 20, "ML-DSA-87", "", ""},        // a type hint
+		{"postquantum.py", 28, "DHKEM-Curve25519", "", ""}, // the KEM of an HPKE suite
+		{"postquantum.py", 33, "ML-KEM-1024", "", ""},
+		{"postquantum.py", 38, "MLKEM768-X25519", "", ""}, // kem=KEM.MLKEM768_X25519
+		{"postquantum.py", 44, "MLDSA44-Ed25519", "", ""}, // the SSH key of two algorithms
 	},
 }
 
@@ -836,6 +844,62 @@ func f(iv []byte) {
 		default:
 			t.Errorf("unexpected asset %+v", a)
 		}
+	}
+}
+
+// TestPostQuantumAssets checks that a project in Go and Python has one asset
+// for each post-quantum or hybrid algorithm, and for each part of HPKE, with
+// the places of both languages.
+func TestPostQuantumAssets(t *testing.T) {
+	findings := append(scan(t, `import ("crypto/ecdh"; "crypto/hpke"; "crypto/mldsa"; "crypto/mlkem")
+func f() {
+	mlkem.GenerateKey768()
+	mlkem.GenerateKey1024()
+	mldsa.GenerateKey(mldsa.MLDSA44())
+	mldsa.GenerateKey(mldsa.MLDSA65())
+	mldsa.GenerateKey(mldsa.MLDSA87())
+	hpke.NewSender(nil, hpke.HKDFSHA256(), hpke.AES128GCM(), nil)
+	hpke.DHKEM(ecdh.X25519())
+	hpke.DHKEM(ecdh.P256())
+	hpke.DHKEM(ecdh.P384())
+	hpke.DHKEM(ecdh.P521())
+	hpke.MLKEM768X25519()
+	hpke.MLKEM1024P384()
+	hpke.HKDFSHA384()
+	hpke.HKDFSHA512()
+	hpke.AES256GCM()
+	hpke.ChaCha20Poly1305()
+}`), scanPython(t, `from cryptography.hazmat.primitives.asymmetric import mldsa, mlkem
+from cryptography.hazmat.primitives.hpke import AEAD, KDF, KEM, Suite
+
+mlkem.MLKEM768PrivateKey.generate()
+mlkem.MLKEM1024PrivateKey.generate()
+mldsa.MLDSA44PrivateKey.generate()
+mldsa.MLDSA65PrivateKey.generate()
+mldsa.MLDSA87PrivateKey.generate()
+Suite(KEM.X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
+Suite(KEM.P256, KDF.HKDF_SHA384, AEAD.AES_256_GCM)
+Suite(KEM.P384, KDF.HKDF_SHA512, AEAD.CHACHA20_POLY1305)
+SUITES = [KEM.P521, KEM.MLKEM768_X25519, KEM.MLKEM1024_P384]
+`)...)
+	want := strings.Fields(`AES-128-GCM AES-256-GCM ChaCha20-Poly1305
+		DHKEM-Curve25519 DHKEM-P-256 DHKEM-P-384 DHKEM-P-521
+		HKDF-SHA-256 HKDF-SHA-384 HKDF-SHA-512 HPKE
+		ML-DSA-44 ML-DSA-65 ML-DSA-87 ML-KEM-1024 ML-KEM-768
+		MLKEM1024-P384 MLKEM768-X25519`)
+	var got []string
+	for _, a := range Group(findings) {
+		got = append(got, a.Name)
+		languages := map[string]bool{}
+		for _, o := range a.Occurrences {
+			languages[o.Language] = true
+		}
+		if len(languages) != 2 {
+			t.Errorf("%s is an asset of %v only: %+v", a.Name, languages, a.Properties)
+		}
+	}
+	if strings.Join(got, " ") != strings.Join(want, " ") {
+		t.Errorf("assets\n%v, want\n%v", got, want)
 	}
 }
 

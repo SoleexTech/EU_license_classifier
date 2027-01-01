@@ -121,7 +121,7 @@ tool and its exact exit rules. To call the scanners from Go code, see the
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mindmap-dark.svg">
-    <img alt="Mind map of EU_license_classifier. Software licenses (identify_license): license texts with a confidence of 0.8 to 1.0, notices and copyright lines in source files, SPDX tags parsed and checked, license type from permissive to network copyleft, network clauses. Cryptography (identify_cryptography): algorithms and protocols in Go and Python code; broken, insecure and deprecated ones quoted from the documentation; quantum risk (vulnerable, hybrid, resistant); 61 Go packages and 32 Python modules catalogued. Model licenses (identify_model_license): open-weight AI models on disk; Hugging Face, GGUF, safetensors and Ollama; 73 custom licenses identified by fingerprint; the conditions that apply to your company; the EU AI Act open-source flag. Use: three command-line tools, a Go library for each scanner, data embedded so it works offline, exit status for CI. Corpus: 346 licenses, 430 texts and 88 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Output: SPDX ID, type, confidence and lines; text or JSON; CycloneDX CBOM and model BOM; 86 SPDX exceptions and typed expressions. Trust: 141 regression scenarios, 518 corpus self-matches, fuzz-tested parsers and file readers, measured on 700 real components. Pipeline: license detection covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
+    <img alt="Mind map of EU_license_classifier. Software licenses (identify_license): license texts with a confidence of 0.8 to 1.0, notices and copyright lines in source files, SPDX tags parsed and checked, license type from permissive to network copyleft, network clauses. Cryptography (identify_cryptography): algorithms and protocols in Go and Python code; broken, insecure and deprecated ones quoted from the documentation; quantum risk (vulnerable, hybrid, resistant); 61 Go packages and 38 Python modules catalogued. Model licenses (identify_model_license): open-weight AI models on disk; Hugging Face, GGUF, safetensors and Ollama; 73 custom licenses identified by fingerprint; the conditions that apply to your company; the EU AI Act open-source flag. Use: three command-line tools, a Go library for each scanner, data embedded so it works offline, exit status for CI. Corpus: 346 licenses, 430 texts and 88 notices; EUPL-1.2 in all 23 EU languages; CeCILL B, C and 2.x, LiLiQ, Etalab; source and SHA-256 of every text. Output: SPDX ID, type, confidence and lines; text or JSON; CycloneDX CBOM and model BOM; 86 SPDX exceptions and typed expressions. Trust: 141 regression scenarios, 518 corpus self-matches, fuzz-tested parsers and file readers, measured on 700 real components. Pipeline: license detection covers stage 1 (tags) and stage 2 (text matching) of five." src=".github/assets/mindmap-light.svg" width="100%">
   </picture>
 </p>
 
@@ -439,7 +439,7 @@ In each language it reads the uses of the official cryptography libraries:
 | Language | Libraries |
 | --- | --- |
 | Go | The standard library's `crypto/...` packages and `golang.org/x/crypto`, 61 packages in all |
-| Python | The standard library (`hashlib`, `hmac`, `secrets`, `ssl`, `os.urandom`) and the [`cryptography`](https://cryptography.io/) package, 32 modules in all |
+| Python | The standard library (`hashlib`, `hmac`, `secrets`, `ssl`, `os.urandom`) and the [`cryptography`](https://cryptography.io/) package, 38 modules in all |
 
 It reads the code as text. Nothing is compiled and nothing is run. A
 project written in both languages gets one report.
@@ -466,7 +466,8 @@ go/protocols.go:21:3 TLS without certificate verification (protocol: tls, status
 go/pubkey.go:21:13 RSA-2048 (pke, quantum: vulnerable, symbol: crypto/rsa.GenerateKey)
 go/pubkey.go:31:2 ML-KEM-768 (kem, quantum: resistant, symbol: crypto/mlkem.GenerateKey768)
 python/ciphers.py:19:14 AES-256-GCM (ae, mode: gcm, symbol: cryptography.hazmat.primitives.ciphers.Cipher)
-python/hashes.py:14:5 MD5 (hash, status: insecure, symbol: hashlib.md5)
+python/hashes.py:14:5 MD5 (hash, status: insecure, symbol: hashlib.md5, usedforsecurity: false)
+python/postquantum.py:22:14 ML-DSA-65 (signature, quantum: resistant, symbol: cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PrivateKey)
 python/protocols.py:23:27 TLS without certificate verification (protocol: tls, status: insecure, symbol: ssl.CERT_NONE)
 python/pubkey.py:11:13 RSA-2048 (pke, quantum: vulnerable, symbol: cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key)
 ...
@@ -480,8 +481,8 @@ Notices from the documentation:
     In this mode, TLS is susceptible to machine-in-the-middle attacks unless custom verification is used. (crypto/tls.Config.InsecureSkipVerify)
   ...
 
-148 uses of 79 algorithms and 13 protocols in 6 Go files and 6 Python files.
-Assets: 5 broken, 14 insecure, 10 deprecated, 24 quantum-vulnerable, 2 quantum-hybrid, 2 quantum-resistant.
+175 uses of 92 algorithms and 13 protocols in 6 Go files and 7 Python files.
+Assets: 5 broken, 14 insecure, 11 deprecated, 25 quantum-vulnerable, 5 quantum-hybrid, 6 quantum-resistant.
 ```
 
 How to read it:

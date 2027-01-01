@@ -23,9 +23,9 @@ import (
 	"github.com/SoleexTech/EU_license_classifier/cryptography"
 )
 
-// problemsOf builds the catalogue of the test page (see rst_test.go) with a
+// problemsOf builds the catalogue of the test pages (see rst_test.go) with a
 // mapping that the generator accepts, after change has altered it, and
-// returns what the generator refuses. The page comes from a cache folder
+// returns what the generator refuses. The pages come from a cache folder
 // made for the test: nothing is downloaded.
 func problemsOf(t *testing.T, change func(m *documentedMapping)) []string {
 	t.Helper()
@@ -34,17 +34,22 @@ func problemsOf(t *testing.T, change func(m *documentedMapping)) []string {
 		t.Fatal(err)
 	}
 	cache := t.TempDir()
-	file := filepath.Join(cache, "example@1.0", "ciphers.rst")
-	if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(file, []byte(page), 0600); err != nil {
-		t.Fatal(err)
+	documents := map[string]string{}
+	for name, text := range map[string]string{"ciphers.rst": page, "index.rst": contentsPage} {
+		file := filepath.Join(cache, "example@1.0", name)
+		if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+		documents[name] = digest([]byte(text))
 	}
 	m := &documentedMapping{
 		Language:  "example",
-		Sources:   map[string]*documentedSource{"example": {Version: "1.0", URL: "https://example.invalid/1.0/"}},
-		Documents: map[string]map[string]string{"example": {"ciphers.rst": digest([]byte(page))}},
+		Sources:   map[string]*documentedSource{"example": {Version: "1.0", URL: "https://example.invalid/1.0/", Contents: "index.rst"}},
+		Documents: map[string]map[string]string{"example": documents},
+		Omitted:   map[string]map[string]string{"example": {"about/index.rst": "about the project", "about/license.rst": "the license"}},
 		Excluded:  map[string]string{"example.other": "not cryptography"},
 		Modules: map[string]*documentedModule{"example.ciphers": {
 			Source:  "example",
@@ -129,6 +134,28 @@ func TestDocumentedRefusals(t *testing.T) {
 		{"an algorithm that is not described", func(m *documentedMapping) {
 			symbols(m)["derive"].Is = "scrypt"
 		}, `derive: algorithms.json has no "scrypt"`},
+		{"a page that the table of contents lists and nobody decided on", func(m *documentedMapping) {
+			delete(m.Omitted["example"], "about/index.rst")
+		}, "the page about/index.rst is neither read nor left out with a reason"},
+		{"a page left out without a reason", func(m *documentedMapping) {
+			m.Omitted["example"]["about/index.rst"] = ""
+		}, "the page about/index.rst is neither read nor left out with a reason"},
+		{"a page left out that is read", func(m *documentedMapping) {
+			m.Omitted["example"]["ciphers.rst"] = "about ciphers"
+		}, "the page ciphers.rst is left out, but it is read or no table of contents lists it"},
+		{"a page left out that no table of contents lists", func(m *documentedMapping) {
+			m.Omitted["example"]["about/gone.rst"] = "removed"
+		}, "the page about/gone.rst is left out, but it is read or no table of contents lists it"},
+		{"a source without a page with its table of contents", func(m *documentedMapping) {
+			m.Sources["example"].Contents = ""
+		}, `the page with the table of contents, "", is not one of its documents`},
+		{"one attribute of a class that is mapped and one that is not", func(m *documentedMapping) {
+			symbols(m)["Box.size"] = &documentedEntry{Is: "PBKDF2"}
+		}, "Box.mode is neither mapped nor skipped"},
+		{"one attribute of a class that is mapped and one that is skipped", func(m *documentedMapping) {
+			symbols(m)["Box.size"] = &documentedEntry{Is: "PBKDF2"}
+			m.Modules["example.ciphers"].Skipped = []string{"LIMIT", "second", "Box.mode"}
+		}, ""},
 		{"a module of the page that is not mapped", func(m *documentedMapping) {
 			delete(m.Excluded, "example.other")
 		}, "module example.other is neither mapped nor excluded"},

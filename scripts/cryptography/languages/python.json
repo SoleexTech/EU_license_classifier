@@ -3,15 +3,18 @@
   "sources": {
     "cpython": {
       "version": "v3.15.3",
-      "url": "https://raw.githubusercontent.com/python/cpython/v3.15.3/Doc/library/"
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.15.3/Doc/library/",
+      "contents": "crypto.rst"
     },
     "pyca/cryptography": {
       "version": "51.0.1",
-      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/"
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/",
+      "contents": "index.rst"
     }
   },
   "documents": {
     "cpython": {
+      "crypto.rst": "b7d45eb2b2214684202a0a4e8d7ed66c880d78c001e8eb7bbbe749fe7fe94614",
       "hashlib.rst": "5ade4bfe1cdd344c31716bcc6910674d332bb231057132f020b343817f3cf663",
       "hmac.rst": "7387051710b404e0a8a803dd7f6b5cc41ae374a05d55008ddd3433bdab667330",
       "os.rst": "644e73ec86eaf13f22175858106c30ce76aafbd55861f31e627f8b5bb378678a",
@@ -19,30 +22,68 @@
       "ssl.rst": "c65ce65f5f12fc25a10fec832f469e495f9a795d5009a31066f04ad676a103c5"
     },
     "pyca/cryptography": {
+      "cobblestone.rst": "c0508bdaef60ab518e85478fb9dc43ce9d06ccbe30bea5ca6c2c2e934d5ea4aa",
       "fernet.rst": "97668db1afc8e3ba8030e8389efdf7a8984d3b2d948d12552e3b9c4ebad3e90b",
       "hazmat/decrepit/ciphers.rst": "d3a530a43f27918ca8a65a3793221f3347cc7287c4115407dccc59ed87ccbf52",
       "hazmat/decrepit/index.rst": "e72d5a4fe15131c3962157c55fedc16227632cbb323a5c19d02f39c07b9635f0",
+      "hazmat/decrepit/modes.rst": "387fa997409fea8bbfeb0ff822156223bb84203bffa62ec27d2d56e404b4d2b2",
       "hazmat/primitives/aead.rst": "d3abf9001e845817c1f34535155469ae9effb002458051a8b8eb0adbd3af329c",
       "hazmat/primitives/asymmetric/dh.rst": "8aaf15e8e64a8c7cb872bf78fd943a690858cda21c6c74c789c6fe1a5902c829",
       "hazmat/primitives/asymmetric/dsa.rst": "a9bf6cf344a5efea1e2a9a4c72c6ab8c39241860a338c0fe9830ca8340680d02",
       "hazmat/primitives/asymmetric/ec.rst": "acc779da8e80a9f9a4694eb459c4321f4b7563d47718c5fbe799c886e0d87daa",
       "hazmat/primitives/asymmetric/ed25519.rst": "54d8d57d136b344092137ee5213c752352bf4da4da7dc12b62ba10e461156b97",
       "hazmat/primitives/asymmetric/ed448.rst": "8bde64ac9e65fa853e8ea95eb55583c284880a62397433ff035b8c8232f574f5",
+      "hazmat/primitives/asymmetric/index.rst": "88bb532fe51a8ab334355d3b081247ae88fa3e4f1e6fc2ac3c6cfdab66bb57e9",
+      "hazmat/primitives/asymmetric/mldsa.rst": "4cdf585dd4339dcf8e8f2ecd08d251fa88a426301cdc697d34c65f7a5b080dcd",
+      "hazmat/primitives/asymmetric/mlkem.rst": "c15dc29e52aa0343759caa4378c36d92894cea04c26a4672cd57df8b0f67b6b2",
       "hazmat/primitives/asymmetric/rsa.rst": "f7d47e956dbe725ceb98704dcb4ef539f612b322d5298bba2c253fa088deae7c",
+      "hazmat/primitives/asymmetric/serialization.rst": "259e0367b72ba50f195fe3daf1bc0ffdb344758d88f21ef1fb2659afcfe20666",
       "hazmat/primitives/asymmetric/x25519.rst": "ca0232043fbe1677df17c405e5ddfd82cc12a5d4365654123898f45027153677",
       "hazmat/primitives/asymmetric/x448.rst": "d26cb93b1d9799c419052f91af414fed6a90675a38479670043ab69b0f7bb921",
       "hazmat/primitives/cryptographic-hashes.rst": "5ad4bed1e0235f5567d9a53fb8d0d14bfe63af8f4a41a0342e2c0833fea14ace",
+      "hazmat/primitives/hpke.rst": "769904abdef6f8791880614d3314f0231f4c77dd8c3ab10f9958e60387943b1a",
+      "hazmat/primitives/index.rst": "619f4ee87aba8a1a197c17b946e7cb36b449c457e8614bfc1447f3cc93e4c69c",
       "hazmat/primitives/key-derivation-functions.rst": "047293e90319979d5987efdf93a7855b9627833de505d4b2ee72d68fcf18e354",
       "hazmat/primitives/keywrap.rst": "60fbc794d52c997ae6c66ec6bdc8d5a40ec451e2988b60666e08f8278e170e51",
       "hazmat/primitives/mac/cmac.rst": "8c4e19817b8ecb6807c34c2e01d3e630cbd296d26b9842c1f9ebdb971759c403",
       "hazmat/primitives/mac/hmac.rst": "8ff6935f339678d06d36ecad759a1698a03745977f75876e8119540a72e90ee8",
+      "hazmat/primitives/mac/index.rst": "c5027f8553734472865b49244f4a2e16aee8329dab297aa052da0d63e4da37d6",
       "hazmat/primitives/mac/poly1305.rst": "a797328e8ec6d8070a30b0e24099b55fb4521617a8e9de6754eb881bae6240df",
-      "hazmat/primitives/symmetric-encryption.rst": "d9a0c61d8d49e6d1d7660f75c8b38411cf94c0198aeffad45922c20203ffc805"
+      "hazmat/primitives/symmetric-encryption.rst": "d9a0c61d8d49e6d1d7660f75c8b38411cf94c0198aeffad45922c20203ffc805",
+      "index.rst": "a57c2ba817ce53d0e437b98218652629b108168d726a19bcaca7920d9094431b"
+    }
+  },
+  "omitted": {
+    "pyca/cryptography": {
+      "api-stability.rst": "about the project; names no algorithm",
+      "changelog.rst": "about the project; names no algorithm",
+      "community.rst": "about the project; names no algorithm",
+      "development/index.rst": "about the project; names no algorithm",
+      "doing-a-release.rst": "about the project; names no algorithm",
+      "exceptions.rst": "exceptions name no algorithm",
+      "faq.rst": "about the project; names no algorithm",
+      "glossary.rst": "about the project; names no algorithm",
+      "hazmat/asn1/index.rst": "encodes and decodes ASN.1; names no algorithm",
+      "hazmat/primitives/asymmetric/cloudhsm.rst": "an example of a key held by another service; declares no name",
+      "hazmat/primitives/asymmetric/utils.rst": "encodes signatures and takes hashed data; names no algorithm",
+      "hazmat/primitives/constant-time.rst": "compares two values; names no algorithm",
+      "hazmat/primitives/padding.rst": "fills the last block of a cipher; the cipher is reported",
+      "hazmat/primitives/twofactor.rst": "one-time passwords: not catalogued, but the hash they are made with is reported",
+      "installation.rst": "about the project; names no algorithm",
+      "limitations.rst": "about the project; names no algorithm",
+      "openssl.rst": "the OpenSSL library under the package, not an algorithm",
+      "random-numbers.rst": "recommends os.urandom and secrets, which the pages of CPython document",
+      "security.rst": "about the project; names no algorithm",
+      "statements/index.rst": "about the project; names no algorithm",
+      "x509/index.rst": "X.509 certificates: not catalogued, but the hash and the key that a program signs one with are reported"
     }
   },
   "excluded": {
     "cryptography.exceptions": "exceptions name no algorithm",
-    "cryptography.hazmat.primitives.kdf": "the interface of the key derivation functions; each function is in its own module"
+    "cryptography.hazmat.primitives.asymmetric.types": "names for a key of any kind, for type hints; they name no algorithm",
+    "cryptography.hazmat.primitives.kdf": "the interface of the key derivation functions; each function is in its own module",
+    "cryptography.hazmat.primitives.serialization.pkcs12": "reads and writes key files; the encryption of a file with a password is not catalogued",
+    "cryptography.hazmat.primitives.serialization.pkcs7": "signs and encrypts messages; the hash, the key and the cipher that a program gives are reported"
   },
   "names": {
     "hash": {
@@ -138,6 +179,16 @@
         "MultiFernet": {"is": "Fernet", "functions": ["encrypt", "decrypt"]}
       }
     },
+    "cryptography.cobblestone": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "Cobblestone128Encryptor": {"is": "Cobblestone-128", "functions": ["encrypt"]},
+        "Cobblestone128Encryptor.generate_key": {"is": "Cobblestone-128", "functions": ["keygen"]},
+        "Cobblestone128Decryptor": {"is": "Cobblestone-128", "functions": ["decrypt"]},
+        "Cobblestone256Encryptor": {"is": "Cobblestone-256", "functions": ["encrypt"]},
+        "Cobblestone256Decryptor": {"is": "Cobblestone-256", "functions": ["decrypt"]}
+      }
+    },
     "cryptography.hazmat.primitives.hashes": {
       "source": "pyca/cryptography",
       "skipped": ["HashAlgorithm", "ExtendableOutputFunction", "HashContext"],
@@ -211,6 +262,15 @@
         "SEED": {"is": "SEED"},
         "Blowfish": {"is": "Blowfish", "notices": [{"status": "insecure", "quote": "It is known to be susceptible to attacks when using weak keys. The author has recommended that users of Blowfish move to newer algorithms."}]},
         "IDEA": {"is": "IDEA", "notices": [{"status": "insecure", "quote": "This cipher is susceptible to attacks when using weak keys. It is recommended that you do not use this cipher for new applications."}]}
+      }
+    },
+    "cryptography.hazmat.decrepit.ciphers.modes": {
+      "source": "pyca/cryptography",
+      "notices": [{"status": "deprecated", "quote": "These modes should not be used unless necessary for backwards compatibility or interoperability with legacy systems. Their use is strongly discouraged."}],
+      "symbols": {
+        "OFB": {"is": "{block}-OFB", "inherit": ["block"]},
+        "CFB": {"is": "{block}-CFB", "inherit": ["block"]},
+        "CFB8": {"is": "{block}-CFB8", "inherit": ["block"]}
       }
     },
     "cryptography.hazmat.primitives.ciphers.aead": {
@@ -329,6 +389,62 @@
       "symbols": {
         "X448PrivateKey": {"is": "x448", "functions": ["keygen"]},
         "X448PublicKey": {"is": "x448"}
+      }
+    },
+    "cryptography.hazmat.primitives.asymmetric.mlkem": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "MLKEM768PrivateKey": {"is": "ML-KEM-768", "functions": ["keygen", "decapsulate"]},
+        "MLKEM768PublicKey": {"is": "ML-KEM-768", "functions": ["encapsulate"]},
+        "MLKEM1024PrivateKey": {"is": "ML-KEM-1024", "functions": ["keygen", "decapsulate"]},
+        "MLKEM1024PublicKey": {"is": "ML-KEM-1024", "functions": ["encapsulate"]}
+      }
+    },
+    "cryptography.hazmat.primitives.asymmetric.mldsa": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "MLDSA44PrivateKey": {"is": "ML-DSA-44", "functions": ["keygen", "sign"]},
+        "MLDSA44PublicKey": {"is": "ML-DSA-44", "functions": ["verify"]},
+        "MLDSA65PrivateKey": {"is": "ML-DSA-65", "functions": ["keygen", "sign"]},
+        "MLDSA65PublicKey": {"is": "ML-DSA-65", "functions": ["verify"]},
+        "MLDSA87PrivateKey": {"is": "ML-DSA-87", "functions": ["keygen", "sign"]},
+        "MLDSA87PublicKey": {"is": "ML-DSA-87", "functions": ["verify"]},
+        "MLDSAMuHasher": {"is": "ML-DSA"}
+      }
+    },
+    "cryptography.hazmat.primitives.hpke": {
+      "source": "pyca/cryptography",
+      "skipped": ["KEM", "KDF", "AEAD"],
+      "symbols": {
+        "Suite": {"is": "HPKE", "functions": ["encrypt", "decrypt"]},
+        "KEM.X25519": {"is": "DHKEM-Curve25519"},
+        "KEM.P256": {"is": "DHKEM-P-256"},
+        "KEM.P384": {"is": "DHKEM-P-384"},
+        "KEM.P521": {"is": "DHKEM-P-521"},
+        "KEM.MLKEM768": {"is": "ML-KEM-768"},
+        "KEM.MLKEM1024": {"is": "ML-KEM-1024"},
+        "KEM.MLKEM768_X25519": {"is": "MLKEM768-X25519"},
+        "KEM.MLKEM1024_P384": {"is": "MLKEM1024-P384"},
+        "MLKEM768X25519PrivateKey": {"is": "MLKEM768-X25519"},
+        "MLKEM768X25519PublicKey": {"is": "MLKEM768-X25519"},
+        "MLKEM1024P384PrivateKey": {"is": "MLKEM1024-P384"},
+        "MLKEM1024P384PublicKey": {"is": "MLKEM1024-P384"},
+        "KDF.HKDF_SHA256": {"is": "HKDF-SHA-256"},
+        "KDF.HKDF_SHA384": {"is": "HKDF-SHA-384"},
+        "KDF.HKDF_SHA512": {"is": "HKDF-SHA-512"},
+        "KDF.SHAKE128": {"is": "SHAKE128"},
+        "KDF.SHAKE256": {"is": "SHAKE256"},
+        "AEAD.AES_128_GCM": {"is": "AES-128-GCM"},
+        "AEAD.AES_256_GCM": {"is": "AES-256-GCM"},
+        "AEAD.CHACHA20_POLY1305": {"is": "ChaCha20-Poly1305"}
+      }
+    },
+    "cryptography.hazmat.primitives.serialization": {
+      "source": "pyca/cryptography",
+      "rest": "reads and writes keys: the algorithm of a key is in its data",
+      "symbols": {
+        "MLDSA44Ed25519PrivateKey": {"is": "MLDSA44-Ed25519"},
+        "MLDSA44Ed25519PublicKey": {"is": "MLDSA44-Ed25519"}
       }
     },
     "cryptography.hazmat.primitives.asymmetric.dsa": {
