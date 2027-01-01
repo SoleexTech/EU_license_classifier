@@ -84,7 +84,9 @@ func TestUnsupportedPythonCallKeepsEvidence(t *testing.T) {
 		t.Fatalf("exit %d %s %s", rc, stderr.String(), out.String())
 	}
 	c := r.Cryptography
-	if len(c.Scan.Issues) != 1 || c.Scan.Issues[0].Code != "CRYPTOGRAPHY_UNSUPPORTED_CALL" || c.Scan.Issues[0].Line != 3 || c.Scan.Issues[0].Path != "app.py" ||
+	want := "CRYPTOGRAPHY_UNSUPPORTED_LIBRARY app.py:2 Crypto (PyCryptodome or PyCrypto) is outside the Python catalogue\n" +
+		"CRYPTOGRAPHY_UNSUPPORTED_CALL app.py:3 Crypto.Cipher.AES.new is outside the Python catalogue"
+	if issues(c.Scan) != want ||
 		len(c.Assets) != 1 || c.Assets[0].Name != "SHA-256" || len(c.Assets[0].Occurrences) != 2 || c.Assets[0].Occurrences[0].Line != 4 || c.Assets[0].Occurrences[1].Path != "main.go" {
 		t.Fatal(out.String())
 	}
@@ -116,6 +118,32 @@ func TestMixedReport(t *testing.T) {
 	}
 	if len(r.Licenses.Findings) != 2 || r.Licenses.Findings[0].Filepath != "app.js" || r.Licenses.Findings[0].Classifications[0].Name != "Apache-2.0" {
 		t.Fatal(out.String())
+	}
+}
+
+// TestScripts checks that a script without an extension is read by its
+// first line, as identify_cryptography reads it, and that a script or a
+// source file of another kind is named.
+func TestScripts(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"bin/sign":    "#!/usr/bin/env python3\nimport hashlib\nhashlib.sha256()",
+		"bin/serve":   "#!/usr/bin/env node\nrequire('node:crypto').createHash('md5')",
+		"bin/build":   "#!/bin/sh\nopenssl dgst -md5 build",
+		"bin/LICENSE": "no script",
+		"study.ipynb": "{}",
+		"fast.pyx":    "import hashlib",
+	})
+	// A link to a script is not read: the script is, where it is.
+	if err := os.Symlink("sign", filepath.Join(dir, "bin", "alias")); err != nil {
+		t.Logf("cannot make a symbolic link: %v", err)
+	}
+	r, text, rc := scanned(t, dir)
+	c := r.Cryptography
+	want := "UNSUPPORTED_LANGUAGE bin/serve:0 .js\nUNSUPPORTED_LANGUAGE fast.pyx:0 .pyx\nUNSUPPORTED_LANGUAGE study.ipynb:0 .ipynb"
+	if got := issues(c.Scan); rc != 5 || got != want || c.Languages["python"] != 1 ||
+		len(c.Assets) != 1 || c.Assets[0].Name != "SHA-256" || c.Assets[0].Occurrences[0].Path != "bin/sign" {
+		t.Errorf("exit %d, issues %q: %s", rc, got, text)
 	}
 }
 

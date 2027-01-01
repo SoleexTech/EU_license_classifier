@@ -150,10 +150,53 @@ func TestOtherSource(t *testing.T) {
 	for name, want := range map[string]bool{
 		"app.js": true, "lib/Main.java": true, "x.RS": true, "a.b.cpp": true, "native.h": true,
 		"APP.PY": true, "MAIN.GO": true, "app.Py": true, "TYPES.PYI": false, "DATA.JSON": false,
+		"study.ipynb": true, "fast.pyx": true, "fast.pxd": false,
 		"main.go": false, "app.py": false, "types.pyi": false, "data.json": false, "README.md": false, "Makefile": false, "js": false,
 	} {
 		if got := OtherSource(name); got != want {
 			t.Errorf("OtherSource(%q) = %t, want %t", name, got, want)
 		}
+	}
+}
+
+// TestScriptName checks that the first line of a script without an
+// extension gives the extension of its language.
+func TestScriptName(t *testing.T) {
+	dir := t.TempDir()
+	for first, want := range map[string]string{
+		"#!/usr/bin/python3\nimport os":             ".py",
+		"#!/usr/bin/env python3.12\r\n":             ".py",
+		"#! /usr/bin/env -S python3 -u\n":           ".py",
+		"#!/usr/bin/env -S PYTHONPATH=lib python\n": ".py",
+		"#!/usr/bin/env -S uv run --script\n":       ".py",
+		"#!/usr/bin/env -S pipx run\n":              ".py",
+		"#!/usr/bin/env python3.14t\n":              ".py",
+		"#!/opt/pypy/bin/pypy3":                     ".py",
+		"#!/usr/bin/env node\n":                     ".js",
+		"#!/usr/bin/ruby -w\n":                      ".rb",
+		"#!/usr/bin/env php\n":                      ".php",
+		"#!/bin/sh\npython3 app":                    "",
+		"#!/bin/sh python3\n":                       "",
+		"#!/opt/python3/bin/tool\n":                 "",
+		"#!/usr/bin/pythonic\n":                     "",
+		"\n#!/usr/bin/python3\n":                    "",
+		"# a comment\n":                             "",
+		"#!":                                        "",
+		"":                                          "",
+		"#!/" + strings.Repeat("a/", 300) + "python3\nimport": "",
+	} {
+		path := filepath.Join(dir, "tool")
+		if err := os.WriteFile(path, []byte(first), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := ScriptName("bin/tool", path); got != "bin/tool"+want || err != nil {
+			t.Errorf("%.60q: %q, %v, want the extension %q", first, got, err, want)
+		}
+		if got, err := ScriptName("tool.txt", path); got != "tool.txt" || err != nil {
+			t.Errorf("%.60q: a name with an extension became %q, %v", first, got, err)
+		}
+	}
+	if got, err := ScriptName("gone", filepath.Join(dir, "gone")); got != "gone" || err == nil {
+		t.Errorf("a file that is not there: %q, %v", got, err)
 	}
 }

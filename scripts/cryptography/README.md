@@ -107,6 +107,7 @@ A language whose documentation is not Go documentation has a mapping in
     "pyca/cryptography": {"faq.rst": "about the project; names no algorithm"}
   },
   "excluded": {"cryptography.exceptions": "exceptions name no algorithm"},
+  "unread": {"nacl": "PyNaCl"},
   "names": {"hash": {"module": "hashlib", "names": ["md5", "sha256"]}},
   "modules": {
     "hashlib": {
@@ -129,6 +130,7 @@ A language whose documentation is not Go documentation has a mapping in
 | `documents` | The pages read, by source, each with its SHA-256. A page that no table of contents lists can be read too: for CPython, `contents` is the chapter on cryptography, and `ssl` and `os` are in other chapters |
 | `omitted` | The pages that a table of contents lists and that are not read, by source, each with the reason. The pages below such a page are left out with it |
 | `excluded` | Documented modules that name no algorithm, each with the reason |
+| `unread` | Other libraries for cryptography: the name a program imports, and its project on PyPI. A strict scan names the files that import one. List a library when its purpose is cryptography: hashing, encryption, signatures, keys, signed or encrypted tokens and messages, or SSH and TLS. Leave out one that only uses cryptography inside. Check the name in the files of the project's own package |
 | `names` | Tables of the names a string argument can have (`hashlib.new("sha256")`). Each name is a mapped identifier of the module |
 | `modules` | The mapped modules. `skipped` lists the documented names that name no algorithm. When an attribute of a class is mapped (`KEM.X25519`), each attribute of that class is mapped or skipped as well; `rest` gives one reason for all the names not mapped; `notices` holds for every identifier of the module |
 | `is` | The algorithm, by its key in `algorithms.json` |
@@ -154,6 +156,8 @@ The generator stops, listing every problem, when:
   excluded module is not documented;
 - a name a mapped module declares is neither mapped nor skipped, or a mapped
   or skipped name is not declared;
+- an `unread` library has no project, has a dot in its name, or is one that
+  the pages document;
 - an identifier names an algorithm that `algorithms.json` does not have, or
   a parameter that the documented signature does not have;
 - an algorithm of `algorithms.json` is not used, or has the name of an

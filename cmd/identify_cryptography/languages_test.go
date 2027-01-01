@@ -274,6 +274,9 @@ func TestMixedProject(t *testing.T) {
 		"tool/notes.txt":            "import hashlib\n\nhashlib.md5(b'x')\n",
 		"tool/stubs.pyi":            "import hashlib\n\nhashlib.md5(b'x')\n",
 		"tool/broken.py":            "import hashlib\n\nhashlib.blake2b(b'x'\n",
+		"tool/run_test":             "#!/usr/bin/env python3\nimport hashlib\n\nhashlib.sha3_256(b'x')\n",
+		"tool/tests/run":            "#!/usr/bin/env python3\nimport hashlib\n\nhashlib.sha1(b'x')\n",
+		"tool/build":                "#!/bin/sh\npython3 -c 'import hashlib; hashlib.md5()'\n",
 		"third_party/lib/crypto.py": "from cryptography.hazmat.primitives.asymmetric import rsa\n\nrsa.generate_private_key(65537, 1024)\n",
 	}
 	dir := filepath.Join(t.TempDir(), "app")
@@ -316,6 +319,7 @@ func TestMixedProject(t *testing.T) {
 		"python tool/app.py SHA-256",
 		"python tool/app.pyw TLS",
 		"python tool/broken.py BLAKE2b",
+		"python tool/run_test SHA-3-256",
 	}
 	diff(t, run(), base)
 	// With -tests: the test files of each language as well.
@@ -325,6 +329,7 @@ func TestMixedProject(t *testing.T) {
 		"python tool/conftest.py SHA-1",
 		"python tool/test_app.py SHA-1",
 		"python tool/tests/helpers.py SHA-1",
+		"python tool/tests/run SHA-1",
 	}, base...))
 	// -ignore_paths_re leaves out directories by name and files by path,
 	// whatever the language.
@@ -332,6 +337,7 @@ func TestMixedProject(t *testing.T) {
 		"go main.go MD5",
 		"python tool/app.py SHA-256",
 		"python tool/broken.py BLAKE2b",
+		"python tool/run_test SHA-3-256",
 	})
 
 	// The text report of a mixed project.
@@ -341,7 +347,7 @@ func TestMixedProject(t *testing.T) {
 		"tool/app.py:3:1 SHA-256 (hash, symbol: hashlib.sha256)\n",
 		"third_party/lib/crypto.py:3:1 RSA-1024 (pke, quantum: vulnerable, symbol: cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key)\n",
 		"\nNotices from the documentation:\n",
-		"\n8 uses of 7 algorithms and 1 protocol in 2 Go files and 6 Python files.\n",
+		"\n9 uses of 8 algorithms and 1 protocol in 2 Go files and 7 Python files.\n",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("output has no %q", want)

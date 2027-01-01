@@ -162,6 +162,18 @@ func TestDocumentedRefusals(t *testing.T) {
 		{"a module that no page documents", func(m *documentedMapping) {
 			m.Excluded["example.gone"] = "removed"
 		}, "excluded module example.gone is not documented by any page"},
+		{"another library", func(m *documentedMapping) {
+			m.Unread = map[string]string{"other": "Other"}
+		}, ""},
+		{"another library without its project", func(m *documentedMapping) {
+			m.Unread = map[string]string{"other": ""}
+		}, "unread library other needs the name of its project"},
+		{"another library by the name of a module inside it", func(m *documentedMapping) {
+			m.Unread = map[string]string{"other.ciphers": "Other"}
+		}, "unread library other.ciphers needs"},
+		{"another library that the pages document", func(m *documentedMapping) {
+			m.Unread = map[string]string{"example": "Example"}
+		}, "unread library example needs"},
 	} {
 		problems := problemsOf(t, tc.change)
 		switch {

@@ -75,6 +75,10 @@ type LanguageCatalog struct {
 	Modules map[string]*Module `json:"modules"`
 	// prefixes is the immutable index of dotted module names shared by all files.
 	prefixes map[string]bool
+	// Unread names the libraries for cryptography that the catalogue does
+	// not cover, by the name a program imports: "Crypto": "PyCryptodome". A
+	// strict scan says which files import one.
+	Unread map[string]string `json:"unread,omitempty"`
 	// Names holds the tables of algorithm names that a program gives as a
 	// string, such as "sha256" in hashlib.new("sha256"). A Spec refers to a
 	// table by its key (see Spec.Tables). The names are in lower case.

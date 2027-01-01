@@ -14,8 +14,10 @@ The scan uses strict checks by default. Omit `--json` to print JSON to stdout.
 
 For Python, `complete` means the scanner finished its supported checks
 without detecting a coverage gap. It cannot certify every dependency or
-runtime call. A recognized PyCryptodome `AES.new` call produces
-`CRYPTOGRAPHY_UNSUPPORTED_CALL` and exit 5. Other supported findings
+runtime call. A file that imports a library for cryptography that is not
+read, such as PyCryptodome or PyJWT, produces
+`CRYPTOGRAPHY_UNSUPPORTED_LIBRARY` and exit 5. A recognized PyCryptodome
+`AES.new` call adds `CRYPTOGRAPHY_UNSUPPORTED_CALL`. Supported findings
 remain in the report. An optional boolean `usedforsecurity` on each
 `hashlib` occurrence records the literal keyword supplied by the caller.
 It leaves the algorithm's warnings unchanged. Use the accompanying

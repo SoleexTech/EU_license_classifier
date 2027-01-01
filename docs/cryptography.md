@@ -82,7 +82,9 @@ Directories are scanned recursively, with or without a trailing `/...`.
 
 ### What is scanned
 
-Every file of the languages above under the paths given. These are skipped:
+Every file of the languages above under the paths given. A script without an
+extension, such as `bin/deploy`, is read as Python when its first line says
+so (`#!/usr/bin/env python3`). These are skipped:
 
 - test files, unless `-tests` is given;
 - directories whose name starts with `.` (`.git`, `.venv`);
@@ -581,13 +583,25 @@ to it (5364 files) was scanned in under five seconds, without an error.
 
 ## Limits
 
-- **Go and Python only.** Strict scans report a coverage gap for imported
-  `Crypto.Cipher.AES.new` and `Cryptodome.Cipher.AES.new` calls, including
-  aliases. No mode or key size is inferred. Other cryptography from
-  third-party libraries (in Python: PyCryptodome, PyNaCl, pyOpenSSL,
-  `argon2-cffi` and others), from C code through cgo, or from assembly is
-  not seen. A program that implements an algorithm itself is not detected
-  either.
+- **Go and Python only.** Cryptography from C code through cgo, or from
+  assembly, is not seen. A program that implements an algorithm itself is
+  not detected either.
+- **Two libraries for each language.** For Go these are the standard library
+  and `golang.org/x/crypto`, for Python the standard library and
+  `pyca/cryptography`. Other libraries are not read.
+  - For Python, a strict scan says so. It names each file that imports one of
+    more than 50 other libraries for cryptography, such as PyCryptodome,
+    PyNaCl, PyJWT, bcrypt and Paramiko (`CRYPTOGRAPHY_UNSUPPORTED_LIBRARY`).
+    The list is `unread` in
+    [languages/python.json](../scripts/cryptography/languages/python.json).
+  - It goes by the name of the import. A module of your own that is called
+    `jwt` is named too.
+  - A library that is not on the list goes unnoticed. The list leaves out
+    libraries that only use cryptography inside, such as Requests. Scan the
+    source of those.
+  - For calls of `Crypto.Cipher.AES.new` and `Cryptodome.Cipher.AES.new` it
+    also gives the line, including aliases. It infers no mode or key size.
+  - For Go, a strict scan does not name other libraries.
 - **One file at a time, without types.** Parameters are followed within a
   file. A key size, hash or block cipher that comes from another function,
   another file, a struct field, an attribute or a configuration file is

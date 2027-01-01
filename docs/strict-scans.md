@@ -82,8 +82,13 @@ Use the JSON for the complete diagnostic list.
   `SOURCE_PARSE_ERROR`. Python uses lexical analysis. A name that the
   imports of one scope give two meanings produces partial coverage via
   `CRYPTOGRAPHY_AMBIGUOUS_SYMBOL`, when one of the meanings is in the catalogue.
+  A Python file that imports a library for cryptography that the scanner
+  does not read, such as PyCryptodome or PyJWT, produces partial coverage via
+  `CRYPTOGRAPHY_UNSUPPORTED_LIBRARY`. There is one diagnostic for each
+  library in a file, at its first import. The
+  [limits](cryptography.md#limits) say which libraries it knows.
   A resolved `Crypto.Cipher.AES.new` or `Cryptodome.Cipher.AES.new`
-  call produces `CRYPTOGRAPHY_UNSUPPORTED_CALL` and partial coverage.
+  call also produces `CRYPTOGRAPHY_UNSUPPORTED_CALL`.
   Supported calls in that file still appear in the report.
   A formatted string field that is not read produces partial coverage via
   `SOURCE_UNSUPPORTED_EXPRESSION`: a field on more than one line, longer
@@ -92,9 +97,12 @@ Use the JSON for the complete diagnostic list.
   [Python limits](cryptography.md#limits). A reference does not prove
   execution.
   Explicit unsupported files and common unsupported source extensions found
-  during traversal produce `UNSUPPORTED_LANGUAGE`. Extension detection is
-  heuristic. The scanner goes by the extension as written: `APP.PY` and
-  `MAIN.GO` are not read, and get this diagnostic. Hidden directories and
+  during traversal produce `UNSUPPORTED_LANGUAGE`. These include Jupyter
+  notebooks (`.ipynb`) and Cython files (`.pyx`). A script without an
+  extension counts as the language its first line names: a Python script is
+  read, and a script for Node.js, Ruby or PHP gets the diagnostic. Extension
+  detection is heuristic. The scanner goes by the extension as written:
+  `APP.PY` and `MAIN.GO` are not read, and get this diagnostic. Hidden directories and
   `-ignore_paths_re` apply to these files.
   The test and directory rules of a language do not: such a file has no
   language that the scanner knows. So a JavaScript file in `testdata` or in
@@ -108,8 +116,9 @@ Use the JSON for the complete diagnostic list.
   a depth limit yields `MODEL_SCAN_ERROR`. Model-specific review reasons
   remain in the model report. An unrecognized territory in a profile is
   a usage error. Direct evaluation with an unknown territory remains uncertain.
-- `INPUT_UNREADABLE` identifies input errors. `NO_INPUT` marks an empty
-  eligible set when no more specific diagnostic exists.
+- `INPUT_UNREADABLE` identifies input errors. A file without an extension
+  that cannot be opened is one too, because it may be a script. `NO_INPUT`
+  marks an empty eligible set when no more specific diagnostic exists.
 
 Without `-strict`, the existing JSON shapes and exit conventions remain.
 SPDX extraction, region validation, import resolution and conflicting output

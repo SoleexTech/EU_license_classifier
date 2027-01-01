@@ -524,8 +524,9 @@ to standard output.
 ### Limits
 
 - **Go and Python only.** Coverage follows the [cryptography catalogue](docs/cryptography.md#limits).
-  Strict scans flag recognized PyCryptodome AES constructor calls as partial.
-  Other unsupported libraries, cgo and assembly can go undetected.
+  Strict scans name the Python files that import another known library for
+  cryptography, such as PyCryptodome or PyJWT. Unknown libraries, other Go
+  libraries, cgo and assembly can go undetected.
 - **One file at a time, without type information.** A key size that comes
   from another file is not followed. The asset then keeps its general name,
   such as `AES`.

@@ -152,17 +152,18 @@ h.md5()
         raise AssertionError("unexpected combined report version")
     if complete["scan_status"] != "complete" or complete["models"]["scan"]["scan_status"] != "no_input":
         raise AssertionError(complete)
-    for name, source, code in [
-        ("client.ts", "export const x = 1;", "UNSUPPORTED_LANGUAGE"),
-        ("broken.py", "import hashlib\nhashlib.md5(", "SOURCE_PARSE_ERROR"),
-        ("unsupported.py", "from Crypto.Cipher import AES\nAES.new(key, AES.MODE_GCM)", "CRYPTOGRAPHY_UNSUPPORTED_CALL"),
+    for name, source, codes in [
+        ("client.ts", "export const x = 1;", ["UNSUPPORTED_LANGUAGE"]),
+        ("broken.py", "import hashlib\nhashlib.md5(", ["SOURCE_PARSE_ERROR"]),
+        ("unsupported.py", "from Crypto.Cipher import AES\nAES.new(key, AES.MODE_GCM)",
+         ["CRYPTOGRAPHY_UNSUPPORTED_LIBRARY", "CRYPTOGRAPHY_UNSUPPORTED_CALL"]),
     ]:
         path = project / name
         path.write_text(source, encoding="utf-8")
         partial = scan(5)
         issues = partial["cryptography"]["scan"]["diagnostics"]
         if partial["scan_status"] != "partial" or not partial["needs_review"] or [
-                (i["path"], i["code"]) for i in issues] != [(name, code)]:
+                (i["path"], i["code"]) for i in issues] != [(name, code) for code in codes]:
             raise AssertionError(partial)
         path.unlink()
 

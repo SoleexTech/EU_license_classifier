@@ -23,6 +23,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/SoleexTech/EU_license_classifier/cryptography"
@@ -170,6 +171,49 @@ func PreferTarget(root, target string, alias cryptography.Language) bool {
 	return err == nil && filepath.IsLocal(rel)
 }
 
+// interpreter captures the program that runs a script, without its version,
+// from the first line: "#!/usr/bin/env -S python3.12 -u". The "t" of
+// python3.14t names a free-threaded build.
+var interpreter = regexp.MustCompile(`^#![ \t]*(?:\S*/env[ \t]+(?:-\S+[ \t]+|\w+=\S*[ \t]+)*)?(?:\S*/)?([a-z]+)[0-9.]*t?(?:\s|$)`)
+
+// scriptExtensions gives the extension of the scripts an interpreter runs,
+// for the languages of LanguageOf and OtherSource.
+var scriptExtensions = map[string]string{
+	"python": ".py", "pypy": ".py", "uv": ".py", "pipx": ".py",
+	"node": ".js", "nodejs": ".js", "ruby": ".rb", "php": ".php",
+}
+
+// ScriptName returns the name of a file that LanguageOf and OtherSource can
+// judge. A script without an extension ("bin/deploy") gets the one of its
+// language, which its first line names; any other name stays as it is. The
+// error is the reason why the file could not be read: it may be a script.
+//
+// Call it for a regular file only: opening a named pipe would block the scan.
+// Reading some files of the kernel, such as /proc/kmsg, does too. Their size
+// is 0, and an empty file is no script, so such a file is not opened.
+func ScriptName(name, path string) (string, error) {
+	if filepath.Ext(name) != "" {
+		return name, nil
+	}
+	if fi, err := os.Stat(path); err != nil || fi.Size() == 0 {
+		return name, err
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return name, err
+	}
+	defer f.Close()
+	start := make([]byte, 256)
+	n, err := f.Read(start)
+	if err != nil && err != io.EOF {
+		return name, err
+	}
+	if m := interpreter.FindSubmatch(start[:n]); m != nil {
+		name += scriptExtensions[string(m[1])]
+	}
+	return name, nil
+}
+
 // OtherSource identifies common unsupported source files, excluding ordinary
 // data. A Python stub (.pyi) is not one: it declares types and holds no code
 // that runs. A file whose extension is that of a language the scanner reads
@@ -179,7 +223,8 @@ func OtherSource(name string) bool {
 	ext := filepath.Ext(name)
 	lower := strings.ToLower(ext)
 	switch lower {
-	case ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".java", ".kt", ".cs", ".rs", ".php", ".c", ".h", ".cc", ".cpp", ".hpp", ".rb", ".swift", ".scala":
+	case ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".java", ".kt", ".cs", ".rs", ".php", ".c", ".h", ".cc", ".cpp", ".hpp", ".rb", ".swift", ".scala",
+		".ipynb", ".pyx":
 		return true
 	}
 	if lower != ext {
