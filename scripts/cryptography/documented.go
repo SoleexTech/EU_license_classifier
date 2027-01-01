@@ -72,6 +72,9 @@ type documentedMapping struct {
 	// Excluded gives the reason for each module that the pages document and
 	// the catalogue leaves out.
 	Excluded map[string]string `json:"excluded"`
+	// Unread names other libraries for cryptography: the name a program
+	// imports and the project it belongs to. See LanguageCatalog.Unread.
+	Unread map[string]string `json:"unread,omitempty"`
 	// Names are the tables of algorithm names that a program gives as a
 	// string.
 	Names   map[string]*documentedNames  `json:"names"`
@@ -332,6 +335,17 @@ func (b *languageBuilder) build(cache string) (*cryptography.LanguageCatalog, er
 			continue
 		}
 		lc.Modules[name] = b.module(name, mm)
+	}
+	lc.Unread = m.Unread
+	covered := map[string]bool{}
+	for name := range b.declared {
+		first, _, _ := strings.Cut(name, ".")
+		covered[first] = true
+	}
+	for name, project := range m.Unread {
+		if project == "" || strings.Contains(name, ".") || covered[name] {
+			b.fail("unread library %s needs the name of its project, and must be the start of an import that no page documents", name)
+		}
 	}
 	// The tables of names, and the tables the identifiers refer to.
 	for table, t := range m.Names {

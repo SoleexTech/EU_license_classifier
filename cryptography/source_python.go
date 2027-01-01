@@ -39,10 +39,11 @@ var pythonLanguage = Language{
 	ID: pythonID, Name: "Python", Extensions: []string{".py", ".pyw"},
 	read: pythonDialect.read,
 	// The conventions of unittest and pytest: test_*.py, *_test.py and
-	// conftest.py, and everything in a directory named tests or test.
+	// conftest.py, and everything in a directory named tests or test. They
+	// say nothing of a script without an extension ("run_test").
 	test: func(name string, dirs []string) bool {
 		base := strings.TrimSuffix(strings.TrimSuffix(name, ".pyw"), ".py")
-		if strings.HasPrefix(base, "test_") || strings.HasSuffix(base, "_test") || base == "conftest" {
+		if base != name && (strings.HasPrefix(base, "test_") || strings.HasSuffix(base, "_test") || base == "conftest") {
 			return true
 		}
 		for _, d := range dirs {
@@ -106,6 +107,7 @@ func bindPython(s *sourceScan) {
 				if module == "" {
 					break
 				}
+				s.checkPythonLibrary(module, s.toks[i].line)
 				local, next := alias(next, end)
 				if local != "" {
 					s.bind(next-1, module, "")
@@ -132,6 +134,7 @@ func bindPython(s *sourceScan) {
 			if module == "" || next >= end || s.toks[next].kind != tokIdent || s.toks[next].text != "import" {
 				continue
 			}
+			s.checkPythonLibrary(module, s.toks[i].line)
 			i = next + 1
 			if i < end && s.toks[i].is("(") {
 				i++
@@ -739,6 +742,23 @@ func (s *sourceScan) pythonSecurityFlag(open int) *bool {
 	}
 	flag := value == "True"
 	return &flag
+}
+
+// checkPythonLibrary records the first import of each library for
+// cryptography that the catalogue does not cover.
+func (s *sourceScan) checkPythonLibrary(module string, line int) {
+	name, _, _ := strings.Cut(module, ".")
+	library := s.cat.Unread[name]
+	if library == "" || len(s.gaps) >= maxConflicts {
+		return
+	}
+	detail := name + " (" + library + ") is outside the Python catalogue"
+	for _, g := range s.gaps {
+		if g.Detail == detail {
+			return
+		}
+	}
+	s.gaps = append(s.gaps, SourceIssue{"CRYPTOGRAPHY_UNSUPPORTED_LIBRARY", line, detail})
 }
 
 func (s *sourceScan) checkPythonCoverage(b binding, rest []string, line int) {

@@ -529,9 +529,10 @@ func shownName(cwd, root, path string) string {
 
 // sourceFiles returns the files to scan under the paths given on the
 // command line: those whose name has the extension of a language the
-// scanner reads (cryptography.LanguageOf). It also returns the number of
-// paths and directories that could not be read. It says on standard error
-// which ones, and goes on with the rest.
+// scanner reads (cryptography.LanguageOf), and scripts without an extension
+// whose first line names such a language (scanreport.ScriptName). It also
+// returns the number of paths and directories that could not be read. It says
+// on standard error which ones, and goes on with the rest.
 //
 // A path may end in "/...", as in the go command; directories are scanned
 // recursively either way. A file or directory named on the command line is
@@ -607,9 +608,16 @@ func sourceFiles(args []string, cwd string, ignore scanpaths.Patterns, tests boo
 			} else if ignore.Matches(name) {
 				return nil
 			}
+			kind := name
+			if !ok && d.Type().IsRegular() {
+				if kind, err = scanreport.ScriptName(name, path); err != nil && scan != nil {
+					scan.Add("INPUT_UNREADABLE", shownName(cwd, root, name), 0, scanreport.Reason(err).Error())
+				}
+				lang, ok = cryptography.LanguageOf(kind)
+			}
 			if !ok {
-				if scan != nil && (path == target || scanreport.OtherSource(name)) {
-					scan.Add("UNSUPPORTED_LANGUAGE", shownName(cwd, root, name), 0, filepath.Ext(name))
+				if scan != nil && (path == target || scanreport.OtherSource(kind)) {
+					scan.Add("UNSUPPORTED_LANGUAGE", shownName(cwd, root, name), 0, filepath.Ext(kind))
 				}
 				return nil
 			}

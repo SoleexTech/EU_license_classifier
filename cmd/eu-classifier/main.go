@@ -172,10 +172,19 @@ func scan(root string, tests bool) (*report, error) {
 		}
 		files = append(files, path)
 		if !source {
-			if scanreport.OtherSource(rel) {
-				c.Scan.Add("UNSUPPORTED_LANGUAGE", rel, 0, filepath.Ext(rel))
+			kind := rel
+			if real == path {
+				var e error
+				if kind, e = scanreport.ScriptName(rel, path); e != nil {
+					c.Scan.Add("INPUT_UNREADABLE", rel, 0, scanreport.Reason(e).Error())
+				}
 			}
-			return nil
+			if lang, source = cryptography.LanguageOf(kind); !source {
+				if scanreport.OtherSource(kind) {
+					c.Scan.Add("UNSUPPORTED_LANGUAGE", rel, 0, filepath.Ext(kind))
+				}
+				return nil
+			}
 		}
 		if real != path && scanreport.PreferTarget(root, real, lang) {
 			return nil
@@ -193,7 +202,7 @@ func scan(root string, tests bool) (*report, error) {
 			c.Scan.Add(code, rel, 0, scanreport.Reason(e).Error())
 			return nil
 		}
-		found, issues := reader.InspectSource(rel, src)
+		found, issues := reader.InspectSourceAs(lang, rel, src)
 		for _, issue := range issues {
 			c.Scan.Add(issue.Code, rel, issue.Line, issue.Detail)
 			if issue.Code == "SOURCE_PARSE_ERROR" {

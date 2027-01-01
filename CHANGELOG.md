@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Strict scans name the Python files that import a library for cryptography
+  that the scanner does not read, with the new diagnostic
+  `CRYPTOGRAPHY_UNSUPPORTED_LIBRARY`. The list holds more than 50, such as
+  PyCryptodome, PyNaCl, PyJWT, bcrypt and Paramiko. Such a scan is now
+  `partial` and exits with 5; before, it could be `complete`.
+- Python scripts without an extension are read when their first line names
+  Python (`#!/usr/bin/env python3`). Strict scans also name Jupyter notebooks
+  (`.ipynb`), Cython files (`.pyx`), and scripts without an extension for
+  Node.js, Ruby and PHP, which are not read.
+
 - The Linux x86-64 preview wheel for the upcoming `0.1.1` patch installs
   all four commands offline without Go. See [preview versions](docs/repository-scan.md#versioning).
 

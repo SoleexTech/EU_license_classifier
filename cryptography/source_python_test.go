@@ -16,6 +16,7 @@ package cryptography
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -302,8 +303,8 @@ func TestPythonContextCoverage(t *testing.T) {
 		t.Fatalf("%v %v", fs, issues)
 	}
 	fs, issues = s.InspectSource("app.py", []byte("from Crypto.Cipher import AES\nfrom contextlib import nullcontext as keep\nwith keep(AES) as AES: AES.new(key, AES.MODE_GCM)"))
-	if len(fs) != 0 || len(issues) != 1 || issues[0].Code != "CRYPTOGRAPHY_UNSUPPORTED_CALL" || issues[0].Line != 3 {
-		t.Fatalf("%v %v", fs, issues)
+	if got := codes(issues); len(fs) != 0 || got != "CRYPTOGRAPHY_UNSUPPORTED_LIBRARY:1 CRYPTOGRAPHY_UNSUPPORTED_CALL:3" {
+		t.Fatalf("%v %s", fs, got)
 	}
 }
 
@@ -326,25 +327,67 @@ func TestPythonHashPurpose(t *testing.T) {
 	}
 }
 
+// codes lists the issues of a file as "CODE:line", in their order.
+func codes(issues []SourceIssue) string {
+	var out []string
+	for _, i := range issues {
+		out = append(out, i.Code+":"+strconv.Itoa(i.Line))
+	}
+	return strings.Join(out, " ")
+}
+
 func TestPythonUnsupportedAES(t *testing.T) {
 	s := newScanner(t)
-	for _, tc := range []struct {
-		src string
-		gap bool
-	}{
-		{"from Crypto.Cipher import AES\nAES.new(key, AES.MODE_GCM)", true},
-		{"import Cryptodome.Cipher.AES as a\na.new(k, mode)", true},
-		{"from Crypto.Cipher.AES import new as build\nbuild(k, mode)", true},
-		{"import Crypto.Cipher.AES\nCrypto.Cipher.AES.new(k, mode)", true},
-		{"from local import AES\nAES.new(k, mode)", false},
-		{"from Crypto.Cipher import AES\nAES=Helper()\nAES.new(k, mode)", false},
-		{"from Crypto.Cipher import AES\nf=AES.new", false},
+	const library, call = "CRYPTOGRAPHY_UNSUPPORTED_LIBRARY:1", " CRYPTOGRAPHY_UNSUPPORTED_CALL:2"
+	for _, tc := range []struct{ src, want string }{
+		{"from Crypto.Cipher import AES\nAES.new(key, AES.MODE_GCM)", library + call},
+		{"import Cryptodome.Cipher.AES as a\na.new(k, mode)", library + call},
+		{"from Crypto.Cipher.AES import new as build\nbuild(k, mode)", library + call},
+		{"import Crypto.Cipher.AES\nCrypto.Cipher.AES.new(k, mode)", library + call},
+		{"from local import AES\nAES.new(k, mode)", ""},
+		{"from Crypto.Cipher import AES\nAES=Helper()\nAES.new(k, mode)", library},
+		{"from Crypto.Cipher import AES\nf=AES.new", library},
 	} {
 		fs, issues := s.InspectSource("app.py", []byte(tc.src))
-		if len(fs) != 0 || len(issues) > 1 || (len(issues) == 1) != tc.gap ||
-			tc.gap && (issues[0].Line != 2 || issues[0].Code != "CRYPTOGRAPHY_UNSUPPORTED_CALL") {
-			t.Fatalf("%s: %v %v", tc.src, fs, issues)
+		if got := codes(issues); len(fs) != 0 || got != tc.want {
+			t.Errorf("%s: %v %q, want %q", tc.src, fs, got, tc.want)
 		}
+	}
+}
+
+// TestPythonUnreadLibraries checks that a strict scan names each library
+// for cryptography that the catalogue does not cover, once for a file, at
+// its first import.
+func TestPythonUnreadLibraries(t *testing.T) {
+	s := newScanner(t)
+	for _, tc := range []struct{ src, want string }{
+		{"import jwt", "jwt (PyJWT):1"},
+		{"import os, nacl.signing as signing", "nacl (PyNaCl):1"},
+		{"from jose import *", "jose (python-jose):1"},
+		{"def f():\n    from nacl.public import Box, PrivateKey\nimport nacl\nimport jwt", "nacl (PyNaCl):2 jwt (PyJWT):4"},
+		{"try:\n    import Crypto\nexcept ImportError:\n    import Cryptodome", "Crypto (PyCryptodome or PyCrypto):2 Cryptodome (PyCryptodomex):4"},
+		// A module of the project itself, a name that only starts like a
+		// library, and an attribute.
+		{"from . import jwt\nfrom .jwt import decode\nfrom app.jwt import encode", ""},
+		{"import jwt_tools, requests\nself.jwt.decode(token)", ""},
+		{"import hashlib, cryptography.hazmat.primitives.hashes", ""},
+	} {
+		_, issues := s.InspectSource("app.py", []byte(tc.src))
+		var got []string
+		for _, i := range issues {
+			library, ok := strings.CutSuffix(i.Detail, " is outside the Python catalogue")
+			if i.Code != "CRYPTOGRAPHY_UNSUPPORTED_LIBRARY" || !ok {
+				t.Errorf("%s: %v", tc.src, i)
+			}
+			got = append(got, library+":"+strconv.Itoa(i.Line))
+		}
+		if strings.Join(got, " ") != tc.want {
+			t.Errorf("%s: %q, want %q", tc.src, got, tc.want)
+		}
+	}
+	// The default scan reports findings only.
+	if fs, err := s.ScanSource("app.py", []byte("import jwt, hashlib\nhashlib.md5()")); err != nil || len(fs) != 1 {
+		t.Errorf("default scan: %v %v", fs, err)
 	}
 }
 

@@ -550,8 +550,8 @@ func TestSymbolicLinks(t *testing.T) {
 // TestSSL30 checks that SSL 3.0 is not shown as a version of TLS. CycloneDX
 // has no protocol type for SSL, so the type stays "tls".
 // TestSpecialFiles checks that only regular files are read. A named pipe
-// with a .go name would block the scan, and a link to /dev/zero would never
-// end.
+// with a .go name, or with no extension, would block the scan, and a link
+// to /dev/zero would never end.
 func TestSpecialFiles(t *testing.T) {
 	dir := project(t, app)
 	if err := os.Symlink(os.DevNull, filepath.Join(dir, "device.go")); err != nil {
@@ -563,6 +563,7 @@ func TestSpecialFiles(t *testing.T) {
 		}
 	}
 	makePipe(t, filepath.Join(dir, "pipe.go"))
+	makePipe(t, filepath.Join(dir, "pipe"))
 
 	stdout, stderr, status := identifyCryptography(t, filepath.Dir(dir), filepath.Base(dir))
 	if status != 0 {
@@ -714,7 +715,8 @@ func TestReportPathCollision(t *testing.T) {
 
 func TestStrictCoverage(t *testing.T) {
 	dir := t.TempDir()
-	for filename, body := range map[string]string{"ok.py": "import hashlib\nhashlib.sha256()", "bad.py": "import hashlib\nhashlib.md5(", "empty.go": "package p", "other.js": "const x = 1"} {
+	for filename, body := range map[string]string{"ok.py": "import hashlib\nhashlib.sha256()", "bad.py": "import hashlib\nhashlib.md5(", "empty.go": "package p", "other.js": "const x = 1",
+		"script": "#!/usr/bin/env python3\nimport hashlib\nhashlib.sha256()", "serve": "#!/usr/bin/env node\n", "token.py": "import jwt"} {
 		if err := os.WriteFile(filepath.Join(dir, filename), []byte(body), 0644); err != nil {
 			t.Fatal(err)
 		}
@@ -728,6 +730,9 @@ func TestStrictCoverage(t *testing.T) {
 		{[]string{"bad.py"}, 1, 0, "failed", "SOURCE_PARSE_ERROR"},
 		{[]string{"ok.py", "bad.py"}, 5, 1, "partial", "SOURCE_PARSE_ERROR"},
 		{[]string{"ok.py", "other.js"}, 5, 1, "partial", "UNSUPPORTED_LANGUAGE"},
+		{[]string{"script"}, 0, 1, "complete", ""},
+		{[]string{"ok.py", "serve"}, 5, 1, "partial", "UNSUPPORTED_LANGUAGE"},
+		{[]string{"token.py"}, 5, 0, "partial", "CRYPTOGRAPHY_UNSUPPORTED_LIBRARY"},
 		{[]string{"-max_size", "9223372036854775807", "ok.py"}, 0, 1, "complete", ""},
 	} {
 		path := filepath.Join(t.TempDir(), "out.json")
@@ -759,6 +764,16 @@ func TestStrictPlaces(t *testing.T) {
 	want := "SOURCE_PARSE_ERROR bad.go:2 expected ')', found 'EOF'; file excluded\n"
 	if err := os.Symlink("nowhere.py", filepath.Join(dir, "gone.py")); err == nil {
 		want += "INPUT_UNREADABLE gone.py:0 no such file or directory\n"
+	}
+	// A file that cannot be opened may be a script.
+	locked := filepath.Join(dir, "locked")
+	if err := os.WriteFile(locked, []byte("#!/usr/bin/python3\n"), 0); err != nil {
+		t.Fatal(err)
+	}
+	if f, err := os.Open(locked); err == nil {
+		f.Close() // this user can read a file without permission to
+	} else {
+		want += "INPUT_UNREADABLE locked:0 permission denied\n"
 	}
 	path := filepath.Join(t.TempDir(), "out.json")
 	_, _, rc := identifyCryptography(t, dir, "-strict", "-json", path, ".")
