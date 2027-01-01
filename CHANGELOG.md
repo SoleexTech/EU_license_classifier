@@ -291,6 +291,8 @@ All notable changes to this project are documented here. The format follows
   of pages to read, so a program that uses them was reported without them.
   The generator now follows the tables of contents of the documentation and
   stops at a page that is neither read nor left out with a reason.
+- SHAKE128 and SHAKE256 in `crypto/hpke` have their size, as in
+  `crypto/sha3`, so a CBOM no longer lists them twice.
 
 - Python module swaps and loops over a single module alias now preserve
   the imported symbols. Direct `nullcontext` calls with a trailing comma

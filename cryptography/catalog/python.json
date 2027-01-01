@@ -222,6 +222,7 @@
           "name": "Cobblestone-256",
           "primitive": "ae",
           "functions": [
+            "keygen",
             "encrypt"
           ],
           "param": "256"

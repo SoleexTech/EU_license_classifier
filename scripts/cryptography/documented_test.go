@@ -194,3 +194,25 @@ func TestDocumentPaths(t *testing.T) {
 		}
 	}
 }
+
+// TestLoadAlgorithms checks that an algorithm must be the same asset as each
+// entry of the Go catalogue with its name.
+func TestLoadAlgorithms(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "algorithms.json")
+	if err := os.WriteFile(file, []byte(`{"SHAKE128": {"primitive": "xof", "param": "128"}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		param string
+		want  int
+	}{{"128", 0}, {"", 1}} {
+		g := &generator{}
+		_, err := g.loadAlgorithms(file, &cryptography.Catalog{Packages: map[string]*cryptography.Package{"crypto/sha3": {Symbols: map[string]*cryptography.Spec{
+			"NewSHAKE128": {Name: "SHAKE128", Primitive: "xof", Param: "128"},
+			"SHAKE128":    {Name: "SHAKE128", Primitive: "xof", Param: c.param},
+		}}}})
+		if err != nil || len(g.problems) != c.want {
+			t.Errorf("a Go entry with the parameter %q: %v, problems %q", c.param, err, g.problems)
+		}
+	}
+}

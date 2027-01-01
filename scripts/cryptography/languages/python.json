@@ -185,7 +185,7 @@
         "Cobblestone128Encryptor": {"is": "Cobblestone-128", "functions": ["encrypt"]},
         "Cobblestone128Encryptor.generate_key": {"is": "Cobblestone-128", "functions": ["keygen"]},
         "Cobblestone128Decryptor": {"is": "Cobblestone-128", "functions": ["decrypt"]},
-        "Cobblestone256Encryptor": {"is": "Cobblestone-256", "functions": ["encrypt"]},
+        "Cobblestone256Encryptor": {"is": "Cobblestone-256", "functions": ["keygen", "encrypt"]},
         "Cobblestone256Decryptor": {"is": "Cobblestone-256", "functions": ["decrypt"]}
       }
     },

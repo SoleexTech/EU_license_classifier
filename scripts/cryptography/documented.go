@@ -173,18 +173,11 @@ func (g *generator) loadAlgorithms(file string, goCatalog *cryptography.Catalog)
 			s.NISTQuantumLevel = &zero
 		}
 		// The same algorithm must be the same asset whatever the language.
-		same, agree := false, false
 		for _, other := range goSpecs {
-			if other == nil || other.Name != s.Name || other.Primitive != s.Primitive || assetType(other) != assetType(s) {
-				continue
+			if other != nil && other.Name == s.Name && other.Primitive == s.Primitive && assetType(other) == assetType(s) && !sameAlgorithm(s, other) {
+				g.fail("%s: %s is not described as in the Go catalogue", file, key)
+				break
 			}
-			same = true
-			if sameAlgorithm(s, other) {
-				agree = true
-			}
-		}
-		if same && !agree {
-			g.fail("%s: %s is not described as in the Go catalogue", file, key)
 		}
 	}
 	return algorithms, nil

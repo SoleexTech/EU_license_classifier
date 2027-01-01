@@ -84,3 +84,9 @@ def decrepit_mode(key, iv):
     from cryptography.hazmat.decrepit.ciphers.modes import CFB8
 
     return Cipher(algorithms.AES256(key), CFB8(iv))
+
+
+def larger_key():
+    from cryptography.cobblestone import Cobblestone256Encryptor
+
+    return Cobblestone256Encryptor.generate_key()

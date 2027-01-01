@@ -27,6 +27,7 @@ ciphers.py:72:36 CSPRNG [algorithm primitive=other functions=generate] os.urando
 ciphers.py:79:17 Cobblestone-128 [algorithm primitive=ae param=128 functions=encrypt] cryptography.cobblestone.Cobblestone128Encryptor
 ciphers.py:79:41 Cobblestone-128 [algorithm primitive=ae param=128 functions=keygen] cryptography.cobblestone.Cobblestone128Encryptor.generate_key
 ciphers.py:86:12 AES-256-CFB8 [algorithm primitive=block-cipher family=AES mode=cfb functions=decrypt+encrypt status=deprecated notices=deprecated@cryptography.hazmat.decrepit.ciphers.modes] cryptography.hazmat.primitives.ciphers.Cipher
+ciphers.py:92:12 Cobblestone-256 [algorithm primitive=ae param=256 functions=encrypt+keygen] cryptography.cobblestone.Cobblestone256Encryptor
 hashes.py:13:5 SHA-256 [algorithm primitive=hash family=SHA-2 param=256 functions=digest] hashlib.sha256
 hashes.py:14:5 MD5 [algorithm primitive=hash family=MD5 functions=digest status=insecure notices=insecure@hashlib] hashlib.md5
 hashes.py:15:5 SHA-3-256 [algorithm primitive=hash family=SHA-3 param=256 functions=digest] hashlib.new
