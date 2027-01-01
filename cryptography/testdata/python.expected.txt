@@ -24,6 +24,10 @@ ciphers.py:70:13 CMAC-AES [algorithm primitive=mac family=CMAC functions=tag] cr
 ciphers.py:71:16 Poly1305 [algorithm primitive=mac family=Poly1305 functions=tag] cryptography.hazmat.primitives.poly1305.Poly1305
 ciphers.py:72:15 AES-256-KW [algorithm primitive=other family=AES param=256 functions=encrypt] cryptography.hazmat.primitives.keywrap.aes_key_wrap
 ciphers.py:72:36 CSPRNG [algorithm primitive=other functions=generate] os.urandom
+ciphers.py:79:17 Cobblestone-128 [algorithm primitive=ae param=128 functions=encrypt] cryptography.cobblestone.Cobblestone128Encryptor
+ciphers.py:79:41 Cobblestone-128 [algorithm primitive=ae param=128 functions=keygen] cryptography.cobblestone.Cobblestone128Encryptor.generate_key
+ciphers.py:86:12 AES-256-CFB8 [algorithm primitive=block-cipher family=AES mode=cfb functions=decrypt+encrypt status=deprecated notices=deprecated@cryptography.hazmat.decrepit.ciphers.modes] cryptography.hazmat.primitives.ciphers.Cipher
+ciphers.py:92:12 Cobblestone-256 [algorithm primitive=ae param=256 functions=encrypt+keygen] cryptography.cobblestone.Cobblestone256Encryptor
 hashes.py:13:5 SHA-256 [algorithm primitive=hash family=SHA-2 param=256 functions=digest] hashlib.sha256
 hashes.py:14:5 MD5 [algorithm primitive=hash family=MD5 functions=digest status=insecure notices=insecure@hashlib] hashlib.md5
 hashes.py:15:5 SHA-3-256 [algorithm primitive=hash family=SHA-3 param=256 functions=digest] hashlib.new
@@ -54,6 +58,30 @@ names.py:24:12 AES-128-CBC [algorithm primitive=block-cipher family=AES param=12
 names.py:30:12 RSA [algorithm primitive=pke functions=keygen quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key
 names.py:34:17 SHA-384 [algorithm primitive=hash family=SHA-2 param=384] cryptography.hazmat.primitives.hashes.SHA384
 names.py:36:12 SHA-384 [algorithm primitive=hash family=SHA-2 param=384 functions=digest] cryptography.hazmat.primitives.hashes.Hash
+postquantum.py:14:19 ML-KEM-768 [algorithm primitive=kem family=ML-KEM param=768 functions=decapsulate+keygen quantum=resistant nist-level=3] cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PrivateKey
+postquantum.py:15:14 ML-KEM-1024 [algorithm primitive=kem family=ML-KEM param=1024 functions=decapsulate+keygen quantum=resistant nist-level=5] cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM1024PrivateKey
+postquantum.py:16:26 ML-KEM-768 [algorithm primitive=kem family=ML-KEM param=768 functions=encapsulate quantum=resistant nist-level=3] cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PublicKey
+postquantum.py:20:42 ML-DSA-87 [algorithm primitive=signature family=ML-DSA param=87 functions=verify quantum=resistant nist-level=5] cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PublicKey
+postquantum.py:21:13 ML-DSA-44 [algorithm primitive=signature family=ML-DSA param=44 functions=keygen+sign quantum=resistant nist-level=2] cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PrivateKey
+postquantum.py:22:14 ML-DSA-65 [algorithm primitive=signature family=ML-DSA param=65 functions=keygen+sign quantum=resistant nist-level=3] cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PrivateKey
+postquantum.py:24:27 ML-DSA [algorithm primitive=signature family=ML-DSA quantum=resistant] cryptography.hazmat.primitives.asymmetric.mldsa.MLDSAMuHasher
+postquantum.py:28:13 HPKE [algorithm primitive=pke functions=decrypt+encrypt] cryptography.hazmat.primitives.hpke.Suite
+postquantum.py:28:19 DHKEM-Curve25519 [algorithm primitive=kem curve=other/Curve25519 quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.hpke.KEM.X25519
+postquantum.py:28:31 HKDF-SHA-256 [algorithm primitive=kdf family=HKDF] cryptography.hazmat.primitives.hpke.KDF.HKDF_SHA256
+postquantum.py:28:48 AES-128-GCM [algorithm primitive=ae family=AES param=128 mode=gcm] cryptography.hazmat.primitives.hpke.AEAD.AES_128_GCM
+postquantum.py:33:12 HPKE [algorithm primitive=pke functions=decrypt+encrypt] cryptography.hazmat.primitives.hpke.Suite
+postquantum.py:33:23 ML-KEM-1024 [algorithm primitive=kem family=ML-KEM param=1024 quantum=resistant nist-level=5] cryptography.hazmat.primitives.hpke.KEM.MLKEM1024
+postquantum.py:33:43 SHAKE256 [algorithm primitive=xof family=SHA-3 param=256] cryptography.hazmat.primitives.hpke.KDF.SHAKE256
+postquantum.py:33:62 ChaCha20-Poly1305 [algorithm primitive=ae family=ChaCha20] cryptography.hazmat.primitives.hpke.AEAD.CHACHA20_POLY1305
+postquantum.py:37:11 MLKEM768-X25519 [algorithm primitive=kem quantum=hybrid nist-level=3] cryptography.hazmat.primitives.hpke.MLKEM768X25519PrivateKey
+postquantum.py:37:41 ML-KEM-768 [algorithm primitive=kem family=ML-KEM param=768 functions=decapsulate+keygen quantum=resistant nist-level=3] cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PrivateKey
+postquantum.py:37:78 x25519 [algorithm primitive=key-agree family=ECDH curve=other/Curve25519 functions=keygen quantum=vulnerable nist-level=0] cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey
+postquantum.py:38:13 HPKE [algorithm primitive=pke functions=decrypt+encrypt] cryptography.hazmat.primitives.hpke.Suite
+postquantum.py:38:24 AES-256-GCM [algorithm primitive=ae family=AES param=256 mode=gcm] cryptography.hazmat.primitives.hpke.AEAD.AES_256_GCM
+postquantum.py:38:46 HKDF-SHA-384 [algorithm primitive=kdf family=HKDF] cryptography.hazmat.primitives.hpke.KDF.HKDF_SHA384
+postquantum.py:38:67 MLKEM768-X25519 [algorithm primitive=kem quantum=hybrid nist-level=3] cryptography.hazmat.primitives.hpke.KEM.MLKEM768_X25519
+postquantum.py:39:24 MLKEM1024-P384 [algorithm primitive=kem quantum=hybrid nist-level=5] cryptography.hazmat.primitives.hpke.KEM.MLKEM1024_P384
+postquantum.py:44:28 MLDSA44-Ed25519 [algorithm primitive=signature identifier=ssh-mldsa44-ed25519 quantum=hybrid nist-level=2] cryptography.hazmat.primitives.serialization.MLDSA44Ed25519PrivateKey
 protocols.py:7:15 TLS [protocol protocol=tls] ssl.create_default_context
 protocols.py:8:31 TLS 1.2 [protocol protocol=tls version=1.2] ssl.TLSVersion.TLSv1_2
 protocols.py:13:13 TLS 1.0 [protocol protocol=tls version=1.0 status=deprecated notices=deprecated@ssl.PROTOCOL_TLSv1] ssl.SSLContext

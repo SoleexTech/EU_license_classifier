@@ -32,7 +32,7 @@ go/pubkey.go:24:2 RSA-PKCS1-1.5-SHA-1 (signature, padding: pkcs1v15, quantum: vu
 go/legacy.go:17:9 MD5 (hash, status: broken, symbol: crypto/md5.Sum)
 go/protocols.go:21:3 TLS without certificate verification (protocol: tls, status: insecure, symbol: crypto/tls.Config.InsecureSkipVerify)
 python/ciphers.py:19:14 AES-256-GCM (ae, mode: gcm, symbol: cryptography.hazmat.primitives.ciphers.Cipher)
-python/hashes.py:14:5 MD5 (hash, status: insecure, symbol: hashlib.md5)
+python/hashes.py:14:5 MD5 (hash, status: insecure, symbol: hashlib.md5, usedforsecurity: false)
 python/protocols.py:23:27 TLS without certificate verification (protocol: tls, status: insecure, symbol: ssl.CERT_NONE)
 
 Notices from the documentation:
@@ -40,8 +40,8 @@ Notices from the documentation:
     MD5 is cryptographically broken and should not be used for secure applications. (crypto/md5)
   ...
 
-148 uses of 79 algorithms and 13 protocols in 6 Go files and 6 Python files.
-Assets: 5 broken, 14 insecure, 10 deprecated, 24 quantum-vulnerable, 2 quantum-hybrid, 2 quantum-resistant.
+175 uses of 92 algorithms and 13 protocols in 6 Go files and 7 Python files.
+Assets: 5 broken, 14 insecure, 11 deprecated, 25 quantum-vulnerable, 5 quantum-hybrid, 6 quantum-resistant.
 ```
 
 This is the report of the scanner's own examples, in
@@ -258,9 +258,9 @@ The scanner reports every use of a catalogued name of these modules:
 | Library | Modules |
 | --- | --- |
 | The standard library | `hashlib`, `hmac`, `secrets`, `ssl`, and `os.urandom` and `os.getrandom` |
-| [`cryptography`](https://cryptography.io/) | `cryptography.fernet`, and under `cryptography.hazmat`: the hashes, HMAC, CMAC and Poly1305, the ciphers with their modes, the AEAD ciphers, key wrapping, the key derivation functions, the asymmetric algorithms (RSA, DSA, Diffie-Hellman, elliptic curves, Ed25519, Ed448, X25519, X448) and the `decrepit` ciphers |
+| [`cryptography`](https://cryptography.io/) | `cryptography.fernet` and `cryptography.cobblestone`, and under `cryptography.hazmat`: the hashes, HMAC, CMAC and Poly1305, the ciphers with their modes, the AEAD ciphers, key wrapping, the key derivation functions, the asymmetric algorithms (RSA, DSA, Diffie-Hellman, elliptic curves, Ed25519, Ed448, X25519, X448, ML-KEM, ML-DSA), HPKE with the parts of its suites, the SSH key that combines ML-DSA-44 and Ed25519, and the `decrepit` ciphers and modes |
 
-That is 32 modules and 172 names. A use is a call
+That is 38 modules and 214 names. A use is a call
 (`hashlib.sha256(data)`), a reference (`ssl.TLSVersion.TLSv1_2`,
 `hashes.SHA256` in a table) or a type hint (`key: rsa.RSAPrivateKey`). An
 import statement is not a use.
@@ -348,8 +348,8 @@ Only from official sources, pinned to a version and checked by a program:
 | The same for the extended packages | [`golang.org/x/crypto`](https://pkg.go.dev/golang.org/x/crypto) | v0.59.0 |
 | TLS cipher suites: IANA identifier, TLS versions, insecure or not | `crypto/tls.CipherSuites()` and `crypto/tls.InsecureCipherSuites()` | go1.27.4 |
 | SSH algorithm names and which are insecure | the constants of `golang.org/x/crypto/ssh` and `ssh.InsecureAlgorithms()` | v0.59.0 |
-| Python: which names exist, their parameters, the notices quoted | The documentation of [CPython](https://github.com/python/cpython/tree/v3.15.3/Doc/library), the pages of `hashlib`, `hmac`, `os`, `secrets` and `ssl` | v3.15.3 |
-| The same for the `cryptography` package | The documentation of [pyca/cryptography](https://github.com/pyca/cryptography/tree/51.0.1/docs), 19 pages | 51.0.1 |
+| Python: which names exist, their parameters, the notices quoted | The documentation of [CPython](https://github.com/python/cpython/tree/v3.15.3/Doc/library), the pages of `hashlib`, `hmac`, `os`, `secrets` and `ssl`, and the contents of its chapter on cryptography | v3.15.3 |
+| The same for the `cryptography` package | The documentation of [pyca/cryptography](https://github.com/pyca/cryptography/tree/51.0.1/docs), 29 pages | 51.0.1 |
 | Field names and allowed values (primitive, mode, padding, function, protocol type) | CycloneDX JSON schemas | 1.6.1 and 1.7 |
 | Algorithm families and elliptic-curve identifiers | CycloneDX 1.7 cryptography registry (`cryptography-defs.schema.json`) | 1.7 |
 
@@ -388,16 +388,19 @@ describes each algorithm once. The generator reads the pages and refuses to
 write the catalogue unless:
 
 - every page has the SHA-256 recorded for it;
+- every page that the tables of contents of the documentation lead to is
+  read, or left out with a reason;
 - every module the pages document is mapped, or excluded with a reason;
-- every name a mapped module declares is mapped, or left out on purpose;
+- every name a mapped module declares is mapped, or left out on purpose. The
+  same holds for each member of a list of algorithms, such as `KEM.X25519`;
 - every mapped name is declared by the documentation, and every parameter
   the mapping names is in its documented signature;
 - every value is allowed by both CycloneDX schemas or by the registry;
 - every notice has a status and a quote, and the quote is one or more whole
   sentences of the documentation of that name or of its module.
 
-So a name the next release adds stops the generator until someone decides
-what it is.
+So a page or a name the next release adds stops the generator until someone
+decides what it is.
 
 The CycloneDX schemas used for these checks are in
 [`internal/cyclonedx/schemas`](../internal/cyclonedx/schemas), copied
@@ -461,7 +464,7 @@ about this", nothing more.
 | Value | Meaning | `nistQuantumSecurityLevel` |
 | --- | --- | --- |
 | `vulnerable` | Classical public-key cryptography, based on factoring or discrete logarithms (RSA, DSA, ECDSA, Ed25519, ECDH, X25519): a large enough quantum computer running Shor's algorithm breaks it | 0 |
-| `hybrid` | A classical and a post-quantum key exchange combined (X25519MLKEM768, mlkem768x25519-sha256): secure if either holds | the post-quantum part's |
+| `hybrid` | A classical and a post-quantum algorithm combined, in a key exchange (X25519MLKEM768, mlkem768x25519-sha256) or a signature (ssh-mldsa44-ed25519): secure if either holds | the post-quantum part's |
 | `resistant` | A NIST post-quantum standard: ML-KEM (FIPS 203), ML-DSA (FIPS 204) | ML-KEM-768: 3, ML-KEM-1024: 5, ML-DSA-44: 2, ML-DSA-65: 3, ML-DSA-87: 5 |
 
 `nistQuantumSecurityLevel` is the CycloneDX field for the NIST security
@@ -551,16 +554,16 @@ appears as `AES`.
 
 ### Python
 
-Five packages, scanned in December 2026 from their wheels on PyPI, without
+Five packages, scanned in January 2027 from their wheels on PyPI, without
 test files:
 
 | Package | Python files | Uses | Assets | What the review found |
 | --- | ---: | ---: | ---: | --- |
-| `PyJWT` 2.15.1 | 12 | 91 | 17 | RSA, elliptic curves, Ed25519 and Ed448 keys, mostly in type hints; ECDSA, RSA-PSS, and `padding.PKCS1v15` reported as deprecated. The hash of each signing method is an attribute, so the signatures are reported without it |
+| `PyJWT` 2.15.1 | 12 | 90 | 16 | RSA, elliptic curves, Ed25519 and Ed448 keys, mostly in type hints; ECDSA, RSA-PSS, and `padding.PKCS1v15` reported as deprecated. The hash of each signing method is an attribute, so the signatures are reported without it |
 | `Authlib` 1.9.11 | 215 | 95 | 30 | AES-GCM, AES-CBC, AES key wrap, ChaCha20-Poly1305, ConcatKDF-SHA-256, RSA-OAEP-SHA-1 and -SHA-256, ECDH, X25519, X448; SHA-1 insecure, from `hashlib` and from `cryptography` as two assets |
 | `minio` 7.2.20 | 26 | 5 | 4 | MD5 (insecure), SHA-256, HMAC-SHA-256, `os.urandom`. Its encryption uses PyCryptodome and `argon2`, which the scanner does not read |
-| `paramiko` 5.1.0 | 42 | 115 | 23 | The SSH cipher table as its parts: AES with CTR and CBC, 3DES (deprecated), AES-GCM; MD5 and SHA-1 (insecure), RSA, ECDSA, Ed25519, X25519 |
-| `urllib3` 2.8.0 | 36 | 36 | 11 | TLS contexts and versions; `ssl.CERT_NONE` insecure; `PROTOCOL_TLSv1` and the other version constants deprecated |
+| `paramiko` 5.1.0 | 42 | 118 | 24 | The SSH cipher table as its parts: AES with CTR and CBC, 3DES (deprecated), AES-GCM; MD5 and SHA-1 (insecure), RSA, ECDSA, Ed25519, X25519, and ML-KEM-768 for the hybrid key exchange |
+| `urllib3` 2.8.0 | 36 | 21 | 11 | TLS contexts and versions; `ssl.CERT_NONE` insecure; `PROTOCOL_TLSv1` and the other version constants deprecated |
 
 The lines of these packages that mention one of the modules and gave no
 finding were listed by the name they mention, and each kind was checked.
@@ -593,10 +596,12 @@ to it (5364 files) was scanned in under five seconds, without an error.
   (`ecdh.X25519().GenerateKey(...)`, `private_key.sign(...)`) is not linked
   to the algorithm.
 - **Python: part of the two libraries.** Not catalogued: `cryptography.x509`,
-  the loading and serialization of keys, symmetric padding
-  (`primitives.padding`), one-time passwords (`twofactor`), and the names of
-  `ssl` other than contexts, protocol versions and `CERT_NONE`.
-  `context.check_hostname = False` is not reported.
+  the loading and serialization of keys with the encryption of a key file,
+  symmetric padding (`primitives.padding`), one-time passwords
+  (`twofactor`), and the names of `ssl` other than contexts, protocol
+  versions and `CERT_NONE`. The page on the `decrepit` ciphers leaves out
+  two that the module has, `Camellia` and `RC2`, so a use of these two from
+  that module is not seen. `context.check_hostname = False` is not reported.
   `ssl._create_unverified_context` is not in the documentation, so it is not
   in the catalogue.
 - **Python formatted strings.** The reader scans the replacement fields of

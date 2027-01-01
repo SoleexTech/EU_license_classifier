@@ -8,6 +8,11 @@
   "documents": [
     {
       "source": "cpython",
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.15.3/Doc/library/crypto.rst",
+      "sha256": "b7d45eb2b2214684202a0a4e8d7ed66c880d78c001e8eb7bbbe749fe7fe94614"
+    },
+    {
+      "source": "cpython",
       "url": "https://raw.githubusercontent.com/python/cpython/v3.15.3/Doc/library/hashlib.rst",
       "sha256": "5ade4bfe1cdd344c31716bcc6910674d332bb231057132f020b343817f3cf663"
     },
@@ -33,6 +38,11 @@
     },
     {
       "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/cobblestone.rst",
+      "sha256": "c0508bdaef60ab518e85478fb9dc43ce9d06ccbe30bea5ca6c2c2e934d5ea4aa"
+    },
+    {
+      "source": "pyca/cryptography",
       "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/fernet.rst",
       "sha256": "97668db1afc8e3ba8030e8389efdf7a8984d3b2d948d12552e3b9c4ebad3e90b"
     },
@@ -45,6 +55,11 @@
       "source": "pyca/cryptography",
       "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/decrepit/index.rst",
       "sha256": "e72d5a4fe15131c3962157c55fedc16227632cbb323a5c19d02f39c07b9635f0"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/decrepit/modes.rst",
+      "sha256": "387fa997409fea8bbfeb0ff822156223bb84203bffa62ec27d2d56e404b4d2b2"
     },
     {
       "source": "pyca/cryptography",
@@ -78,8 +93,28 @@
     },
     {
       "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/asymmetric/index.rst",
+      "sha256": "88bb532fe51a8ab334355d3b081247ae88fa3e4f1e6fc2ac3c6cfdab66bb57e9"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/asymmetric/mldsa.rst",
+      "sha256": "4cdf585dd4339dcf8e8f2ecd08d251fa88a426301cdc697d34c65f7a5b080dcd"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/asymmetric/mlkem.rst",
+      "sha256": "c15dc29e52aa0343759caa4378c36d92894cea04c26a4672cd57df8b0f67b6b2"
+    },
+    {
+      "source": "pyca/cryptography",
       "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/asymmetric/rsa.rst",
       "sha256": "f7d47e956dbe725ceb98704dcb4ef539f612b322d5298bba2c253fa088deae7c"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/asymmetric/serialization.rst",
+      "sha256": "259e0367b72ba50f195fe3daf1bc0ffdb344758d88f21ef1fb2659afcfe20666"
     },
     {
       "source": "pyca/cryptography",
@@ -95,6 +130,16 @@
       "source": "pyca/cryptography",
       "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/cryptographic-hashes.rst",
       "sha256": "5ad4bed1e0235f5567d9a53fb8d0d14bfe63af8f4a41a0342e2c0833fea14ace"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/hpke.rst",
+      "sha256": "769904abdef6f8791880614d3314f0231f4c77dd8c3ab10f9958e60387943b1a"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/index.rst",
+      "sha256": "619f4ee87aba8a1a197c17b946e7cb36b449c457e8614bfc1447f3cc93e4c69c"
     },
     {
       "source": "pyca/cryptography",
@@ -118,6 +163,11 @@
     },
     {
       "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/mac/index.rst",
+      "sha256": "c5027f8553734472865b49244f4a2e16aee8329dab297aa052da0d63e4da37d6"
+    },
+    {
+      "source": "pyca/cryptography",
       "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/mac/poly1305.rst",
       "sha256": "a797328e8ec6d8070a30b0e24099b55fb4521617a8e9de6754eb881bae6240df"
     },
@@ -125,9 +175,60 @@
       "source": "pyca/cryptography",
       "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/hazmat/primitives/symmetric-encryption.rst",
       "sha256": "d9a0c61d8d49e6d1d7660f75c8b38411cf94c0198aeffad45922c20203ffc805"
+    },
+    {
+      "source": "pyca/cryptography",
+      "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/index.rst",
+      "sha256": "a57c2ba817ce53d0e437b98218652629b108168d726a19bcaca7920d9094431b"
     }
   ],
   "modules": {
+    "cryptography.cobblestone": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "Cobblestone128Decryptor": {
+          "name": "Cobblestone-128",
+          "primitive": "ae",
+          "functions": [
+            "decrypt"
+          ],
+          "param": "128"
+        },
+        "Cobblestone128Encryptor": {
+          "name": "Cobblestone-128",
+          "primitive": "ae",
+          "functions": [
+            "encrypt"
+          ],
+          "param": "128"
+        },
+        "Cobblestone128Encryptor.generate_key": {
+          "name": "Cobblestone-128",
+          "primitive": "ae",
+          "functions": [
+            "keygen"
+          ],
+          "param": "128"
+        },
+        "Cobblestone256Decryptor": {
+          "name": "Cobblestone-256",
+          "primitive": "ae",
+          "functions": [
+            "decrypt"
+          ],
+          "param": "256"
+        },
+        "Cobblestone256Encryptor": {
+          "name": "Cobblestone-256",
+          "primitive": "ae",
+          "functions": [
+            "keygen",
+            "encrypt"
+          ],
+          "param": "256"
+        }
+      }
+    },
     "cryptography.fernet": {
       "source": "pyca/cryptography",
       "symbols": {
@@ -248,6 +349,62 @@
               "status": "deprecated",
               "text": "Triple DES has known crypto-analytic flaws, however none of them currently enable a practical attack. Nonetheless, Triple DES is not recommended for new applications because it is incredibly slow; old applications should consider moving away from it.",
               "source": "cryptography.hazmat.decrepit.ciphers.algorithms.TripleDES"
+            }
+          ]
+        }
+      }
+    },
+    "cryptography.hazmat.decrepit.ciphers.modes": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "CFB": {
+          "name": "{block}-CFB",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "cfb",
+          "param": "{bits}",
+          "inherit": [
+            "block"
+          ],
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "These modes should not be used unless necessary for backwards compatibility or interoperability with legacy systems. Their use is strongly discouraged.",
+              "source": "cryptography.hazmat.decrepit.ciphers.modes"
+            }
+          ]
+        },
+        "CFB8": {
+          "name": "{block}-CFB8",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "cfb",
+          "param": "{bits}",
+          "inherit": [
+            "block"
+          ],
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "These modes should not be used unless necessary for backwards compatibility or interoperability with legacy systems. Their use is strongly discouraged.",
+              "source": "cryptography.hazmat.decrepit.ciphers.modes"
+            }
+          ]
+        },
+        "OFB": {
+          "name": "{block}-OFB",
+          "family": "{block}",
+          "primitive": "block-cipher",
+          "mode": "ofb",
+          "param": "{bits}",
+          "inherit": [
+            "block"
+          ],
+          "notices": [
+            {
+              "status": "deprecated",
+              "text": "These modes should not be used unless necessary for backwards compatibility or interoperability with legacy systems. Their use is strongly discouraged.",
+              "source": "cryptography.hazmat.decrepit.ciphers.modes"
             }
           ]
         }
@@ -779,6 +936,137 @@
           "curve": "other/Ed448",
           "quantum": "vulnerable",
           "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.asymmetric.mldsa": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "MLDSA44PrivateKey": {
+          "name": "ML-DSA-44",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen",
+            "sign"
+          ],
+          "param": "44",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 2
+        },
+        "MLDSA44PublicKey": {
+          "name": "ML-DSA-44",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "functions": [
+            "verify"
+          ],
+          "param": "44",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 2
+        },
+        "MLDSA65PrivateKey": {
+          "name": "ML-DSA-65",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen",
+            "sign"
+          ],
+          "param": "65",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "MLDSA65PublicKey": {
+          "name": "ML-DSA-65",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "functions": [
+            "verify"
+          ],
+          "param": "65",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "MLDSA87PrivateKey": {
+          "name": "ML-DSA-87",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "functions": [
+            "keygen",
+            "sign"
+          ],
+          "param": "87",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "MLDSA87PublicKey": {
+          "name": "ML-DSA-87",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "functions": [
+            "verify"
+          ],
+          "param": "87",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "MLDSAMuHasher": {
+          "name": "ML-DSA",
+          "family": "ML-DSA",
+          "primitive": "signature",
+          "quantum": "resistant"
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.asymmetric.mlkem": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "MLKEM1024PrivateKey": {
+          "name": "ML-KEM-1024",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "functions": [
+            "keygen",
+            "decapsulate"
+          ],
+          "param": "1024",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "MLKEM1024PublicKey": {
+          "name": "ML-KEM-1024",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "functions": [
+            "encapsulate"
+          ],
+          "param": "1024",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "MLKEM768PrivateKey": {
+          "name": "ML-KEM-768",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "functions": [
+            "keygen",
+            "decapsulate"
+          ],
+          "param": "768",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "MLKEM768PublicKey": {
+          "name": "ML-KEM-768",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "functions": [
+            "encapsulate"
+          ],
+          "param": "768",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
         }
       }
     },
@@ -1566,6 +1854,145 @@
         }
       }
     },
+    "cryptography.hazmat.primitives.hpke": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "AEAD.AES_128_GCM": {
+          "name": "AES-128-GCM",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "gcm",
+          "param": "128"
+        },
+        "AEAD.AES_256_GCM": {
+          "name": "AES-256-GCM",
+          "family": "AES",
+          "primitive": "ae",
+          "mode": "gcm",
+          "param": "256"
+        },
+        "AEAD.CHACHA20_POLY1305": {
+          "name": "ChaCha20-Poly1305",
+          "family": "ChaCha20",
+          "primitive": "ae"
+        },
+        "KDF.HKDF_SHA256": {
+          "name": "HKDF-SHA-256",
+          "family": "HKDF",
+          "primitive": "kdf"
+        },
+        "KDF.HKDF_SHA384": {
+          "name": "HKDF-SHA-384",
+          "family": "HKDF",
+          "primitive": "kdf"
+        },
+        "KDF.HKDF_SHA512": {
+          "name": "HKDF-SHA-512",
+          "family": "HKDF",
+          "primitive": "kdf"
+        },
+        "KDF.SHAKE128": {
+          "name": "SHAKE128",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "param": "128"
+        },
+        "KDF.SHAKE256": {
+          "name": "SHAKE256",
+          "family": "SHA-3",
+          "primitive": "xof",
+          "param": "256"
+        },
+        "KEM.MLKEM1024": {
+          "name": "ML-KEM-1024",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "param": "1024",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 5
+        },
+        "KEM.MLKEM1024_P384": {
+          "name": "MLKEM1024-P384",
+          "primitive": "kem",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 5
+        },
+        "KEM.MLKEM768": {
+          "name": "ML-KEM-768",
+          "family": "ML-KEM",
+          "primitive": "kem",
+          "param": "768",
+          "quantum": "resistant",
+          "nistQuantumSecurityLevel": 3
+        },
+        "KEM.MLKEM768_X25519": {
+          "name": "MLKEM768-X25519",
+          "primitive": "kem",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 3
+        },
+        "KEM.P256": {
+          "name": "DHKEM-P-256",
+          "primitive": "kem",
+          "curve": "nist/P-256",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KEM.P384": {
+          "name": "DHKEM-P-384",
+          "primitive": "kem",
+          "curve": "nist/P-384",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KEM.P521": {
+          "name": "DHKEM-P-521",
+          "primitive": "kem",
+          "curve": "nist/P-521",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "KEM.X25519": {
+          "name": "DHKEM-Curve25519",
+          "primitive": "kem",
+          "curve": "other/Curve25519",
+          "quantum": "vulnerable",
+          "nistQuantumSecurityLevel": 0
+        },
+        "MLKEM1024P384PrivateKey": {
+          "name": "MLKEM1024-P384",
+          "primitive": "kem",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 5
+        },
+        "MLKEM1024P384PublicKey": {
+          "name": "MLKEM1024-P384",
+          "primitive": "kem",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 5
+        },
+        "MLKEM768X25519PrivateKey": {
+          "name": "MLKEM768-X25519",
+          "primitive": "kem",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 3
+        },
+        "MLKEM768X25519PublicKey": {
+          "name": "MLKEM768-X25519",
+          "primitive": "kem",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 3
+        },
+        "Suite": {
+          "name": "HPKE",
+          "primitive": "pke",
+          "functions": [
+            "encrypt",
+            "decrypt"
+          ]
+        }
+      }
+    },
     "cryptography.hazmat.primitives.kdf.argon2": {
       "source": "pyca/cryptography",
       "symbols": {
@@ -1827,6 +2254,25 @@
           "functions": [
             "tag"
           ]
+        }
+      }
+    },
+    "cryptography.hazmat.primitives.serialization": {
+      "source": "pyca/cryptography",
+      "symbols": {
+        "MLDSA44Ed25519PrivateKey": {
+          "name": "MLDSA44-Ed25519",
+          "primitive": "signature",
+          "identifier": "ssh-mldsa44-ed25519",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 2
+        },
+        "MLDSA44Ed25519PublicKey": {
+          "name": "MLDSA44-Ed25519",
+          "primitive": "signature",
+          "identifier": "ssh-mldsa44-ed25519",
+          "quantum": "hybrid",
+          "nistQuantumSecurityLevel": 2
         }
       }
     },

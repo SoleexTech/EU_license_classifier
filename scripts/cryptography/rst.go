@@ -15,6 +15,7 @@
 package main
 
 import (
+	"path"
 	"regexp"
 	"strings"
 )
@@ -80,6 +81,40 @@ func underline(s string) bool {
 
 func indentOf(line string) int {
 	return len(line) - len(strings.TrimLeft(line, " \t"))
+}
+
+// contents returns the pages that the page's tables of contents list (its
+// toctree directives), by their path under the URL of the documentation. An
+// entry is relative to the folder of the page, name, and leaves out the
+// extension.
+func (p *rstPage) contents(name string) []string {
+	var out []string
+	indent := -1 // of the directive around the line, and -1 for none
+	for _, line := range p.lines {
+		entry := strings.TrimSpace(line)
+		switch {
+		case entry == "":
+			continue
+		case indent >= 0 && indentOf(line) <= indent:
+			indent = -1
+		}
+		if entry == ".. toctree::" {
+			indent = indentOf(line)
+			continue
+		}
+		if indent < 0 || strings.HasPrefix(entry, ":") { // ":maxdepth: 2"
+			continue
+		}
+		if i := strings.LastIndex(entry, "<"); i >= 0 && strings.HasSuffix(entry, ">") { // "Title <page>"
+			entry = entry[i+1 : len(entry)-1]
+		}
+		if !strings.HasPrefix(entry, "/") {
+			entry = path.Join(path.Dir(name), entry)
+		}
+		ext := path.Ext(name)
+		out = append(out, strings.TrimSuffix(strings.TrimPrefix(entry, "/"), ext)+ext)
+	}
+	return out
 }
 
 // newRSTPage splits a file into lines and finds its title.

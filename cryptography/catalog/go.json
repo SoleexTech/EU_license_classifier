@@ -1050,12 +1050,14 @@
         "SHAKE128": {
           "name": "SHAKE128",
           "family": "SHA-3",
-          "primitive": "xof"
+          "primitive": "xof",
+          "param": "128"
         },
         "SHAKE256": {
           "name": "SHAKE256",
           "family": "SHA-3",
-          "primitive": "xof"
+          "primitive": "xof",
+          "param": "256"
         },
         "Seal": {
           "name": "HPKE",

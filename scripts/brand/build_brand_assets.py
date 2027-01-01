@@ -680,7 +680,7 @@ MINDMAP = [
         "Algorithms and protocols in Go, Python",
         "Broken, insecure, deprecated: quoted",
         "Quantum: vulnerable, hybrid, resistant",
-        "61 Go packages, 32 Python modules",
+        "61 Go packages, 38 Python modules",
     ], set()),
     ("left", "chip", "Model licenses", "identify_model_license", [
         "Open-weight AI models on disk",

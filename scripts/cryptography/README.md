@@ -97,10 +97,14 @@ A language whose documentation is not Go documentation has a mapping in
 {
   "language": "python",
   "sources": {
-    "cpython": {"version": "v3.15.3", "url": "https://raw.githubusercontent.com/python/cpython/v3.15.3/Doc/library/"}
+    "cpython": {"version": "v3.15.3", "url": "https://raw.githubusercontent.com/python/cpython/v3.15.3/Doc/library/", "contents": "crypto.rst"},
+    "pyca/cryptography": {"version": "51.0.1", "url": "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/docs/", "contents": "index.rst"}
   },
   "documents": {
-    "cpython": {"hashlib.rst": "5ade4bfe..."}
+    "cpython": {"crypto.rst": "b7d45eb2...", "hashlib.rst": "5ade4bfe..."}
+  },
+  "omitted": {
+    "pyca/cryptography": {"faq.rst": "about the project; names no algorithm"}
   },
   "excluded": {"cryptography.exceptions": "exceptions name no algorithm"},
   "names": {"hash": {"module": "hashlib", "names": ["md5", "sha256"]}},
@@ -121,11 +125,12 @@ A language whose documentation is not Go documentation has a mapping in
 
 | Field | Meaning |
 | --- | --- |
-| `sources` | The official documentation: a version, and a URL that holds that version |
-| `documents` | The pages read, by source, each with its SHA-256 |
+| `sources` | The official documentation: a version, a URL that holds that version, and in `contents` the page to start from. Its tables of contents (`toctree`), and those of the pages they list, lead to every page to decide on |
+| `documents` | The pages read, by source, each with its SHA-256. A page that no table of contents lists can be read too: for CPython, `contents` is the chapter on cryptography, and `ssl` and `os` are in other chapters |
+| `omitted` | The pages that a table of contents lists and that are not read, by source, each with the reason. The pages below such a page are left out with it |
 | `excluded` | Documented modules that name no algorithm, each with the reason |
 | `names` | Tables of the names a string argument can have (`hashlib.new("sha256")`). Each name is a mapped identifier of the module |
-| `modules` | The mapped modules. `skipped` lists the documented names that name no algorithm; `rest` gives one reason for all the names not mapped; `notices` holds for every identifier of the module |
+| `modules` | The mapped modules. `skipped` lists the documented names that name no algorithm. When an attribute of a class is mapped (`KEM.X25519`), each attribute of that class is mapped or skipped as well; `rest` gives one reason for all the names not mapped; `notices` holds for every identifier of the module |
 | `is` | The algorithm, by its key in `algorithms.json` |
 | `functions` | The CycloneDX functions of the identifier (`digest`, `encrypt`, `keygen`, ...) |
 | `params` | Which parameter carries what: `bits` (a key size), `keyBytes` (a key, whose length gives the size), `hash`, `curve`, `block` (a block cipher), `mode`, `variant`, `length` (the call returns that many bytes). The value is the parameter's name in the documented signature; the generator works out its position |
@@ -143,6 +148,8 @@ The generator stops, listing every problem, when:
 
 - a page cannot be downloaded, or its SHA-256 is not the one recorded;
 - the URL of a source does not hold its version;
+- a page that a table of contents lists is neither read nor left out with a
+  reason, or a page that is left out is read or not listed;
 - a module the pages document is neither mapped nor excluded, or a mapped or
   excluded module is not documented;
 - a name a mapped module declares is neither mapped nor skipped, or a mapped
@@ -169,8 +176,8 @@ the mapping, and checked. Use these words for the status:
 1. Find the official documentation in a form that can be pinned: a tagged
    release in the publisher's repository. Write
    `languages/<language>.json` with the pages and their SHA-256.
-2. Map every documented module and name, or leave it out with a reason. The
-   generator lists what is missing. Describe an algorithm in
+2. Map every documented module and name, or leave it out with a reason, and
+   do the same for every page. The generator lists what is missing. Describe an algorithm in
    `algorithms.json` only if it is not there yet.
 3. Run the generator. It writes `cryptography/catalog/<language>.json`.
 4. Add the reader of the language to the `cryptography` package
@@ -190,8 +197,8 @@ Another language:
 1. Change the version and the URL of the source in
    `languages/<language>.json`.
 2. Run the generator. It names each page whose SHA-256 changed. Read what
-   changed in the page, record the new SHA-256, and map every new name the
-   generator reports.
+   changed in the page, record the new SHA-256, and decide on every new page
+   and name the generator reports.
 
 Then run `go test ./cryptography ./cmd/identify_cryptography`, review the
 change in the catalogue, and note it in the changelog.

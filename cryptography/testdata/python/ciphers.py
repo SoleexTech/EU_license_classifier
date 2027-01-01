@@ -71,3 +71,22 @@ def macs(key):
     one_time = poly1305.Poly1305(key)
     wrapped = keywrap.aes_key_wrap(os.urandom(32), key)
     return block, one_time, wrapped
+
+
+def chunks(data):
+    from cryptography.cobblestone import Cobblestone128Encryptor
+
+    encryptor = Cobblestone128Encryptor(Cobblestone128Encryptor.generate_key(), context=b"backup")
+    return encryptor.update(data) + encryptor.finalize()
+
+
+def decrepit_mode(key, iv):
+    from cryptography.hazmat.decrepit.ciphers.modes import CFB8
+
+    return Cipher(algorithms.AES256(key), CFB8(iv))
+
+
+def larger_key():
+    from cryptography.cobblestone import Cobblestone256Encryptor
+
+    return Cobblestone256Encryptor.generate_key()
